@@ -7,6 +7,7 @@ import be.dbsdw.minigames.paintball.rules.ShopItem;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -102,7 +103,8 @@ public final class ShopMenu implements InventoryHolder {
         for (int g = 0; g < GROUP_KEYS.length; g++) {
             int x0 = 7 + 18 * GROUP_COLS[g][0];
             int x1 = 7 + 18 * GROUP_COLS[g][1] + 17;
-            String name = PlainTextComponentSerializer.plainText().serialize(messages.get("shop.group." + GROUP_KEYS[g]));
+            String name = PlainTextComponentSerializer.plainText()
+                    .serialize(messages.get("shop.group." + GROUP_KEYS[g])).toUpperCase(Locale.ROOT);
             t.placeCentred(name, font(HEAD_FONT, GROUP_COLOUR), (x0 + x1 + 1) / 2);
         }
         for (Map.Entry<ShopItem, Loadout.Check> e : checks.entrySet()) {
@@ -141,9 +143,9 @@ public final class ShopMenu implements InventoryHolder {
             }
         }
 
-        /** Text whose visible middle sits at pixel centre; the cursor ends right after it. */
+        /** Text in the tiny font whose visible middle sits at pixel centre; the cursor ends right after it. */
         void placeCentred(String text, Style style, int centre) {
-            int w = ShopLayout.textWidth(text);
+            int w = ShopLayout.tinyWidth(text);
             int start = centre - w / 2;
             append(ShopLayout.shift(start - x), font(SHOP_FONT, null));
             append(text, style);

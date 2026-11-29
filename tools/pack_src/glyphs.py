@@ -301,13 +301,43 @@ def coin() -> Canvas:
     return c
 
 
-# The vanilla ASCII sheet (16 x 16 cells of 8 px), for text at a chosen height in the shop menu.
-ASCII_ROWS = ["\u0000" * 16, "\u0000" * 16,
-              " !\"#$%&'()*+,-./", "0123456789:;<=>?", "@ABCDEFGHIJKLMNO", "PQRSTUVWXYZ[\\]^_",
-              "`abcdefghijklmno", "pqrstuvwxyz{|}~\u0000"] + ["\u0000" * 16] * 8
+# A tiny 5 px tall capital font for the shop's plates and price tags: the vanilla font is too wide there
+# (a four-digit price is wider than a tag, GRANATEN wider than its plate). Glyphs are 3 px wide, M and W 5,
+# N 4; the plugin's ShopLayout.tinyWidth must agree. Every glyph touches its last column, so the game
+# measures exactly that width.
+TINY = {
+    "A": ".X.|X.X|XXX|X.X|X.X", "B": "XX.|X.X|XX.|X.X|XX.", "C": ".XX|X..|X..|X..|.XX",
+    "D": "XX.|X.X|X.X|X.X|XX.", "E": "XXX|X..|XX.|X..|XXX", "F": "XXX|X..|XX.|X..|X..",
+    "G": ".XX|X..|X.X|X.X|.XX", "H": "X.X|X.X|XXX|X.X|X.X", "I": "XXX|.X.|.X.|.X.|XXX",
+    "J": "..X|..X|..X|X.X|.X.", "K": "X.X|X.X|XX.|X.X|X.X", "L": "X..|X..|X..|X..|XXX",
+    "M": "X...X|XX.XX|X.X.X|X...X|X...X", "N": "X..X|XX.X|X.XX|X..X|X..X", "O": ".X.|X.X|X.X|X.X|.X.",
+    "P": "XX.|X.X|XX.|X..|X..", "Q": ".X.|X.X|X.X|XX.|.XX", "R": "XX.|X.X|XX.|X.X|X.X",
+    "S": ".XX|X..|.X.|..X|XX.", "T": "XXX|.X.|.X.|.X.|.X.", "U": "X.X|X.X|X.X|X.X|XXX",
+    "V": "X.X|X.X|X.X|X.X|.X.", "W": "X...X|X...X|X.X.X|XX.XX|X...X", "X": "X.X|X.X|.X.|X.X|X.X",
+    "Y": "X.X|X.X|.X.|.X.|.X.", "Z": "XXX|..X|.X.|X..|XXX",
+    "0": "XXX|X.X|X.X|X.X|XXX", "1": "XX.|.X.|.X.|.X.|XXX", "2": "XX.|..X|.X.|X..|XXX",
+    "3": "XX.|..X|.X.|..X|XX.", "4": "X.X|X.X|XXX|..X|..X", "5": "XXX|X..|XX.|..X|XX.",
+    "6": ".XX|X..|XXX|X.X|XXX", "7": "XXX|..X|.X.|.X.|.X.", "8": "XXX|X.X|XXX|X.X|XXX",
+    "9": "XXX|X.X|XXX|..X|XX.",
+}
+TINY_CELL = 5
+
+
+def tiny_sheet() -> Canvas:
+    """The tiny font as one row of 5 x 5 cells, white so the text colour tints it."""
+    c = Canvas(TINY_CELL * len(TINY), TINY_CELL)
+    for i, art in enumerate(TINY.values()):
+        for y, row in enumerate(art.split("|")):
+            for x, ch in enumerate(row):
+                if ch == "X":
+                    c.px(TINY_CELL * i + x, y, WHITE)
+    return c
+
+
 # Text tops: a glyph's top lands at y = 13 - ascent in the chest screen (title baseline).
-SHOP_HEAD_ASCENT = -9     # group names on the plates of row 0 (y 22)
-SHOP_PRICE_ASCENT = -44   # prices on the tags of row 2 (y 57)
+SHOP_HEAD_ASCENT = -10    # group names on the plates of row 0 (y 23 to 27)
+SHOP_PRICE_ASCENT = -45   # prices on the tags of row 2 (y 58 to 62)
+SHOP_TICK_ASCENT = -44    # the 7 px tick on the tags (y 57 to 63)
 # Space glyphs in dbsdw:shop: -1 ... -128 and +1 ... +128 in powers of two.
 SHOP_SPACES = {**{chr(0xF811 + i): -(1 << i) for i in range(8)}, **{chr(0xF821 + i): 1 << i for i in range(8)},
                "\uf800": -8, "\uf801": -169}
@@ -342,6 +372,7 @@ def main(out: Path) -> None:
     shop_background().save(tex / "shop.png")
     check_mark().save(tex / "check.png")
     coin().save(tex / "coin.png")
+    tiny_sheet().save(tex / "tiny.png")
 
     def write(name: str, providers: list[dict]) -> None:
         path = base / "font" / f"{name}.json"
@@ -358,13 +389,14 @@ def main(out: Path) -> None:
                    {"type": "space", "advances": SHOP_SPACES}])
 
     def text_font(ascent: int, extra: list[dict]) -> list[dict]:
-        sheet = {"type": "bitmap", "file": "minecraft:font/ascii.png", "ascent": ascent, "height": 8,
-                 "chars": ASCII_ROWS}
-        return [{"type": "space", "advances": {" ": 4}}, sheet, *extra]
+        sheet = {"type": "bitmap", "file": "dbsdw:font/tiny.png", "ascent": ascent, "height": TINY_CELL,
+                 "chars": ["".join(TINY)]}
+        return [{"type": "space", "advances": {" ": 3}}, sheet, *extra]
 
     write("shop_head", text_font(SHOP_HEAD_ASCENT, []))
-    write("shop_price", text_font(SHOP_PRICE_ASCENT, [bitmap("check", SHOP_PRICE_ASCENT, 7, "\ue111"),
-                                                      bitmap("coin", SHOP_PRICE_ASCENT, 7, "\ue112")]))
+    write("shop_price", text_font(SHOP_PRICE_ASCENT, [bitmap("check", SHOP_TICK_ASCENT, 7, "\ue111"),
+                                                      bitmap("coin", SHOP_TICK_ASCENT, 7, "\ue112")]))
+
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]))

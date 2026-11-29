@@ -56,6 +56,24 @@ public final class ShopLayout {
         return Math.max(0, sum - 1);
     }
 
+    /**
+     * The visible width of a text in the pack's tiny capital font (fonts dbsdw:shop_head and dbsdw:shop_price): glyphs
+     * 3 px wide, M and W 5, N 4, one pixel between them, a space 3 px; the tick and the coin 7 px.
+     */
+    public static int tinyWidth(String s) {
+        int sum = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            sum += switch (c) {
+                case 'M', 'W' -> 6;
+                case 'N' -> 5;
+                case ' ' -> 3;
+                default -> TICK.charAt(0) == c || COIN.charAt(0) == c ? 8 : 4;
+            };
+        }
+        return Math.max(0, sum - 1);
+    }
+
     /** The space glyphs (font dbsdw:shop) that move the cursor by px pixels; px may be negative or large. */
     public static String shift(int px) {
         StringBuilder sb = new StringBuilder();

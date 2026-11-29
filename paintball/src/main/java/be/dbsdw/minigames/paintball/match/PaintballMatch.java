@@ -1349,9 +1349,14 @@ public final class PaintballMatch implements MatchHandler {
         return rounds != null && rounds.phase() == BombRounds.Phase.BUY;
     }
 
-    /** The emerald was right-clicked: open the shop (in the bomb mode only in the buy phase). */
+    /** Whether this match has a shop the player could use (the swap-hands key then opens it). */
+    public boolean hasShop(Player p) {
+        return !over && shopMode && teams.containsKey(p.getUniqueId());
+    }
+
+    /** The emerald was right-clicked or the swap-hands key pressed: open the shop (in the bomb mode only in the buy phase). */
     public void openShop(Player p) {
-        if (over || !shopMode || !teams.containsKey(p.getUniqueId())) {
+        if (!hasShop(p)) {
             return;
         }
         if (mode == Mode.BOMB && !buyPhase()) {

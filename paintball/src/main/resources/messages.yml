@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 12
+version: 13
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -19,7 +19,8 @@ room-option:
 
 item:
   gun: "<#D9C78F><bold>Paintgeweer</bold></#D9C78F> <gray>· rechtsklik om te vuren"
-  shop: "<#FFB52E><bold>Winkel</bold></#FFB52E> <gray>· rechtsklik om te openen"
+  # <key:key.swapOffhand> shows the player's own swap-hands key (F by default), which also opens the shop.
+  shop: "<#FFB52E><bold>Winkel</bold></#FFB52E> <gray>· rechtsklik of <white><key:key.swapOffhand></white> om te openen"
   practice-gun: "<#D9C78F><bold>Oefengeweer</bold></#D9C78F> <gray>· rechtsklik om te vuren"
 
 # Icons come from the resource pack font dbsdw:hud: \uE000 paint drop (used in code), \uE001 shield,

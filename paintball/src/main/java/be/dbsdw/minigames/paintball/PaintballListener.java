@@ -142,6 +142,13 @@ final class PaintballListener implements Listener {
 
     @EventHandler
     public void onSwap(PlayerSwapHandItemsEvent event) {
+        // The swap-hands key (F by default) is the shop key in matches with a shop.
+        PaintballMatch match = game.players().get(event.getPlayer().getUniqueId());
+        if (match != null && match.hasShop(event.getPlayer())) {
+            event.setCancelled(true);
+            match.openShop(event.getPlayer());
+            return;
+        }
         if (Gun.isKept(event.getMainHandItem()) || Gun.isKept(event.getOffHandItem())) {
             event.setCancelled(true);
         }
@@ -151,6 +158,11 @@ final class PaintballListener implements Listener {
     public void onClick(InventoryClickEvent event) {
         if (event.getView().getTopInventory().getHolder(false) instanceof ShopMenu menu) {
             event.setCancelled(true);
+            if (event.getClick() == ClickType.SWAP_OFFHAND) {
+                // The shop key again closes the shop.
+                event.getWhoClicked().getScheduler().run(game.plugin(), t -> event.getWhoClicked().closeInventory(), null);
+                return;
+            }
             if (event.getWhoClicked() instanceof Player player
                     && event.getClickedInventory() == event.getView().getTopInventory()) {
                 menu.click(player, event.getSlot());
