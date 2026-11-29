@@ -147,34 +147,91 @@ def bomb_boxes() -> list[Box]:
     ]
 
 
-def paint_grenade_boxes() -> list[Box]:
-    """A round paint grenade: an olive ball (stacked round slices) with a red paint band round the
-    middle, a gunmetal fuse on top, a khaki spoon lever down the side and a steel pin ring."""
+def _sphere(cx: float, cz: float, cy: float, r: float, step: float, colour, band=None) -> list[Box]:
+    """A ball from thin round slices with no outlines, so it reads smooth; slices whose centre lies in
+    `band` (y_from, y_to, colour) take the band colour."""
+    import math
+    boxes = []
+    y = cy - r + step / 2
+    while y < cy + r:
+        k = math.sqrt(max(r * r - (y + step / 2 - cy) ** 2 if y + step / 2 < cy else r * r - (y - step / 2 - cy) ** 2, 0))
+        k = max(round(k * 4) / 4, 0.5)
+        c = band[2] if band and band[0] <= y + step / 2 <= band[1] else colour
+        boxes += rod("y", (cx, cz), k, y - step / 2, y + step / 2, c, gloss=False, outline=None)
+        y += step
+    return boxes
+
+
+def _pull_ring(x0: float, y0: float, size: float, z: float) -> list[Box]:
+    """A square-ish pull ring standing in the x-y plane (four thin steel bars)."""
+    t = 0.35
     return [
-        *rod("y", (8, 8), 1.75, 0, 0.5, OLIVE_DARK, gloss=False, outline=None),
-        *rod("y", (8, 8), 2.75, 0.5, 1.25, OLIVE, decorate=_grooves, gloss=False, outline=None),
-        *rod("y", (8, 8), 3.25, 1.25, 2.0, OLIVE, decorate=_grooves, gloss=False, outline=None),
-        *rod("y", (8, 8), 3.5, 2.0, 3.5, OLIVE, decorate=_band(RED), gloss=False, outline=None),
-        *rod("y", (8, 8), 3.25, 3.5, 4.25, OLIVE, decorate=_grooves, gloss=False, outline=None),
-        *rod("y", (8, 8), 2.75, 4.25, 5.0, OLIVE, decorate=_grooves, gloss=False, outline=None),
-        *rod("y", (8, 8), 1.75, 5.0, 5.5, OLIVE_LIGHT, gloss=False, outline=None),
-        *rod("y", (8, 8), 1.0, 5.5, 6.75, GUNMETAL),
-        # spoon lever: across the top, then down the side
-        part((8.75, 6.25, 7.5), (11.0, 6.75, 8.5), KHAKI, gloss=False),
-        part((11.0, 4.25, 7.5), (11.5, 6.5, 8.5), KHAKI, gloss=False),
-        # pin and ring
-        part((6.25, 6.0, 7.75), (7.0, 6.5, 8.25), STEEL, gloss=False),
-        part((5.0, 5.75, 7.75), (6.25, 7.0, 8.25), STEEL, gloss=False),
+        part((x0, y0, z - t / 2), (x0 + size, y0 + t, z + t / 2), STEEL, gloss=False, outline=None),
+        part((x0, y0 + size - t, z - t / 2), (x0 + size, y0 + size, z + t / 2), STEEL, gloss=False, outline=None),
+        part((x0, y0, z - t / 2), (x0 + t, y0 + size, z + t / 2), STEEL, gloss=False, outline=None),
+        part((x0 + size - t, y0, z - t / 2), (x0 + size, y0 + size, z + t / 2), STEEL, gloss=False, outline=None),
     ]
 
 
-def smoke_grenade_boxes() -> list[Box]:
-    """A smoke can: steel-grey tube with a white band, holes in the gunmetal cap, khaki lever."""
+SPOON = (0x7A, 0x7E, 0x62)
+
+
+def paint_grenade_boxes() -> list[Box]:
+    """Shaped like a US M67: a smooth olive steel ball with a paint-red marking band near the top, the
+    fuze on top, the spoon (safety lever) running over the fuze and down the side, and the safety pin
+    with its pull ring on the other side."""
     return [
-        *rod("y", (8, 8), 2.25, 0, 7.5, STEEL, decorate=_band(WHITE)),
-        *rod("y", (8, 8), 1.75, 7.5, 8.5, GUNMETAL),
-        part((10, 4.5, 7.5), (11, 8.25, 8.5), KHAKI, gloss=False),
-        part((6.5, 8.5, 7.75), (7.5, 9.25, 8.25), STEEL, gloss=False),
+        *_sphere(8, 8, 3.25, 3.25, 0.5, OLIVE, band=(5.0, 5.5, RED)),
+        # fuze body and cap
+        *rod("y", (8, 8), 1.0, 6.25, 7.5, GUNMETAL),
+        *rod("y", (8, 8), 0.75, 7.5, 7.9, GUNMETAL_DARK, gloss=False),
+        # spoon: over the fuze, then hugging the ball down past its middle
+        part((7.5, 7.5, 7.4), (9.75, 7.9, 8.6), SPOON, gloss=False),
+        part((9.5, 6.25, 7.4), (10.0, 7.9, 8.6), SPOON, gloss=False),
+        part((10.0, 5.0, 7.4), (10.75, 6.5, 8.6), SPOON, gloss=False),
+        part((10.75, 2.5, 7.4), (11.35, 5.25, 8.6), SPOON, gloss=False),
+        # safety pin through the fuze and its pull ring hanging on the other side
+        part((6.25, 6.75, 7.85), (8.0, 7.1, 8.15), STEEL, gloss=False, outline=None),
+        *_pull_ring(4.25, 5.25, 2.0, 8.0),
+    ]
+
+
+def _stencil(img: Image.Image, d: str) -> None:
+    """Two lines of white stencilled lettering on the sides of a smoke can."""
+    if d in ("up", "down"):
+        return
+    w, h = img.size
+    for row, y in enumerate((int(h * 0.42), int(h * 0.56))):
+        for x in range(2, w - 2):
+            if x % 5 != 4 and x < w - 2 - row * 3:
+                img.putpixel((x, y), (0xE8, 0xE8, 0xDC, 255))
+
+
+def _holes(img: Image.Image, d: str) -> None:
+    """Four emission holes on the top of a smoke can."""
+    if d != "up":
+        return
+    w, h = img.size
+    for fx, fy in ((0.28, 0.28), (0.72, 0.28), (0.28, 0.72), (0.72, 0.72)):
+        x, y = int(w * fx), int(h * fy)
+        for dx in (0, 1):
+            for dy in (0, 1):
+                if 0 <= x + dx < w and 0 <= y + dy < h:
+                    img.putpixel((x + dx, y + dy), GUNMETAL_DARK + (255,))
+
+
+def smoke_grenade_boxes() -> list[Box]:
+    """Shaped like a US M18 smoke grenade: a tall olive can with white stencilled lettering, the top
+    painted the smoke colour (white) with four emission holes, the fuze, a long spoon down the side and
+    the pull ring."""
+    return [
+        *rod("y", (8, 8), 2.25, 0, 7.0, OLIVE_DARK, decorate=_stencil),
+        *rod("y", (8, 8), 2.25, 7.0, 7.75, WHITE, decorate=_holes, gloss=False),
+        *rod("y", (8, 8), 0.9, 7.75, 8.75, GUNMETAL),
+        part((7.5, 8.5, 7.4), (10.75, 8.9, 8.6), SPOON, gloss=False),
+        part((10.25, 1.0, 7.4), (10.75, 8.9, 8.6), SPOON, gloss=False),
+        part((6.0, 8.0, 7.85), (7.9, 8.35, 8.15), STEEL, gloss=False, outline=None),
+        *_pull_ring(4.0, 6.5, 2.0, 8.0),
     ]
 
 
@@ -217,8 +274,8 @@ def display(gui_scale: float, hand_scale: float) -> dict:
 
 PROPS = {
     "bomb": (bomb_boxes, display(0.85, 0.6), 256),
-    "paint_grenade": (paint_grenade_boxes, display(1.1, 0.9), 128),
-    "smoke_grenade": (smoke_grenade_boxes, display(1.0, 0.7), 128),
+    "paint_grenade": (paint_grenade_boxes, display(1.1, 0.9), 256),
+    "smoke_grenade": (smoke_grenade_boxes, display(1.0, 0.9), 256),
     "defuse_kit": (defuse_kit_boxes, display(0.9, 0.6), 256),
 }
 
