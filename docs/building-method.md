@@ -260,8 +260,8 @@ paintball checks), and writes `flags: {}` for maps without flags.
 
 **Basiskamp** (2026-11-22, 112 × 112, x -56..55, z -56..55, ground at y -59, spawn 0.5 -58 0.5
 facing north). A woodland army camp in Woudfront's style: a parade ground with a ring emblem
-around the spawn; to the north forest (the practice range stood there until 2026-11-29, see
-Oefenbaan below) and a sign for `/range` between two leaderboard plinths at
+around the spawn; to the north two leaderboard plinths and behind them the stormbaan (the practice
+range stood there until 2026-11-29, see Oefenbaan below); leaderboards at
 (-10.5, -56, -8.5) and (11.5, -56, -8.5); the paintball HQ to the west (palisade compound,
 command hall, watchtower, flag podium) with the Paintball NPC at (-17.5, -58, 0.5) facing east;
 the friends' camp (private rooms) to the east with a campfire circle, tents and a cabin; to the
@@ -287,9 +287,15 @@ gear string per game in `GEAR`); no plugin config moved. The only in-game edit f
 diff before deploying (walkway planks over the HQ gate taken out) is now in the code. Backup on
 node1: `/root/server5-lobby-backup-20261123/` (region, entities, poi).
 
-2026-11-29: the practice range left the lobby (the owner wanted it out). The north side is now
-open woodland, with an "OEFENBAAN · Typ /range om te oefenen" text display between the
-leaderboards, straight ahead of the spawn.
+2026-11-29: the practice range left the lobby (the owner wanted it out, and something else in its
+place). In its spot, `STORM` (x -8..8, z -42..-12): the stormbaan, an assault course to walk for fun
+(start arch with a "STORMBAAN" display, two rows of log hurdles, a camo net, three log beams over
+a mud pit, a three-high climbing wall with ladders on both faces, a watchtower at the end,
+sandbags along the sides, benches at the start). The "OEFENBAAN · Typ /range om te oefenen"
+display stands next to the Paintball NPC. A world diff before deploying showed no owner edits
+(only drift from later `parts.py` changes: camo-net posts, spruce canopies). Deployed with the
+Oefenbaan on server 5 the same day; backup on node1: `/root/server5-lobby-range-backup-20261129/`
+(region, entities, poi, Paintball config).
 
 ## The practice range
 
