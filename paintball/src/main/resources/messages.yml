@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 10
+version: 11
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -38,7 +38,7 @@ hud:
   bomb: " <#FFB52E><bold>[BOM]"
   # Under the crosshair (subtitle) for the shooter.
   marker: "<font:dbsdw:hud><white>\uE006</white></font> <white><bold>RAAK!"
-  marker-shield: "<font:dbsdw:hud><white>\uE001</white></font> <aqua><bold>SCHILD KAPOT!"
+  marker-shield: "<font:dbsdw:hud><white>\uE001</white></font> <white><bold>SCHILD KAPOT!"
   eliminated: "<font:dbsdw:hud><white>\uE006</white></font> <#FFB52E><bold>UITGESCHAKELD</bold></#FFB52E> <white><victim>"
   streak: "<font:dbsdw:hud><white>\uE006</white></font> <#FFB52E><bold>OP DREEF!</bold></#FFB52E> <white><count></white> <gray>op rij"
   # Scope zoom level after a mouse-wheel notch while aiming.
@@ -133,6 +133,7 @@ shop:
     defuse: "bom ontmanteld"
   bought: "<#9CC05A>Gekocht:</#9CC05A> <item>"
   closed-bomb: "<red>De winkel is alleen open in de koopfase"
+  grenade-wait: "<gray>Gooien kan pas na de koopfase"
   check:
     ok: "<#9CC05A>Klik om te kopen"
     too_poor: "<red>Niet genoeg geld"
@@ -150,7 +151,7 @@ shop:
       lore: "<gray>Haalt meteen één treffer weg"
       use: "<gray>Meteen gebruikt"
     boots:
-      name: "<#2EE6E0><bold>Sprintschoenen"
+      name: "<#C9A66B><bold>Sprintschoenen"
       lore: "<gray>Sneller lopen tot je geraakt bent"
       use: "<gray>Gedragen · sneller lopen"
     rapid_cartridge:
@@ -175,44 +176,52 @@ shop:
       use: "<gray>Gedragen · sneller ontmantelen"
 
 # The bomb mode: attackers plant the paint bomb on the defenders' site, defenders stop or defuse it.
+# Colours: <tc> is the team colour of whoever the line is about; amber #FFB52E only for the bomb and
+# its sites; white for names and numbers; red only for the last seconds on the bomb's timer.
 bomb:
   item: "<#FFB52E><bold>Verfbom</bold></#FFB52E> <gray>· sluip op de bomplek om te leggen"
   item-lore: "<gray>Houd hem vast en sluip op de bomplek"
   site: "<#FFB52E><bold>BOMPLEK"
   # Bomb maps have two sites, A and B.
   site-named: "<#FFB52E><bold>BOMPLEK <site>"
-  timer: "<#FFB52E><bold><seconds></bold></#FFB52E>"
-  attack: "<#FFB52E><bold>AANVALLEN"
-  defend: "<#9CC05A><bold>VERDEDIGEN"
+  # Over the planted bomb; timer-low for the last 10 seconds.
+  timer: "<white><bold><seconds>"
+  timer-low: "<#FF3B30><bold><seconds>"
+  # Title at the start of a round, in the player's own team colour.
+  attack: "<tc><bold>AANVALLEN"
+  defend: "<tc><bold>VERDEDIGEN"
   attack-hint: "<gray>Leg de bom op de plek van <team>"
-  defend-hint: "<gray>Houd <team> weg van je bomplek"
+  defend-hint: "<gray>Houd <team> <gray>weg van je bomplek"
   attack-hint-sites: "<gray>Leg de bom op plek <#FFB52E>A</#FFB52E> of <#FFB52E>B"
-  defend-hint-sites: "<gray>Houd <team> weg van plek <#FFB52E>A</#FFB52E> en <#FFB52E>B"
-  round-title: "<#D9C78F><bold>RONDE <round></bold></#D9C78F><dark_gray>/<max>"
-  go: "<#9CC05A><bold>GO!"
-  swap: "<#FFB52E><bold>WISSEL!</bold></#FFB52E> <gray>De teams ruilen van kant · geld terug op ⛁ <cash>"
-  carrier: "<#FFB52E>»</#FFB52E> <player> <gray>heeft de bom"
-  dropped: "<#FFB52E>»</#FFB52E> <#FFB52E>De bom ligt op de grond!"
-  picked: "<#FFB52E>»</#FFB52E> <player> <gray>pakt de bom op"
-  planting: "<#FFB52E><bold>BOM LEGGEN</bold></#FFB52E> <bar>"
-  defusing: "<#9CC05A><bold>ONTMANTELEN</bold></#9CC05A> <bar>"
+  defend-hint-sites: "<gray>Houd <team> <gray>weg van plek <#FFB52E>A</#FFB52E> en <#FFB52E>B"
+  # Action bar while standing on a site.
+  on-site: "<gray>Je staat op <#FFB52E><bold>plek <site>"
+  on-site-single: "<gray>Je staat op de <#FFB52E><bold>bomplek"
+  round-title: "<white><bold>RONDE <round></bold></white><dark_gray>/<max>"
+  go: "<white><bold>GO!"
+  swap: "<white><bold>WISSEL!</bold></white> <gray>De teams ruilen van kant · geld terug op <white>⛁ <cash>"
+  carrier: "<dark_gray>»</dark_gray> <player> <gray>heeft de <#FFB52E>bom"
+  dropped: "<dark_gray>»</dark_gray> <gray>De <#FFB52E>bom</#FFB52E> ligt op de grond!"
+  picked: "<dark_gray>»</dark_gray> <player> <gray>pakt de <#FFB52E>bom</#FFB52E> op"
+  planting: "<white><bold>Bom leggen</bold></white> <bar>"
+  defusing: "<white><bold>Ontmantelen</bold></white> <bar>"
   planted: "<#FFB52E><bold>DE BOM LIGT!</bold></#FFB52E> <gray>Nog <white><seconds></white>s"
-  planted-by: "<#FFB52E>»</#FFB52E> <player> <#FFB52E>legt de bom!"
-  planted-by-site: "<#FFB52E>»</#FFB52E> <player> <#FFB52E>legt de bom op plek <#FFB52E><bold><site></bold></#FFB52E>!"
-  defused-by: "<#FFB52E>»</#FFB52E> <player> <#9CC05A>ontmantelt de bom!"
+  planted-by: "<dark_gray>»</dark_gray> <player> <gray>legt de <#FFB52E>bom</#FFB52E>!"
+  planted-by-site: "<dark_gray>»</dark_gray> <player> <gray>legt de <#FFB52E>bom</#FFB52E> op plek <#FFB52E><bold><site></bold></#FFB52E>!"
+  defused-by: "<dark_gray>»</dark_gray> <player> <gray>ontmantelt de <#FFB52E>bom</#FFB52E>!"
   hint-plant: "<gray>Sluip met de bom in je hand op de <#FFB52E>bomplek"
   hint-kit: "<gray>Sluip bij de bom om hem te ontmantelen"
-  out-title: "<red><bold>UIT"
+  out-title: "<gray><bold>UIT"
   out-subtitle: "<gray>Kijk mee tot de volgende ronde"
-  won-title: "<team> <#D9C78F><bold>WINT DE RONDE"
+  won-title: "<team> <white><bold>WINT DE RONDE"
   end:
     elimination: "<gray>Alle tegenstanders uitgeschakeld"
-    exploded: "<#FFB52E>De bom is ontploft"
-    defused: "<#9CC05A>De bom is ontmanteld"
+    exploded: "<gray>De <#FFB52E>bom</#FFB52E> is ontploft"
+    defused: "<gray>De bom is ontmanteld"
     time: "<gray>De tijd is op"
   bossbar:
-    buy: "<#FFB52E>Koopfase</#FFB52E> <gray>· ronde <round>/<max> · nog <white><time>"
-    live: "<#D9C78F>Ronde <round>/<max></#D9C78F> <gray>· nog <white><time>"
+    buy: "<white>Koopfase</white> <gray>· ronde <round>/<max> · nog <white><time>"
+    live: "<white>Ronde <round>/<max></white> <gray>· nog <white><time>"
     planted: "<#FFB52E><bold>BOM GELEGD</bold></#FFB52E> <gray>· nog <white><time>"
     post: "<gray>Volgende ronde over <white><time>"
   hud-title: "<#D9C78F><bold>PAINTBALL</bold> <gray>· Verfbom"
