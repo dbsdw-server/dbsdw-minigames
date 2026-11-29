@@ -56,6 +56,11 @@ final class MinigamesLeave implements Listener {
         }, null, MARK_TICKS);
     }
 
+    /** Whether the player is leaving for the minigames right now (until their quit is handled). */
+    boolean isLeaving(UUID id) {
+        return leaving.containsKey(id);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
@@ -63,8 +68,11 @@ final class MinigamesLeave implements Listener {
         if (attachment == null) {
             return;
         }
-        // MONITOR so the text wins over chat plugins (EssentialsX sets its own at HIGHEST).
-        event.quitMessage(messages.get("quit-to-minigames", Placeholder.unparsed("name", player.getName())));
+        // A chat plugin that sends its own leave line (EssentialsC) clears the quit message; it shows
+        // the minigames text through %dbsdwbridge_leave%. Otherwise replace the vanilla line here.
+        if (event.quitMessage() != null) {
+            event.quitMessage(messages.get("quit-to-minigames", Placeholder.unparsed("name", player.getName())));
+        }
         if (Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) {
             String text = messages.raw("discord-quit-to-minigames").replace("<name>", player.getName());
             try {

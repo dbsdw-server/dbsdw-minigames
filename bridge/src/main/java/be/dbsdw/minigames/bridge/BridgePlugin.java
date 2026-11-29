@@ -25,6 +25,9 @@ public final class BridgePlugin extends JavaPlugin {
         }
         MinigamesLeave leave = new MinigamesLeave(this, messages);
         getServer().getPluginManager().registerEvents(leave, this);
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            new BridgePlaceholders(this, leave, messages).register();
+        }
         BridgeTravel travel = new BridgeTravel(this, issuer,
                 getConfig().getString("minigames.host"), getConfig().getInt("minigames.port"), messages, leave);
 

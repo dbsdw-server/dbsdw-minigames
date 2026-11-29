@@ -30,6 +30,10 @@ dependencyResolutionManagement {
             forRepository { maven("https://nexus.scarsz.me/content/groups/public/") { name = "scarsz" } }
             filter { includeGroup("com.discordsrv") }
         }
+        exclusiveContent {
+            forRepository { maven("https://repo.extendedclip.com/releases/") { name = "extendedclip" } }
+            filter { includeGroup("me.clip") }
+        }
     }
 }
 

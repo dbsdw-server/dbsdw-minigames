@@ -1,0 +1,51 @@
+package be.dbsdw.minigames.bridge;
+
+import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.plugin.Plugin;
+
+/**
+ * PlaceholderAPI placeholders. {@code %dbsdwbridge_leave%} is "is naar de minigames" while the player
+ * leaves for the minigames and "left the game" otherwise, for chat plugins that send their own leave
+ * line, e.g. EssentialsC: {@code leave: ... <player> %dbsdwbridge_leave%}.
+ */
+final class BridgePlaceholders extends PlaceholderExpansion {
+    private final Plugin plugin;
+    private final MinigamesLeave leave;
+    private final Messages messages;
+
+    BridgePlaceholders(Plugin plugin, MinigamesLeave leave, Messages messages) {
+        this.plugin = plugin;
+        this.leave = leave;
+        this.messages = messages;
+    }
+
+    @Override
+    public String getIdentifier() {
+        return "dbsdwbridge";
+    }
+
+    @Override
+    public String getAuthor() {
+        return "DBSDW";
+    }
+
+    @Override
+    public String getVersion() {
+        return plugin.getPluginMeta().getVersion();
+    }
+
+    @Override
+    public boolean persist() {
+        return true;
+    }
+
+    @Override
+    public String onRequest(OfflinePlayer player, String params) {
+        if (!"leave".equals(params)) {
+            return null;
+        }
+        boolean minigames = player != null && leave.isLeaving(player.getUniqueId());
+        return messages.raw(minigames ? "leave-text-minigames" : "leave-text-normal");
+    }
+}

@@ -8,6 +8,8 @@ floodgate = "2.2.5-20260917.145236-21"
 voicechat-api = "2.6.25"
 # The version DiscordSRV runs on survival.
 discordsrv = "1.30.5"
+# The version PlaceholderAPI runs on survival.
+placeholderapi = "2.12.3"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
@@ -19,3 +21,4 @@ viaversion-api = { module = "com.viaversion:viaversion-api", version.ref = "viav
 floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgate" }
 voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "voicechat-api" }
 discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" }
+placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }

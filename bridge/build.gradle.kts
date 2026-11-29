@@ -8,6 +8,7 @@ dependencies {
     compileOnly(libs.viaversion.api)
     compileOnly(libs.floodgate.api)
     compileOnly(libs.discordsrv) { isTransitive = false }
+    compileOnly(libs.placeholderapi) { isTransitive = false }
 }
 
 tasks.jar {
