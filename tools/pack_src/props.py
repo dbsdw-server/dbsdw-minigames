@@ -95,6 +95,20 @@ def _band(colour):
     return draw
 
 
+def _grooves(img: Image.Image, d: str) -> None:
+    """Grenade shell: dark vertical grooves and a light pip between them, like a fragmentation body."""
+    if d in ("up", "down"):
+        return
+    w, h = img.size
+    dark, light = darken(OLIVE, 0.35), lighten(OLIVE, 0.25)
+    for x in range(1, w - 1):
+        for y in range(h):
+            if x % 4 == 0:
+                img.putpixel((x, y), dark + (255,))
+            elif x % 4 == 2 and y == h // 2:
+                img.putpixel((x, y), light + (255,))
+
+
 def _cross(img: Image.Image, d: str) -> None:
     """A white cross-and-wrench patch on the front and top of the defuse kit."""
     w, h = img.size
@@ -138,11 +152,11 @@ def paint_grenade_boxes() -> list[Box]:
     middle, a gunmetal fuse on top, a khaki spoon lever down the side and a steel pin ring."""
     return [
         *rod("y", (8, 8), 1.75, 0, 0.5, OLIVE_DARK, gloss=False, outline=None),
-        *rod("y", (8, 8), 2.75, 0.5, 1.25, OLIVE, gloss=False, outline=None),
-        *rod("y", (8, 8), 3.25, 1.25, 2.0, OLIVE, gloss=False, outline=None),
+        *rod("y", (8, 8), 2.75, 0.5, 1.25, OLIVE, decorate=_grooves, gloss=False, outline=None),
+        *rod("y", (8, 8), 3.25, 1.25, 2.0, OLIVE, decorate=_grooves, gloss=False, outline=None),
         *rod("y", (8, 8), 3.5, 2.0, 3.5, OLIVE, decorate=_band(RED), gloss=False, outline=None),
-        *rod("y", (8, 8), 3.25, 3.5, 4.25, OLIVE, gloss=False, outline=None),
-        *rod("y", (8, 8), 2.75, 4.25, 5.0, OLIVE_LIGHT, gloss=False, outline=None),
+        *rod("y", (8, 8), 3.25, 3.5, 4.25, OLIVE, decorate=_grooves, gloss=False, outline=None),
+        *rod("y", (8, 8), 2.75, 4.25, 5.0, OLIVE, decorate=_grooves, gloss=False, outline=None),
         *rod("y", (8, 8), 1.75, 5.0, 5.5, OLIVE_LIGHT, gloss=False, outline=None),
         *rod("y", (8, 8), 1.0, 5.5, 6.75, GUNMETAL),
         # spoon lever: across the top, then down the side
@@ -203,7 +217,7 @@ def display(gui_scale: float, hand_scale: float) -> dict:
 
 PROPS = {
     "bomb": (bomb_boxes, display(0.85, 0.6), 256),
-    "paint_grenade": (paint_grenade_boxes, display(1.1, 0.7), 128),
+    "paint_grenade": (paint_grenade_boxes, display(1.1, 0.9), 128),
     "smoke_grenade": (smoke_grenade_boxes, display(1.0, 0.7), 128),
     "defuse_kit": (defuse_kit_boxes, display(0.9, 0.6), 256),
 }
