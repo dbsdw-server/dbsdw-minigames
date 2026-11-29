@@ -18,7 +18,7 @@ from boxmodel import Box, build
 from models import model_ref, part, rod, rounded, save_png, write_json
 from palette import (GOLD, GREEN, GUNMETAL, GUNMETAL_DARK, KHAKI, KHAKI_DARK, MAGENTA, OLIVE, OLIVE_DARK,
                      OLIVE_LIGHT, ORANGE, OUTLINE, RED, SAND, STEEL, WHITE, YELLOW)
-from pixel import Canvas, darken, ellipse, lighten, mask, polygon, rect, subtract
+from pixel import Canvas, darken, dilate, ellipse, lighten, mask, polygon, rect, subtract
 
 SCREEN = (0x3A, 0x12, 0x10)
 DIGIT = (0xFF, 0x4A, 0x3A)
@@ -284,6 +284,68 @@ SPRITES = {
 }
 
 
+# ---------------------------------------------------------------- bomb site decals (64 x 64, flat)
+
+SITE_AMBER = (0xFF, 0xB5, 0x2E)
+LETTERS = {
+    "a": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    "b": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+}
+
+
+def site_decal(letter: str | None) -> Canvas:
+    """A bomb site painted on the floor: a rough amber paint ring with splatter, a dashed inner ring
+    and the site letter (none for a single site). Transparent elsewhere."""
+    import math
+    import random
+    size = 64
+    c = Canvas(size)
+    rng = random.Random(64 + (ord(letter) if letter else 0))
+    cx = cy = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            d = math.hypot(x - cx, y - cy)
+            a = math.atan2(y - cy, x - cx)
+            wobble = 0.8 * math.sin(a * 7 + 1.3) + 0.6 * math.sin(a * 13)
+            if 26.5 + wobble <= d <= 30.5 + wobble * 0.5:
+                c.px(x, y, SITE_AMBER, 235)
+            elif 25.5 + wobble <= d < 26.5 + wobble:
+                c.px(x, y, darken(SITE_AMBER, 0.35), 235)
+            elif 20 <= d <= 21.5 and int((a + math.pi) / (2 * math.pi) * 24) % 2 == 0:
+                c.px(x, y, darken(SITE_AMBER, 0.15), 200)
+    for _ in range(18):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(22.5, 31.5)
+        x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
+        rad = rng.uniform(0.6, 1.6)
+        c.fill(ellipse(mask((size, size)), (x - rad, y - rad, x + rad, y + rad)), SITE_AMBER, 235)
+    if letter:
+        art = LETTERS[letter]
+        scale = 4
+        x0, y0 = int(cx - 2.5 * scale) + 1, int(cy - 3.5 * scale) + 1
+        m = mask((size, size))
+        for j, row in enumerate(art):
+            for i, ch in enumerate(row):
+                if ch == "#":
+                    rect(m, (x0 + i * scale, y0 + j * scale, x0 + i * scale + scale - 1, y0 + j * scale + scale - 1))
+        c.fill(subtract(dilate(m, 1), m), darken(SITE_AMBER, 0.6), 235)
+        c.fill(m, SITE_AMBER, 245)
+    return c
+
+
+def flat_model(texture: str) -> dict:
+    """One square lying flat through the middle of the block (y = 8), seen from above and below, so an
+    item display can scale it in x and z without moving it up or down."""
+    face = {"uv": [0, 0, 16, 16], "texture": "#0"}
+    return {"textures": {"0": texture, "particle": texture},
+            "elements": [{"from": [0, 8, 0], "to": [16, 8, 16], "shade": False,
+                          "faces": {"up": face, "down": face}}],
+            "display": {"fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}}}
+
+
+SITES = {"bomb_site": None, "bomb_site_a": "a", "bomb_site_b": "b"}
+
+
 def main(out: Path) -> None:
     assets = out / "assets" / "dbsdw"
     models, items, tex = assets / "models" / "item", assets / "items", assets / "textures" / "item"
@@ -298,6 +360,10 @@ def main(out: Path) -> None:
         draw().save(tex / f"{name}.png")
         write_json(models / f"{name}.json", {"parent": "minecraft:item/generated",
                                              "textures": {"layer0": f"dbsdw:item/{name}"}})
+        write_json(items / f"{name}.json", {"model": model_ref(f"dbsdw:item/{name}", False)})
+    for name, letter in SITES.items():
+        site_decal(letter).save(tex / f"{name}.png")
+        write_json(models / f"{name}.json", flat_model(f"dbsdw:item/{name}"))
         write_json(items / f"{name}.json", {"model": model_ref(f"dbsdw:item/{name}", False)})
 
 

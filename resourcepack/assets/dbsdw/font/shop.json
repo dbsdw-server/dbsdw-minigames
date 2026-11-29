@@ -1,0 +1,45 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/shop.png",
+      "ascent": 13,
+      "height": 168,
+      "chars": [
+        "\ue110"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/coin.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "\ue112"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\uf811": -1,
+        "\uf812": -2,
+        "\uf813": -4,
+        "\uf814": -8,
+        "\uf815": -16,
+        "\uf816": -32,
+        "\uf817": -64,
+        "\uf818": -128,
+        "\uf821": 1,
+        "\uf822": 2,
+        "\uf823": 4,
+        "\uf824": 8,
+        "\uf825": 16,
+        "\uf826": 32,
+        "\uf827": 64,
+        "\uf828": 128,
+        "\uf800": -8,
+        "\uf801": -169
+      }
+    }
+  ]
+}

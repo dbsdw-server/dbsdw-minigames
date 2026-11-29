@@ -226,6 +226,93 @@ def menu_background() -> Canvas:
     return c
 
 
+# --------------------------------------------------------------- shop menu (3-row chest)
+
+# Columns of the shop's groups: armour 0-2, weapons 4-5, grenades 7-8; columns 3 and 6 divide them.
+SHOP_GROUPS = ((0, 2), (4, 5), (7, 8))
+SHOP_AMBER = (0xFF, 0xB5, 0x2E)
+
+
+def shop_background() -> Canvas:
+    """The paintball shop: olive camo top. Row 0 holds three group plates (the plugin writes the group
+    names on them), row 1 the item slots of each group with dividers between the groups, row 2 a dark
+    price tag under every item slot (the plugin writes price or bought mark on it). Only the item slots
+    and the player's inventory slots are holes, so empty slots elsewhere never show."""
+    w, h = 176, 168
+    c = Canvas(w, h)
+    panel = rect(mask((w, h)), (0, 0, w - 1, h - 1), radius=4)
+    top = intersect(panel, rect(mask((w, h)), (0, 0, w - 1, 71)))
+    c.fill(panel, SAND)
+    c.fill(top, OLIVE)
+    camo_rng = random.Random(33)
+    for i in range(16):
+        colour = (OLIVE_DARK, BROWN, OLIVE_LIGHT)[i % 3]
+        x, y = camo_rng.uniform(0, w), camo_rng.uniform(16, 72)
+        b = intersect(blob(camo_rng, w, x, y, camo_rng.uniform(8, 14), bumps=5, wobble=0.6).crop((0, 0, w, h)), top)
+        c.fill(b, darken(colour, 0.15))
+    c.fill(rect(mask((w, h)), (1, 72, w - 2, 72)), darken(SAND, 0.25))
+    c.fill(rect(mask((w, h)), (3, 3, w - 4, 14), radius=2), OLIVE_DARK)
+    for first, last in SHOP_GROUPS:
+        x0, x1 = 7 + 18 * first, 7 + 18 * last + 17
+        plate = rect(mask((w, h)), (x0, 19, x1, 31), radius=2)
+        c.shaded(plate, OUTLINE, light=0.12, shade=0.0)
+        c.fill(rect(mask((w, h)), (x0 + 2, 31, x1 - 2, 31)), SHOP_AMBER)
+        for col in range(first, last + 1):
+            x = 7 + 18 * col
+            # item slot (a hole) in row 1
+            c.fill(rect(mask((w, h)), (x, 35, x + 17, 52)), darken(OLIVE_DARK, 0.45))
+            c.fill(rect(mask((w, h)), (x + 1, 52, x + 17, 52)), lighten(OLIVE, 0.25))
+            c.fill(rect(mask((w, h)), (x + 17, 36, x + 17, 52)), lighten(OLIVE, 0.25))
+            c.img.paste((0, 0, 0, 0), (x + 1, 36, x + 17, 52))
+            # price tag in row 2
+            tag = rect(mask((w, h)), (x, 55, x + 17, 66), radius=2)
+            c.shaded(tag, darken(OUTLINE, 0.0), light=0.1, shade=0.0)
+    # dashed dividers between the groups
+    for col in (3, 6):
+        x = 7 + 18 * col + 8
+        for y in range(20, 68, 3):
+            c.fill(rect(mask((w, h)), (x, y, x + 1, y + 1)), darken(OLIVE_DARK, 0.35))
+    for y in SLOT_ROWS[3:]:
+        for col in range(9):
+            x = 7 + 18 * col
+            c.fill(rect(mask((w, h)), (x, y, x + 17, y + 17)), darken(SAND, 0.45))
+            c.fill(rect(mask((w, h)), (x + 1, y + 17, x + 17, y + 17)), WHITE)
+            c.fill(rect(mask((w, h)), (x + 17, y + 1, x + 17, y + 17)), WHITE)
+            c.img.paste((0, 0, 0, 0), (x + 1, y + 1, x + 17, y + 17))
+    c.fill(subtract(panel, erode(panel, 1)), OUTLINE)
+    return c
+
+
+def check_mark() -> Canvas:
+    """A white tick, 7 x 7, coloured by the text colour."""
+    c = Canvas(7)
+    for x, y in ((0, 3), (1, 4), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1), (1, 3), (2, 4), (3, 3), (4, 2), (5, 1)):
+        c.px(x, y, WHITE)
+    return c
+
+
+def coin() -> Canvas:
+    """A small amber coin with a dark rim, 7 x 7, full colour."""
+    c = Canvas(7)
+    m = ellipse(mask((7, 7)), (0, 0, 6, 6))
+    c.shaded(m, SHOP_AMBER, light=0.3, shade=0.3)
+    c.fill(subtract(m, erode(m, 1)), darken(SHOP_AMBER, 0.5))
+    c.px(3, 2, darken(SHOP_AMBER, 0.4)).px(3, 3, darken(SHOP_AMBER, 0.4)).px(3, 4, darken(SHOP_AMBER, 0.4))
+    return c
+
+
+# The vanilla ASCII sheet (16 x 16 cells of 8 px), for text at a chosen height in the shop menu.
+ASCII_ROWS = ["\u0000" * 16, "\u0000" * 16,
+              " !\"#$%&'()*+,-./", "0123456789:;<=>?", "@ABCDEFGHIJKLMNO", "PQRSTUVWXYZ[\\]^_",
+              "`abcdefghijklmno", "pqrstuvwxyz{|}~\u0000"] + ["\u0000" * 16] * 8
+# Text tops: a glyph's top lands at y = 13 - ascent in the chest screen (title baseline).
+SHOP_HEAD_ASCENT = -9     # group names on the plates of row 0 (y 22)
+SHOP_PRICE_ASCENT = -44   # prices on the tags of row 2 (y 57)
+# Space glyphs in dbsdw:shop: -1 ... -128 and +1 ... +128 in powers of two.
+SHOP_SPACES = {**{chr(0xF811 + i): -(1 << i) for i in range(8)}, **{chr(0xF821 + i): 1 << i for i in range(8)},
+               "\uf800": -8, "\uf801": -169}
+
+
 # --------------------------------------------------------------- fonts
 
 HUD = [  # (char, file, ascent, height)
@@ -252,6 +339,9 @@ def main(out: Path) -> None:
     bubble().save(tex / "protected.png")
     team_splat().save(tex / "team.png")
     menu_background().save(tex / "menu.png")
+    shop_background().save(tex / "shop.png")
+    check_mark().save(tex / "check.png")
+    coin().save(tex / "coin.png")
 
     def write(name: str, providers: list[dict]) -> None:
         path = base / "font" / f"{name}.json"
@@ -263,6 +353,18 @@ def main(out: Path) -> None:
     write("menu", [bitmap("menu", MENU_ASCENT, MENU_HEIGHT, ""),
                    {"type": "space", "advances": {"": -8, "": -169}}])
 
+    # The shop: background, cash coin, and the spaces the plugin places text with.
+    write("shop", [bitmap("shop", MENU_ASCENT, MENU_HEIGHT, "\ue110"), bitmap("coin", 7, 7, "\ue112"),
+                   {"type": "space", "advances": SHOP_SPACES}])
+
+    def text_font(ascent: int, extra: list[dict]) -> list[dict]:
+        sheet = {"type": "bitmap", "file": "minecraft:font/ascii.png", "ascent": ascent, "height": 8,
+                 "chars": ASCII_ROWS}
+        return [{"type": "space", "advances": {" ": 4}}, sheet, *extra]
+
+    write("shop_head", text_font(SHOP_HEAD_ASCENT, []))
+    write("shop_price", text_font(SHOP_PRICE_ASCENT, [bitmap("check", SHOP_PRICE_ASCENT, 7, "\ue111"),
+                                                      bitmap("coin", SHOP_PRICE_ASCENT, 7, "\ue112")]))
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]))
