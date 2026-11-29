@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 13
+version: 14
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -107,11 +107,15 @@ result:
   # Sent to each player after the shared lines.
   you: "<#D9C78F>Jij:</#D9C78F> <white><eliminations></white> <gray>uitgeschakeld <dark_gray>·</dark_gray> <white><hits></white> <gray>treffers <dark_gray>·</dark_gray> <white><accuracy>%</white> <gray>raak <dark_gray>·</dark_gray> <gray>beste reeks <white><streak>"
 
-# Shooting range in the lobby.
+# The practice range (/range takes players there and back to the lobby).
 practice:
-  title: "<#D9C78F><bold>OEFENTERREIN"
+  title: "<#D9C78F><bold>OEFENBAAN"
   hint: "<gray>Rechtsklik om te vuren · sluip om te richten · scroll om te zoomen"
   down: "<font:dbsdw:hud><white>\uE006</white></font> <#FFB52E><bold>DOELWIT NEER!"
+  joined: "<#9CC05A>Je bent op de oefenbaan. <gray>Typ <white>/range</white> om terug naar de lobby te gaan."
+  left: "<#9CC05A>Terug in de lobby."
+  busy: "<#FFB52E>Je zit in een spel. <gray>Na het spel kan je naar de oefenbaan met <white>/range</white>."
+  off: "<#FFB52E>De oefenbaan is er nu niet."
 
 # Playing against bots (/solo, start alone in a room, or bots the room's host adds to the teams).
 # The shop (rooms with the shop on, and the bomb mode). Cash is per match: <cash> and <price> are amounts.

@@ -101,6 +101,8 @@ public final class MinigameCorePlugin extends JavaPlugin {
         QueueBook queues = new QueueBook(pool, new QueueTimings(getConfig().getInt("queue.countdown-seconds"),
                 getConfig().getInt("queue.full-countdown-seconds")), rnd);
         LobbyService lobby = new LobbyService(this, messages);
+        // Games put players back in the lobby with it (e.g. Paintball's /range on the way back).
+        getServer().getServicesManager().register(LobbyService.class, lobby, this, ServicePriority.Normal);
         if (lobby.spawn().isEmpty()) {
             getLogger().warning("[lobby] lobby spawn not set — use /mg setlobby");
         }

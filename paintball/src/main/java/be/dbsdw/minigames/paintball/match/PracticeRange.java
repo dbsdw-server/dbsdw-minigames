@@ -40,8 +40,9 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.util.Vector;
 
 /**
- * The practice range in the lobby: walking into its zone hands out a gun (it goes again on the way
- * out), and pop-up dummies take paint: a hit marker per hit, and after a few hits a dummy sinks into
+ * The practice range, away from the lobby: {@code /range} brings a player to its spawn and back to the
+ * lobby again. Being in its zone hands out a gun (it goes again on the way out), and pop-up dummies
+ * take paint: a hit marker per hit, and after a few hits a dummy sinks into
  * the floor and rises again a little later. Paintballs splat on the walls as in a match; nothing
  * is counted or saved, and other players are not hit.
  */
@@ -64,6 +65,7 @@ public final class PracticeRange {
     private final Messages messages;
     private final String worldName;
     private final RangeBox box;
+    private final Spot spawn;
     private final List<Dummy> dummies = new ArrayList<>();
     private final Scope scope;
     private final Splats splats;
@@ -90,13 +92,14 @@ public final class PracticeRange {
         }
     }
 
-    public PracticeRange(PaintballGame game, String worldName, RangeBox box, List<Spot> spots,
+    public PracticeRange(PaintballGame game, String worldName, RangeBox box, Spot spawn, List<Spot> spots,
                          int targetHits, long targetDownTicks) {
         this.game = game;
         this.settings = game.settings();
         this.messages = game.messages();
         this.worldName = worldName;
         this.box = box;
+        this.spawn = spawn;
         for (Spot spot : spots) {
             dummies.add(new Dummy(spot, new PopupTarget(targetHits, targetDownTicks)));
         }
@@ -135,6 +138,22 @@ public final class PracticeRange {
         tickBalls();
         splats.tick(now);
         tickDummies(world);
+    }
+
+    /** Whether the player stands in the range's zone. */
+    public boolean contains(Player p) {
+        Location loc = p.getLocation();
+        return p.getWorld().getName().equals(worldName) && box.contains(loc.getX(), loc.getY(), loc.getZ());
+    }
+
+    /** Takes the player to the range's spawn; false when its world is not loaded. */
+    public boolean bring(Player p) {
+        World world = Bukkit.getWorld(worldName);
+        if (world == null) {
+            return false;
+        }
+        p.teleport(new Location(world, spawn.x(), spawn.y(), spawn.z(), spawn.yaw(), 0));
+        return true;
     }
 
     /** A right-click with the gun; false when the player is not on the range. */

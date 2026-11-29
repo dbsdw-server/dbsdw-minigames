@@ -260,8 +260,8 @@ paintball checks), and writes `flags: {}` for maps without flags.
 
 **Basiskamp** (2026-11-22, 112 × 112, x -56..55, z -56..55, ground at y -59, spawn 0.5 -58 0.5
 facing north). A woodland army camp in Woudfront's style: a parade ground with a ring emblem
-around the spawn; the practice range to the north (log palisade lanes, firing shed, earth berm;
-the Paintball practice zone x -8..8, z -9..-39, y -59..-51); two leaderboard plinths at
+around the spawn; to the north forest (the practice range stood there until 2026-11-29, see
+Oefenbaan below) and a sign for `/range` between two leaderboard plinths at
 (-10.5, -56, -8.5) and (11.5, -56, -8.5); the paintball HQ to the west (palisade compound,
 command hall, watchtower, flag podium) with the Paintball NPC at (-17.5, -58, 0.5) facing east;
 the friends' camp (private rooms) to the east with a campfire circle, tents and a cabin; to the
@@ -286,6 +286,26 @@ longer reads as paintball only. The NPCs are summoned by the `entities` function
 gear string per game in `GEAR`); no plugin config moved. The only in-game edit found in a world
 diff before deploying (walkway planks over the HQ gate taken out) is now in the code. Backup on
 node1: `/root/server5-lobby-backup-20261123/` (region, entities, poi).
+
+2026-11-29: the practice range left the lobby (the owner wanted it out). The north side is now
+open woodland, with an "OEFENBAAN · Typ /range om te oefenen" text display between the
+leaderboards, straight ahead of the spawn.
+
+## The practice range
+
+**Oefenbaan** (2026-11-29, `oefenbaan.py`, 41 × 55 at x -532..-492, z -532..-478, ground at
+y -59). The old lobby range on its own, far from the lobby and the arenas: a closed log palisade
+(the lobby version was open to the parade ground; now a wall runs behind the firing shed),
+lanes with five dummy posts, an earth berm and a high log wall at the far end, crates in the
+shed, and forest all round so the view over the walls is trees. Barriers stand on every wall up
+to the top of the build, so nobody climbs out from the berm. `/range` (Paintball) teleports to
+the spawn in the shed (-511.5, -58, -491.5, facing north) and back to the lobby (`LobbyService.send`,
+which also gives the lobby items back). Zone x -520..-504, y -59..-51, z -520..-490; the values
+are in `out/oefenbaan/lobby.txt` and the repo's Paintball `config.yml` (`practice.spawn`,
+`corner-1/2`, `targets`). The text display is tagged `dbsdw_oefenbaan`, not `dbsdw_lobby`, because
+the lobby's `entities` function kills every `dbsdw_lobby` display in the world. `build.py` treats
+it as a lobby (`LOBBY = True`): the report checks the lanes and berm are reachable and no floor
+reaches the edge.
 
 ## Sources
 

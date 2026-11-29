@@ -1,9 +1,10 @@
 """Basiskamp: the minigame server's lobby, a woodland camp in the style of Woudfront.
 
-The player arrives on the parade ground in the middle (world 0, 0) facing north, where the
-practice range runs into the trees. Around the parade ground:
+The player arrives on the parade ground in the middle (world 0, 0) facing north, towards the
+two leaderboard plinths and the forest behind them. The practice range is not here: /range takes
+players to it (oefenbaan.py). Around the parade ground:
 
-  north      practice range (log palisade lanes, firing shed, earth berm), two leaderboard plinths
+  north      two leaderboard plinths, a sign for /range, forest
   west       paintball HQ: a palisade compound with a command hall, watchtower and the game NPC
   east       friends' camp (private rooms): campfire circle, tents and a cabin
   south      the games square under a timber arch, one stand per game with its NPC:
@@ -37,8 +38,6 @@ SEED = 91
 CANVAS = Canvas(SX, SY, SZ, SEED)
 
 PLAZA_R = 9.5
-RANGE = (48, 17, 64, 47)          # world x -8..8, z -39..-9 (Paintball practice zone)
-TARGETS = [(51, 35), (56, 30), (60, 34), (53, 24), (59, 21)]   # dummy blocks (Paintball config)
 HQ = (12, 45, 34, 67)
 HQ_GATE = (54, 58)                # z range of the east gate
 NPC = (38.5, G + 1, 56.5, -90.0)  # in front of the HQ gate, facing the parade ground
@@ -98,7 +97,7 @@ def plaza_d(x, z):
 
 
 def built_rects():
-    out = [RANGE, HQ, BARRACKS, DEPOT, MOTOR, (78, 46, 102, 67), VALVLOER, CHESS, HIDE]
+    out = [HQ, BARRACKS, DEPOT, MOTOR, (78, 46, 102, 67), VALVLOER, CHESS, HIDE]
     for (x, _, z, _) in GAME_NPCS.values():
         out.append((int(x) - 2, int(z) - 2, int(x) + 2, int(z) + 2))
     out.append((44, 100, 68, 110))
@@ -229,70 +228,6 @@ def boards(c: Canvas):
         for dx, dz in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
             c.column(bx + dx, bz + dz, G + 1, G + 2, "spruce_log[axis=y]")
             c.set(bx + dx, G + 3, bz + dz, "lantern[hanging=false]")
-
-
-# --------------------------------------------------------------------------- practice range
-
-
-def practice_range(c: Canvas):
-    x1, z1, x2, z2 = RANGE
-    lane = Pal(("coarse_dirt", 4), ("packed_mud", 2), ("dirt_path", 1), ("gravel", 1), seed=30, scale=2)
-    for x in range(x1 + 1, x2):
-        for z in range(z1, z2 + 1):
-            c.set(x, G, z, lane)
-            for y in range(G + 1, G + 9):
-                c.set(x, y, z, "air")
-    # palisade sides (3 high, every fourth log one higher) with a plank walkway look
-    for z in range(z1, z2 + 1):
-        for x in (x1, x2):
-            top = 3 + (1 if z % 4 == 0 else 0)
-            c.set(x, G, z, "dirt")
-            for y in range(G + 1, G + top + 1):
-                c.set(x, y, z, LOGS)
-    # back berm: earth bank with hay targets and a high log wall
-    for z in range(z1, z1 + 3):
-        for x in range(x1 + 1, x2):
-            hgt = 3 - (z - z1)
-            for y in range(G + 1, G + hgt + 1):
-                c.set(x, y, z, Pal(("coarse_dirt", 3), ("rooted_dirt", 1), ("moss_block", 1), seed=31))
-            if z == z1 + 2 and x % 3 == 0:
-                c.set(x, G + 1, z, "hay_block[axis=y]")
-    for x in range(x1, x2 + 1):
-        for y in range(G + 1, G + 7):
-            c.set(x, y, z1 - 1, LOGS)
-        c.set(x, G + 7, z1 - 1, "spruce_slab[type=bottom]" if x % 2 else "spruce_planks")
-    # distance markers on the side walls: a lantern every 8 blocks
-    for z in range(z2 - 8, z1 + 3, -8):
-        for x in (x1, x2):
-            c.set(x, G + 4 + (1 if z % 4 == 0 else 0), z, "lantern[hanging=false]")
-    # firing shed at the south end: log posts, slab roof with overhang, a rail to lean on
-    s1, s2 = z2 - 4, z2
-    for x in (x1, x2):
-        for z in (s1, s2):
-            c.column(x, z, G + 1, G + 4, "spruce_log[axis=y]")
-    for x in range(x1 - 1, x2 + 2):
-        for z in range(s1 - 1, s2 + 2):
-            edge = x in (x1 - 1, x2 + 1) or z in (s1 - 1, s2 + 1)
-            c.set(x, G + 5, z, "dark_oak_slab[type=bottom]" if edge else "dark_oak_planks")
-    for x in range(x1, x2 + 1):
-        c.set(x, G + 4, s1, "spruce_log[axis=x]")
-        c.set(x, G + 4, s2, "spruce_log[axis=x]")
-        c.set(x, G, s2, "spruce_planks")
-        c.set(x, G, s2 - 1, "spruce_planks")
-        c.set(x, G, s2 - 2, "spruce_planks")
-    for x in range(x1 + 1, x2):
-        if x % 4 != 0:
-            c.set(x, G + 1, s1, "spruce_trapdoor[facing=south,half=top,open=false]")
-        c.set(x, G + 3, s1 - 1, "air")
-    for x in range(x1 + 2, x2 - 1, 4):
-        c.set(x, G + 4, s1 + 2, "lantern[hanging=true]")
-    # target posts behind each dummy (a log stub, a hay bale) so the dummies read as targets
-    for tx, tz in TARGETS:
-        c.set(tx, G, tz, "packed_mud")
-        c.set(tx, G, tz - 1, "spruce_log[axis=x]")
-    # entrance: open to the parade ground, sandbags beside the opening
-    for x in (x1 - 1, x2 + 1):
-        P.sandbags(c, x, z2 - 6, x, z2 - 1, G + 1, 1.5)
 
 
 # --------------------------------------------------------------------------- paintball HQ
@@ -1036,9 +971,9 @@ def entity_cmds():
     ]
     for mob in ("sheep", "cow", "pig", "chicken", "horse", "zombie_horse", "rabbit"):
         cmds.append(f"kill @e[type=minecraft:{mob},{box}]")
-    x1, z1, x2, z2 = RANGE
     cmds += [
-        text((x1 + x2) / 2 + 0.5, G + 6.3, z2 + 1.5, "OEFENTERREIN", "Loop naar binnen voor een geweer", 2.0),
+        # between the leaderboards, straight ahead of the spawn
+        text(C + 0.5, G + 3.2, BOARDS[0][1] + 0.5, "OEFENBAAN", "Typ /range om te oefenen", 1.6),
         text(HQ[2] + 1.5, G + 8.4, (HQ_GATE[0] + HQ_GATE[1]) / 2 + 0.5, "PAINTBALL", "Commandopost", 2.4),
         text(FRIENDS[0] + 0.5, G + 5.5, FRIENDS[1] + 0.5, "SPEEL MET VRIENDEN",
              "/room of het item in je hotbar", 1.8),
@@ -1105,15 +1040,7 @@ def npc_cmd(game, name, pos, gear):
 # world positions the plugins need (written to lobby.txt by build.py)
 def config_notes():
     sx, sy, sz = w(*SPAWN[:3])
-    x1, z1, x2, z2 = RANGE
-    a, b = w(x1, G, z1), w(x2, G + 8, z2)
-    lines = [f"lobby spawn: {sx} {sy} {sz} yaw {SPAWN[3]}",
-             f"practice corner-1: [{a[0]}, {a[1]}, {a[2]}]  corner-2: [{b[0]}, {b[1]}, {b[2]}]",
-             "practice targets:"]
-    for tx, tz in TARGETS:
-        p = w(tx + 0.5, G + 1, tz + 0.5)
-        lines.append(f"  - [{p[0]}, {p[1]}, {p[2]}, 0]")
-    lines.append("leaderboards:")
+    lines = [f"lobby spawn: {sx} {sy} {sz} yaw {SPAWN[3]}", "leaderboards:"]
     for bx, bz in BOARDS:
         p = w(bx + 0.5, G + 3, bz + 0.5)
         lines.append(f"  {p}")
@@ -1126,7 +1053,7 @@ def config_notes():
 
 # checks: these must be reachable on foot from the spawn
 POINTS = {
-    "practice range": (56, G + 1, 30),
+    "north woods": (56, G + 1, 40),
     "npc": (int(NPC[0]), G + 1, int(NPC[2])),
     "hq hall": (HQ[0] + 8, G + 1, 56),
     "friends' camp": (FRIENDS[0] - 3, G + 1, FRIENDS[1]),
@@ -1148,7 +1075,6 @@ def build():
     terrain(c)
     plaza(c)
     boards(c)
-    practice_range(c)
     hq(c)
     friends(c)
     games_square(c)

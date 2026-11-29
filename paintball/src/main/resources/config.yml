@@ -73,19 +73,22 @@ splats:
   max-per-arena: 300
 
 practice:
-  # Shooting range in the lobby: walking into the zone gives a gun, leaving takes it again.
+  # Shooting range away from the lobby (tools/maps/oefenbaan.py): /range takes players to the spawn and
+  # back to the lobby. Being in the zone gives a gun, leaving takes it again.
   enabled: true
   world: world
+  # Where /range puts players: x, y, z and yaw (180 = facing north).
+  spawn: [-511.5, -58, -491.5, 180.0]
   # Two corner blocks of the zone (both included).
-  corner-1: [-8, -59, -9]
-  corner-2: [8, -51, -39]
+  corner-1: [-520, -59, -520]
+  corner-2: [-504, -51, -490]
   # Pop-up dummies: x, y, z (feet) and yaw (0 = facing south, +Z).
   targets:
-    - [-4.5, -58, -20.5, 0]
-    - [0.5, -58, -25.5, 0]
-    - [4.5, -58, -21.5, 0]
-    - [-2.5, -58, -31.5, 0]
-    - [3.5, -58, -34.5, 0]
+    - [-516.5, -58, -501.5, 0]
+    - [-511.5, -58, -506.5, 0]
+    - [-507.5, -58, -502.5, 0]
+    - [-514.5, -58, -512.5, 0]
+    - [-508.5, -58, -515.5, 0]
   # A dummy sinks into the floor after this many hits and rises again after this long.
   target-hits: 3
   target-down-seconds: 3

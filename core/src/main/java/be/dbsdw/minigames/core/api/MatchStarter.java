@@ -21,6 +21,9 @@ public interface MatchStarter {
     /** Whether the player is online and in no match and no private room (a queue is fine). */
     boolean available(UUID player);
 
+    /** Whether the player is playing a match right now (a queue or private room does not count). */
+    boolean inMatch(UUID player);
+
     /**
      * Reserves an arena for the mode and starts the match at once with exactly these teams (team
      * index = position in the list). The players leave any queue they were in.

@@ -100,6 +100,11 @@ Admin commands need `minigames.admin` (ops have it). Positions are taken from wh
   `queue.full-countdown-seconds`, 10, once the queue is full). Players beyond the maximum stay
   queued for the next match. Results show for `match.results-seconds` (10), then everyone returns
   to the lobby. `/leave` leaves the queue or the match.
+- Practice range (`/range`, alias `/oefenbaan`, Paintball): takes a player from the lobby to the
+  Oefenbaan, a closed shooting range away from the lobby (`tools/maps/oefenbaan.py`), and `/range`
+  again takes them back to the lobby. On the range they get a practice gun and shoot pop-up dummies;
+  nothing is counted. Not during a match (a queue or room is fine; a starting match takes them).
+  Spawn, zone and dummies: `practice.*` in Paintball's config.yml.
 - Team sizes: a game can split a mode's public queue into one queue per team size
   (`GameType#queueSizes`). Paintball team deathmatch has 1v1, 2v2, 3v3 and 4v4
   (`tdm.queue-sizes` in Paintball's config.yml): clicking TDM in the menu opens a sizes menu, and

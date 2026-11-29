@@ -2,6 +2,8 @@ package be.dbsdw.minigames.paintball;
 
 import be.dbsdw.minigames.core.Messages;
 import be.dbsdw.minigames.core.api.GameRegistry;
+import be.dbsdw.minigames.core.api.MatchStarter;
+import be.dbsdw.minigames.core.lobby.LobbyService;
 import be.dbsdw.minigames.paintball.match.PracticeRange;
 import be.dbsdw.minigames.paintball.rules.BombSettings;
 import be.dbsdw.minigames.paintball.rules.ModeRules;
@@ -10,6 +12,7 @@ import be.dbsdw.minigames.paintball.rules.PowerupType;
 import be.dbsdw.minigames.paintball.rules.RangeBox;
 import be.dbsdw.minigames.paintball.rules.Settings;
 import be.dbsdw.minigames.paintball.rules.ShopCash;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -25,13 +28,19 @@ public final class PaintballPlugin extends JavaPlugin {
         }
     }
 
-    /** The lobby practice range from config, or null when it is off. */
+    /** The practice range from config, or null when it is off. */
     private static PracticeRange practice(FileConfiguration c, PaintballGame game) {
         if (!c.getBoolean("practice.enabled")) {
             return null;
         }
         int[] a = block(c, "practice.corner-1");
         int[] b = block(c, "practice.corner-2");
+        List<?> at = c.getList("practice.spawn", List.of());
+        if (at.size() != 4) {
+            throw new IllegalArgumentException("spawn needs x, y, z and yaw");
+        }
+        PracticeRange.Spot spawn = new PracticeRange.Spot(num(at.get(0)), num(at.get(1)), num(at.get(2)),
+                (float) num(at.get(3)));
         List<PracticeRange.Spot> spots = new ArrayList<>();
         for (List<?> t : c.getList("practice.targets", List.of()).stream().map(o -> (List<?>) o).toList()) {
             if (t.size() != 4) {
@@ -40,7 +49,7 @@ public final class PaintballPlugin extends JavaPlugin {
             spots.add(new PracticeRange.Spot(num(t.get(0)), num(t.get(1)), num(t.get(2)), (float) num(t.get(3))));
         }
         return new PracticeRange(game, c.getString("practice.world", "world"),
-                RangeBox.of(a[0], a[1], a[2], b[0], b[1], b[2]), spots,
+                RangeBox.of(a[0], a[1], a[2], b[0], b[1], b[2]), spawn, spots,
                 c.getInt("practice.target-hits"), seconds(c, "practice.target-down-seconds"));
     }
 
@@ -54,7 +63,7 @@ public final class PaintballPlugin extends JavaPlugin {
 
     private static double num(Object o) {
         if (!(o instanceof Number n)) {
-            throw new IllegalArgumentException("targets: " + o + " is not a number");
+            throw new IllegalArgumentException(o + " is not a number");
         }
         return n.doubleValue();
     }
@@ -99,6 +108,12 @@ public final class PaintballPlugin extends JavaPlugin {
                     + " targets in world " + c.getString("practice.world"));
         }
         getServer().getPluginManager().registerEvents(new PaintballListener(game, range), this);
+        RangeCommand rangeCommand = new RangeCommand(game, range,
+                getServer().getServicesManager().load(LobbyService.class),
+                getServer().getServicesManager().load(MatchStarter.class));
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+                event.registrar().register("range", "Paintball: naar de oefenbaan en terug", List.of("oefenbaan"),
+                        rangeCommand));
         getLogger().info("[paintball] enabled: tdm " + describe(settings.tdm()) + "; ctf " + describe(settings.ctf())
                 + "; power-ups " + settings.powerups().enabled().size() + "; bomb " + bomb.minPerTeam() + "-"
                 + bomb.maxPerTeam() + " per team, first to " + bomb.winRounds() + " of " + bomb.maxRounds()
