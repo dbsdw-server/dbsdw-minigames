@@ -26,6 +26,10 @@ dependencyResolutionManagement {
             forRepository { maven("https://repo.opencollab.dev/main/") { name = "opencollab" } }
             filter { includeGroupAndSubgroups("org.geysermc") }
         }
+        exclusiveContent {
+            forRepository { maven("https://nexus.scarsz.me/content/groups/public/") { name = "scarsz" } }
+            filter { includeGroup("com.discordsrv") }
+        }
     }
 }
 

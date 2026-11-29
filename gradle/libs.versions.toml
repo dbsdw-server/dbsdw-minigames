@@ -6,6 +6,8 @@ viaversion = "5.12.2"
 # Floodgate publishes no releases; this timestamped snapshot is immutable.
 floodgate = "2.2.5-20260917.145236-21"
 voicechat-api = "2.6.25"
+# The version DiscordSRV runs on survival.
+discordsrv = "1.30.5"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
@@ -16,3 +18,4 @@ authme-core = { module = "fr.xephi:authme-core", version.ref = "authme" }
 viaversion-api = { module = "com.viaversion:viaversion-api", version.ref = "viaversion" }
 floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgate" }
 voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "voicechat-api" }
+discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" }

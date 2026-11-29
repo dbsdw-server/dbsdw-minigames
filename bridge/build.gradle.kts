@@ -7,6 +7,7 @@ dependencies {
     compileOnly(libs.authme.core) { isTransitive = false }
     compileOnly(libs.viaversion.api)
     compileOnly(libs.floodgate.api)
+    compileOnly(libs.discordsrv) { isTransitive = false }
 }
 
 tasks.jar {

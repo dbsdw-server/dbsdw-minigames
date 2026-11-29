@@ -23,8 +23,10 @@ public final class BridgePlugin extends JavaPlugin {
             TicketVerifier verifier = new TicketVerifier(signer, Destination.SURVIVAL, clock, new NonceCache(clock));
             getServer().getPluginManager().registerEvents(new TicketLoginListener(verifier, getLogger()), this);
         }
+        MinigamesLeave leave = new MinigamesLeave(this, messages);
+        getServer().getPluginManager().registerEvents(leave, this);
         BridgeTravel travel = new BridgeTravel(this, issuer,
-                getConfig().getString("minigames.host"), getConfig().getInt("minigames.port"), messages);
+                getConfig().getString("minigames.host"), getConfig().getInt("minigames.port"), messages, leave);
 
         QueueNotifier.start(this, travel, messages, getConfig().getString("queue-notify.status-url", ""),
                 getConfig().getInt("queue-notify.minutes-between", 10), getConfig().getInt("queue-notify.poll-seconds", 15));

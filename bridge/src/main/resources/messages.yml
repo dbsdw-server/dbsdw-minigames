@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 4
+version: 5
 
 not-logged-in: "<red>Log eerst in, dan kun je naar de minigames."
 bedrock: "<red>De minigames werken voorlopig alleen op Minecraft Java Edition."
@@ -13,3 +13,7 @@ npc-removed: "<green><count> minigames-NPC('s) verwijderd."
 queue-notify: "<#D9C78F>[Minigames]</#D9C78F> <white><queued></white><gray>/<white><max></white> spelers wachten op <white><name></white>. <click>"
 queue-notify-click: "<#9CC05A><bold>[Doe mee]</bold>"
 queue-notify-hover: "<gray>Klik om naar de minigames te gaan, in de wachtrij voor <white><name></white>"
+# Leave message when a player goes to the minigames, instead of the usual "left the game". <name> = player.
+quit-to-minigames: "<yellow><name> is naar de minigames"
+# The same for Discord (DiscordSRV, plain text). <name> = player.
+discord-quit-to-minigames: "<name> is naar de minigames"

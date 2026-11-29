@@ -25,14 +25,16 @@ public final class BridgeTravel {
     private final String host;
     private final int port;
     private final Messages messages;
+    private final MinigamesLeave leave;
 
     /** {@code issuer} is null when the ticket secret is missing: travel is then refused. */
-    BridgeTravel(Plugin plugin, TicketIssuer issuer, String host, int port, Messages messages) {
+    BridgeTravel(Plugin plugin, TicketIssuer issuer, String host, int port, Messages messages, MinigamesLeave leave) {
         this.plugin = plugin;
         this.issuer = issuer;
         this.host = host;
         this.port = port;
         this.messages = messages;
+        this.leave = leave;
     }
 
     public void sendToMinigames(Player player) {
@@ -82,6 +84,7 @@ public final class BridgeTravel {
                 player.storeCookie(COOKIE, issuer.issue(id, name, Destination.MINIGAMES));
                 // Always set, so an old queue choice never carries over to a plain visit.
                 player.storeCookie(QUEUE_COOKIE, queueKey == null ? new byte[0] : queueKey.getBytes(StandardCharsets.UTF_8));
+                leave.mark(player);
                 player.transfer(host, port);
                 plugin.getLogger().info("[travel] " + name + " -> minigames" + (queueKey == null ? "" : " (queue " + queueKey + ")"));
             }, null);
