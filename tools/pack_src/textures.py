@@ -14,7 +14,7 @@ import sys
 from PIL import ImageChops
 from pathlib import Path
 
-from palette import (BLUE, BROWN, CYAN, GOLD, GREEN, GUNMETAL, GUNMETAL_DARK, KHAKI, KHAKI_DARK, MAGENTA, OLIVE, OLIVE_DARK,
+from palette import (BLUE, BROWN, CYAN, GOLD, LIME, GREEN, GUNMETAL, GUNMETAL_DARK, KHAKI, KHAKI_DARK, MAGENTA, OLIVE, OLIVE_DARK,
                      OLIVE_LIGHT, ORANGE, OUTLINE, RED, SAND, WHITE, YELLOW)
 from pixel import (Canvas, blob, darken, dilate, ellipse, erode, intersect, lighten, mask, polygon,
                    rect, shift, subtract, union)
@@ -201,7 +201,8 @@ def icon_speed() -> object:
 
 
 def icon_shield() -> object:
-    return polygon(mask((32, 32)), [(16, 6), (24, 9), (23, 18), (16, 26), (9, 18), (8, 9)])
+    """A heater shield: flat top, straight sides, curving to a point."""
+    return polygon(mask((32, 32)), [(8, 6), (24, 6), (24, 15), (22.5, 19.5), (16, 26.5), (9.5, 19.5), (8, 15)])
 
 
 def icon_plus() -> object:
@@ -214,7 +215,7 @@ def icon_plus() -> object:
 POWERUPS = {
     "rapid_fire": (ORANGE, icon_bolt),
     "triple_shot": (MAGENTA, icon_triple),
-    "speed": (CYAN, icon_speed),
+    "speed": (LIME, icon_speed),
     "shield": (GOLD, icon_shield),
     "repair": (GREEN, icon_plus),
 }
@@ -224,9 +225,11 @@ def powerup(name: str) -> Canvas:
     colour, icon = POWERUPS[name]
     c = badge(colour, icon())
     if name == "shield":
-        # A gold stripe down the middle of the shield.
-        inner = intersect(erode(icon_shield(), 2), rect(mask((32, 32)), (15, 0, 16, 31)))
-        c.fill(inner, GOLD)
+        # Heraldic field: white left, light grey right, a gold cross over both.
+        inner = erode(icon_shield(), 2)
+        c.fill(intersect(inner, rect(mask((32, 32)), (16, 0, 31, 31))), (0xD6, 0xDA, 0xCE))
+        c.fill(intersect(inner, rect(mask((32, 32)), (15, 0, 16, 31))), GOLD)
+        c.fill(intersect(inner, rect(mask((32, 32)), (0, 11, 31, 12))), GOLD)
     return c
 
 

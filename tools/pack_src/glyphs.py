@@ -14,7 +14,7 @@ import random
 import sys
 from pathlib import Path
 
-from palette import (BLUE, BROWN, CYAN, GOLD, GREEN, KHAKI_DARK, MAGENTA, OLIVE, OLIVE_DARK, OLIVE_LIGHT, ORANGE,
+from palette import (BLUE, BROWN, CYAN, GOLD, LIME, GREEN, KHAKI_DARK, MAGENTA, OLIVE, OLIVE_DARK, OLIVE_LIGHT, ORANGE,
                      OUTLINE, RED, SAND, WHITE, YELLOW)
 from pixel import Canvas, blob, darken, ellipse, erode, intersect, lighten, mask, polygon, rect, shift, subtract, union
 
@@ -67,7 +67,7 @@ ICONS = {
         .oddddddo
         ..ooooo..
     """),
-    "speed": (CYAN, """
+    "speed": (LIME, """
         ..ooooo..
         .occccco.
         ocwwcwwdo
@@ -93,11 +93,24 @@ ICONS = {
 
 
 def shield() -> Canvas:
+    """A heater shield: gold rim and middle rib, light and dark olive halves, pointed bottom."""
+    art = """
+        ooooooooo
+        ogggggggo
+        ogllgddgo
+        ogwlgddgo
+        ogllgddgo
+        .oglgdgo.
+        ..oggGo..
+        ...ogo...
+        ....o....
+    """
+    pal = {"o": OUTLINE, "g": GOLD, "G": darken(GOLD, 0.3), "l": OLIVE_LIGHT, "d": OLIVE_DARK, "w": WHITE}
     c = Canvas(9)
-    m = polygon(mask(S9), [(4, 0), (8, 1), (7.5, 5), (4, 8.5), (0.5, 5), (0, 1)])
-    c.fill(m, GOLD)
-    c.fill(subtract(m, shift(m, -1, -1)), darken(GOLD, 0.3))
-    c.fill(rect(mask(S9), (4, 1, 4, 7)), WHITE)
+    for y, row in enumerate(r.strip() for r in art.strip("\n").split("\n")):
+        for x, ch in enumerate(row):
+            if ch in pal:
+                c.px(x, y, pal[ch])
     return c
 
 
