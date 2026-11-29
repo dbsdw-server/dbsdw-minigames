@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 14
+version: 15
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -190,7 +190,7 @@ shop:
 # its sites; white for names and numbers; red only for the last seconds on the bomb's timer.
 bomb:
   item: "<#FFB52E><bold>Verfbom</bold></#FFB52E> <gray>· sluip op de bomplek om te leggen"
-  item-lore: "<gray>Houd hem vast en sluip op de bomplek"
+  item-lore: "<gray>Sluip op de bomplek om te leggen"
   site: "<#FFB52E><bold>BOMPLEK"
   # Bomb maps have two sites, A and B.
   site-named: "<#FFB52E><bold>BOMPLEK <site>"
@@ -219,7 +219,7 @@ bomb:
   planted-by: "<dark_gray>»</dark_gray> <player> <gray>legt de <#FFB52E>bom</#FFB52E>!"
   planted-by-site: "<dark_gray>»</dark_gray> <player> <gray>legt de <#FFB52E>bom</#FFB52E> op plek <#FFB52E><bold><site></bold></#FFB52E>!"
   defused-by: "<dark_gray>»</dark_gray> <player> <gray>ontmantelt de <#FFB52E>bom</#FFB52E>!"
-  hint-plant: "<gray>Sluip met de bom in je hand op de <#FFB52E>bomplek"
+  hint-plant: "<gray>Sluip op de <#FFB52E>bomplek</#FFB52E> om de bom te leggen"
   hint-kit: "<gray>Sluip bij de bom om hem te ontmantelen"
   out-title: "<gray><bold>UIT"
   out-subtitle: "<gray>Kijk mee tot de volgende ronde"

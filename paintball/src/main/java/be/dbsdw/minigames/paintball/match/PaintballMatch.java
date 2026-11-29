@@ -37,12 +37,14 @@ import be.dbsdw.minigames.paintball.rules.TeamScore;
 import be.dbsdw.minigames.paintball.rules.Wallet;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
@@ -156,6 +158,8 @@ public final class PaintballMatch implements MatchHandler {
     private int botSite;
     /** Plant or defuse progress in ticks, per player or bot. */
     private final Map<UUID, Long> holds = new HashMap<>();
+    /** Players whose hotbar slot was switched for them to plant or defuse. */
+    private final Set<UUID> autoSlot = new HashSet<>();
     /** Game mode of players watching as spectators after going out in a round, to give back. */
     private final Map<UUID, GameMode> watching = new HashMap<>();
     private static final List<String> BOT_NAMES = List.of("Kwast", "Spetter", "Klodder", "Vlek", "Spat",
@@ -1765,6 +1769,7 @@ public final class PaintballMatch implements MatchHandler {
             }
             p.getInventory().setItem(Gear.BOMB_SLOT, null);
             p.getInventory().setHeldItemSlot(0);
+            autoSlot.remove(id);
             freeze(p, true);
             TagResolver tc = Placeholder.styling("tc", PackAssets.teamColour(team));
             Component side = team == attackers ? messages.get("bomb.attack", tc) : messages.get("bomb.defend", tc);
@@ -1853,11 +1858,21 @@ public final class PaintballMatch implements MatchHandler {
             return;
         }
         Player p = Bukkit.getPlayer(bombCarrier);
-        if (p == null || combat.isOut(p.getUniqueId())) {
+        if (p == null) {
             return;
         }
         UUID id = p.getUniqueId();
-        if (p.isSneaking() && Gear.isBomb(p.getInventory().getItemInMainHand()) && onSite(p.getLocation())) {
+        if (combat.isOut(id)) {
+            autoSlot.remove(id);
+            return;
+        }
+        boolean sneakingOnSite = p.isSneaking() && onSite(p.getLocation());
+        // Sneaking on the site with the gun out takes the bomb in hand by itself.
+        if (sneakingOnSite && Gun.isGun(p.getInventory().getItemInMainHand())
+                && Gear.isBomb(p.getInventory().getItem(Gear.BOMB_SLOT))) {
+            selectAuto(p, Gear.BOMB_SLOT);
+        }
+        if (sneakingOnSite && Gear.isBomb(p.getInventory().getItemInMainHand())) {
             long held = holds.merge(id, 1L, Long::sum);
             p.sendActionBar(messages.get("bomb.planting",
                     Placeholder.component("bar", progressBar(held, bombRules.plantTicks(), TextColor.color(0xFFB52E)))));
@@ -1868,9 +1883,28 @@ public final class PaintballMatch implements MatchHandler {
                 plant(p.getLocation(), id, p.getName(), now);
                 ctx.addStat(p, "plants", 1);
                 pay(p, cash.objective(), "plant");
+                restoreGun(p);
             }
-        } else if (holds.remove(id) != null) {
-            updateBar(p, now);
+        } else {
+            if (holds.remove(id) != null) {
+                updateBar(p, now);
+            }
+            restoreGun(p);
+        }
+    }
+
+    /** Takes a hotbar slot for the player and remembers it was not their own choice. */
+    private void selectAuto(Player p, int slot) {
+        if (p.getInventory().getHeldItemSlot() != slot) {
+            p.getInventory().setHeldItemSlot(slot);
+            autoSlot.add(p.getUniqueId());
+        }
+    }
+
+    /** Puts the hand back on the gun after a plant or defuse switched it. */
+    private void restoreGun(Player p) {
+        if (autoSlot.remove(p.getUniqueId())) {
+            p.getInventory().setHeldItemSlot(0);
         }
     }
 
@@ -1909,7 +1943,13 @@ public final class PaintballMatch implements MatchHandler {
         for (Player p : ctx.team(defenders)) {
             UUID id = p.getUniqueId();
             if (!combat.isOut(id) && p.isSneaking() && near(p.getLocation(), bombPlanted, DEFUSE_REACH)) {
-                long need = loadout.has(id, ShopItem.DEFUSE_KIT) ? bombRules.kitDefuseTicks() : bombRules.defuseTicks();
+                boolean kit = loadout.has(id, ShopItem.DEFUSE_KIT);
+                // Sneaking at the bomb with the gun out takes the defuse kit in hand by itself.
+                if (kit && Gun.isGun(p.getInventory().getItemInMainHand())
+                        && Gear.of(p.getInventory().getItem(Gear.slot(ShopItem.DEFUSE_KIT))) == ShopItem.DEFUSE_KIT) {
+                    selectAuto(p, Gear.slot(ShopItem.DEFUSE_KIT));
+                }
+                long need = kit ? bombRules.kitDefuseTicks() : bombRules.defuseTicks();
                 long held = holds.merge(id, 1L, Long::sum);
                 p.sendActionBar(messages.get("bomb.defusing",
                         Placeholder.component("bar", progressBar(held, need, TextColor.color(0x9CC05A)))));
@@ -1919,11 +1959,15 @@ public final class PaintballMatch implements MatchHandler {
                 if (held >= need) {
                     ctx.addStat(p, "defuses", 1);
                     pay(p, cash.objective(), "defuse");
+                    restoreGun(p);
                     defused(p.getName(), now);
                     return;
                 }
-            } else if (holds.remove(id) != null) {
-                updateBar(p, now);
+            } else {
+                if (holds.remove(id) != null) {
+                    updateBar(p, now);
+                }
+                restoreGun(p);
             }
         }
         for (PaintBot bot : bots.values()) {

@@ -421,11 +421,6 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     }
 
     @Override
-    public boolean inMatch(UUID player) {
-        return matchByPlayer.containsKey(player);
-    }
-
-    @Override
     public MatchStarter.Result start(ModeSpec mode, List<List<UUID>> teams) {
         Optional<GameType> game = registry.game(mode.gameId());
         if (game.isEmpty() || registry.mode(mode.key()).isEmpty()) {
