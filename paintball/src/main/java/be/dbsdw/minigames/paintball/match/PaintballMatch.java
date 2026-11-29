@@ -49,6 +49,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
@@ -944,6 +945,15 @@ public final class PaintballMatch implements MatchHandler {
         if (id.equals(bombCarrier)) {
             extra = extra.append(messages.get("hud.bomb"));
         }
+        if (mode == Mode.BOMB && rounds != null && !holds.containsKey(id)
+                && (rounds.phase() == BombRounds.Phase.LIVE || rounds.phase() == BombRounds.Phase.PLANTED)) {
+            int site = siteAt(p.getLocation());
+            if (site >= 0) {
+                extra = extra.append(Component.text("  ")).append(fixedSites.isEmpty()
+                        ? messages.get("bomb.on-site-single")
+                        : messages.get("bomb.on-site", Placeholder.unparsed("site", siteLabel(site))));
+            }
+        }
         hud.actionBar(p, team(p), combat.hitsLeft(id), combat.isProtected(id, now), combat.hasShield(id), extra);
     }
 
@@ -1498,7 +1508,11 @@ public final class PaintballMatch implements MatchHandler {
                         Placeholder.component("icon", messages.get("powerup.icon." + type.key()))), now);
             }
             case PAINT_GRENADE, SMOKE_GRENADE -> {
-                if (buyPhase() || !loadout.take(id, item)) {
+                if (buyPhase()) {
+                    p.sendActionBar(messages.get("shop.grenade-wait"));
+                    return;
+                }
+                if (!loadout.take(id, item)) {
                     return;
                 }
                 throwGrenade(p, item, now);
@@ -1697,9 +1711,6 @@ public final class PaintballMatch implements MatchHandler {
             }
         }
         bombView.tickDropped();
-        if (now % 10 == 0 && rounds.phase() != BombRounds.Phase.POST) {
-            bombView.ringSites(bombRules.siteRadius());
-        }
         if (now % 10 == 0) {
             keepWatchersInside();
         }
@@ -1750,7 +1761,8 @@ public final class PaintballMatch implements MatchHandler {
             p.getInventory().setItem(Gear.BOMB_SLOT, null);
             p.getInventory().setHeldItemSlot(0);
             freeze(p, true);
-            Component side = team == attackers ? messages.get("bomb.attack") : messages.get("bomb.defend");
+            TagResolver tc = Placeholder.styling("tc", PackAssets.teamColour(team));
+            Component side = team == attackers ? messages.get("bomb.attack", tc) : messages.get("bomb.defend", tc);
             String hintKey = (team == attackers ? "bomb.attack-hint" : "bomb.defend-hint") + (fixedSites.isEmpty() ? "" : "-sites");
             Component hint = messages.get(hintKey, Placeholder.component("team", ctx.teamName(1 - team)));
             hud.bigTitle(p, messages.get("bomb.round-title",
@@ -1771,7 +1783,7 @@ public final class PaintballMatch implements MatchHandler {
         for (int i = 0; i < fixedSites.size(); i++) {
             labels.add(BombSites.label(i));
         }
-        bombView.showSites(sites(), labels);
+        bombView.showSites(sites(), labels, bombRules.siteRadius());
         botSite = ThreadLocalRandom.current().nextInt(sites().size());
         List<UUID> carriers = new ArrayList<>();
         for (Player p : ctx.team(attackers)) {

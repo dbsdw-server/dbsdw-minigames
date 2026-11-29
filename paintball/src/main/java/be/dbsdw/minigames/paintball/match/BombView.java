@@ -1,6 +1,7 @@
 package be.dbsdw.minigames.paintball.match;
 
 import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.Gear;
 import be.dbsdw.minigames.paintball.PackAssets;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Display;
@@ -19,17 +21,16 @@ import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 /**
- * What the bomb mode shows in the world: the site signs and their rings, the planted bomb with its
+ * What the bomb mode shows in the world: the site signs and their painted decals, the planted bomb with its
  * countdown and blinking light, the dropped bomb, and the explosion.
  */
 final class BombView {
     /** The bomb model sits on the bottom of its block; the display's centre is half a block up. */
     private static final double LIFT = 0.5;
-    private static final Color SITE = Color.fromRGB(0xFF, 0xC2, 0x1A);
 
     private final Messages messages;
     private final List<TextDisplay> signs = new ArrayList<>();
-    private final List<Location> sites = new ArrayList<>();
+    private final List<ItemDisplay> decals = new ArrayList<>();
     private ItemDisplay planted;
     private TextDisplay timer;
     private ItemDisplay dropped;
@@ -43,12 +44,24 @@ final class BombView {
      * Puts a sign over each of this round's sites: the defenders' flag spot, or sites A and B on a bomb
      * map. {@code labels} holds the letter of each site, or is empty for a single unnamed site.
      */
-    void showSites(List<Location> at, List<String> labels) {
+    void showSites(List<Location> at, List<String> labels, double radius) {
         removeSigns();
-        sites.clear();
         for (int i = 0; i < at.size(); i++) {
             Location spot = at.get(i).clone();
-            sites.add(spot);
+            Location floor = spot.clone();
+            floor.setY(spot.getBlockY() + 0.02);
+            floor.setYaw(0);
+            floor.setPitch(0);
+            String label = labels.isEmpty() ? null : labels.get(i);
+            float size = (float) (radius * 2.1);
+            decals.add(spot.getWorld().spawn(floor, ItemDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setItemStack(PackItems.item(Material.PAPER, PackAssets.site(label), null));
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
+                        new Vector3f(size, 1f, size), new AxisAngle4f()));
+            }));
             Component text = labels.isEmpty() ? messages.get("bomb.site")
                     : messages.get("bomb.site-named", Placeholder.unparsed("site", labels.get(i)));
             signs.add(spot.getWorld().spawn(spot.clone().add(0, 3.2, 0), TextDisplay.class, d -> {
@@ -62,22 +75,11 @@ final class BombView {
         }
     }
 
-    /** A ring of yellow dust around every site; call now and then. */
-    void ringSites(double radius) {
-        Particle.DustOptions dust = new Particle.DustOptions(SITE, 1.3f);
-        int points = (int) Math.max(16, radius * 8);
-        for (Location site : sites) {
-            for (int i = 0; i < points; i++) {
-                double a = Math.PI * 2 * i / points;
-                site.getWorld().spawnParticle(Particle.DUST, site.getX() + Math.cos(a) * radius, site.getY() + 0.15,
-                        site.getZ() + Math.sin(a) * radius, 1, 0, 0, 0, 0, dust);
-            }
-        }
-    }
-
     private void removeSigns() {
         signs.forEach(TextDisplay::remove);
         signs.clear();
+        decals.forEach(ItemDisplay::remove);
+        decals.clear();
     }
 
     void plant(Location at) {
@@ -102,7 +104,7 @@ final class BombView {
         }
         long seconds = (ticksLeft + 19) / 20;
         if (timer != null && now % 5 == 0) {
-            timer.text(messages.get("bomb.timer", Placeholder.unparsed("seconds", Long.toString(seconds))));
+            timer.text(messages.get(seconds <= 10 ? "bomb.timer-low" : "bomb.timer", Placeholder.unparsed("seconds", Long.toString(seconds))));
         }
         long every = ticksLeft > 200 ? 20 : ticksLeft > 100 ? 10 : ticksLeft > 40 ? 5 : 2;
         if (now % every == 0) {
@@ -176,7 +178,6 @@ final class BombView {
         removeDropped();
         removePlanted();
         removeSigns();
-        sites.clear();
     }
 
     private static ItemDisplay model(Location at, float scale, float yaw) {

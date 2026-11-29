@@ -61,6 +61,22 @@ public final class PackAssets {
     public static final String SPLASH_BLUE = "dbsdw:misc/splash_blue";
     public static final String SPLASH_BLUE_FADE = "dbsdw:misc/splash_blue_fade";
 
+    /** The painted decal on a bomb site: plain for a single site, with its letter on a bomb map. */
+    public static final String BOMB_SITE = "dbsdw:bomb_site";
+    public static final String BOMB_SITE_A = "dbsdw:bomb_site_a";
+    public static final String BOMB_SITE_B = "dbsdw:bomb_site_b";
+
+    public static String site(String label) {
+        if (label == null) {
+            return BOMB_SITE;
+        }
+        return switch (label) {
+            case "A" -> BOMB_SITE_A;
+            case "B" -> BOMB_SITE_B;
+            default -> BOMB_SITE;
+        };
+    }
+
     public static String splash(int team, boolean fade) {
         if (team == 0) {
             return fade ? SPLASH_RED_FADE : SPLASH_RED;
