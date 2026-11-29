@@ -181,6 +181,16 @@ Leaving the arena bounds also counts as out, without a point for anyone.
   defenders' side: arena flags `2` and `3`. There spawn `0` is always the attackers' spawn and
   spawn `1` the defenders', so the teams swap spawns at half time; plant on either site. Bots pick
   one site to attack per round and the defending bots split over both.
+- **Verfbom tutorial:** players new to the bomb mode get a 5-page intro dialog (what it is,
+  attacking, defending, rounds, shop) with pictures from the pack (`tools/pack_src/tutorial.py`)
+  and the bomb, kit and grenade models. It shows once per player (player data key
+  `paintball:verfbom_intro`): when a room they are in switches to Verfbom or they join one
+  (`GameType#roomModeChosen`), and before the bot picker of `/solo`. `/tutorial` opens a menu to see
+  the intro again or play the **guided match**: the player with bot teammates against bots
+  (`tutorial.*` in config.yml: 3 of 4 rounds, 20 s buy phase, easy bots), attacking first. A yellow
+  boss bar gives the task of the moment with an arrow and distance to the site or bomb, and each task
+  is explained once in chat. Afterwards, back in the lobby, a dialog offers to play again. The guided
+  match needs no level and starts through `MatchStarter` on any free bomb arena.
 - **TDM:** first team to the elimination target wins; at the time limit the leader wins, equal
   scores are a draw.
 - **CTF:** walk into the enemy flag to take it (you glow and wear it), bring it to your own flag

@@ -12,7 +12,9 @@ import be.dbsdw.minigames.paintball.match.PaintballMatch;
 import be.dbsdw.minigames.paintball.rules.BombSettings;
 import be.dbsdw.minigames.paintball.rules.Settings;
 import be.dbsdw.minigames.paintball.rules.ShopCash;
+import be.dbsdw.minigames.paintball.tutorial.Tutorial;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -46,6 +48,12 @@ public final class PaintballGame implements GameType {
     private List<Integer> tdmQueueSizes = List.of();
     private final Map<UUID, BotSetup> botSetups = new HashMap<>();
     private final Map<UUID, BotMenu.Choice> botChoices = new HashMap<>();
+    /** Players whose next match is the guided match of /tutorial. */
+    private final Set<UUID> guidedPending = new HashSet<>();
+    /** The bomb rules of the guided match (fewer rounds, longer buy phase). */
+    private BombSettings guidedSettings;
+    /** The intro dialog, /tutorial and the guided match; null until the plugin has set it up. */
+    private Tutorial tutorial;
 
     /** Bots for a player's next match: their level and how many bots join each team. */
     public record BotSetup(BotLevel level, List<Integer> perTeam) {
@@ -198,14 +206,75 @@ public final class PaintballGame implements GameType {
      */
     @Override
     public boolean startAlone(Player host, ModeSpec mode, IntConsumer startOnTeam) {
-        BotMenu.open(host, this, mode, choice -> {
+        Runnable pickBots = () -> BotMenu.open(host, this, mode, choice -> {
             int team = ThreadLocalRandom.current().nextInt(2);
             List<Integer> perTeam = team == 0 ? List.of(choice.perTeam() - 1, choice.perTeam())
                     : List.of(choice.perTeam(), choice.perTeam() - 1);
             botSetups.put(host.getUniqueId(), new BotSetup(choice.level(), perTeam));
             startOnTeam.accept(team);
         });
+        // New to the bomb mode: the intro first, then the bot picker.
+        if (isBomb(mode) && tutorial != null && !tutorial.seenIntro(host)) {
+            tutorial.introIfNew(host, () -> {
+                if (host.isOnline() && !players.containsKey(host.getUniqueId())) {
+                    pickBots.run();
+                }
+            });
+        } else {
+            pickBots.run();
+        }
         return true;
+    }
+
+    /** A room switched to the bomb mode (or the player joined one): the intro, the first time. */
+    @Override
+    public void roomModeChosen(Player player, ModeSpec mode) {
+        if (isBomb(mode) && tutorial != null && !tutorial.seenIntro(player)) {
+            // Back to the room menu the dialog covered.
+            tutorial.introIfNew(player, () -> player.performCommand("room"));
+        }
+    }
+
+    public void tutorial(Tutorial tutorial, BombSettings guidedSettings) {
+        this.tutorial = tutorial;
+        this.guidedSettings = guidedSettings;
+    }
+
+    /**
+     * Makes the player's next match the guided match, with these bots per team (team 0 is the
+     * player's); a null level forgets it again.
+     */
+    public void prepareGuided(UUID player, BotLevel level, List<Integer> perTeam) {
+        if (level == null) {
+            guidedPending.remove(player);
+            botSetups.remove(player);
+            return;
+        }
+        guidedPending.add(player);
+        botSetups.put(player, new BotSetup(level, perTeam));
+    }
+
+    /** The player of a starting bomb match who asked for the guided match (once), or null. */
+    public UUID takeGuided(MatchContext ctx) {
+        for (int team = 0; team < ctx.teamCount(); team++) {
+            for (Player p : ctx.team(team)) {
+                if (guidedPending.remove(p.getUniqueId())) {
+                    return p.getUniqueId();
+                }
+            }
+        }
+        return null;
+    }
+
+    public BombSettings guidedSettings() {
+        return guidedSettings != null ? guidedSettings : bombSettings;
+    }
+
+    /** The guided match is over: the tutorial offers what's next once the player is back in the lobby. */
+    public void guidedOver(UUID player) {
+        if (tutorial != null) {
+            tutorial.guidedOver(player);
+        }
     }
 
     /** A room's host can add bots to the teams, at any level. */

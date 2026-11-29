@@ -1,0 +1,100 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/tutorial/intro.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue300",
+        "\ue301",
+        "\ue302",
+        "\ue303",
+        "\ue304",
+        "\ue305",
+        "\ue306",
+        "\ue307"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/tutorial/attack.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue310",
+        "\ue311",
+        "\ue312",
+        "\ue313",
+        "\ue314",
+        "\ue315",
+        "\ue316",
+        "\ue317"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/tutorial/defend.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue320",
+        "\ue321",
+        "\ue322",
+        "\ue323",
+        "\ue324",
+        "\ue325",
+        "\ue326",
+        "\ue327"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/tutorial/rounds.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue330",
+        "\ue331",
+        "\ue332",
+        "\ue333",
+        "\ue334",
+        "\ue335",
+        "\ue336",
+        "\ue337"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/tutorial/shop.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue340",
+        "\ue341",
+        "\ue342",
+        "\ue343",
+        "\ue344",
+        "\ue345",
+        "\ue346",
+        "\ue347"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/tutorial/bots.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue350",
+        "\ue351",
+        "\ue352",
+        "\ue353",
+        "\ue354",
+        "\ue355",
+        "\ue356",
+        "\ue357"
+      ]
+    }
+  ]
+}

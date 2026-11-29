@@ -32,6 +32,15 @@ public record BombSettings(int unlockLevel, int minPerTeam, int maxPerTeam, int 
         return new BombSettings(10, 2, 5, 5, 8, 10 * 20, 90 * 20, 5 * 20, 4 * 20, 35 * 20, 6 * 20, 3 * 20, 4);
     }
 
+    /**
+     * These rules with other round counts and buy time, for the guided match of /tutorial: a few
+     * rounds on each side and time to look around in the shop.
+     */
+    public BombSettings guided(int winRounds, int maxRounds, long buyTicks) {
+        return new BombSettings(unlockLevel, minPerTeam, maxPerTeam, winRounds, maxRounds, buyTicks, roundTicks,
+                postTicks, plantTicks, fuseTicks, defuseTicks, kitDefuseTicks, siteRadius);
+    }
+
     /** Rounds before the sides swap. */
     public int half() {
         return maxRounds / 2;

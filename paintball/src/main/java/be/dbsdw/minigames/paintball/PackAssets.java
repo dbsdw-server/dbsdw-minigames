@@ -61,6 +61,19 @@ public final class PackAssets {
     public static final String SPLASH_BLUE = "dbsdw:misc/splash_blue";
     public static final String SPLASH_BLUE_FADE = "dbsdw:misc/splash_blue_fade";
 
+    /**
+     * Pictures of the Verfbom intro and /tutorial dialogs (tools/pack_src/tutorial.py): each is 8 strips
+     * of 9 pixels, the first strip's character here, the next ones one code point further each.
+     */
+    public static final Key TUTORIAL_FONT = Key.key("dbsdw:tutorial");
+    public static final int CARD_STRIPS = 8;
+    public static final char CARD_INTRO = '';
+    public static final char CARD_ATTACK = '';
+    public static final char CARD_DEFEND = '';
+    public static final char CARD_ROUNDS = '';
+    public static final char CARD_SHOP = '';
+    public static final char CARD_BOTS = '';
+
     /** The painted decal on a bomb site: plain for a single site, with its letter on a bomb map. */
     public static final String BOMB_SITE = "dbsdw:bomb_site";
     public static final String BOMB_SITE_A = "dbsdw:bomb_site_a";

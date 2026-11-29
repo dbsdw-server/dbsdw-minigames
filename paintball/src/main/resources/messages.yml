@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 15
+version: 16
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -258,3 +258,84 @@ bot:
     click: "<gray>Klik om te kiezen"
     start: "<#9CC05A><bold>Start"
     start-lore: "<gray><level> <dark_gray>·</dark_gray> <white><n> tegen <n></white> <dark_gray>·</dark_gray> <gray>telt niet mee voor je stats"
+
+# The Verfbom tutorial: the intro dialog (shown once, the first time a player meets the bomb mode),
+# /tutorial, and the guided match against bots. Dialog texts wrap by themselves; "\n" starts a new line.
+# <plant>, <fuse>, <defuse>, <kit>, <buy>, <round> are seconds, <win>, <max>, <half> rounds, <level> the
+# level the bomb mode unlocks at, all from config.yml.
+tutorial:
+  intro:
+    first-time: "<#FFB52E><bold>Nieuw: Verfbom!</bold></#FFB52E> <gray>Lees even hoe het werkt. <dark_gray>(opnieuw: <white>/tutorial</white>)"
+    title: "<#D9C78F><bold>Verfbom</bold> <dark_gray>· <gray><page>/<pages>"
+    what: "<#FFB52E><bold>Wat is Verfbom?</bold></#FFB52E>\n<gray>Twee teams spelen korte rondes. Het ene team <white>valt aan</white> en brengt de verfbom naar de bomplek. Het andere team <white>verdedigt</white> en houdt ze tegen.\n<gray>Je hebt maar één leven per ronde!"
+    attack: "<#FFB52E><bold>Aanvallen</bold></#FFB52E>\n<gray>Eén aanvaller krijgt de bom. Loop naar de <#FFB52E>bomplek</#FFB52E> (de ring op de grond) en houd <white>Shift</white> ingedrukt: na <white><plant> s</white> ligt de bom. Na <white><fuse> s</white> ontploft hij en wint jouw team de ronde."
+    item-bomb: "<#FFB52E>Verfbom</#FFB52E> <gray>· valt de drager uit, dan ligt de bom op de grond. Loop erover om hem op te rapen."
+    defend: "<#9CC05A><bold>Verdedigen</bold></#9CC05A>\n<gray>Schakel alle aanvallers uit, of laat de tijd opraken. Ligt de bom al? Ga ernaast staan en houd <white>Shift</white> ingedrukt: na <white><defuse> s</white> is hij onschadelijk."
+    item-kit: "<#9CC05A>Ontmantelset</#9CC05A> <gray>· koop hem als verdediger: ontmantelen duurt dan maar <white><kit> s</white>."
+    rounds: "<#D9C78F><bold>Rondes</bold></#D9C78F>\n<gray>Het eerste team met <white><win></white> rondes wint. Na <white><half></white> rondes <white>wisselen</white> de teams van kant: wie aanviel, verdedigt nu.\n<gray>Uit? Er is geen respawn: je kijkt mee tot de volgende ronde."
+    shop: "<#FFB52E><bold>Winkel en geld</bold></#FFB52E>\n<gray>Elke ronde begint met <white><buy> s</white> koopfase. Druk <white>F</white> (of klik de smaragd) voor de winkel. Geld krijg je voor rondes, uitschakelingen, leggen en ontmantelen. Ook een verloren ronde levert wat op."
+    item-grenade: "<#FF3B30>Verfgranaat</#FF3B30> <gray>· één treffer voor iedereen in de buurt."
+    item-smoke: "<#A0A498>Rookgranaat</#A0A498> <gray>· een dikke rookwolk om ongezien over te steken."
+  button:
+    back: "<gray>◀ Terug"
+    back-tooltip: "<gray>Vorige pagina"
+    next: "<white>Verder ▶"
+    next-tooltip: "<gray>Volgende pagina"
+    done: "<#9CC05A><bold>✔ Begrepen"
+    done-tooltip: "<gray>Sluit de uitleg"
+    guided: "<#FFB52E><bold>Oefenpotje"
+    guided-tooltip: "<gray>Speel Verfbom met hulp, tegen bots"
+    intro: "<#D9C78F><bold>Uitleg"
+    intro-tooltip: "<gray>Bekijk de uitleg van Verfbom opnieuw"
+    again: "<#FFB52E><bold>Nog een keer"
+    again-tooltip: "<gray>Speel het oefenpotje opnieuw"
+    close: "<gray>Sluiten"
+    close-tooltip: "<gray>Terug naar de lobby"
+  menu:
+    title: "<#D9C78F><bold>Tutorial"
+    text: "<#FFB52E><bold>Verfbom leren</bold></#FFB52E>\n<gray>Bekijk de <white>uitleg</white> nog eens, of speel een <white>oefenpotje</white>: samen met een bot tegen makkelijke bots. Een gele balk bovenaan zegt steeds wat je moet doen."
+  guided:
+    busy: "<gray>Je zit al in een spel of een kamer. Verlaat die eerst met <white>/leave</white>."
+    on-range: "<gray>Verlaat eerst de oefenbaan met <white>/range</white>."
+    no-arena: "<gray>Er is nu geen Verfbom-arena vrij. Probeer het zo nog eens."
+  done:
+    title: "<#9CC05A><bold>Oefenpotje klaar!"
+    text: "<#9CC05A><bold>Goed gedaan!</bold></#9CC05A>\n<gray>Je hebt aangevallen en verdedigd. Klaar voor het echte werk? Maak een kamer met <white>/room</white> en kies <#FFB52E>Verfbom</#FFB52E> <dark_gray>(vanaf level <white><level></white>)</dark_gray>."
+  coach:
+    welcome: "<#FFB52E><bold>Oefenpotje Verfbom</bold></#FFB52E> <gray>· volg de <yellow>gele balk</yellow> bovenaan. Jij valt eerst aan."
+    tip-prefix: "<#FFB52E>✦ <bold>Tip</bold></#FFB52E> <dark_gray>» "
+    round-won: "<gray>Ronde gewonnen! Je krijgt extra geld voor de volgende koopfase."
+    round-lost: "<gray>Ronde verloren. Geen ramp: ook verliezers krijgen geld, en meer na elke verloren ronde op rij."
+    swap: "<white>Wissel!</white> <gray>Na deze ronde verdedig jij, met nieuw startgeld."
+  # The yellow boss bar: <prefix><task>, plus <way> for tasks that point to a place.
+  task:
+    prefix: "<#FFB52E><bold>Opdracht</bold></#FFB52E> <dark_gray>» "
+    way: "  <#FFB52E><bold><arrow></bold></#FFB52E> <white><metres> m"
+    buy-first: "<white>Druk <#FFB52E>F</#FFB52E> en koop iets in de winkel"
+    buy-kit: "<white>Druk <#FFB52E>F</#FFB52E> en koop een ontmantelset"
+    buy-wait: "<white>Koopfase: zo gaat de ronde los"
+    carry: "<white>Breng de verfbom naar de bomplek"
+    plant: "<white>Houd <#FFB52E>Shift</#FFB52E> ingedrukt om de bom te leggen"
+    fetch: "<white>Raap de bom op"
+    escort: "<white>Help je teammaat met de bom"
+    guard: "<white>Bewaak de bom tot hij ontploft"
+    defend: "<white>Verdedig de bomplek"
+    defuse-go: "<white>De bom ligt: ren erheen!"
+    defuse: "<white>Houd <#9CC05A>Shift</#9CC05A> ingedrukt om te ontmantelen"
+    out: "<gray>Je bent uit · kijk mee tot de volgende ronde"
+    post: "<gray>Ronde voorbij · even pauze"
+  # Explained in chat the first time a task comes up.
+  tip:
+    buy-first: "<gray>Dit is de <white>koopfase</white>: je staat nog stil. Druk <white>F</white> (of klik de smaragd) en koop iets, bijvoorbeeld een <white>verfvest</white> dat een treffer opvangt."
+    buy-kit: "<gray>Als verdediger kun je een <#9CC05A>ontmantelset</#9CC05A> kopen: daarmee ontmantel je de bom veel sneller."
+    buy-wait: "<gray>Even wachten: na de koopfase mag je lopen en schieten."
+    carry: "<gray>Jij hebt de <#FFB52E>verfbom</#FFB52E>. De pijl in de gele balk wijst naar de <#FFB52E>bomplek</#FFB52E>: de ring op de grond."
+    plant: "<gray>Je staat op de bomplek! Houd <white>Shift</white> ingedrukt tot de balk vol is. Laat je los, dan begin je opnieuw."
+    fetch: "<gray>De bom ligt op de grond: loop erover om hem op te rapen."
+    escort: "<gray>Een teammaat draagt de bom. Loop mee en schiet de verdedigers weg."
+    guard: "<gray>De bom ligt! Blijf in de buurt en houd de verdedigers weg tot hij ontploft."
+    defend: "<gray>Nu verdedig jij. Ga naar de bomplek en schakel de aanvallers uit voor ze de bom leggen."
+    defuse-go: "<gray>De bom is gelegd! Ren ernaartoe voor hij ontploft."
+    defuse: "<gray>Houd <white>Shift</white> ingedrukt naast de bom tot de balk vol is. Laat je los, dan begin je opnieuw."
+    out: "<gray>Je bent uit. In Verfbom is er <white>geen respawn</white>: je kijkt mee tot de volgende ronde."
+    post: "<gray>Na elke ronde krijg je geld, en meer als je wint."

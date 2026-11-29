@@ -400,6 +400,19 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     }
 
     @Override
+    public void modeChosen(Player player, ModeSpec mode) {
+        Optional<GameType> game = registry.game(mode.gameId());
+        if (game.isEmpty()) {
+            return;
+        }
+        try {
+            game.get().roomModeChosen(player, mode);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "[room] roomModeChosen of " + game.get().id() + " failed", e);
+        }
+    }
+
+    @Override
     public List<Component> botLevels(ModeSpec mode) {
         Optional<GameType> game = registry.game(mode.gameId());
         if (game.isEmpty()) {

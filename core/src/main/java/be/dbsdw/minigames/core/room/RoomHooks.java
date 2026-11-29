@@ -58,6 +58,9 @@ public interface RoomHooks {
         return null;
     }
 
+    /** See {@link GameType#roomModeChosen}. */
+    default void modeChosen(Player player, ModeSpec mode) {}
+
     /** A game's icon as in the games menu, named after the game. */
     ItemStack gameIcon(String gameId);
 }

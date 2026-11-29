@@ -4,7 +4,10 @@ import be.dbsdw.minigames.core.Messages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import be.dbsdw.minigames.core.lobby.LobbyService;
+import be.dbsdw.minigames.paintball.bot.BotLevel;
 import be.dbsdw.minigames.paintball.match.PracticeRange;
+import be.dbsdw.minigames.paintball.tutorial.Tutorial;
+import be.dbsdw.minigames.paintball.tutorial.TutorialCommand;
 import be.dbsdw.minigames.paintball.rules.BombSettings;
 import be.dbsdw.minigames.paintball.rules.ModeRules;
 import be.dbsdw.minigames.paintball.rules.PowerupSettings;
@@ -108,12 +111,28 @@ public final class PaintballPlugin extends JavaPlugin {
                     + " targets in world " + c.getString("practice.world"));
         }
         getServer().getPluginManager().registerEvents(new PaintballListener(game, range), this);
+        MatchStarter starter = getServer().getServicesManager().load(MatchStarter.class);
         RangeCommand rangeCommand = new RangeCommand(game, range,
-                getServer().getServicesManager().load(LobbyService.class),
-                getServer().getServicesManager().load(MatchStarter.class));
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                event.registrar().register("range", "Paintball: naar de oefenbaan en terug", List.of("oefenbaan"),
-                        rangeCommand));
+                getServer().getServicesManager().load(LobbyService.class), starter);
+        PracticeRange practiceRange = range;
+        Tutorial tutorial;
+        try {
+            tutorial = new Tutorial(this, game, starter, p -> practiceRange != null && practiceRange.contains(p), guided(c));
+            game.tutorial(tutorial, bomb.guided(c.getInt("tutorial.win-rounds"), c.getInt("tutorial.max-rounds"),
+                    seconds(c, "tutorial.buy-seconds")));
+        } catch (IllegalArgumentException e) {
+            getLogger().severe("[paintball] config.yml tutorial: " + e.getMessage() + " - no Verfbom tutorial");
+            tutorial = null;
+        }
+        Tutorial tutorialCommand = tutorial;
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register("range", "Paintball: naar de oefenbaan en terug", List.of("oefenbaan"),
+                    rangeCommand);
+            if (tutorialCommand != null) {
+                event.registrar().register("tutorial", "Uitleg van Verfbom en een oefenpotje tegen bots",
+                        new TutorialCommand(tutorialCommand));
+            }
+        });
         getLogger().info("[paintball] enabled: tdm " + describe(settings.tdm()) + "; ctf " + describe(settings.ctf())
                 + "; power-ups " + settings.powerups().enabled().size() + "; bomb " + bomb.minPerTeam() + "-"
                 + bomb.maxPerTeam() + " per team, first to " + bomb.winRounds() + " of " + bomb.maxRounds()
@@ -149,6 +168,18 @@ public final class PaintballPlugin extends JavaPlugin {
                 c.getDouble("gun.gravity"),
                 c.getDouble("gun.scope-spread-degrees"),
                 seconds(c, "ctf.respawn-seconds"));
+    }
+
+    private static Tutorial.Guided guided(FileConfiguration c) {
+        String level = c.getString("tutorial.bot-level", "makkelijk");
+        BotLevel botLevel = BotLevel.parse(level)
+                .orElseThrow(() -> new IllegalArgumentException("bot-level: unknown level " + level));
+        int allies = c.getInt("tutorial.allies");
+        int enemies = c.getInt("tutorial.enemies");
+        if (allies < 0 || enemies < 1) {
+            throw new IllegalArgumentException("allies must be >= 0 and enemies >= 1");
+        }
+        return new Tutorial.Guided(botLevel, allies, enemies);
     }
 
     private static BombSettings bomb(FileConfiguration c) {

@@ -129,3 +129,16 @@ bomb:
   defuse-seconds: 6
   kit-defuse-seconds: 3
   site-radius: 4
+
+# /tutorial: the guided Verfbom match against bots. You attack first with bot teammates; a yellow bar
+# says what to do. Fewer rounds than a real match: first to win-rounds of max-rounds (an even number,
+# sides swap halfway), and a longer buy phase to look around in the shop. Plays on any bomb arena.
+tutorial:
+  win-rounds: 3
+  max-rounds: 4
+  buy-seconds: 20
+  # makkelijk, normaal, moeilijk or meester
+  bot-level: makkelijk
+  # Bots on your team, and bots against you.
+  allies: 1
+  enemies: 2

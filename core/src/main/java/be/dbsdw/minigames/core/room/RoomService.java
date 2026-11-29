@@ -180,6 +180,7 @@ public final class RoomService {
         log.info("[room] " + player.getName() + " joined the room of " + nameOf(room.host()));
         openRoom(player);
         refresh();
+        hooks.modeChosen(player, room.mode());
     }
 
     /** {@code /room leave}, the leave button, {@code /leave} in the lobby. */
@@ -433,7 +434,7 @@ public final class RoomService {
             inv.setItem(i, icon);
             if (!selected) {
                 ModeSpec first = modes.stream().filter(m -> m.gameId().equals(game)).findFirst().orElseThrow();
-                menu.action(i, p -> act(p, book.setMode(p.getUniqueId(), first)));
+                menu.action(i, p -> chooseMode(p, first));
             }
         }
         List<ModeSpec> gameModes = modes.stream().filter(m -> m.gameId().equals(chosenGame)).toList();
@@ -450,7 +451,7 @@ public final class RoomService {
             meta.setEnchantmentGlintOverride(selected);
             icon.setItemMeta(meta);
             inv.setItem(MODE_ROW + i, icon);
-            menu.action(MODE_ROW + i, p -> act(p, book.setMode(p.getUniqueId(), mode)));
+            menu.action(MODE_ROW + i, p -> chooseMode(p, mode));
         }
 
         Component map = room.arena().<Component>map(Component::text).orElseGet(() -> messages.get("room.menu.map-random"));
@@ -670,6 +671,16 @@ public final class RoomService {
         }
         int i = names.indexOf(room.arena().get());
         return i < 0 || i + 1 >= names.size() ? Optional.empty() : Optional.of(names.get(i + 1));
+    }
+
+    /** The host picks a game or mode in the room menu; the game may then explain the mode to the members. */
+    private void chooseMode(Player host, ModeSpec mode) {
+        boolean changed = book.roomOf(host.getUniqueId()).map(r -> !r.mode().key().equals(mode.key())).orElse(false);
+        Outcome out = book.setMode(host.getUniqueId(), mode);
+        act(host, out);
+        if (out == Outcome.OK && changed) {
+            book.roomOf(host.getUniqueId()).ifPresent(room -> players(room.members()).forEach(p -> hooks.modeChosen(p, mode)));
+        }
     }
 
     /** A menu click's outcome: an error is told, anything else redraws the menus. */

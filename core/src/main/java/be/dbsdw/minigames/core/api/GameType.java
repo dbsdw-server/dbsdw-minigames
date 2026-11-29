@@ -157,6 +157,13 @@ public interface GameType {
         }
     }
 
+    /**
+     * The player is in a private room that now has this mode: they made or joined the room, or its host
+     * picked the mode. Called after the room menu was drawn, so a game can explain a mode to players new
+     * to it (e.g. open a dialog). Not called for {@code /solo}, which starts at once (see {@link #startAlone}).
+     */
+    default void roomModeChosen(Player player, ModeSpec mode) {}
+
     /** A new handler for one match; called when the match starts. */
     MatchHandler newMatch(MatchContext context);
 }

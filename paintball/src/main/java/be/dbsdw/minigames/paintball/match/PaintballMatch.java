@@ -16,6 +16,7 @@ import be.dbsdw.minigames.paintball.rules.BombSites;
 import be.dbsdw.minigames.paintball.rules.BombSettings;
 import be.dbsdw.minigames.paintball.rules.Buffs;
 import be.dbsdw.minigames.paintball.rules.Clock;
+import be.dbsdw.minigames.paintball.rules.CoachSteps;
 import be.dbsdw.minigames.paintball.rules.Combat;
 import be.dbsdw.minigames.paintball.rules.FireGate;
 import be.dbsdw.minigames.paintball.rules.Flags;
@@ -162,6 +163,10 @@ public final class PaintballMatch implements MatchHandler {
     private final Set<UUID> autoSlot = new HashSet<>();
     /** Game mode of players watching as spectators after going out in a round, to give back. */
     private final Map<UUID, GameMode> watching = new HashMap<>();
+    /** The guided match of /tutorial: its guide for the one player in it, else null. */
+    private final TutorialCoach coach;
+    /** The pupil's cash when the buy phase started, to see whether they bought something. */
+    private int coachCash;
     private static final List<String> BOT_NAMES = List.of("Kwast", "Spetter", "Klodder", "Vlek", "Spat",
             "Druppel", "Verfje", "Pip", "Plons", "Sproet", "Kliek", "Smeer");
 
@@ -170,7 +175,9 @@ public final class PaintballMatch implements MatchHandler {
         this.game = game;
         this.mode = mode;
         this.settings = game.settings();
-        this.bombRules = game.bombSettings();
+        UUID pupil = mode == Mode.BOMB ? game.takeGuided(ctx) : null;
+        this.coach = pupil != null ? new TutorialCoach(pupil, game.messages()) : null;
+        this.bombRules = coach != null ? game.guidedSettings() : game.bombSettings();
         this.rules = switch (mode) {
             case CTF -> settings.ctf();
             case TDM -> settings.tdm();
@@ -231,6 +238,12 @@ public final class PaintballMatch implements MatchHandler {
             }
             bombView = new BombView(messages);
             rounds = new BombRounds(bombRules, 0);
+            if (coach != null) {
+                Player pupil = Bukkit.getPlayer(coach.pupil);
+                if (pupil != null) {
+                    coach.welcome(pupil);
+                }
+            }
             startRound(0, false);
             return;
         }
@@ -297,6 +310,9 @@ public final class PaintballMatch implements MatchHandler {
             tickBomb(now);
             if (over) {
                 return;
+            }
+            if (coach != null && now % 5 == 0) {
+                tickCoach();
             }
         }
         for (UUID id : combat.respawnsDue(now)) {
@@ -368,6 +384,10 @@ public final class PaintballMatch implements MatchHandler {
     @Override
     public void end() {
         over = true;
+        if (coach != null) {
+            coach.end(Bukkit.getPlayer(coach.pupil));
+            game.guidedOver(coach.pupil);
+        }
         for (UUID id : teams.keySet()) {
             Player p = Bukkit.getPlayer(id);
             if (p != null && game.players().get(id) == this) {
@@ -1794,6 +1814,9 @@ public final class PaintballMatch implements MatchHandler {
             labels.add(BombSites.label(i));
         }
         bombView.showSites(sites(), labels, bombRules.siteRadius());
+        if (coach != null) {
+            coachCash = wallet.cash(coach.pupil);
+        }
         botSite = ThreadLocalRandom.current().nextInt(sites().size());
         List<UUID> carriers = new ArrayList<>();
         for (Player p : ctx.team(attackers)) {
@@ -1838,6 +1861,9 @@ public final class PaintballMatch implements MatchHandler {
             hud.bigTitle(p, messages.get("bomb.won-title", Placeholder.component("team", ctx.teamName(winner))),
                     messages.get("bomb.end." + result.how().name().toLowerCase()));
             p.playSound(p, team == winner ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+            if (coach != null && p.getUniqueId().equals(coach.pupil)) {
+                coach.roundOver(p, team == winner, rounds.round() == bombRules.half());
+            }
         }
         refreshHud(now);
     }
@@ -2101,6 +2127,41 @@ public final class PaintballMatch implements MatchHandler {
             return Optional.of(sites.get(bot.index % sites.size()));
         }
         return bot.index % 2 == 0 ? Optional.of(target) : Optional.empty();
+    }
+
+    /** The guided match: shows the pupil their task of the moment (see {@link TutorialCoach}). */
+    private void tickCoach() {
+        Player p = Bukkit.getPlayer(coach.pupil);
+        if (p == null || !teams.containsKey(p.getUniqueId())) {
+            return;
+        }
+        UUID id = p.getUniqueId();
+        boolean attacking = team(p) == rounds.attackers();
+        int round = rounds.round();
+        CoachSteps.View view = new CoachSteps.View(rounds.phase(), attacking, combat.isOut(id),
+                round == 1 || round == bombRules.half() + 1, wallet.cash(id) < coachCash,
+                loadout.has(id, ShopItem.DEFUSE_KIT), id.equals(bombCarrier), bombDropped != null, bombPlanted != null,
+                onSite(p.getLocation()), bombPlanted != null && near(p.getLocation(), bombPlanted, DEFUSE_REACH));
+        coach.update(p, view, step -> switch (step) {
+            case FETCH -> bombDropped;
+            case DEFUSE_GO -> bombPlanted;
+            case ESCORT -> {
+                // follow the teammate with the bomb; without one, head for the site
+                PaintBot carrier = bombCarrier == null ? null : bots.get(bombCarrier);
+                yield carrier != null ? carrier.location() : nearestSite(p.getLocation());
+            }
+            default -> nearestSite(p.getLocation());
+        });
+    }
+
+    private Location nearestSite(Location from) {
+        Location best = null;
+        for (Location s : sites()) {
+            if (s.getWorld() == from.getWorld() && (best == null || s.distanceSquared(from) < best.distanceSquared(from))) {
+                best = s;
+            }
+        }
+        return best;
     }
 
     private static Component progressBar(long done, long need, TextColor colour) {
