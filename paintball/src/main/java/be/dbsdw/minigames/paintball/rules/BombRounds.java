@@ -19,6 +19,7 @@ public final class BombRounds {
 
     private final BombSettings s;
     private final int[] wins = new int[2];
+    private final int[] lossStreak = new int[2];
     private Phase phase = Phase.BUY;
     private int round = 1;
     private long phaseStart;
@@ -37,6 +38,11 @@ public final class BombRounds {
     /** 1-based. */
     public int round() {
         return round;
+    }
+
+    /** Rounds in a row this team has lost; zero after a win and after the sides swap. */
+    public int lossStreak(int team) {
+        return lossStreak[team];
     }
 
     public int wins(int team) {
@@ -122,6 +128,10 @@ public final class BombRounds {
                     round++;
                     phase = Phase.BUY;
                     phaseStart = now;
+                    if (swap) {
+                        lossStreak[0] = 0;
+                        lossStreak[1] = 0;
+                    }
                     return swap ? Event.SIDES_SWAPPED : Event.NEXT_ROUND;
                 }
             }
@@ -165,6 +175,8 @@ public final class BombRounds {
 
     private Event end(int winner, End how, long now) {
         wins[winner]++;
+        lossStreak[winner] = 0;
+        lossStreak[1 - winner]++;
         last = new Result(winner, how);
         phase = Phase.POST;
         phaseStart = now;

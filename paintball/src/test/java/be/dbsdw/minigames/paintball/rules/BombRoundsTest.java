@@ -79,6 +79,37 @@ class BombRoundsTest {
     }
 
     @Test
+    void lossStreakCountsAndResetsAtSwap() {
+        BombRounds r = new BombRounds(s, 0);
+        long t = 0;
+        assertEquals(0, r.lossStreak(1));
+        t = playRound(r, t, 0); // team 1 loses round 1
+        assertEquals(1, r.lossStreak(1));
+        assertEquals(0, r.lossStreak(0));
+        assertEquals(Event.NEXT_ROUND, r.tick(t += 5, 1, 1));
+        t = playRound(r, t, 0); // and round 2
+        assertEquals(2, r.lossStreak(1));
+        assertEquals(0, r.lossStreak(0));
+        assertEquals(Event.SIDES_SWAPPED, r.tick(t += 5, 1, 1));
+        assertEquals(0, r.lossStreak(1));
+        assertEquals(0, r.lossStreak(0));
+        playRound(r, t, 1); // round 3: team 1 wins
+        assertEquals(0, r.lossStreak(1));
+        assertEquals(1, r.lossStreak(0));
+    }
+
+    @Test
+    void winZeroesTheStreak() {
+        BombRounds r = new BombRounds(s, 0);
+        long t = playRound(r, 0, 0);
+        assertEquals(1, r.lossStreak(1));
+        assertEquals(Event.NEXT_ROUND, r.tick(t += 5, 1, 1));
+        playRound(r, t, 1);
+        assertEquals(0, r.lossStreak(1));
+        assertEquals(1, r.lossStreak(0));
+    }
+
+    @Test
     void evenAfterLastRoundIsDraw() {
         BombSettings two = new BombSettings(10, 1, 5, 2, 2, 10, 100, 5, 4, 50, 6, 3, 4);
         BombRounds r = new BombRounds(two, 0);

@@ -96,13 +96,16 @@ shop:
   # Cash with the shop on and in the bomb mode, per match (never saved).
   cash:
     start: 800
-    max: 9000
-    elimination: 300
+    max: 5000
+    elimination: 200
     capture: 600
     return: 200
     # Bomb mode only: every player of the team that won or lost a round, and planting or defusing.
-    round-win: 3000
-    round-loss: 1900
+    round-win: 1500
+    # Loss pay: round-loss after one lost round, plus loss-step per further loss in a row, up to loss-max.
+    round-loss: 900
+    loss-step: 300
+    loss-max: 1500
     objective: 300
 
 # Bomb mode (Verfbom): rounds of attack and defence, like the well-known tactical shooters. The bomb

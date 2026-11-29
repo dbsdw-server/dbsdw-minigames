@@ -25,14 +25,40 @@ class ShopTest {
     }
 
     @Test
+    void lossPayGrowsAndCaps() {
+        ShopCash c = ShopCash.defaults();
+        assertEquals(900, c.lossPay(1));
+        assertEquals(1200, c.lossPay(2));
+        assertEquals(1500, c.lossPay(3));
+        assertEquals(1500, c.lossPay(6));
+        assertEquals(800, c.start());
+        assertEquals(1500, c.roundWin());
+        assertEquals(200, c.elimination());
+        assertEquals(5000, c.cap());
+    }
+
+    @Test
+    void pricesForceAChoice() {
+        assertEquals(650, ShopItem.VEST.price());
+        assertEquals(1100, ShopItem.TRIPLE_CARTRIDGE.price());
+        int all = 0;
+        for (ShopItem i : ShopItem.values()) {
+            if (i != ShopItem.REPAIR) {
+                all += i.price() * i.max();
+            }
+        }
+        assertTrue(all > ShopCash.defaults().roundWin() + ShopCash.defaults().start());
+    }
+
+    @Test
     void loadoutLimitsAndRules() {
         Loadout l = new Loadout();
         assertEquals(Check.OK, l.check(p, ShopItem.PAINT_GRENADE, 800, true, false, false, false));
         l.add(p, ShopItem.PAINT_GRENADE);
-        l.add(p, ShopItem.PAINT_GRENADE);
         assertEquals(Check.MAXED, l.check(p, ShopItem.PAINT_GRENADE, 800, true, false, false, false));
         assertTrue(l.take(p, ShopItem.PAINT_GRENADE));
-        assertEquals(1, l.count(p, ShopItem.PAINT_GRENADE));
+        assertEquals(0, l.count(p, ShopItem.PAINT_GRENADE));
+        l.add(p, ShopItem.PAINT_GRENADE);
         assertEquals(Check.CLOSED, l.check(p, ShopItem.VEST, 800, false, true, false, false));
         assertEquals(Check.TOO_POOR, l.check(p, ShopItem.TRIPLE_CARTRIDGE, 500, true, false, false, false));
         assertEquals(Check.NOT_NEEDED, l.check(p, ShopItem.REPAIR, 800, true, false, false, false));

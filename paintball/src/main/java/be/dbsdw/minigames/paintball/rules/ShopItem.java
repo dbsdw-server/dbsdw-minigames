@@ -6,17 +6,17 @@ package be.dbsdw.minigames.paintball.rules;
  */
 public enum ShopItem {
     /** Absorbs the next hit (the shield power-up). */
-    VEST(400, 1, Kind.WORN),
+    VEST(650, 1, Kind.WORN),
     /** Removes one hit already taken, at once. */
     REPAIR(250, 1, Kind.INSTANT),
     /** Speed I until out. */
-    BOOTS(350, 1, Kind.WORN),
+    BOOTS(400, 1, Kind.WORN),
     /** Hotbar item: right-click for a burst of rapid fire. */
-    RAPID_CARTRIDGE(500, 1, Kind.USED),
+    RAPID_CARTRIDGE(900, 1, Kind.USED),
     /** Hotbar item: right-click for a burst of triple shots. */
-    TRIPLE_CARTRIDGE(600, 1, Kind.USED),
+    TRIPLE_CARTRIDGE(1100, 1, Kind.USED),
     /** Thrown: one hit on every enemy near where it lands. */
-    PAINT_GRENADE(300, 2, Kind.USED),
+    PAINT_GRENADE(400, 1, Kind.USED),
     /** Thrown: a thick cloud nobody sees through for a while. */
     SMOKE_GRENADE(300, 1, Kind.USED),
     /** Bomb mode, defenders: defuse faster. */

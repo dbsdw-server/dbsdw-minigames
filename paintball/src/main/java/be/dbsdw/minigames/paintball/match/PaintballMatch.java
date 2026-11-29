@@ -1388,6 +1388,9 @@ public final class PaintballMatch implements MatchHandler {
 
         @Override
         public boolean sells(ShopItem item) {
+            if (item == ShopItem.REPAIR && mode == Mode.BOMB) {
+                return false;
+            }
             return !item.defendersOnly() || mode == Mode.BOMB;
         }
 
@@ -1809,7 +1812,7 @@ public final class PaintballMatch implements MatchHandler {
             if (team == winner) {
                 ctx.addStat(p, "rounds", 1);
             }
-            pay(p, team == winner ? cash.roundWin() : cash.roundLoss(), team == winner ? "round-win" : "round-loss");
+            pay(p, team == winner ? cash.roundWin() : cash.lossPay(rounds.lossStreak(team)), team == winner ? "round-win" : "round-loss");
             hud.bigTitle(p, messages.get("bomb.won-title", Placeholder.component("team", ctx.teamName(winner))),
                     messages.get("bomb.end." + result.how().name().toLowerCase()));
             p.playSound(p, team == winner ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);

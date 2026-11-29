@@ -147,7 +147,8 @@ public final class PaintballPlugin extends JavaPlugin {
     private static ShopCash cash(FileConfiguration c) {
         return new ShopCash(c.getInt("shop.cash.start"), c.getInt("shop.cash.max"), c.getInt("shop.cash.elimination"),
                 c.getInt("shop.cash.capture"), c.getInt("shop.cash.return"), c.getInt("shop.cash.round-win"),
-                c.getInt("shop.cash.round-loss"), c.getInt("shop.cash.objective"));
+                c.getInt("shop.cash.round-loss"), c.getInt("shop.cash.loss-step"), c.getInt("shop.cash.loss-max"),
+                c.getInt("shop.cash.objective"));
     }
 
     private static ModeRules mode(FileConfiguration c, String key, String winKey) {
