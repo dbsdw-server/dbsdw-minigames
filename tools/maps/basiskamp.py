@@ -4,7 +4,8 @@ The player arrives on the parade ground in the middle (world 0, 0) facing north,
 two leaderboard plinths and the forest behind them. The practice range is not here: /range takes
 players to it (oefenbaan.py). Around the parade ground:
 
-  north      two leaderboard plinths, a sign for /range, forest
+  north      two leaderboard plinths, then the stormbaan (assault course: start arch, log hurdles,
+             camo net, beams over a mud pit, a climbing wall, a watchtower at the end)
   west       paintball HQ: a palisade compound with a command hall, watchtower and the game NPC
   east       friends' camp (private rooms): campfire circle, tents and a cabin
   south      the games square under a timber arch, one stand per game with its NPC:
@@ -38,6 +39,7 @@ SEED = 91
 CANVAS = Canvas(SX, SY, SZ, SEED)
 
 PLAZA_R = 9.5
+STORM = (48, 14, 64, 44)          # the stormbaan (assault course), where the practice range stood
 HQ = (12, 45, 34, 67)
 HQ_GATE = (54, 58)                # z range of the east gate
 NPC = (38.5, G + 1, 56.5, -90.0)  # in front of the HQ gate, facing the parade ground
@@ -61,6 +63,7 @@ GATE_Z = 106
 ROAD = (54, 58)
 BOARDS = [(45, 47), (67, 47)]     # leaderboard plinths (centre blocks)
 PATHS = [
+    [(56, 47), (56, 44)],                       # parade ground -> stormbaan
     [(46, 56), (36, 56)],                       # parade ground -> HQ gate
     [(66, 56), (82, 56)],                       # -> friends' camp
     [(50, 63), (42, 66)],                       # -> chess
@@ -97,7 +100,7 @@ def plaza_d(x, z):
 
 
 def built_rects():
-    out = [HQ, BARRACKS, DEPOT, MOTOR, (78, 46, 102, 67), VALVLOER, CHESS, HIDE]
+    out = [STORM, HQ, BARRACKS, DEPOT, MOTOR, (78, 46, 102, 67), VALVLOER, CHESS, HIDE]
     for (x, _, z, _) in GAME_NPCS.values():
         out.append((int(x) - 2, int(z) - 2, int(x) + 2, int(z) + 2))
     out.append((44, 100, 68, 110))
@@ -228,6 +231,63 @@ def boards(c: Canvas):
         for dx, dz in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
             c.column(bx + dx, bz + dz, G + 1, G + 2, "spruce_log[axis=y]")
             c.set(bx + dx, G + 3, bz + dz, "lantern[hanging=false]")
+
+
+# --------------------------------------------------------------------------- stormbaan
+
+
+def stormbaan(c: Canvas):
+    """An assault course running north from the parade ground: walk it for fun, nothing counts."""
+    x1, z1, x2, z2 = STORM
+    lane = Pal(("coarse_dirt", 4), ("packed_mud", 2), ("dirt_path", 2), ("gravel", 1), seed=30, scale=2)
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            c.column(x, z, G - 3, G - 1, "dirt")
+            c.set(x, G, z, lane)
+            for y in range(G + 1, G + 14):
+                c.set(x, y, z, "air")
+    a, b = x1 + 2, x2 - 2                       # the course is x 50..62
+    # start arch: two log posts and a beam with lanterns
+    for x in (a - 1, b + 1):
+        c.column(x, 43, G + 1, G + 5, "stripped_spruce_log[axis=y]")
+    for x in range(a - 1, b + 2):
+        c.set(x, G + 6, 43, "spruce_log[axis=x]")
+    for x in (a + 2, b - 2):
+        c.set(x, G + 5, 43, "lantern[hanging=true]")
+    # two rows of log hurdles (one block: jump them)
+    for z in (39, 36):
+        for x in range(a, b + 1):
+            c.set(x, G + 1, z, "stripped_spruce_log[axis=x]" if x % 3 else "spruce_log[axis=x]")
+    # camo net to run under
+    P.camo_net(c, a, 31, b, 33, G + 3, posts=True, seed=5)
+    # mud pit with three log beams across
+    for x in range(a, b + 1):
+        for z in range(25, 29):
+            c.set(x, G, z, "air")
+            c.set(x, G - 1, z, Pal(("mud", 4), ("packed_mud", 1), seed=33))
+    for x in (a + 2, (a + b) // 2, b - 2):
+        for z in range(24, 30):
+            c.set(x, G, z, "spruce_log[axis=z]")
+    # climbing wall: three high, ladders up the south face and down the north face
+    wall = Pal(("spruce_planks", 4), ("stripped_spruce_log[axis=x]", 1), seed=34)
+    for x in range(a, b + 1):
+        for y in range(G + 1, G + 3):
+            c.set(x, y, 20, wall)
+        c.set(x, G + 3, 20, "stripped_spruce_log[axis=x]")
+    for x in (a, b):
+        c.column(x, 20, G + 1, G + 4, "spruce_log[axis=y]")
+    for x in (a + 2, (a + b) // 2, b - 2):
+        for y in range(G + 1, G + 4):
+            c.set(x, y, 21, "ladder[facing=south]")
+            c.set(x, y, 19, "ladder[facing=north]")
+    # sandbags along both sides, open at the ends
+    for x in (x1, x2):
+        P.sandbags(c, x, 17, x, 40, G + 1, 1.5)
+    # benches at the start for whoever waits
+    for x in (x1 + 1, x2 - 3):
+        bench(c, x, G + 1, 41)
+    # the watchtower at the end of the course is the landmark from the parade ground
+    P.watchtower(c, (a + b) // 2 - 2, G + 1, z1, height=7, ladder_side="east")
 
 
 # --------------------------------------------------------------------------- paintball HQ
@@ -972,8 +1032,9 @@ def entity_cmds():
     for mob in ("sheep", "cow", "pig", "chicken", "horse", "zombie_horse", "rabbit"):
         cmds.append(f"kill @e[type=minecraft:{mob},{box}]")
     cmds += [
-        # between the leaderboards, straight ahead of the spawn
-        text(C + 0.5, G + 3.2, BOARDS[0][1] + 0.5, "OEFENBAAN", "Typ /range om te oefenen", 1.6),
+        text(C + 0.5, G + 7.6, 43.5, "STORMBAAN", "Horden · net · modderkuil · klimwand", 1.8),
+        # next to the Paintball NPC
+        text(NPC[0] + 1.0, G + 3.0, NPC[2] - 3.0, "OEFENBAAN", "Typ /range om te oefenen", 1.2),
         text(HQ[2] + 1.5, G + 8.4, (HQ_GATE[0] + HQ_GATE[1]) / 2 + 0.5, "PAINTBALL", "Commandopost", 2.4),
         text(FRIENDS[0] + 0.5, G + 5.5, FRIENDS[1] + 0.5, "SPEEL MET VRIENDEN",
              "/room of het item in je hotbar", 1.8),
@@ -1053,7 +1114,8 @@ def config_notes():
 
 # checks: these must be reachable on foot from the spawn
 POINTS = {
-    "north woods": (56, G + 1, 40),
+    "stormbaan start": (56, G + 1, 41),
+    "stormbaan past the wall": (56, G + 1, 18),
     "npc": (int(NPC[0]), G + 1, int(NPC[2])),
     "hq hall": (HQ[0] + 8, G + 1, 56),
     "friends' camp": (FRIENDS[0] - 3, G + 1, FRIENDS[1]),
@@ -1075,6 +1137,7 @@ def build():
     terrain(c)
     plaza(c)
     boards(c)
+    stormbaan(c)
     hq(c)
     friends(c)
     games_square(c)
@@ -1092,4 +1155,4 @@ def build():
     c.fix_connections()
 
 CLOSEUPS = {"centre": (36, 14, 76, 70), "hq": (8, 40, 44, 72), "games": (10, 60, 94, 92), "valvloer": (10, 62, 34, 90), "chess": (30, 60, 60, 90), "hide": (58, 62, 94, 90),
-            "friends": (72, 40, 108, 72), "north": (6, 4, 108, 44)}
+            "friends": (72, 40, 108, 72), "north": (6, 4, 108, 44), "stormbaan": (42, 8, 70, 50)}
