@@ -30,8 +30,13 @@ configuration phase, so the first items on the other server are already in the r
 
 ## Not done
 
-- Skript scripts (202 Dutch lines), DbsdwLink messages, the WorldGuard "Welkom" greeting, LiteBans and EssentialsC texts
-  (server-wide languages): still Dutch/English as before. Idea for Skript: a `tr(player, key)` function over language files.
+- Skript: checked after the first report (which was wrong to call it Dutch-only). The Bazaar scripts already have their own
+  bilingual layer: about 650 `bzT("nl", "en")` calls, a per-player choice in `{bazaar::lang::<uuid>}` ("en", else Dutch),
+  chosen in `/shop` (Taal · Language) or `/shop taal`. It is not connected to DbsdwLang: an unset player is Dutch there,
+  whatever DbsdwLang says. Texts that do not use `bzT` (about 190 lines): `bazaar_admin` (88, staff), `kingevent` (54, mixed
+  Dutch/English broadcasts), `maintenance` (19), `serverstart` (14), `leaderboards` (7), `bazaar_catalog` (6), `tips` (3),
+  `bazaar_recipes` (2), `opgear` (1). Nothing in the scripts was changed.
+- DbsdwLink messages, the WorldGuard "Welkom" greeting, LiteBans and EssentialsC texts (server-wide languages): unchanged.
 - TAB and FancyHolograms rendering per viewer was not checked with a client (the placeholders resolve; both plugins
   evaluate placeholders per player).
 - The queue notification on survival names modes in English (the status feed carries one name per queue).
