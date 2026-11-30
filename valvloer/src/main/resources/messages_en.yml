@@ -1,4 +1,4 @@
-# Valvloer player messages (MiniMessage format).
+# Valvloer player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
 version: 1
@@ -10,33 +10,33 @@ mode:
   teams: "<#D9C78F>Valvloer"
 
 stat:
-  survived: "Laatst op de vloer"
-  drops: "Blokken laten vallen"
+  survived: "Last on the floor"
+  drops: "Blocks dropped"
 
 grace:
-  title: "<#FFB52E><bold>Blijf bewegen!"
-  subtitle: "<gray>Waar je staat, valt de vloer weg"
-  bar: "<gray>De vloer begint te vallen over <white><seconds></white>s"
+  title: "<#FFB52E><bold>Keep moving!"
+  subtitle: "<gray>The floor disappears where you stand"
+  bar: "<gray>The floor starts dropping in <white><seconds></white>s"
 
 go:
-  title: "<#9CC05A><bold>LOS!"
-  subtitle: "<gray>Laatste team op de vloer wint"
+  title: "<#9CC05A><bold>GO!"
+  subtitle: "<gray>The last team on the floor wins"
 
 hud:
-  bar: "<team0> <white><bold><a></bold></white> <dark_gray>·</dark_gray> <team1> <white><bold><b></bold></white> <dark_gray>·</dark_gray> <gray>tijd <white><time>"
+  bar: "<team0> <white><bold><a></bold></white> <dark_gray>·</dark_gray> <team1> <white><bold><b></bold></white> <dark_gray>·</dark_gray> <gray>time <white><time>"
 
 camp:
-  warn: "<#FFB52E>Van de balk af! <gray>Wie op de rand blijft staan, valt."
+  warn: "<#FFB52E>Get off the beam! <gray>Whoever stays on the edge falls."
 
 out:
-  title: "<red><bold>Gevallen!"
-  subtitle: "<gray>Je werd <white><place>e</white> van <white><total></white> · kijk mee"
-  broadcast: "<#FFB52E>»</#FFB52E> <white><player></white> <gray>viel door de vloer. Nog <white><left></white> over."
+  title: "<red><bold>You fell!"
+  subtitle: "<gray>You finished <white>#<place></white> of <white><total></white> · spectate"
+  broadcast: "<#FFB52E>»</#FFB52E> <white><player></white> <gray>fell through the floor. <white><left></white> left."
 
 result:
-  standing: "<#FFB52E>»</#FFB52E> <gray>Nog op de vloer: <white><players>"
-  time: "<#FFB52E>»</#FFB52E> <gray>De tijd is op: het team met de meeste spelers op de vloer wint."
+  standing: "<#FFB52E>»</#FFB52E> <gray>Still on the floor: <white><players>"
+  time: "<#FFB52E>»</#FFB52E> <gray>Time is up: the team with the most players on the floor wins."
 
 personal:
-  standing: "<#9CC05A>Jij stond nog op de vloer! <gray>(<white><drops></white> blokken laten vallen)"
-  out: "<gray>Jij werd <white><place>e</white> van <white><total></white> <gray>(<white><drops></white> blokken laten vallen)"
+  standing: "<#9CC05A>You were still on the floor! <gray>(<white><drops></white> blocks dropped)"
+  out: "<gray>You finished <white>#<place></white> of <white><total></white> <gray>(<white><drops></white> blocks dropped)"

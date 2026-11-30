@@ -1,79 +1,79 @@
-# Verstoppertje player messages (MiniMessage format).
+# Verstoppertje player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
 version: 5
 
 game:
-  name: "<#D9C78F><bold>Verstoppertje"
+  name: "<#D9C78F><bold>Hide and Seek"
 
 mode:
-  klassiek: "<#D9C78F>Verstoppertje"
+  klassiek: "<#D9C78F>Hide and Seek"
 
 team:
-  hiders: "<#9CC05A>Verstoppers</#9CC05A>"
-  seekers: "<#FFB52E>Zoekers</#FFB52E>"
+  hiders: "<#9CC05A>Hiders</#9CC05A>"
+  seekers: "<#FFB52E>Seekers</#FFB52E>"
 
 stat:
-  found: "Verstoppers gevonden"
-  hidden: "Nooit gevonden"
+  found: "Hiders found"
+  hidden: "Never found"
 
 item:
-  picked: "<gray>Je bent nu <white><block></white>."
-  seeker: "<#FFB52E><bold>Zoekzwaard</bold> <gray>· sla op verdachte blokken"
+  picked: "<gray>You are now <white><block></white>."
+  seeker: "<#FFB52E><bold>Seeker sword</bold> <gray>· hit suspicious blocks"
 
 hide:
-  title: "<#9CC05A><bold>Verstop je!"
-  subtitle: "<gray>Zoekers over <white><seconds></white>s"
+  title: "<#9CC05A><bold>Hide!"
+  subtitle: "<gray>Seekers in <white><seconds></white>s"
   # Boss bar during the hiding time.
-  bar: "<gray>Zoekers over <white><seconds></white>s <dark_gray>·</dark_gray> <gray>sta stil = blok <dark_gray>·</dark_gray> <white>E</white> <gray>meer blokken"
+  bar: "<gray>Seekers in <white><seconds></white>s <dark_gray>·</dark_gray> <gray>stand still = block <dark_gray>·</dark_gray> <white>E</white> <gray>more blocks"
 
 wait:
-  title: "<#FFB52E><bold>Jij zoekt!"
-  subtitle: "<gray>Ogen dicht... nog <white><seconds></white>s"
+  title: "<#FFB52E><bold>You seek!"
+  subtitle: "<gray>Eyes closed... <white><seconds></white>s to go"
 
 seek:
-  title: "<#FFB52E><bold>Zoeken!"
-  subtitle: "<gray>Sla op blokken die er niet thuishoren"
+  title: "<#FFB52E><bold>Seek!"
+  subtitle: "<gray>Hit blocks that do not belong"
 
 coming:
-  title: "<red><bold>Ze komen eraan!"
-  subtitle: "<gray>Blijf stil staan..."
+  title: "<red><bold>They are coming!"
+  subtitle: "<gray>Stand still..."
 
 build:
-  placed: "<gray>Geplaatst <dark_gray>·</dark_gray> <gray>nog <white><left>"
-  broken: "<gray>Gebroken <dark_gray>·</dark_gray> <gray>nog <white><left>"
-  place-full: "<#FFB52E>Geen blokken meer"
-  boxed-in: "<#FFB52E>Je kunt jezelf niet insluiten"
-  boxes-other: "<#FFB52E>Je kunt een verstopper niet insluiten"
-  break-full: "<#FFB52E>Breken op"
+  placed: "<gray>Placed <dark_gray>·</dark_gray> <gray><white><left></white> left"
+  broken: "<gray>Broken <dark_gray>·</dark_gray> <gray><white><left></white> left"
+  place-full: "<#FFB52E>No blocks left"
+  boxed-in: "<#FFB52E>You cannot box yourself in"
+  boxes-other: "<#FFB52E>You cannot box in a hider"
+  break-full: "<#FFB52E>Out of breaks"
   # Near the seekers' spawn or along the arena's sides.
-  off-limits: "<#FFB52E>Hier mag je niet bouwen of breken"
+  off-limits: "<#FFB52E>You cannot build or break here"
 
 # Not "on": YAML reads that key as true.
 solid:
-  locked: "<#9CC05A>Vast als blok"
-  loose: "<#FFB52E>Los: je beweegt!"
+  locked: "<#9CC05A>Locked as a block"
+  loose: "<#FFB52E>Loose: you are moving!"
   # A hider in a hole they dug in the floor: they cannot lock there.
-  floor: "<#FFB52E>Geen vast blok in een gegraven gat in de vloer"
+  floor: "<#FFB52E>No locked block in a hole dug in the floor"
   # Repeated in a hider's action bar while they are not a solid block.
-  free: "<gray>Sta <white><seconds>s</white> stil om een vast blok te worden"
+  free: "<gray>Stand still for <white><seconds>s</white> to become a solid block"
 
-hint: "<#FFB52E>Piep!</#FFB52E> <gray>De verstoppers piepten"
+hint: "<#FFB52E>Beep!</#FFB52E> <gray>The hiders beeped"
 
 # Boss bar while seeking (turns red in the last 30 seconds).
 hud:
-  bar: "<#9CC05A>Verstoppers <white><bold><hiders></bold></white> <dark_gray>·</dark_gray> <gray>tijd <white><time>"
+  bar: "<#9CC05A>Hiders <white><bold><hiders></bold></white> <dark_gray>·</dark_gray> <gray>time <white><time>"
 
 found:
-  title: "<red><bold>Gevonden!"
-  subtitle: "<white><seeker></white> <gray>vond je · nu zoek jij mee"
-  broadcast: "<#FFB52E>»</#FFB52E> <white><seeker></white> <gray>vond <white><hider></white>. Nog <white><left></white> verstopt."
+  title: "<red><bold>Found!"
+  subtitle: "<white><seeker></white> <gray>found you · now you seek too"
+  broadcast: "<#FFB52E>»</#FFB52E> <white><seeker></white> <gray>found <white><hider></white>. <white><left></white> still hidden."
 
 result:
-  hidden: "<#FFB52E>»</#FFB52E> <gray>Nooit gevonden: <white><players>"
-  all-found: "<#FFB52E>»</#FFB52E> <gray>Iedereen is gevonden!"
+  hidden: "<#FFB52E>»</#FFB52E> <gray>Never found: <white><players>"
+  all-found: "<#FFB52E>»</#FFB52E> <gray>Everyone was found!"
 
 personal:
-  hidden: "<#9CC05A>Niemand vond jou!"
-  found: "<gray>Gevonden door <white><seeker></white> na <white><time></white> <dark_gray>·</dark_gray> <gray>daarna vond je er <white><count></white>"
-  seeker: "<gray>Jij vond <white><count></white> verstoppers."
+  hidden: "<#9CC05A>Nobody found you!"
+  found: "<gray>Found by <white><seeker></white> after <white><time></white> <dark_gray>·</dark_gray> <gray>then you found <white><count></white>"
+  seeker: "<gray>You found <white><count></white> hiders."
