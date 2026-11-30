@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format). Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # "texts.*" entries are served to PlaceholderAPI as %dbsdwlang_msg_<key>%.
-version: 1
+version: 2
 
 language:
   only-players: "<red>Only players can use /language."
@@ -14,5 +14,13 @@ language:
     en: "English"
     nl: "Dutch"
 
+# Texts for PlaceholderAPI (%dbsdwlang_msg_<key>%): TAB sidebar and holograms on survival.
 texts:
   example: "<gray>English example text"
+  tab-rank: "<#3FD8FF>♛ ʀᴀɴᴋ"
+  tab-balance: "<#00B84A>⛃ ʙᴀ<#5BDC42>ʟᴀɴ<#B6FF3B>ᴄᴇ"
+  tab-kills: "<#9B0000>⚔ ᴋ<#CD2222>ɪʟ<#FF4545>ʟꜱ"
+  tab-deaths: "<#7B5CFF>☠ ᴅᴇ<#3E97FF>ᴀᴛ<#00D2FF>ʜꜱ"
+  holo-deaths: "<red><bold>MOST DEATHS</bold> <dark_gray>- <red><bold>ALL TIME"
+  holo-kills: "<green><bold>MOST KILLS</bold> <dark_gray>- <green><bold>ALL TIME"
+  holo-richest: "<gold><bold>RICHEST PLAYERS</bold> <dark_gray>- <gold><bold>ALL TIME"

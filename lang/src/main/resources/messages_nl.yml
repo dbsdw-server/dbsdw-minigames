@@ -1,6 +1,6 @@
 # Spelersberichten (MiniMessage-opmaak). Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een backup en een vervanging.
 # "texts.*" komt als %dbsdwlang_msg_<sleutel>% naar PlaceholderAPI.
-version: 1
+version: 2
 
 language:
   only-players: "<red>Alleen spelers kunnen /language gebruiken."
@@ -14,5 +14,13 @@ language:
     en: "Engels"
     nl: "Nederlands"
 
+# Teksten voor PlaceholderAPI (%dbsdwlang_msg_<sleutel>%): TAB-sidebar en hologrammen op survival.
 texts:
   example: "<gray>Nederlandse voorbeeldtekst"
+  tab-rank: "<#3FD8FF>♛ ʀᴀɴɢ"
+  tab-balance: "<#00B84A>⛃ ꜱᴀ<#5BDC42>ʟᴅ<#B6FF3B>ᴏ"
+  tab-kills: "<#9B0000>⚔ ᴋ<#CD2222>ɪʟ<#FF4545>ʟꜱ"
+  tab-deaths: "<#7B5CFF>☠ ᴅᴏ<#3E97FF>ᴅᴇ<#00D2FF>ɴ"
+  holo-deaths: "<red><bold>MEESTE DODEN</bold> <dark_gray>- <red><bold>ALLE TIJDEN"
+  holo-kills: "<green><bold>MEESTE KILLS</bold> <dark_gray>- <green><bold>ALLE TIJDEN"
+  holo-richest: "<gold><bold>RIJKSTE SPELERS</bold> <dark_gray>- <gold><bold>ALLE TIJDEN"
