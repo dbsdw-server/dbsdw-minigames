@@ -126,7 +126,7 @@ public final class ChessMatch implements MatchHandler {
             solo = false;
             botLevel = botGame.level();
             bot = BOT_ID;
-            String botName = messages.raw("bot.name." + botLevel.id());
+            String botName = messages.raw(be.dbsdw.minigames.lang.Lang.EN, "bot.name." + botLevel.id());
             if (team0.isEmpty()) {
                 white = bot;
                 whiteName = botName;
@@ -168,7 +168,7 @@ public final class ChessMatch implements MatchHandler {
             w.sendMessage(messages.get(w, "solo"));
         }
         if (botLevel != null) {
-            w.sendMessage(messages.get(w, "bot.start", Placeholder.parsed("level", messages.raw("bot.level." + botLevel.id()))));
+            w.sendMessage(messages.get(w, "bot.start", Placeholder.parsed("level", messages.raw(w, "bot.level." + botLevel.id()))));
         }
         if (resume != null) {
             tellBoth(messages.get("resumed", Placeholder.unparsed("moves", String.valueOf(record.moves().size()))));

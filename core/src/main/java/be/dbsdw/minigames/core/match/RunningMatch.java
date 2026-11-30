@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.core.match;
 
+import be.dbsdw.minigames.lang.Lang;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ArenaView;
 import be.dbsdw.minigames.core.api.GameType;
@@ -426,6 +427,17 @@ final class RunningMatch implements MatchContext {
         return state.teamOf(player.getUniqueId());
     }
 
+    /** A team's name in a language (for plain-text uses such as voice group names). */
+    private Component teamName(Lang lang, int team) {
+        Component own = null;
+        try {
+            own = game.teamName(lang, mode, team);
+        } catch (RuntimeException e) {
+            log.log(Level.WARNING, "[match] team name of " + game.id() + " failed", e);
+        }
+        return own != null ? own : messages.get(lang, "team." + team);
+    }
+
     @Override
     public Component teamName(int team) {
         Component own = null;
@@ -454,7 +466,7 @@ final class RunningMatch implements MatchContext {
             return;
         }
         voiceRule.groupKey(voiceKey, team.getAsInt()).ifPresentOrElse(key -> {
-            Component name = voiceRule == VoiceRule.ALL ? messages.get("match.voice-group-all") : teamName(team.getAsInt());
+            Component name = voiceRule == VoiceRule.ALL ? messages.get(Lang.EN, "match.voice-group-all") : teamName(Lang.EN, team.getAsInt());
             voice.put(player.getUniqueId(), key, PlainTextComponentSerializer.plainText().serialize(name));
         }, () -> voice.clear(player.getUniqueId()));
     }

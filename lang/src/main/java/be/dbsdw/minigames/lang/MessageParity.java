@@ -23,6 +23,14 @@ public final class MessageParity {
 
     /** One human-readable line per difference; empty when the two files match. {@code version} is not compared. */
     public static List<String> problems(Map<String, String> en, Map<String, String> nl) {
+        return problems(en, nl, Set.of());
+    }
+
+    /**
+     * Like {@link #problems(Map, Map)}, but the keys in {@code looseTags} may use different tag names in the two
+     * languages: command usage hints such as {@code /stats <player>} versus {@code /stats <speler>}, which are text, not placeholders.
+     */
+    public static List<String> problems(Map<String, String> en, Map<String, String> nl, Set<String> looseTags) {
         List<String> out = new ArrayList<>();
         Set<String> keys = new TreeSet<>();
         keys.addAll(en.keySet());
@@ -38,7 +46,7 @@ public final class MessageParity {
             } else {
                 List<String> pe = placeholders(e);
                 List<String> pn = placeholders(n);
-                if (!pe.equals(pn)) {
+                if (!pe.equals(pn) && !(looseTags.contains(key) && pe.size() == pn.size())) {
                     out.add(key + ": placeholders differ, en " + pe + " vs nl " + pn);
                 }
             }

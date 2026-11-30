@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.valvloer;
 
+import be.dbsdw.minigames.lang.Lang;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
@@ -31,7 +32,7 @@ final class ValvloerGame implements GameType {
         this.messages = messages;
         this.restorer = restorer;
         this.log = log;
-        this.mode = new ModeSpec(ID, "teams", messages.raw("mode.teams"), 2, 1, settings.maxPerTeam(), Set.of());
+        this.mode = new ModeSpec(ID, "teams", ModeSpec.Names.of(messages, "mode.teams"), 2, 1, settings.maxPerTeam(), Set.of());
     }
 
     @Override
@@ -42,6 +43,11 @@ final class ValvloerGame implements GameType {
     @Override
     public Component displayName() {
         return messages.get("game.name");
+    }
+
+    @Override
+    public Component displayName(Lang lang) {
+        return messages.get(lang, "game.name");
     }
 
     @Override

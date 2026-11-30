@@ -136,7 +136,7 @@ public final class ProgressMenu implements InventoryHolder {
 
     private ItemStack modeIcon(GameType game, Entry entry) {
         ModeSpec mode = entry.mode();
-        Component name = MiniMessage.miniMessage().deserialize(mode.displayName());
+        Component name = MiniMessage.miniMessage().deserialize(mode.displayName(messages.lang(viewer)));
         TagResolver[] need = {Placeholder.unparsed("need", String.valueOf(entry.need())),
                 Placeholder.unparsed("missing", String.valueOf(entry.xpMissing())),
                 Placeholder.component("game", game.displayName())};

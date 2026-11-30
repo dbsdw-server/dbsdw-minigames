@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.verstoppertje;
 
+import be.dbsdw.minigames.lang.Lang;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ArenaView;
 import be.dbsdw.minigames.core.api.GameType;
@@ -45,7 +46,7 @@ final class VerstopGame implements GameType {
         this.settings = settings;
         this.disguises = List.copyOf(disguises);
         this.messages = messages;
-        this.mode = new ModeSpec(ID, "klassiek", messages.raw("mode.klassiek"), 2, 1, settings.maxPerTeam(), Set.of());
+        this.mode = new ModeSpec(ID, "klassiek", ModeSpec.Names.of(messages, "mode.klassiek"), 2, 1, settings.maxPerTeam(), Set.of());
     }
 
     Optional<VerstopMatch> matchOf(Player player) {
@@ -65,6 +66,11 @@ final class VerstopGame implements GameType {
     @Override
     public Component displayName() {
         return messages.get("game.name");
+    }
+
+    @Override
+    public Component displayName(Lang lang) {
+        return messages.get(lang, "game.name");
     }
 
     @Override

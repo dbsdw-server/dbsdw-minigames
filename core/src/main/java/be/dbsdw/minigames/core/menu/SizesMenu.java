@@ -39,7 +39,7 @@ public final class SizesMenu implements InventoryHolder {
         this.model = model;
         this.messages = messages;
         this.inventory = Bukkit.createInventory(this, SIZE, messages.get(viewer, "menu.sizes.title",
-                Placeholder.component("mode", MiniMessage.miniMessage().deserialize(mode.displayName()))));
+                Placeholder.component("mode", MiniMessage.miniMessage().deserialize(mode.displayName(messages.lang(viewer))))));
     }
 
     public static void open(Player player, GameType game, ModeSpec mode, MenuModel model, LangMessages messages) {
@@ -58,7 +58,7 @@ public final class SizesMenu implements InventoryHolder {
             ItemStack icon = game.modeIcon(mode);
             icon.setAmount(Math.max(1, Math.min(64, model.needed(key) / Math.max(1, mode.teams()))));
             ItemMeta meta = icon.getItemMeta();
-            meta.itemName(model.queueName(key));
+            meta.itemName(model.queueName(messages.lang(viewer), key));
             List<Component> lore = new ArrayList<>();
             boolean queued = model.isQueued(viewer.getUniqueId(), key);
             if (locked != null) {

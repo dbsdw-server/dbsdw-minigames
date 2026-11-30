@@ -104,7 +104,7 @@ public final class ShopMenu implements InventoryHolder {
             int x0 = 7 + 18 * GROUP_COLS[g][0];
             int x1 = 7 + 18 * GROUP_COLS[g][1] + 17;
             String name = PlainTextComponentSerializer.plainText()
-                    .serialize(messages.get("shop.group." + GROUP_KEYS[g])).toUpperCase(Locale.ROOT);
+                    .serialize(messages.get(player, "shop.group." + GROUP_KEYS[g])).toUpperCase(Locale.ROOT);
             t.placeCentred(name, font(HEAD_FONT, GROUP_COLOUR), (x0 + x1 + 1) / 2);
         }
         for (Map.Entry<ShopItem, Loadout.Check> e : checks.entrySet()) {

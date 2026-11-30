@@ -7,6 +7,7 @@ import be.dbsdw.minigames.chess.menu.GamesMenu;
 import be.dbsdw.minigames.chess.rules.Piece;
 import be.dbsdw.minigames.chess.save.SaveStore;
 import be.dbsdw.minigames.chess.save.SavedGame;
+import be.dbsdw.minigames.lang.Lang;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
@@ -117,6 +118,11 @@ public final class ChessGame implements GameType {
     }
 
     @Override
+    public Component displayName(Lang lang) {
+        return messages.get(lang, "game-name");
+    }
+
+    @Override
     public Material icon() {
         return Material.PAPER;
     }
@@ -154,10 +160,20 @@ public final class ChessGame implements GameType {
     }
 
     @Override
+    public Component teamName(Lang lang, ModeSpec mode, int team) {
+        return messages.get(lang, team == 0 ? "team.white" : "team.black");
+    }
+
+    @Override
     public Component coreText(String key, TagResolver... resolvers) {
         String own = "core." + key;
-        String raw = messages.raw(own);
-        return raw.equals(own) ? null : messages.get(own, resolvers);
+        return messages.raw(Lang.EN, own).equals(own) ? null : messages.get(own, resolvers);
+    }
+
+    @Override
+    public Component coreText(Lang lang, String key, TagResolver... resolvers) {
+        String own = "core." + key;
+        return messages.raw(lang, own).equals(own) ? null : messages.get(lang, own, resolvers);
     }
 
     @Override

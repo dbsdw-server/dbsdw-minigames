@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.core.match;
 
+import be.dbsdw.minigames.lang.Lang;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchStarter;
@@ -197,7 +198,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
                 } else {
                     barSeconds.put(id, shown);
                 }
-                Component modeName = queueName(key);
+                Component modeName = queueName(messages.lang(player), key);
                 player.sendActionBar(left.isPresent()
                         ? messages.get("queue.bar-countdown", Placeholder.component("mode", modeName),
                                 Placeholder.unparsed("seconds", String.valueOf(left.getAsInt())))
@@ -650,11 +651,16 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     /** The mode's name, followed by the team size for a sized queue: "TDM 2v2". */
     @Override
     public Component queueName(String queueKey) {
+        return queueName(Lang.EN, queueKey);
+    }
+
+    /** {@link #queueName(String)} in a language. */
+    public Component queueName(Lang lang, String queueKey) {
         Optional<ModeSpec> mode = queues.mode(queueKey);
         if (mode.isEmpty()) {
             return Component.text(queueKey);
         }
-        Component name = MiniMessage.miniMessage().deserialize(mode.get().displayName());
+        Component name = MiniMessage.miniMessage().deserialize(mode.get().displayName(lang));
         return queueKey.equals(mode.get().key()) ? name
                 : name.append(Component.text(" " + queueKey.substring(queueKey.lastIndexOf(':') + 1)));
     }
@@ -679,8 +685,8 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
                 continue;
             }
             Optional<GameType> type = registry.game(mode.gameId());
-            Component game = type.map(GameType::displayName).orElse(Component.empty());
-            String name = MiniMessage.miniMessage().serialize(game.append(Component.text(" ")).append(queueName(key)));
+            Component game = type.map(t -> t.displayName(Lang.EN)).orElse(Component.empty());
+            String name = MiniMessage.miniMessage().serialize(game.append(Component.text(" ")).append(queueName(Lang.EN, key)));
             int level = type.map(t -> t.requiredLevel(mode)).orElse(0);
             result.add(new QueueStatus(key, name, size, mode.startMinimum(), mode.maximum(), mode.gameId(), level));
         }
@@ -702,7 +708,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             return false;
         }
         if (isQueued(player.getUniqueId(), queueKey)) {
-            player.sendMessage(messages.get(player, "queue.already", Placeholder.component("mode", queueName(queueKey))));
+            player.sendMessage(messages.get(player, "queue.already", Placeholder.component("mode", queueName(messages.lang(player), queueKey))));
             return true;
         }
         toggle(player, queueKey);
@@ -747,7 +753,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             player.sendMessage(messages.get(player, "room.in-room"));
             return;
         }
-        Component name = queueName(modeKey);
+        Component name = queueName(messages.lang(player), modeKey);
         if (!isQueued(player.getUniqueId(), modeKey)) {
             // Joining the public queue needs the level; guests of a room do not (only its host is checked).
             Component block = registry.game(mode.get().gameId()).map(g -> {
@@ -774,10 +780,10 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     /** Tells a player who just joined a sized queue where players already wait for another size, with a switch link. */
     private void siblingHints(Player player, String queueKey) {
         for (String other : queues.waitingSiblings(queueKey)) {
-            Component name = queueName(other);
-            Component click = messages.get("queue.sibling-click")
+            Component name = queueName(messages.lang(player), other);
+            Component click = messages.get(player, "queue.sibling-click")
                     .clickEvent(ClickEvent.runCommand("/queue " + other))
-                    .hoverEvent(HoverEvent.showText(messages.get("queue.sibling-hover", Placeholder.component("mode", name))));
+                    .hoverEvent(HoverEvent.showText(messages.get(player, "queue.sibling-hover", Placeholder.component("mode", name))));
             player.sendMessage(messages.get(player, "queue.sibling",
                     Placeholder.unparsed("queued", String.valueOf(queues.size(other))),
                     Placeholder.component("mode", name), Placeholder.component("click", click)));

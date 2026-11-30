@@ -99,7 +99,7 @@ public final class SoloMenu implements Listener {
             ModeSpec mode = modes.get(i);
             ItemStack icon = modeIcon.apply(mode);
             ItemMeta meta = icon.getItemMeta();
-            meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName()));
+            meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName(messages.lang(viewer))));
             meta.lore(List.of(messages.get(viewer, "solo.mode-click")));
             icon.setItemMeta(meta);
             inv.setItem(MODE_ROW + i, icon);

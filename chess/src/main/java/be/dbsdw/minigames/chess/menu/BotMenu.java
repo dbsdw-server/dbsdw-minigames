@@ -44,6 +44,7 @@ public final class BotMenu implements InventoryHolder {
     private static final int START_SLOT = 40;
 
     private final Inventory inventory;
+    private final Player player;
     private final ChessGame game;
     private final LangMessages messages;
     private final ModeSpec roomMode;
@@ -52,6 +53,7 @@ public final class BotMenu implements InventoryHolder {
     private Choice choice;
 
     private BotMenu(Player player, ChessGame game, ModeSpec roomMode, RoomStart roomStart) {
+        this.player = player;
         this.game = game;
         this.messages = game.messages();
         this.roomMode = roomMode;
@@ -107,15 +109,15 @@ public final class BotMenu implements InventoryHolder {
             int first = MODE_ROW + (7 - modes.size()) / 2;
             for (int i = 0; i < modes.size() && i < 7; i++) {
                 ModeSpec m = modes.get(i);
-                inventory.setItem(first + i, pick(game.modeIcon(m), MiniMessage.miniMessage().deserialize(m.displayName()),
+                inventory.setItem(first + i, pick(game.modeIcon(m), MiniMessage.miniMessage().deserialize(m.displayName(messages.lang(player))),
                         messages.get("bot.menu.mode-lore"), choice.modeId().equals(m.id())));
             }
         } else {
             inventory.setItem(MODE_ROW + 3, named(game.modeIcon(roomMode),
-                    MiniMessage.miniMessage().deserialize(roomMode.displayName()), List.of(messages.get("bot.menu.room-mode"))));
+                    MiniMessage.miniMessage().deserialize(roomMode.displayName(messages.lang(player))), List.of(messages.get("bot.menu.room-mode"))));
         }
         inventory.setItem(START_SLOT, named(ItemStack.of(Material.LIME_CONCRETE), messages.get("bot.menu.start"),
-                List.of(messages.get("bot.menu.start-lore", Placeholder.parsed("level", messages.raw("bot.level." + choice.level().id()))))));
+                List.of(messages.get("bot.menu.start-lore", Placeholder.parsed("level", messages.raw(player, "bot.level." + choice.level().id()))))));
     }
 
     private ItemStack pick(ItemStack icon, Component name, Component lore, boolean chosen) {

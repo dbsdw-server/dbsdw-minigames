@@ -22,6 +22,11 @@ public interface MenuModel {
     /** A queue's name, e.g. {@code TDM 2v2}. */
     Component queueName(String queueKey);
 
+    /** {@link #queueName(String)} in a language. */
+    default Component queueName(be.dbsdw.minigames.lang.Lang lang, String queueKey) {
+        return queueName(queueKey);
+    }
+
     /** Players a queue needs before its countdown starts. */
     int needed(String queueKey);
 

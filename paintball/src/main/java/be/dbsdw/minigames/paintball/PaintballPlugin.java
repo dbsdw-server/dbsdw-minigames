@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.paintball;
 
+import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.MatchStarter;
@@ -95,9 +96,9 @@ public final class PaintballPlugin extends JavaPlugin {
             throw new IllegalStateException("MinigameCore's GameRegistry is not available");
         }
         LangMessages messages = LangMessages.load(this);
-        PaintballGame game = new PaintballGame(this, settings, messages, messages.raw("mode.tdm"), messages.raw("mode.ctf"),
+        PaintballGame game = new PaintballGame(this, settings, messages, ModeSpec.Names.of(messages, "mode.tdm"), ModeSpec.Names.of(messages, "mode.ctf"),
                 Math.max(1, c.getInt("shop.unlock-level", 5)),
-                messages.raw("mode.bomb"), bomb, cash);
+                ModeSpec.Names.of(messages, "mode.bomb"), bomb, cash);
         game.tdmQueueSizes(c.isList("tdm.queue-sizes") ? c.getIntegerList("tdm.queue-sizes") : List.of(1, 2, 3, 4));
         registry.register(this, game);
         try {

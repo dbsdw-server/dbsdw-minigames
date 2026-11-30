@@ -44,6 +44,15 @@ class MessageParityTest {
     }
 
     @Test
+    void usageHintsMayNameTheirArgumentsDifferently() {
+        Map<String, String> en = Map.of("usage", "/stats <player>");
+        Map<String, String> nl = Map.of("usage", "/stats <speler>");
+        assertEquals(1, MessageParity.problems(en, nl).size());
+        assertEquals(List.of(), MessageParity.problems(en, nl, java.util.Set.of("usage")));
+        assertEquals(1, MessageParity.problems(en, Map.of("usage", "/stats"), java.util.Set.of("usage")).size(), "but not in count");
+    }
+
+    @Test
     void versionKeyIsNotCompared() {
         assertEquals(List.of(), MessageParity.problems(Map.of("version", "1"), Map.of()));
     }

@@ -16,6 +16,11 @@ public record ModeSpec(String gameId, String id, Names names, int teams, int min
         public String get(Lang lang) {
             return lang == Lang.NL ? nl : en;
         }
+
+        /** The mode name {@code key} of a plugin's message files, in both languages. */
+        public static Names of(be.dbsdw.minigames.lang.LangMessages messages, String key) {
+            return new Names(messages.raw(Lang.EN, key), messages.raw(Lang.NL, key));
+        }
     }
 
 

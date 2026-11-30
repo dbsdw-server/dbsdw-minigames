@@ -443,7 +443,7 @@ public final class RoomService {
             boolean selected = mode.key().equals(room.mode().key());
             ItemStack icon = hooks.modeIcon(mode);
             ItemMeta meta = icon.getItemMeta();
-            meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName()));
+            meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName(messages.lang(viewer))));
             Component locked = host ? hooks.lockLore(viewer, mode) : null;
             meta.lore(List.of(locked != null ? locked
                     : messages.get(viewer, selected ? "room.menu.mode-selected" : host ? "room.menu.mode-click"

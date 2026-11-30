@@ -63,7 +63,7 @@ public final class ModesMenu implements InventoryHolder {
             boolean sized = !roomsOnly && !keys.equals(List.of(mode.key()));
             ItemStack icon = game.modeIcon(mode);
             ItemMeta meta = icon.getItemMeta();
-            meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName()));
+            meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName(messages.lang(viewer))));
             List<Component> lore = new ArrayList<>();
             Component locked = model.lockLore(viewer, mode);
             boolean queued = keys.stream().anyMatch(k -> model.isQueued(viewer.getUniqueId(), k));

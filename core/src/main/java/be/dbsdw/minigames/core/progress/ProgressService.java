@@ -329,7 +329,7 @@ public final class ProgressService {
                 int need = game.requiredLevel(mode);
                 if (need > gain.gameFrom() && need <= gain.gameTo()) {
                     player.sendMessage(messages.get(player, "progress.unlocked",
-                            Placeholder.component("mode", MiniMessage.miniMessage().deserialize(mode.displayName()))));
+                            Placeholder.component("mode", MiniMessage.miniMessage().deserialize(mode.displayName(messages.lang(player))))));
                 }
             }
             player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
