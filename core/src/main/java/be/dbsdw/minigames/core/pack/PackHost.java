@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.pack;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -35,10 +35,10 @@ public final class PackHost {
     private final byte[] zip;
     private final String sha1;
     private final URI uri;
-    private final Messages messages;
+    private final LangMessages messages;
     private final HttpServer server;
 
-    private PackHost(byte[] zip, String sha1, URI uri, Messages messages, HttpServer server) {
+    private PackHost(byte[] zip, String sha1, URI uri, LangMessages messages, HttpServer server) {
         this.zip = zip;
         this.sha1 = sha1;
         this.uri = uri;
@@ -50,7 +50,7 @@ public final class PackHost {
      * Starts hosting {@code file}. Returns null (and logs why) when the pack is not there yet or
      * hosting cannot start; joins then go ahead without a pack.
      */
-    public static PackHost start(Path file, String bind, int port, String publicUrl, Messages messages, Logger log) {
+    public static PackHost start(Path file, String bind, int port, String publicUrl, LangMessages messages, Logger log) {
         if (!Files.isRegularFile(file)) {
             log.warning("[pack] no resource pack at " + file + " - players join without one");
             return null;

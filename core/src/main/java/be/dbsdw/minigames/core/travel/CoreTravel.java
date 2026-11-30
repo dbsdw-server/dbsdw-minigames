@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.travel;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.travel.Destination;
 import be.dbsdw.minigames.travel.Reachability;
 import be.dbsdw.minigames.travel.TicketIssuer;
@@ -20,9 +20,9 @@ public final class CoreTravel {
     private final TicketIssuer issuer;
     private final String host;
     private final int port;
-    private final Messages messages;
+    private final LangMessages messages;
 
-    public CoreTravel(Plugin plugin, TicketIssuer issuer, String host, int port, Messages messages) {
+    public CoreTravel(Plugin plugin, TicketIssuer issuer, String host, int port, LangMessages messages) {
         this.plugin = plugin;
         this.issuer = issuer;
         this.host = host;
@@ -37,11 +37,11 @@ public final class CoreTravel {
             boolean reachable = Reachability.isReachable(host, port, TravelConstants.PROBE_TIMEOUT);
             player.getScheduler().run(plugin, task -> {
                 if (!reachable) {
-                    player.sendMessage(messages.get("survival-unavailable"));
+                    player.sendMessage(messages.get(player, "survival-unavailable"));
                     plugin.getLogger().info("[travel] " + name + " refused: survival " + host + ":" + port + " unreachable");
                     return;
                 }
-                player.sendMessage(messages.get("to-survival"));
+                player.sendMessage(messages.get(player, "to-survival"));
                 transfer(player, id, name);
             }, null);
         });
@@ -51,7 +51,7 @@ public final class CoreTravel {
     public void sendAllToSurvivalForShutdown() {
         List<? extends Player> online = List.copyOf(Bukkit.getOnlinePlayers());
         for (Player player : online) {
-            player.sendMessage(messages.get("shutdown"));
+            player.sendMessage(messages.get(player, "shutdown"));
             transfer(player, player.getUniqueId(), player.getName());
         }
         if (!online.isEmpty()) {

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.stats;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.GameType;
 import io.papermc.paper.command.brigadier.BasicCommand;
@@ -21,10 +21,10 @@ public final class StatsCommands {
     private final Plugin plugin;
     private final StatsStore store;
     private final GameRegistry games;
-    private final Messages messages;
+    private final LangMessages messages;
 
     /** {@code store} is null when the database could not be opened. */
-    public StatsCommands(Plugin plugin, StatsStore store, GameRegistry games, Messages messages) {
+    public StatsCommands(Plugin plugin, StatsStore store, GameRegistry games, LangMessages messages) {
         this.plugin = plugin;
         this.store = store;
         this.games = games;
@@ -33,28 +33,28 @@ public final class StatsCommands {
 
     public void showStats(CommandSender sender, String name) {
         if (store == null) {
-            sender.sendMessage(messages.get("stats.unavailable"));
+            sender.sendMessage(messages.get(sender, "stats.unavailable"));
             return;
         }
         store.profile(name).whenComplete((profile, error) -> onMain(() -> {
             if (error != null) {
                 plugin.getLogger().severe("[stats] /stats failed: " + error.getMessage());
-                sender.sendMessage(messages.get("stats.unavailable"));
+                sender.sendMessage(messages.get(sender, "stats.unavailable"));
                 return;
             }
             if (profile.isEmpty()) {
-                sender.sendMessage(messages.get("stats.none", Placeholder.unparsed("player", name)));
+                sender.sendMessage(messages.get(sender, "stats.none", Placeholder.unparsed("player", name)));
                 return;
             }
-            sender.sendMessage(messages.get("stats.header", Placeholder.unparsed("player", profile.get().name())));
+            sender.sendMessage(messages.get(sender, "stats.header", Placeholder.unparsed("player", profile.get().name())));
             for (GameType game : games.games()) {
                 Map<String, Long> values = profile.get().games().get(game.id());
                 if (values == null) {
                     continue;
                 }
-                sender.sendMessage(messages.get("stats.game", Placeholder.component("game", game.displayName())));
+                sender.sendMessage(messages.get(sender, "stats.game", Placeholder.component("game", game.displayName())));
                 for (String stat : StatNames.of(game)) {
-                    sender.sendMessage(messages.get("stats.line",
+                    sender.sendMessage(messages.get(sender, "stats.line",
                             Placeholder.component("stat", StatNames.display(game, stat, messages)),
                             Placeholder.unparsed("value", Long.toString(values.getOrDefault(stat, 0L)))));
                 }
@@ -64,30 +64,30 @@ public final class StatsCommands {
 
     public void showTop(CommandSender sender, String stat, String gameId) {
         if (store == null) {
-            sender.sendMessage(messages.get("stats.unavailable"));
+            sender.sendMessage(messages.get(sender, "stats.unavailable"));
             return;
         }
         Optional<GameType> game = gameId == null ? games.games().stream().findFirst() : games.game(gameId);
         if (game.isEmpty() || !StatNames.of(game.get()).contains(stat)) {
-            sender.sendMessage(messages.get("stats.unknown-stat", Placeholder.unparsed("stat", stat)));
+            sender.sendMessage(messages.get(sender, "stats.unknown-stat", Placeholder.unparsed("stat", stat)));
             return;
         }
         GameType g = game.get();
         store.top(g.id(), stat, 10).whenComplete((rows, error) -> onMain(() -> {
             if (error != null) {
                 plugin.getLogger().severe("[stats] /top failed: " + error.getMessage());
-                sender.sendMessage(messages.get("stats.unavailable"));
+                sender.sendMessage(messages.get(sender, "stats.unavailable"));
                 return;
             }
-            sender.sendMessage(messages.get("stats.top-header",
+            sender.sendMessage(messages.get(sender, "stats.top-header",
                     Placeholder.component("stat", StatNames.display(g, stat, messages)),
                     Placeholder.component("game", g.displayName())));
             if (rows.isEmpty()) {
-                sender.sendMessage(messages.get("stats.top-empty"));
+                sender.sendMessage(messages.get(sender, "stats.top-empty"));
             }
             int rank = 1;
             for (StatsStore.Row row : rows) {
-                sender.sendMessage(messages.get("stats.top-line",
+                sender.sendMessage(messages.get(sender, "stats.top-line",
                         Placeholder.unparsed("rank", Integer.toString(rank++)),
                         Placeholder.unparsed("player", row.name()),
                         Placeholder.unparsed("value", Long.toString(row.value()))));
@@ -105,7 +105,7 @@ public final class StatsCommands {
                 } else if (sender instanceof Player player) {
                     showStats(sender, player.getName());
                 } else {
-                    sender.sendMessage(messages.get("stats.usage"));
+                    sender.sendMessage(messages.get(sender, "stats.usage"));
                 }
             }
 
@@ -125,7 +125,7 @@ public final class StatsCommands {
             @Override
             public void execute(CommandSourceStack source, String[] args) {
                 if (args.length == 0) {
-                    source.getSender().sendMessage(messages.get("stats.top-usage"));
+                    source.getSender().sendMessage(messages.get(source.getSender(), "stats.top-usage"));
                     return;
                 }
                 showTop(source.getSender(), args[0].toLowerCase(), args.length >= 2 ? args[1].toLowerCase() : null);

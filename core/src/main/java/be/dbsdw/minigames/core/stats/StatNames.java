@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.stats;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +20,7 @@ public final class StatNames {
         return all;
     }
 
-    public static Component display(GameType game, String stat, Messages messages) {
+    public static Component display(GameType game, String stat, LangMessages messages) {
         return CORE.contains(stat) ? messages.get("stats.name." + stat) : game.statName(stat);
     }
 }

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.solo;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import java.util.HashMap;
 import java.util.List;
@@ -34,7 +34,7 @@ public final class SoloMenu implements Listener {
     private static final int MODE_ROW = 9;
 
     private final Plugin plugin;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Supplier<List<ModeSpec>> soloModes;
     private final Function<String, ItemStack> gameIcon;
     private final Function<ModeSpec, ItemStack> modeIcon;
@@ -44,7 +44,7 @@ public final class SoloMenu implements Listener {
      * @param soloModes the modes of the games that support solo play, in menu order
      * @param start     makes a private room with this mode for the player and starts it alone
      */
-    public SoloMenu(Plugin plugin, Messages messages, Supplier<List<ModeSpec>> soloModes,
+    public SoloMenu(Plugin plugin, LangMessages messages, Supplier<List<ModeSpec>> soloModes,
                     Function<String, ItemStack> gameIcon, Function<ModeSpec, ItemStack> modeIcon,
                     BiConsumer<Player, ModeSpec> start) {
         this.plugin = plugin;
@@ -58,16 +58,16 @@ public final class SoloMenu implements Listener {
     public void open(Player player) {
         Map<String, List<ModeSpec>> games = SoloChoices.byGame(soloModes.get());
         if (games.isEmpty()) {
-            player.sendMessage(messages.get("solo.none"));
+            player.sendMessage(messages.get(player, "solo.none"));
             return;
         }
         Holder holder = new Holder();
-        holder.inventory = Bukkit.createInventory(holder, SIZE, messages.get("solo.title"));
-        render(holder, games, Optional.empty());
+        holder.inventory = Bukkit.createInventory(holder, SIZE, messages.get(player, "solo.title"));
+        render(player, holder, games, Optional.empty());
         player.openInventory(holder.inventory);
     }
 
-    private void render(Holder holder, Map<String, List<ModeSpec>> games, Optional<String> chosen) {
+    private void render(Player viewer, Holder holder, Map<String, List<ModeSpec>> games, Optional<String> chosen) {
         Inventory inv = holder.inventory;
         inv.clear();
         holder.actions.clear();
@@ -79,7 +79,7 @@ public final class SoloMenu implements Listener {
             boolean selected = chosen.isPresent() && chosen.get().equals(game.getKey());
             ItemStack icon = gameIcon.apply(game.getKey());
             ItemMeta meta = icon.getItemMeta();
-            meta.lore(List.of(messages.get(selected ? "solo.game-selected" : "solo.game-click")));
+            meta.lore(List.of(messages.get(viewer, selected ? "solo.game-selected" : "solo.game-click")));
             meta.setEnchantmentGlintOverride(selected);
             icon.setItemMeta(meta);
             inv.setItem(slot, icon);
@@ -88,7 +88,7 @@ public final class SoloMenu implements Listener {
             // A game with a single mode starts right away; otherwise its modes appear below.
             holder.actions.put(slot, modes.size() == 1
                     ? p -> begin(p, modes.getFirst())
-                    : p -> render(holder, games, Optional.of(gameId)));
+                    : p -> render(p, holder, games, Optional.of(gameId)));
             slot++;
         }
         if (chosen.isEmpty()) {
@@ -100,7 +100,7 @@ public final class SoloMenu implements Listener {
             ItemStack icon = modeIcon.apply(mode);
             ItemMeta meta = icon.getItemMeta();
             meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName()));
-            meta.lore(List.of(messages.get("solo.mode-click")));
+            meta.lore(List.of(messages.get(viewer, "solo.mode-click")));
             icon.setItemMeta(meta);
             inv.setItem(MODE_ROW + i, icon);
             holder.actions.put(MODE_ROW + i, p -> begin(p, mode));

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
@@ -35,7 +35,7 @@ public final class PaintballGame implements GameType {
 
     private final Plugin plugin;
     private final Settings settings;
-    private final Messages messages;
+    private final LangMessages messages;
     private final ModeSpec tdm;
     private final ModeSpec ctf;
     private final ModeSpec bomb;
@@ -77,7 +77,7 @@ public final class PaintballGame implements GameType {
      * {@code shopLevel}: the paintball level a room's host needs to switch the shop on; the bomb mode
      * unlocks at {@code bomb.unlockLevel()}.
      */
-    PaintballGame(Plugin plugin, Settings settings, Messages messages, String tdmDisplayName, String ctfDisplayName,
+    PaintballGame(Plugin plugin, Settings settings, LangMessages messages, String tdmDisplayName, String ctfDisplayName,
                   int shopLevel, String bombDisplayName,
                   BombSettings bomb, ShopCash shopCash) {
         this.shopLevel = shopLevel;
@@ -330,7 +330,7 @@ public final class PaintballGame implements GameType {
         return shopCash;
     }
 
-    public Messages messages() {
+    public LangMessages messages() {
         return messages;
     }
 

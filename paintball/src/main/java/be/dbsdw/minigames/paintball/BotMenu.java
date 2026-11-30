@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.paintball.bot.BotLevel;
 import java.util.ArrayList;
@@ -40,7 +40,7 @@ public final class BotMenu implements InventoryHolder {
 
     private final Inventory inventory;
     private final PaintballGame game;
-    private final Messages messages;
+    private final LangMessages messages;
     private final int maxPerTeam;
     private final Start start;
     private Choice choice;

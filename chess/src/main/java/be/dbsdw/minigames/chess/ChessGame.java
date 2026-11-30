@@ -7,7 +7,7 @@ import be.dbsdw.minigames.chess.menu.GamesMenu;
 import be.dbsdw.minigames.chess.rules.Piece;
 import be.dbsdw.minigames.chess.save.SaveStore;
 import be.dbsdw.minigames.chess.save.SavedGame;
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
@@ -44,7 +44,7 @@ import org.bukkit.plugin.Plugin;
 public final class ChessGame implements GameType {
     private final Plugin plugin;
     private final ChessSettings settings;
-    private final Messages messages;
+    private final LangMessages messages;
     private final SaveStore store;
     private final MatchStarter starter;
     private final List<ModeSpec> modes = new ArrayList<>();
@@ -66,7 +66,7 @@ public final class ChessGame implements GameType {
     /** A game against the bot: its level (the player's colour is their team). */
     public record BotGame(BotLevel level) {}
 
-    public ChessGame(Plugin plugin, ChessSettings settings, Messages messages, SaveStore store, MatchStarter starter) {
+    public ChessGame(Plugin plugin, ChessSettings settings, LangMessages messages, SaveStore store, MatchStarter starter) {
         this.plugin = plugin;
         this.settings = settings;
         this.messages = messages;
@@ -86,7 +86,7 @@ public final class ChessGame implements GameType {
         return settings;
     }
 
-    public Messages messages() {
+    public LangMessages messages() {
         return messages;
     }
 
@@ -245,11 +245,11 @@ public final class ChessGame implements GameType {
     public void startBot(Player player, BotLevel level, boolean white, String modeId) {
         Optional<ModeSpec> mode = modes.stream().filter(m -> m.id().equals(modeId)).findFirst();
         if (mode.isEmpty()) {
-            player.sendMessage(messages.get("resume.failed-unknown-mode"));
+            player.sendMessage(messages.get(player, "resume.failed-unknown-mode"));
             return;
         }
         if (!starter.available(player.getUniqueId())) {
-            player.sendMessage(messages.get("bot.busy"));
+            player.sendMessage(messages.get(player, "bot.busy"));
             return;
         }
         UUID id = player.getUniqueId();
@@ -258,7 +258,7 @@ public final class ChessGame implements GameType {
         MatchStarter.Result result = starter.start(mode.get(), teams);
         if (result != MatchStarter.Result.STARTED) {
             bots.remove(id);
-            player.sendMessage(messages.get("resume.failed-" + result.name().toLowerCase().replace('_', '-')));
+            player.sendMessage(messages.get(player, "resume.failed-" + result.name().toLowerCase().replace('_', '-')));
         }
     }
 
@@ -295,7 +295,7 @@ public final class ChessGame implements GameType {
     public void requestResume(Player player, String gameId) {
         Optional<SavedGame> found = store.get(gameId).filter(g -> g.involves(player.getUniqueId()));
         if (found.isEmpty()) {
-            player.sendMessage(messages.get("resume.gone"));
+            player.sendMessage(messages.get(player, "resume.gone"));
             return;
         }
         SavedGame g = found.get();
@@ -307,21 +307,21 @@ public final class ChessGame implements GameType {
             return;
         }
         if (!starter.available(player.getUniqueId())) {
-            player.sendMessage(messages.get("resume.you-busy"));
+            player.sendMessage(messages.get(player, "resume.you-busy"));
             return;
         }
         Player opponent = Bukkit.getPlayer(other);
         if (opponent == null) {
-            player.sendMessage(messages.get("resume.offline", Placeholder.unparsed("player", g.opponentName(player.getUniqueId()))));
+            player.sendMessage(messages.get(player, "resume.offline", Placeholder.unparsed("player", g.opponentName(player.getUniqueId()))));
             return;
         }
         if (!starter.available(other)) {
-            player.sendMessage(messages.get("resume.busy", Placeholder.unparsed("player", opponent.getName())));
+            player.sendMessage(messages.get(player, "resume.busy", Placeholder.unparsed("player", opponent.getName())));
             return;
         }
         invites.put(gameId, new Invite(player.getUniqueId(), ticks + settings.inviteTicks()));
-        player.sendMessage(messages.get("resume.sent", Placeholder.unparsed("player", opponent.getName())));
-        opponent.sendMessage(messages.get("resume.invite", Placeholder.unparsed("player", player.getName()),
+        player.sendMessage(messages.get(player, "resume.sent", Placeholder.unparsed("player", opponent.getName())));
+        opponent.sendMessage(messages.get(opponent, "resume.invite", Placeholder.unparsed("player", player.getName()),
                 Placeholder.unparsed("moves", String.valueOf(g.moves().size())),
                 Placeholder.unparsed("id", gameId)));
     }
@@ -350,12 +350,12 @@ public final class ChessGame implements GameType {
             return;
         }
         if (matchOf.values().stream().anyMatch(m -> m.id().equals(gameId))) {
-            player.sendMessage(messages.get("menu.delete-running"));
+            player.sendMessage(messages.get(player, "menu.delete-running"));
             return;
         }
         store.delete(gameId);
         invites.remove(gameId);
-        player.sendMessage(messages.get("menu.deleted", Placeholder.unparsed("player", g.get().opponentName(player.getUniqueId()))));
+        player.sendMessage(messages.get(player, "menu.deleted", Placeholder.unparsed("player", g.get().opponentName(player.getUniqueId()))));
         plugin.getLogger().info("[chess] " + player.getName() + " deleted saved game " + gameId);
     }
 
@@ -367,7 +367,7 @@ public final class ChessGame implements GameType {
         }
         int count = store.count(player.getUniqueId());
         if (count > 0) {
-            player.sendMessage(messages.get("join-reminder", Placeholder.unparsed("count", String.valueOf(count))));
+            player.sendMessage(messages.get(player, "join-reminder", Placeholder.unparsed("count", String.valueOf(count))));
         }
     }
 }

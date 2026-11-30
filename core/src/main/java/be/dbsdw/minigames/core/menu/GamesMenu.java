@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.menu;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import java.util.HashMap;
 import java.util.List;
@@ -24,8 +24,8 @@ public final class GamesMenu implements InventoryHolder {
     private final Inventory inventory;
     private final Map<Integer, String> gameBySlot = new HashMap<>();
 
-    private GamesMenu(MenuModel model, Messages messages) {
-        inventory = Bukkit.createInventory(this, SIZE, messages.get("menu.games.title"));
+    private GamesMenu(Player viewer, MenuModel model, LangMessages messages) {
+        inventory = Bukkit.createInventory(this, SIZE, messages.get(viewer, "menu.games.title"));
         int slot = FIRST_SLOT;
         for (GameType game : model.games()) {
             if (slot >= SIZE) {
@@ -41,14 +41,14 @@ public final class GamesMenu implements InventoryHolder {
         }
         ItemStack progress = ItemStack.of(Material.EXPERIENCE_BOTTLE);
         progress.editMeta(m -> {
-            m.itemName(messages.get("menu.games.progress"));
-            m.lore(List.of(messages.get("menu.games.progress-lore")));
+            m.itemName(messages.get(viewer, "menu.games.progress"));
+            m.lore(List.of(messages.get(viewer, "menu.games.progress-lore")));
         });
         inventory.setItem(PROGRESS_SLOT, progress);
     }
 
-    public static void open(Player player, MenuModel model, Messages messages) {
-        player.openInventory(new GamesMenu(model, messages).inventory);
+    public static void open(Player player, MenuModel model, LangMessages messages) {
+        player.openInventory(new GamesMenu(player, model, messages).inventory);
     }
 
     boolean isProgress(int slot) {

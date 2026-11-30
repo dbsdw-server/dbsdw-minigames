@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    compileOnly(project(":lang"))
     compileOnly(project(":core"))
     testImplementation(project(":core"))
 }

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.Gun;
 import be.dbsdw.minigames.paintball.PackAssets;
@@ -62,7 +62,7 @@ public final class PracticeRange {
 
     private final PaintballGame game;
     private final Settings settings;
-    private final Messages messages;
+    private final LangMessages messages;
     private final String worldName;
     private final RangeBox box;
     private final Spot spawn;

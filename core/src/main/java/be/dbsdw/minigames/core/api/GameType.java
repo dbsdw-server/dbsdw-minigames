@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.core.api;
 
+import be.dbsdw.minigames.lang.Lang;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,7 +17,13 @@ public interface GameType {
     /** Lower-case id matching {@code [a-z0-9_-]+}; every mode's {@code gameId} equals it. */
     String id();
 
-    Component displayName();
+    /** The game's name in a language. */
+    Component displayName(Lang lang);
+
+    /** The English name, for text that has no viewer (world entities, logs). */
+    default Component displayName() {
+        return displayName(Lang.EN);
+    }
 
     /** Menu and NPC icon. */
     Material icon();
@@ -70,21 +77,33 @@ public interface GameType {
     }
 
     /** How a stat of this game is shown in /stats, /top and leaderboards. */
-    default Component statName(String stat) {
+    default Component statName(Lang lang, String stat) {
         return Component.text(stat);
     }
 
+    default Component statName(String stat) {
+        return statName(Lang.EN, stat);
+    }
+
     /** A team's name in this game's matches (e.g. White and Black), or null for the core's team names. */
-    default Component teamName(ModeSpec mode, int team) {
+    default Component teamName(Lang lang, ModeSpec mode, int team) {
         return null;
+    }
+
+    default Component teamName(ModeSpec mode, int team) {
+        return teamName(Lang.EN, mode, team);
     }
 
     /**
      * A core text (key from MinigameCore's messages.yml, e.g. {@code match.start}) in this game's own
      * words, or null to use the core's text. Gets the same placeholders as the core text.
      */
-    default Component coreText(String key, TagResolver... resolvers) {
+    default Component coreText(Lang lang, String key, TagResolver... resolvers) {
         return null;
+    }
+
+    default Component coreText(String key, TagResolver... resolvers) {
+        return coreText(Lang.EN, key, resolvers);
     }
 
     /** Why this player may not queue for the mode right now (shown to them), or null if they may. */

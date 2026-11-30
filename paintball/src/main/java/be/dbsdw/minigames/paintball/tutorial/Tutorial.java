@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.tutorial;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.paintball.PackAssets;
@@ -42,7 +42,7 @@ public final class Tutorial {
 
     private final Plugin plugin;
     private final PaintballGame game;
-    private final Messages messages;
+    private final LangMessages messages;
     private final MatchStarter matches;
     private final Predicate<Player> onRange;
     private final Guided guided;
@@ -79,7 +79,7 @@ public final class Tutorial {
         }
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (player.isOnline() && !game.players().containsKey(player.getUniqueId())) {
-                player.sendMessage(messages.get("tutorial.intro.first-time"));
+                player.sendMessage(messages.get(player, "tutorial.intro.first-time"));
                 intro(player, 0, then);
             }
         });
@@ -158,11 +158,11 @@ public final class Tutorial {
     public void startGuided(Player player) {
         UUID id = player.getUniqueId();
         if (onRange.test(player)) {
-            player.sendMessage(messages.get("tutorial.guided.on-range"));
+            player.sendMessage(messages.get(player, "tutorial.guided.on-range"));
             return;
         }
         if (game.players().containsKey(id) || !matches.available(id)) {
-            player.sendMessage(messages.get("tutorial.guided.busy"));
+            player.sendMessage(messages.get(player, "tutorial.guided.busy"));
             return;
         }
         ModeSpec mode = game.modes().stream().filter(PaintballGame::isBomb).findFirst().orElseThrow();
@@ -170,7 +170,7 @@ public final class Tutorial {
         MatchStarter.Result result = matches.start(mode, List.of(List.of(id), List.of()));
         if (result != MatchStarter.Result.STARTED) {
             game.prepareGuided(id, null, List.of());
-            player.sendMessage(messages.get(result == MatchStarter.Result.NO_ARENA
+            player.sendMessage(messages.get(player, result == MatchStarter.Result.NO_ARENA
                     ? "tutorial.guided.no-arena" : "tutorial.guided.busy"));
             plugin.getLogger().info("[tutorial] guided match for " + player.getName() + " did not start: " + result);
             return;

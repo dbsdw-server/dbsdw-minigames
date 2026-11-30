@@ -5,7 +5,7 @@ import be.dbsdw.minigames.chess.PackAssets;
 import be.dbsdw.minigames.chess.rules.ChessClock;
 import be.dbsdw.minigames.chess.rules.Piece;
 import be.dbsdw.minigames.chess.save.SavedGame;
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -42,7 +42,7 @@ public final class GamesMenu implements InventoryHolder {
 
     private GamesMenu(ChessGame game, Player viewer) {
         this.game = game;
-        Messages messages = game.messages();
+        LangMessages messages = game.messages();
         this.inventory = Bukkit.createInventory(this, SIZE, messages.get("menu.games.title"));
         List<SavedGame> games = game.store().of(viewer.getUniqueId());
         if (games.isEmpty()) {
@@ -63,7 +63,7 @@ public final class GamesMenu implements InventoryHolder {
         }
     }
 
-    private static ItemStack icon(Messages messages, SavedGame g, Player viewer) {
+    private static ItemStack icon(LangMessages messages, SavedGame g, Player viewer) {
         boolean white = g.white().equals(viewer.getUniqueId());
         ItemStack icon = PackItems.item(Material.PAPER, PackAssets.piece(Piece.of(Piece.KING, white)), null);
         ItemMeta meta = icon.getItemMeta();

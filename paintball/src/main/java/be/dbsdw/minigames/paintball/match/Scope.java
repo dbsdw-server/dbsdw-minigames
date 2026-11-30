@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.Gun;
 import be.dbsdw.minigames.paintball.PackAssets;
@@ -29,12 +29,12 @@ final class Scope {
     private static final NamespacedKey SLOW = new NamespacedKey("paintball", "scope");
 
     private final Settings settings;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Set<UUID> scoped = new HashSet<>();
     /** Zoom level per player, kept between aims. */
     private final Map<UUID, Integer> zoom = new HashMap<>();
 
-    Scope(Settings settings, Messages messages) {
+    Scope(Settings settings, LangMessages messages) {
         this.settings = settings;
         this.messages = messages;
     }

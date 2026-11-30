@@ -7,6 +7,8 @@ tasks.jar {
 }
 
 dependencies {
+    compileOnly(project(":lang"))
+    testImplementation(project(":lang"))
     "bundle"(project(":travel"))
     compileOnly(libs.voicechat.api)
 }

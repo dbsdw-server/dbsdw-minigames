@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
 import be.dbsdw.minigames.core.api.MatchOutcome;
@@ -105,7 +105,7 @@ public final class PaintballMatch implements MatchHandler {
     private final Mode mode;
     private final Settings settings;
     private final ModeRules rules;
-    private final Messages messages;
+    private final LangMessages messages;
     /** Set in {@link #start()}, once the teams (bots included) are known. */
     private TeamScore score;
     private final Hud hud;
@@ -1384,7 +1384,7 @@ public final class PaintballMatch implements MatchHandler {
             return;
         }
         if (mode == Mode.BOMB && !buyPhase()) {
-            p.sendActionBar(messages.get("shop.closed-bomb"));
+            p.sendActionBar(messages.get(p, "shop.closed-bomb"));
             return;
         }
         ShopMenu.open(p, messages, shop);
@@ -1419,7 +1419,7 @@ public final class PaintballMatch implements MatchHandler {
             }
             loadout.add(player.getUniqueId(), item);
             equip(player, item);
-            player.sendMessage(messages.get("shop.bought",
+            player.sendMessage(messages.get(player, "shop.bought",
                     Placeholder.component("item", messages.get("shop.item." + item.key() + ".name"))));
             updateBar(player, ctx.ticks());
             return Loadout.Check.OK;
@@ -1504,7 +1504,7 @@ public final class PaintballMatch implements MatchHandler {
         }
         int got = wallet.earn(p.getUniqueId(), amount);
         if (got > 0) {
-            p.sendMessage(messages.get("shop.earned", Placeholder.unparsed("amount", Integer.toString(got)),
+            p.sendMessage(messages.get(p, "shop.earned", Placeholder.unparsed("amount", Integer.toString(got)),
                     Placeholder.component("reason", messages.get("shop.reason." + reason))));
         }
     }
@@ -1517,7 +1517,7 @@ public final class PaintballMatch implements MatchHandler {
         }
         long now = ctx.ticks();
         if (Gear.isBomb(stack)) {
-            p.sendActionBar(messages.get("bomb.hint-plant"));
+            p.sendActionBar(messages.get(p, "bomb.hint-plant"));
             return;
         }
         ShopItem item = Gear.of(stack);
@@ -1538,7 +1538,7 @@ public final class PaintballMatch implements MatchHandler {
             }
             case PAINT_GRENADE, SMOKE_GRENADE -> {
                 if (buyPhase()) {
-                    p.sendActionBar(messages.get("shop.grenade-wait"));
+                    p.sendActionBar(messages.get(p, "shop.grenade-wait"));
                     return;
                 }
                 if (!loadout.take(id, item)) {
@@ -1546,7 +1546,7 @@ public final class PaintballMatch implements MatchHandler {
                 }
                 throwGrenade(p, item, now);
             }
-            case DEFUSE_KIT -> p.sendActionBar(messages.get("bomb.hint-kit"));
+            case DEFUSE_KIT -> p.sendActionBar(messages.get(p, "bomb.hint-kit"));
             default -> {
                 return;
             }
@@ -1800,7 +1800,7 @@ public final class PaintballMatch implements MatchHandler {
                     Placeholder.unparsed("max", Integer.toString(bombRules.maxRounds()))), side);
             p.sendMessage(side.append(Component.text(" ")).append(hint));
             if (swapped) {
-                p.sendMessage(messages.get("bomb.swap", Placeholder.unparsed("cash", Integer.toString(cash.start()))));
+                p.sendMessage(messages.get(p, "bomb.swap", Placeholder.unparsed("cash", Integer.toString(cash.start()))));
             }
             PackItems.play(p, PackAssets.SOUND_RESPAWN, 0.9f, 1f);
             updateBar(p, now);
@@ -1900,7 +1900,7 @@ public final class PaintballMatch implements MatchHandler {
         }
         if (sneakingOnSite && Gear.isBomb(p.getInventory().getItemInMainHand())) {
             long held = holds.merge(id, 1L, Long::sum);
-            p.sendActionBar(messages.get("bomb.planting",
+            p.sendActionBar(messages.get(p, "bomb.planting",
                     Placeholder.component("bar", progressBar(held, bombRules.plantTicks(), TextColor.color(0xFFB52E)))));
             if (held % 5 == 1) {
                 p.getWorld().playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.8f, 1.5f);
@@ -1977,7 +1977,7 @@ public final class PaintballMatch implements MatchHandler {
                 }
                 long need = kit ? bombRules.kitDefuseTicks() : bombRules.defuseTicks();
                 long held = holds.merge(id, 1L, Long::sum);
-                p.sendActionBar(messages.get("bomb.defusing",
+                p.sendActionBar(messages.get(p, "bomb.defusing",
                         Placeholder.component("bar", progressBar(held, need, TextColor.color(0x9CC05A)))));
                 if (held % 6 == 1) {
                     p.getWorld().playSound(p.getLocation(), Sound.BLOCK_TRIPWIRE_CLICK_ON, 0.8f, 1.6f);

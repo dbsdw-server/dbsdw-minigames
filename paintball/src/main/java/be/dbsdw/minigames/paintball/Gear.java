@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.rules.ShopItem;
 import java.util.List;
@@ -36,7 +36,7 @@ public final class Gear {
     }
 
     /** The item for a bought shop item: a hotbar item, or the vest and boots worn. */
-    public static ItemStack item(Messages messages, ShopItem item, int count) {
+    public static ItemStack item(LangMessages messages, ShopItem item, int count) {
         Material base = switch (item) {
             case VEST -> Material.LEATHER_CHESTPLATE;
             case BOOTS -> Material.LEATHER_BOOTS;
@@ -57,7 +57,7 @@ public final class Gear {
     }
 
     /** The bomb, carried by one attacker. */
-    public static ItemStack bomb(Messages messages) {
+    public static ItemStack bomb(LangMessages messages) {
         ItemStack stack = PackItems.item(Material.PAPER, PackAssets.BOMB, null);
         ItemMeta meta = stack.getItemMeta();
         meta.itemName(messages.get("bomb.item"));

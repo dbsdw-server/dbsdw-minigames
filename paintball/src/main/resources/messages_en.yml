@@ -1,0 +1,341 @@
+# Paintball player messages (MiniMessage format).
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+# Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
+version: 16
+
+game:
+  name: "<#D9C78F><bold>Paintball"
+
+# Mode names in the queue menus.
+mode:
+  tdm: "<#D9C78F>Teamgevecht"
+  ctf: "<#D9C78F>Vlagroof"
+  bomb: "<#D9C78F>Verfbom <#FFB52E>· rondes"
+
+# The shop a room's host can switch on for team deathmatch and capture the flag (room menu button).
+room-option:
+  shop: "<#FFB52E>Winkel"
+  shop-lore: "<gray>Koop granaten, vesten en meer met geld uit de match"
+
+item:
+  gun: "<#D9C78F><bold>Paintgeweer</bold></#D9C78F> <gray>· rechtsklik om te vuren"
+  # <key:key.swapOffhand> shows the player's own swap-hands key (F by default), which also opens the shop.
+  shop: "<#FFB52E><bold>Winkel</bold></#FFB52E> <gray>· rechtsklik of <white><key:key.swapOffhand></white> om te openen"
+  practice-gun: "<#D9C78F><bold>Oefengeweer</bold></#D9C78F> <gray>· rechtsklik om te vuren"
+
+# Icons come from the resource pack font dbsdw:hud: \uE000 paint drop (used in code), \uE001 shield,
+# \uE002-\uE005 power-ups, \uE006 hit marker, \uE007 spawn protection, \uE008 team splat.
+hud:
+  title-tdm: "<#D9C78F><bold>PAINTBALL</bold> <gray>· Teamgevecht"
+  title-ctf: "<#D9C78F><bold>PAINTBALL</bold> <gray>· Vlagroof"
+  score: "<team><gray>: <white><bold><score></bold><dark_gray>/<goal>"
+  time: "<gray>Tijd <white><time>"
+  bossbar: "<#D9C78F>Nog <white><time></white> te gaan"
+  protected: " <font:dbsdw:hud><white>\uE007</white></font> <aqua>Beschermd"
+  shield: " <font:dbsdw:hud><white>\uE001</white></font>"
+  buff: " <icon> <white><seconds>s"
+  # Shop modes: the player's cash; bomb mode: shown to whoever carries the bomb.
+  cash: " <#9CC05A>⛁ <cash>"
+  bomb: " <#FFB52E><bold>[BOM]"
+  # Under the crosshair (subtitle) for the shooter.
+  marker: "<font:dbsdw:hud><white>\uE006</white></font> <white><bold>RAAK!"
+  marker-shield: "<font:dbsdw:hud><white>\uE001</white></font> <white><bold>SCHILD KAPOT!"
+  eliminated: "<font:dbsdw:hud><white>\uE006</white></font> <#FFB52E><bold>UITGESCHAKELD</bold></#FFB52E> <white><victim>"
+  streak: "<font:dbsdw:hud><white>\uE006</white></font> <#FFB52E><bold>OP DREEF!</bold></#FFB52E> <white><count></white> <gray>op rij"
+  # Scope zoom level after a mouse-wheel notch while aiming.
+  zoom: "<#D9C78F>Zoom <white><bold><level></bold></white><dark_gray>/<levels>"
+
+out:
+  title: "<red><bold>GERAAKT!"
+  subtitle: "<gray>Terug in het veld over <white><seconds></white>s"
+
+feed:
+  out: "<dark_gray>✖</dark_gray> <shooter> <gray>schakelt</gray> <victim> <gray>uit"
+  out-bounds: "<dark_gray>✖</dark_gray> <victim> <gray>liep het veld uit"
+
+# Eliminations in a row without going out (3, 5, 10, ...).
+streak:
+  on-fire: "<#FFB52E>»</#FFB52E> <player> <gray>is</gray> <#FFB52E><bold>op dreef</bold></#FFB52E><gray>: <white><count></white> op rij!"
+  unstoppable: "<#FFB52E>»</#FFB52E> <player> <gray>is</gray> <red><bold>niet te stoppen</bold></red><gray>: <white><count></white> op rij!"
+  ended: "<#FFB52E>»</#FFB52E> <player> <gray>stopt de reeks van <victim> <gray>(<white><count></white>)"
+
+# Flag events go to chat and, short, under the crosshair of everyone in the match.
+flag:
+  taken: "<#FFB52E>⚑</#FFB52E> <player> <gray>steelt de vlag van <flag><gray>!"
+  dropped: "<#FFB52E>⚑</#FFB52E> <gray>De vlag van <flag> <gray>ligt op de grond!"
+  returned: "<#FFB52E>⚑</#FFB52E> <player> <gray>brengt de vlag van <flag> <gray>terug."
+  returned-auto: "<#FFB52E>⚑</#FFB52E> <gray>De vlag van <flag> <gray>is terug op de basis."
+  captured: "<#FFB52E>⚑</#FFB52E> <player> <#FFB52E><bold>verovert de vlag van</bold></#FFB52E> <flag><#FFB52E><bold>!"
+  status: "<team><gray>: <state>"
+  state-home: "<#9CC05A>op de basis"
+  state-carried: "<#FFB52E>bij <player>"
+  state-dropped: "<red>op de grond (<seconds>s)"
+
+powerup:
+  # Under the crosshair when picked up.
+  picked: "<icon> <#FFB52E><bold><powerup>!"
+  icon:
+    rapid_fire: "<font:dbsdw:hud><white>\uE002</white></font>"
+    triple_shot: "<font:dbsdw:hud><white>\uE003</white></font>"
+    speed: "<font:dbsdw:hud><white>\uE004</white></font>"
+    shield: "<font:dbsdw:hud><white>\uE001</white></font>"
+    repair: "<font:dbsdw:hud><white>\uE005</white></font>"
+  rapid_fire: "Snelvuur"
+  triple_shot: "Driedubbel schot"
+  speed: "Sprint"
+  shield: "Schild"
+  repair: "EHBO-kit"
+
+stat:
+  eliminations: "Uitgeschakeld"
+  outs: "Zelf geraakt"
+  hits: "Treffers"
+  shots: "Schoten"
+  captures: "Vlaggen veroverd"
+  returns: "Vlaggen gered"
+  rounds: "Rondes gewonnen"
+  plants: "Bommen gelegd"
+  defuses: "Bommen ontmanteld"
+
+result:
+  score-bomb: "<#D9C78F><bold>Rondes</bold></#D9C78F> <red_team> <white><bold><red></bold></white> <dark_gray>-</dark_gray> <white><bold><blue></bold></white> <blue_team>"
+  score: "<#D9C78F><bold>Eindstand</bold></#D9C78F> <red_team> <white><bold><red></bold></white> <dark_gray>-</dark_gray> <white><bold><blue></bold></white> <blue_team>"
+  score-ctf: "<#D9C78F><bold>Vlaggen</bold></#D9C78F> <red_team> <white><bold><red></bold></white> <dark_gray>-</dark_gray> <white><bold><blue></bold></white> <blue_team>"
+  mvp: "<#FFB52E><bold>MVP</bold></#FFB52E> <name> <dark_gray>·</dark_gray> <white><count></white> <gray>uitgeschakeld, <white><hits></white> <gray>treffers"
+  top-header: "<#D9C78F>Beste schutters:"
+  top: "<gray> <rank>. <white><name></white> <dark_gray>·</dark_gray> <#FFB52E><count></#FFB52E> uitgeschakeld"
+  # Sent to each player after the shared lines.
+  you: "<#D9C78F>Jij:</#D9C78F> <white><eliminations></white> <gray>uitgeschakeld <dark_gray>·</dark_gray> <white><hits></white> <gray>treffers <dark_gray>·</dark_gray> <white><accuracy>%</white> <gray>raak <dark_gray>·</dark_gray> <gray>beste reeks <white><streak>"
+
+# The practice range (/range takes players there and back to the lobby).
+practice:
+  title: "<#D9C78F><bold>OEFENBAAN"
+  hint: "<gray>Rechtsklik om te vuren · sluip om te richten · scroll om te zoomen"
+  down: "<font:dbsdw:hud><white>\uE006</white></font> <#FFB52E><bold>DOELWIT NEER!"
+  joined: "<#9CC05A>Je bent op de oefenbaan. <gray>Typ <white>/range</white> om terug naar de lobby te gaan."
+  left: "<#9CC05A>Terug in de lobby."
+  busy: "<#FFB52E>Je zit in een spel. <gray>Na het spel kan je naar de oefenbaan met <white>/range</white>."
+  off: "<#FFB52E>De oefenbaan is er nu niet."
+
+# Playing against bots (/solo, start alone in a room, or bots the room's host adds to the teams).
+# The shop (rooms with the shop on, and the bomb mode). Cash is per match: <cash> and <price> are amounts.
+shop:
+  title: "<#D9C78F>Winkel"
+  # Group names on the plates of the shop menu's top row (plain capitals: the menu measures their width).
+  group:
+    armour: "PANTSER"
+    weapons: "WAPENS"
+    grenades: "GRANATEN"
+  cash: "<#9CC05A><bold>⛁ <cash>"
+  cash-lore: "<gray>Verdien geld met uitschakelen en doelen"
+  # Buy phase of the bomb mode, under the cash.
+  buy-time: "<#FFB52E>Koopfase: nog <white><seconds></white>s"
+  price: "<gray>Prijs <#9CC05A>⛁ <price>"
+  owned: "<gray>In bezit <white><owned></white><dark_gray>/<max>"
+  earned: "<#9CC05A>+⛁ <amount></#9CC05A> <gray><reason>"
+  reason:
+    elimination: "uitschakeling"
+    capture: "vlag veroverd"
+    return: "vlag gered"
+    round-win: "ronde gewonnen"
+    round-loss: "ronde verloren"
+    plant: "bom gelegd"
+    defuse: "bom ontmanteld"
+  bought: "<#9CC05A>Gekocht:</#9CC05A> <item>"
+  closed-bomb: "<red>De winkel is alleen open in de koopfase"
+  grenade-wait: "<gray>Gooien kan pas na de koopfase"
+  check:
+    ok: "<#9CC05A>Klik om te kopen"
+    too_poor: "<red>Niet genoeg geld"
+    maxed: "<#FFB52E>Je hebt er al genoeg"
+    closed: "<red>De winkel is nu dicht"
+    not_for_you: "<red>Alleen voor de verdedigers van de bom"
+    not_needed: "<#FFB52E>Je bent niet geraakt"
+  item:
+    vest:
+      name: "<#D9C78F><bold>Verfvest"
+      lore: "<gray>Vangt de volgende treffer op"
+      use: "<gray>Gedragen · vangt één treffer op"
+    repair:
+      name: "<#9CC05A><bold>EHBO-kit"
+      lore: "<gray>Haalt meteen één treffer weg"
+      use: "<gray>Meteen gebruikt"
+    boots:
+      name: "<#C9A66B><bold>Sprintschoenen"
+      lore: "<gray>Sneller lopen tot je geraakt bent"
+      use: "<gray>Gedragen · sneller lopen"
+    rapid_cartridge:
+      name: "<#FF8A1F><bold>Snelvuurpatroon"
+      lore: "<gray>Rechtsklik: 10 seconden dubbel zo snel schieten"
+      use: "<gray>Rechtsklik om te gebruiken"
+    triple_cartridge:
+      name: "<#D93BE8><bold>Driedubbel patroon"
+      lore: "<gray>Rechtsklik: 8 seconden drie ballen per schot"
+      use: "<gray>Rechtsklik om te gebruiken"
+    paint_grenade:
+      name: "<#FF3B30><bold>Verfgranaat"
+      lore: "<gray>Gooi hem: één treffer voor iedereen in de buurt"
+      use: "<gray>Rechtsklik om te gooien"
+    smoke_grenade:
+      name: "<#A0A498><bold>Rookgranaat"
+      lore: "<gray>Gooi hem: een dikke rookwolk van 9 seconden"
+      use: "<gray>Rechtsklik om te gooien"
+    defuse_kit:
+      name: "<#9CC05A><bold>Ontmantelset"
+      lore: "<gray>Verdedigers: ontmantel de bom in de helft van de tijd"
+      use: "<gray>Gedragen · sneller ontmantelen"
+
+# The bomb mode: attackers plant the paint bomb on the defenders' site, defenders stop or defuse it.
+# Colours: <tc> is the team colour of whoever the line is about; amber #FFB52E only for the bomb and
+# its sites; white for names and numbers; red only for the last seconds on the bomb's timer.
+bomb:
+  item: "<#FFB52E><bold>Verfbom</bold></#FFB52E> <gray>· sluip op de bomplek om te leggen"
+  item-lore: "<gray>Sluip op de bomplek om te leggen"
+  site: "<#FFB52E><bold>BOMPLEK"
+  # Bomb maps have two sites, A and B.
+  site-named: "<#FFB52E><bold>BOMPLEK <site>"
+  # Over the planted bomb; timer-low for the last 10 seconds.
+  timer: "<white><bold><seconds>"
+  timer-low: "<#FF3B30><bold><seconds>"
+  # Title at the start of a round, in the player's own team colour.
+  attack: "<tc><bold>AANVALLEN"
+  defend: "<tc><bold>VERDEDIGEN"
+  attack-hint: "<gray>Leg de bom op de plek van <team>"
+  defend-hint: "<gray>Houd <team> <gray>weg van je bomplek"
+  attack-hint-sites: "<gray>Leg de bom op plek <#FFB52E>A</#FFB52E> of <#FFB52E>B"
+  defend-hint-sites: "<gray>Houd <team> <gray>weg van plek <#FFB52E>A</#FFB52E> en <#FFB52E>B"
+  # Action bar while standing on a site.
+  on-site: "<gray>Je staat op <#FFB52E><bold>plek <site>"
+  on-site-single: "<gray>Je staat op de <#FFB52E><bold>bomplek"
+  round-title: "<white><bold>RONDE <round></bold></white><dark_gray>/<max>"
+  go: "<white><bold>GO!"
+  swap: "<white><bold>WISSEL!</bold></white> <gray>De teams ruilen van kant · geld terug op <white>⛁ <cash>"
+  carrier: "<dark_gray>»</dark_gray> <player> <gray>heeft de <#FFB52E>bom"
+  dropped: "<dark_gray>»</dark_gray> <gray>De <#FFB52E>bom</#FFB52E> ligt op de grond!"
+  picked: "<dark_gray>»</dark_gray> <player> <gray>pakt de <#FFB52E>bom</#FFB52E> op"
+  planting: "<white><bold>Bom leggen</bold></white> <bar>"
+  defusing: "<white><bold>Ontmantelen</bold></white> <bar>"
+  planted: "<#FFB52E><bold>DE BOM LIGT!</bold></#FFB52E> <gray>Nog <white><seconds></white>s"
+  planted-by: "<dark_gray>»</dark_gray> <player> <gray>legt de <#FFB52E>bom</#FFB52E>!"
+  planted-by-site: "<dark_gray>»</dark_gray> <player> <gray>legt de <#FFB52E>bom</#FFB52E> op plek <#FFB52E><bold><site></bold></#FFB52E>!"
+  defused-by: "<dark_gray>»</dark_gray> <player> <gray>ontmantelt de <#FFB52E>bom</#FFB52E>!"
+  hint-plant: "<gray>Sluip op de <#FFB52E>bomplek</#FFB52E> om de bom te leggen"
+  hint-kit: "<gray>Sluip bij de bom om hem te ontmantelen"
+  out-title: "<gray><bold>UIT"
+  out-subtitle: "<gray>Kijk mee tot de volgende ronde"
+  won-title: "<team> <white><bold>WINT DE RONDE"
+  end:
+    elimination: "<gray>Alle tegenstanders uitgeschakeld"
+    exploded: "<gray>De <#FFB52E>bom</#FFB52E> is ontploft"
+    defused: "<gray>De bom is ontmanteld"
+    time: "<gray>De tijd is op"
+  bossbar:
+    buy: "<white>Koopfase</white> <gray>· ronde <round>/<max> · nog <white><time>"
+    live: "<white>Ronde <round>/<max></white> <gray>· nog <white><time>"
+    planted: "<#FFB52E><bold>BOM GELEGD</bold></#FFB52E> <gray>· nog <white><time>"
+    post: "<gray>Volgende ronde over <white><time>"
+  hud-title: "<#D9C78F><bold>PAINTBALL</bold> <gray>· Verfbom"
+
+bot:
+  # Shown under a bot's name.
+  description: "<gray>Bot · <level>"
+  level:
+    makkelijk: "<#9CC05A>Makkelijk"
+    normaal: "<yellow>Normaal"
+    moeilijk: "<gold>Moeilijk"
+    meester: "<red>Meester"
+  menu:
+    title: "<#D9C78F>Paintball tegen bots"
+    level-lore:
+      makkelijk: "<gray>Mikt slordig en schiet traag"
+      normaal: "<gray>Mikt redelijk en schiet vooruit op wie loopt"
+      moeilijk: "<gray>Mikt goed en stapt opzij als je schiet"
+      meester: "<gray>Bijna altijd raak. Succes!"
+    size: "<white><n> tegen <n>"
+    size-lore-alone: "<gray>Jij alleen tegen 1 bot"
+    size-lore: "<gray>Jij + <allies> bots tegen <enemies> bots"
+    chosen: "<#9CC05A>✔ Gekozen"
+    click: "<gray>Klik om te kiezen"
+    start: "<#9CC05A><bold>Start"
+    start-lore: "<gray><level> <dark_gray>·</dark_gray> <white><n> tegen <n></white> <dark_gray>·</dark_gray> <gray>telt niet mee voor je stats"
+
+# The Verfbom tutorial: the intro dialog (shown once, the first time a player meets the bomb mode),
+# /tutorial, and the guided match against bots. Dialog texts wrap by themselves; "\n" starts a new line.
+# <plant>, <fuse>, <defuse>, <kit>, <buy>, <round> are seconds, <win>, <max>, <half> rounds, <level> the
+# level the bomb mode unlocks at, all from config.yml.
+tutorial:
+  intro:
+    first-time: "<#FFB52E><bold>Nieuw: Verfbom!</bold></#FFB52E> <gray>Lees even hoe het werkt. <dark_gray>(opnieuw: <white>/tutorial</white>)"
+    title: "<#D9C78F><bold>Verfbom</bold> <dark_gray>· <gray><page>/<pages>"
+    what: "<#FFB52E><bold>Wat is Verfbom?</bold></#FFB52E>\n<gray>Twee teams spelen korte rondes. Het ene team <white>valt aan</white> en brengt de verfbom naar de bomplek. Het andere team <white>verdedigt</white> en houdt ze tegen.\n<gray>Je hebt maar één leven per ronde!"
+    attack: "<#FFB52E><bold>Aanvallen</bold></#FFB52E>\n<gray>Eén aanvaller krijgt de bom. Loop naar de <#FFB52E>bomplek</#FFB52E> (de ring op de grond) en houd <white>Shift</white> ingedrukt: na <white><plant> s</white> ligt de bom. Na <white><fuse> s</white> ontploft hij en wint jouw team de ronde."
+    item-bomb: "<#FFB52E>Verfbom</#FFB52E> <gray>· valt de drager uit, dan ligt de bom op de grond. Loop erover om hem op te rapen."
+    defend: "<#9CC05A><bold>Verdedigen</bold></#9CC05A>\n<gray>Schakel alle aanvallers uit, of laat de tijd opraken. Ligt de bom al? Ga ernaast staan en houd <white>Shift</white> ingedrukt: na <white><defuse> s</white> is hij onschadelijk."
+    item-kit: "<#9CC05A>Ontmantelset</#9CC05A> <gray>· koop hem als verdediger: ontmantelen duurt dan maar <white><kit> s</white>."
+    rounds: "<#D9C78F><bold>Rondes</bold></#D9C78F>\n<gray>Het eerste team met <white><win></white> rondes wint. Na <white><half></white> rondes <white>wisselen</white> de teams van kant: wie aanviel, verdedigt nu.\n<gray>Uit? Er is geen respawn: je kijkt mee tot de volgende ronde."
+    shop: "<#FFB52E><bold>Winkel en geld</bold></#FFB52E>\n<gray>Elke ronde begint met <white><buy> s</white> koopfase. Druk <white>F</white> (of klik de smaragd) voor de winkel. Geld krijg je voor rondes, uitschakelingen, leggen en ontmantelen. Ook een verloren ronde levert wat op."
+    item-grenade: "<#FF3B30>Verfgranaat</#FF3B30> <gray>· één treffer voor iedereen in de buurt."
+    item-smoke: "<#A0A498>Rookgranaat</#A0A498> <gray>· een dikke rookwolk om ongezien over te steken."
+  button:
+    back: "<gray>◀ Terug"
+    back-tooltip: "<gray>Vorige pagina"
+    next: "<white>Verder ▶"
+    next-tooltip: "<gray>Volgende pagina"
+    done: "<#9CC05A><bold>✔ Begrepen"
+    done-tooltip: "<gray>Sluit de uitleg"
+    guided: "<#FFB52E><bold>Oefenpotje"
+    guided-tooltip: "<gray>Speel Verfbom met hulp, tegen bots"
+    intro: "<#D9C78F><bold>Uitleg"
+    intro-tooltip: "<gray>Bekijk de uitleg van Verfbom opnieuw"
+    again: "<#FFB52E><bold>Nog een keer"
+    again-tooltip: "<gray>Speel het oefenpotje opnieuw"
+    close: "<gray>Sluiten"
+    close-tooltip: "<gray>Terug naar de lobby"
+  menu:
+    title: "<#D9C78F><bold>Tutorial"
+    text: "<#FFB52E><bold>Verfbom leren</bold></#FFB52E>\n<gray>Bekijk de <white>uitleg</white> nog eens, of speel een <white>oefenpotje</white>: samen met een bot tegen makkelijke bots. Een gele balk bovenaan zegt steeds wat je moet doen."
+  guided:
+    busy: "<gray>Je zit al in een spel of een kamer. Verlaat die eerst met <white>/leave</white>."
+    on-range: "<gray>Verlaat eerst de oefenbaan met <white>/range</white>."
+    no-arena: "<gray>Er is nu geen Verfbom-arena vrij. Probeer het zo nog eens."
+  done:
+    title: "<#9CC05A><bold>Oefenpotje klaar!"
+    text: "<#9CC05A><bold>Goed gedaan!</bold></#9CC05A>\n<gray>Je hebt aangevallen en verdedigd. Klaar voor het echte werk? Maak een kamer met <white>/room</white> en kies <#FFB52E>Verfbom</#FFB52E> <dark_gray>(vanaf level <white><level></white>)</dark_gray>."
+  coach:
+    welcome: "<#FFB52E><bold>Oefenpotje Verfbom</bold></#FFB52E> <gray>· volg de <yellow>gele balk</yellow> bovenaan. Jij valt eerst aan."
+    tip-prefix: "<#FFB52E>✦ <bold>Tip</bold></#FFB52E> <dark_gray>» "
+    round-won: "<gray>Ronde gewonnen! Je krijgt extra geld voor de volgende koopfase."
+    round-lost: "<gray>Ronde verloren. Geen ramp: ook verliezers krijgen geld, en meer na elke verloren ronde op rij."
+    swap: "<white>Wissel!</white> <gray>Na deze ronde verdedig jij, met nieuw startgeld."
+  # The yellow boss bar: <prefix><task>, plus <way> for tasks that point to a place.
+  task:
+    prefix: "<#FFB52E><bold>Opdracht</bold></#FFB52E> <dark_gray>» "
+    way: "  <#FFB52E><bold><arrow></bold></#FFB52E> <white><metres> m"
+    buy-first: "<white>Druk <#FFB52E>F</#FFB52E> en koop iets in de winkel"
+    buy-kit: "<white>Druk <#FFB52E>F</#FFB52E> en koop een ontmantelset"
+    buy-wait: "<white>Koopfase: zo gaat de ronde los"
+    carry: "<white>Breng de verfbom naar de bomplek"
+    plant: "<white>Houd <#FFB52E>Shift</#FFB52E> ingedrukt om de bom te leggen"
+    fetch: "<white>Raap de bom op"
+    escort: "<white>Help je teammaat met de bom"
+    guard: "<white>Bewaak de bom tot hij ontploft"
+    defend: "<white>Verdedig de bomplek"
+    defuse-go: "<white>De bom ligt: ren erheen!"
+    defuse: "<white>Houd <#9CC05A>Shift</#9CC05A> ingedrukt om te ontmantelen"
+    out: "<gray>Je bent uit · kijk mee tot de volgende ronde"
+    post: "<gray>Ronde voorbij · even pauze"
+  # Explained in chat the first time a task comes up.
+  tip:
+    buy-first: "<gray>Dit is de <white>koopfase</white>: je staat nog stil. Druk <white>F</white> (of klik de smaragd) en koop iets, bijvoorbeeld een <white>verfvest</white> dat een treffer opvangt."
+    buy-kit: "<gray>Als verdediger kun je een <#9CC05A>ontmantelset</#9CC05A> kopen: daarmee ontmantel je de bom veel sneller."
+    buy-wait: "<gray>Even wachten: na de koopfase mag je lopen en schieten."
+    carry: "<gray>Jij hebt de <#FFB52E>verfbom</#FFB52E>. De pijl in de gele balk wijst naar de <#FFB52E>bomplek</#FFB52E>: de ring op de grond."
+    plant: "<gray>Je staat op de bomplek! Houd <white>Shift</white> ingedrukt tot de balk vol is. Laat je los, dan begin je opnieuw."
+    fetch: "<gray>De bom ligt op de grond: loop erover om hem op te rapen."
+    escort: "<gray>Een teammaat draagt de bom. Loop mee en schiet de verdedigers weg."
+    guard: "<gray>De bom ligt! Blijf in de buurt en houd de verdedigers weg tot hij ontploft."
+    defend: "<gray>Nu verdedig jij. Ga naar de bomplek en schakel de aanvallers uit voor ze de bom leggen."
+    defuse-go: "<gray>De bom is gelegd! Ren ernaartoe voor hij ontploft."
+    defuse: "<gray>Houd <white>Shift</white> ingedrukt naast de bom tot de balk vol is. Laat je los, dan begin je opnieuw."
+    out: "<gray>Je bent uit. In Verfbom is er <white>geen respawn</white>: je kijkt mee tot de volgende ronde."
+    post: "<gray>Na elke ronde krijg je geld, en meer als je wint."

@@ -2,5 +2,5 @@ name: Verstoppertje
 version: '${version}'
 main: be.dbsdw.minigames.verstoppertje.VerstoppertjePlugin
 api-version: '26.3'
-depend: [MinigameCore]
+depend: [MinigameCore, DbsdwLang]
 description: DBSDW Verstoppertje (hiders disguise as blocks, seekers hunt them down).

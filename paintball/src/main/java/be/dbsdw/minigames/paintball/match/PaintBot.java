@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.paintball.Gun;
 import be.dbsdw.minigames.paintball.PackAssets;
 import be.dbsdw.minigames.paintball.bot.BotAim;
@@ -94,7 +94,7 @@ final class PaintBot {
     }
 
     static PaintBot spawn(Location at, String name, int team, int index, BotLevel level, BotNav nav, Settings settings,
-                          Messages messages, Component levelName, RandomGenerator rnd) {
+                          LangMessages messages, Component levelName, RandomGenerator rnd) {
         World world = at.getWorld();
         Mannequin body = world.spawn(at, Mannequin.class, m -> {
             m.setPersistent(false);

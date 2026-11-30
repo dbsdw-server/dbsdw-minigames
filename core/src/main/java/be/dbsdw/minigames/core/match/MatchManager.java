@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import be.dbsdw.minigames.core.api.ModeSpec;
@@ -72,7 +72,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     private final ArenaPool pool;
     private final QueueBook queues;
     private final LobbyService lobby;
-    private final Messages messages;
+    private final LangMessages messages;
     private final int resultsTicks;
     private final RandomGenerator rnd;
     private final MenuListener menus;
@@ -96,7 +96,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     private volatile String statusText = "";
 
     public MatchManager(Plugin plugin, GameRegistryImpl registry, ArenaPool pool, QueueBook queues,
-                        LobbyService lobby, Messages messages, int resultsTicks, RandomGenerator rnd,
+                        LobbyService lobby, LangMessages messages, int resultsTicks, RandomGenerator rnd,
                         StatsStore stats, ProgressService progress, MatchVoice voice, VoiceRule defaultVoice) {
         this.plugin = plugin;
         this.voice = voice;
@@ -533,7 +533,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             for (Player player : players(match.players())) {
                 lobby.send(player);
                 if (match.failed()) {
-                    player.sendMessage(messages.get("match.error"));
+                    player.sendMessage(messages.get(player, "match.error"));
                 }
             }
             if (roomId != null) {
@@ -564,7 +564,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             return;
         }
         if (queues.remove(player.getUniqueId())) {
-            player.sendMessage(messages.get("queue.left"));
+            player.sendMessage(messages.get(player, "queue.left"));
             plugin.getLogger().info("[queue] " + player.getName() + " left the queue");
             return;
         }
@@ -572,7 +572,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             rooms.leave(player);
             return;
         }
-        player.sendMessage(messages.get("leave.nothing"));
+        player.sendMessage(messages.get(player, "leave.nothing"));
     }
 
     public void quit(Player player) {
@@ -698,11 +698,11 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
      */
     public boolean join(Player player, String queueKey) {
         if (queues.mode(queueKey).isEmpty()) {
-            player.sendMessage(messages.get("queue.unknown"));
+            player.sendMessage(messages.get(player, "queue.unknown"));
             return false;
         }
         if (isQueued(player.getUniqueId(), queueKey)) {
-            player.sendMessage(messages.get("queue.already", Placeholder.component("mode", queueName(queueKey))));
+            player.sendMessage(messages.get(player, "queue.already", Placeholder.component("mode", queueName(queueKey))));
             return true;
         }
         toggle(player, queueKey);
@@ -744,7 +744,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             return;
         }
         if (rooms.inRoom(player.getUniqueId())) {
-            player.sendMessage(messages.get("room.in-room"));
+            player.sendMessage(messages.get(player, "room.in-room"));
             return;
         }
         Component name = queueName(modeKey);
@@ -761,9 +761,9 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         }
         QueueBook.Toggle result = queues.toggle(player.getUniqueId(), modeKey);
         switch (result) {
-            case JOINED -> player.sendMessage(messages.get("queue.joined", Placeholder.component("mode", name)));
-            case MOVED -> player.sendMessage(messages.get("queue.moved", Placeholder.component("mode", name)));
-            case LEFT -> player.sendMessage(messages.get("queue.left"));
+            case JOINED -> player.sendMessage(messages.get(player, "queue.joined", Placeholder.component("mode", name)));
+            case MOVED -> player.sendMessage(messages.get(player, "queue.moved", Placeholder.component("mode", name)));
+            case LEFT -> player.sendMessage(messages.get(player, "queue.left"));
         }
         if (result != QueueBook.Toggle.LEFT) {
             siblingHints(player, modeKey);
@@ -778,7 +778,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             Component click = messages.get("queue.sibling-click")
                     .clickEvent(ClickEvent.runCommand("/queue " + other))
                     .hoverEvent(HoverEvent.showText(messages.get("queue.sibling-hover", Placeholder.component("mode", name))));
-            player.sendMessage(messages.get("queue.sibling",
+            player.sendMessage(messages.get(player, "queue.sibling",
                     Placeholder.unparsed("queued", String.valueOf(queues.size(other))),
                     Placeholder.component("mode", name), Placeholder.component("click", click)));
         }

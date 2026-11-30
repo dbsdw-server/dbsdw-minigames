@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.valvloer;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
@@ -20,12 +20,12 @@ final class ValvloerGame implements GameType {
 
     private final Settings settings;
     private final Set<Material> floorTypes;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Restorer restorer;
     private final Logger log;
     private final ModeSpec mode;
 
-    ValvloerGame(Settings settings, Set<Material> floorTypes, Messages messages, Restorer restorer, Logger log) {
+    ValvloerGame(Settings settings, Set<Material> floorTypes, LangMessages messages, Restorer restorer, Logger log) {
         this.settings = settings;
         this.floorTypes = Set.copyOf(floorTypes);
         this.messages = messages;

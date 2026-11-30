@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.lobby;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.travel.CoreTravel;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -25,7 +25,7 @@ import org.bukkit.inventory.EquipmentSlot;
 public final class LobbyListener implements Listener {
     private final LobbyService lobby;
     private final CoreTravel travel;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Consumer<Player> openGames;
     private final Consumer<Player> openStats;
     private final Consumer<Player> openProgress;
@@ -34,7 +34,7 @@ public final class LobbyListener implements Listener {
     private final Logger log;
 
     /** {@code travel} is null when the ticket secret is invalid. */
-    public LobbyListener(LobbyService lobby, CoreTravel travel, Messages messages, Consumer<Player> openGames,
+    public LobbyListener(LobbyService lobby, CoreTravel travel, LangMessages messages, Consumer<Player> openGames,
                          Consumer<Player> openStats, Consumer<Player> openProgress,
                          Consumer<Player> openRoom, Consumer<Player> onQuit, Logger log) {
         this.lobby = lobby;
@@ -78,7 +78,7 @@ public final class LobbyListener implements Listener {
             case ROOM -> openRoom.accept(player);
             case SURVIVAL -> {
                 if (travel == null) {
-                    player.sendMessage(messages.get("unavailable"));
+                    player.sendMessage(messages.get(player, "unavailable"));
                 } else {
                     travel.sendToSurvival(player);
                 }

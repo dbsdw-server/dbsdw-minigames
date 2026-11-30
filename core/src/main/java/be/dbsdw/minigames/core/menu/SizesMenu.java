@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.menu;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import java.util.ArrayList;
@@ -29,21 +29,21 @@ public final class SizesMenu implements InventoryHolder {
     private final GameType game;
     private final ModeSpec mode;
     private final MenuModel model;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Inventory inventory;
     private final Map<Integer, String> queueBySlot = new HashMap<>();
 
-    private SizesMenu(GameType game, ModeSpec mode, MenuModel model, Messages messages) {
+    private SizesMenu(Player viewer, GameType game, ModeSpec mode, MenuModel model, LangMessages messages) {
         this.game = game;
         this.mode = mode;
         this.model = model;
         this.messages = messages;
-        this.inventory = Bukkit.createInventory(this, SIZE, messages.get("menu.sizes.title",
+        this.inventory = Bukkit.createInventory(this, SIZE, messages.get(viewer, "menu.sizes.title",
                 Placeholder.component("mode", MiniMessage.miniMessage().deserialize(mode.displayName()))));
     }
 
-    public static void open(Player player, GameType game, ModeSpec mode, MenuModel model, Messages messages) {
-        SizesMenu menu = new SizesMenu(game, mode, model, messages);
+    public static void open(Player player, GameType game, ModeSpec mode, MenuModel model, LangMessages messages) {
+        SizesMenu menu = new SizesMenu(player, game, mode, model, messages);
         menu.render(player);
         player.openInventory(menu.inventory);
     }
@@ -64,15 +64,15 @@ public final class SizesMenu implements InventoryHolder {
             if (locked != null) {
                 lore.add(locked);
             } else {
-                lore.add(messages.get("menu.mode.queued",
+                lore.add(messages.get(viewer, "menu.mode.queued",
                         Placeholder.unparsed("queued", String.valueOf(model.queued(key))),
                         Placeholder.unparsed("needed", String.valueOf(model.needed(key)))));
                 OptionalInt seconds = model.secondsLeft(key);
                 if (seconds.isPresent()) {
-                    lore.add(messages.get("menu.mode.countdown",
+                    lore.add(messages.get(viewer, "menu.mode.countdown",
                             Placeholder.unparsed("seconds", String.valueOf(seconds.getAsInt()))));
                 }
-                lore.add(messages.get(queued ? "menu.mode.click-leave" : "menu.mode.click-join"));
+                lore.add(messages.get(viewer, queued ? "menu.mode.click-leave" : "menu.mode.click-join"));
             }
             meta.lore(lore);
             meta.setEnchantmentGlintOverride(locked == null && queued);
@@ -81,7 +81,7 @@ public final class SizesMenu implements InventoryHolder {
             queueBySlot.put(SLOTS[i], key);
         }
         ItemStack back = ItemStack.of(Material.ARROW);
-        back.editMeta(m -> m.itemName(messages.get("menu.sizes.back")));
+        back.editMeta(m -> m.itemName(messages.get(viewer, "menu.sizes.back")));
         inventory.setItem(BACK_SLOT, back);
     }
 

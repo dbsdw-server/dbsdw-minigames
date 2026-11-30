@@ -2,7 +2,7 @@ package be.dbsdw.minigames.chess.menu;
 
 import be.dbsdw.minigames.chess.PackAssets;
 import be.dbsdw.minigames.chess.rules.Piece;
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import java.util.Optional;
 import java.util.function.IntConsumer;
@@ -22,7 +22,7 @@ public final class PromotionMenu implements InventoryHolder {
     private final Inventory inventory;
     private final IntConsumer onPick;
 
-    private PromotionMenu(Messages messages, boolean white, IntConsumer onPick) {
+    private PromotionMenu(LangMessages messages, boolean white, IntConsumer onPick) {
         this.onPick = onPick;
         this.inventory = Bukkit.createInventory(this, 9, messages.get("menu.promotion.title"));
         for (int i = 0; i < TYPES.length; i++) {
@@ -35,7 +35,7 @@ public final class PromotionMenu implements InventoryHolder {
     }
 
     /** Opens the menu; {@code onPick} gets the chosen piece type. */
-    public static void open(Player player, Messages messages, boolean white, IntConsumer onPick) {
+    public static void open(Player player, LangMessages messages, boolean white, IntConsumer onPick) {
         player.openInventory(new PromotionMenu(messages, white, onPick).inventory);
     }
 

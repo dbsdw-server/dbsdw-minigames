@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.valvloer;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.valvloer.match.Restorer;
 import be.dbsdw.minigames.valvloer.rules.Settings;
@@ -43,7 +43,7 @@ public final class ValvloerPlugin extends JavaPlugin {
         if (registry == null) {
             throw new IllegalStateException("MinigameCore's GameRegistry is not available");
         }
-        registry.register(this, new ValvloerGame(settings, floor, Messages.load(this), restorer, getLogger()));
+        registry.register(this, new ValvloerGame(settings, floor, LangMessages.load(this), restorer, getLogger()));
         getLogger().info("[valvloer] enabled: up to " + settings.maxPerTeam() + " per team, " + floor.size()
                 + " floor block types, drop after " + settings.dropDelayTicks() + " ticks");
     }

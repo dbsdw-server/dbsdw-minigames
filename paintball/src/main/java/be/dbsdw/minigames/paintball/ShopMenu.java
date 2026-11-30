@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.rules.Loadout;
 import be.dbsdw.minigames.paintball.rules.ShopItem;
@@ -65,11 +65,11 @@ public final class ShopMenu implements InventoryHolder {
     private static final int[][] GROUP_COLS = {{0, 2}, {4, 5}, {7, 8}};
 
     private final Inventory inventory;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Shop shop;
     private final boolean bombMode;
 
-    private ShopMenu(Player player, Messages messages, Shop shop) {
+    private ShopMenu(Player player, LangMessages messages, Shop shop) {
         this.messages = messages;
         this.shop = shop;
         this.bombMode = shop.sells(ShopItem.DEFUSE_KIT);
@@ -85,7 +85,7 @@ public final class ShopMenu implements InventoryHolder {
         }
     }
 
-    public static void open(Player player, Messages messages, Shop shop) {
+    public static void open(Player player, LangMessages messages, Shop shop) {
         player.openInventory(new ShopMenu(player, messages, shop).inventory);
         player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.5f, 1.2f);
     }
@@ -182,7 +182,7 @@ public final class ShopMenu implements InventoryHolder {
                     player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
                 } else {
                     player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 0.6f);
-                    player.sendActionBar(messages.get("shop.check." + result.name().toLowerCase()));
+                    player.sendActionBar(messages.get(player, "shop.check." + result.name().toLowerCase()));
                 }
                 if (result == Loadout.Check.CLOSED) {
                     player.closeInventory();

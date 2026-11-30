@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.progress;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.core.progress.UnlockLadder.Entry;
@@ -39,13 +39,13 @@ public final class ProgressMenu implements InventoryHolder {
 
     private final ProgressService progress;
     private final Collection<GameType> games;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Player viewer;
     private final Consumer<Player> back;
     private final Inventory inventory;
     private final Map<Integer, Runnable> actions = new HashMap<>();
 
-    private ProgressMenu(ProgressService progress, Collection<GameType> games, Messages messages, Player viewer,
+    private ProgressMenu(ProgressService progress, Collection<GameType> games, LangMessages messages, Player viewer,
                          Consumer<Player> back, GameType game) {
         this.progress = progress;
         this.games = games;
@@ -53,8 +53,8 @@ public final class ProgressMenu implements InventoryHolder {
         this.viewer = viewer;
         this.back = back;
         this.inventory = Bukkit.createInventory(this, SIZE, game == null
-                ? messages.get("progress.menu.title")
-                : messages.get("progress.menu.title-game", Placeholder.component("game", game.displayName())));
+                ? messages.get(viewer, "progress.menu.title")
+                : messages.get(viewer, "progress.menu.title-game", Placeholder.component("game", game.displayName())));
         fill();
         if (game == null) {
             overview();
@@ -68,7 +68,7 @@ public final class ProgressMenu implements InventoryHolder {
      *
      * @param back what the back arrow does (e.g. open the games menu), or null for no back arrow
      */
-    public static void open(Player player, ProgressService progress, Collection<GameType> games, Messages messages,
+    public static void open(Player player, ProgressService progress, Collection<GameType> games, LangMessages messages,
                             Consumer<Player> back) {
         player.openInventory(new ProgressMenu(progress, games, messages, player, back, null).inventory);
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.3f);
@@ -88,7 +88,7 @@ public final class ProgressMenu implements InventoryHolder {
         long account = Math.max(0, progress.xp(viewer.getUniqueId(), ProgressService.ACCOUNT));
         ItemStack head = ItemStack.of(Material.PLAYER_HEAD);
         head.editMeta(SkullMeta.class, meta -> meta.setOwningPlayer(viewer));
-        label(head, messages.get("progress.menu.account",
+        label(head, messages.get(viewer, "progress.menu.account",
                 Placeholder.unparsed("level", String.valueOf(progress.curve().levelOf(account)))),
                 levelLines(account, true));
         inventory.setItem(HEAD_SLOT, head);
@@ -102,11 +102,11 @@ public final class ProgressMenu implements InventoryHolder {
             long xp = Math.max(0, progress.xp(viewer.getUniqueId(), game.id()));
             List<Component> lore = levelLines(xp, false);
             lore.add(Component.empty());
-            lore.add(messages.get(UnlockLadder.playable(ladder) == ladder.size()
+            lore.add(messages.get(viewer, UnlockLadder.playable(ladder) == ladder.size()
                     ? "progress.menu.all-open" : "progress.menu.modes-open",
                     Placeholder.unparsed("open", String.valueOf(UnlockLadder.playable(ladder))),
                     Placeholder.unparsed("total", String.valueOf(ladder.size()))));
-            lore.add(messages.get("progress.menu.click-game"));
+            lore.add(messages.get(viewer, "progress.menu.click-game"));
             ItemStack icon = game.iconItem();
             label(icon, game.displayName(), lore);
             inventory.setItem(SLOTS[i], icon);
@@ -141,18 +141,18 @@ public final class ProgressMenu implements InventoryHolder {
                 Placeholder.unparsed("missing", String.valueOf(entry.xpMissing())),
                 Placeholder.component("game", game.displayName())};
         return switch (entry.state()) {
-            case OPEN -> label(game.modeIcon(mode), name, List.of(messages.get("progress.menu.mode-open")));
+            case OPEN -> label(game.modeIcon(mode), name, List.of(messages.get(viewer, "progress.menu.mode-open")));
             case UNLOCKED -> label(game.modeIcon(mode), name,
-                    List.of(messages.get("progress.menu.mode-unlocked", need)));
+                    List.of(messages.get(viewer, "progress.menu.mode-unlocked", need)));
             case NEXT -> {
                 ItemStack icon = label(ItemStack.of(Material.GRAY_DYE), name,
-                        List.of(messages.get("progress.menu.mode-next", need),
-                                messages.get("progress.menu.mode-next-hint", need)));
+                        List.of(messages.get(viewer, "progress.menu.mode-next", need),
+                                messages.get(viewer, "progress.menu.mode-next-hint", need)));
                 icon.editMeta(m -> m.setEnchantmentGlintOverride(true));
                 yield icon;
             }
             case LOCKED -> label(ItemStack.of(Material.GRAY_DYE), name,
-                    List.of(messages.get("progress.menu.mode-locked", need)));
+                    List.of(messages.get(viewer, "progress.menu.mode-locked", need)));
         };
     }
 
@@ -160,19 +160,19 @@ public final class ProgressMenu implements InventoryHolder {
     private ItemStack earnIcon(GameType game) {
         XpRules rules = progress.rules();
         List<Component> lore = new ArrayList<>();
-        lore.add(messages.get("progress.menu.earn-base", Placeholder.unparsed("xp", String.valueOf(rules.played()))));
-        lore.add(messages.get("progress.menu.earn-result", Placeholder.unparsed("win", String.valueOf(rules.win())),
+        lore.add(messages.get(viewer, "progress.menu.earn-base", Placeholder.unparsed("xp", String.valueOf(rules.played()))));
+        lore.add(messages.get(viewer, "progress.menu.earn-result", Placeholder.unparsed("win", String.valueOf(rules.win())),
                 Placeholder.unparsed("draw", String.valueOf(rules.draw()))));
         for (String stat : game.stats()) {
             int xp = game.xpPerStat(stat);
             if (xp > 0) {
-                lore.add(messages.get("progress.menu.earn-stat", Placeholder.component("stat", game.statName(stat)),
+                lore.add(messages.get(viewer, "progress.menu.earn-stat", Placeholder.component("stat", game.statName(stat)),
                         Placeholder.unparsed("xp", String.valueOf(xp))));
             }
         }
         lore.add(Component.empty());
-        lore.add(messages.get("progress.menu.earn-min", Placeholder.unparsed("seconds", String.valueOf(rules.minSeconds()))));
-        return label(ItemStack.of(Material.EXPERIENCE_BOTTLE), messages.get("progress.menu.earn"), lore);
+        lore.add(messages.get(viewer, "progress.menu.earn-min", Placeholder.unparsed("seconds", String.valueOf(rules.minSeconds()))));
+        return label(ItemStack.of(Material.EXPERIENCE_BOTTLE), messages.get(viewer, "progress.menu.earn"), lore);
     }
 
     /** The level, its progress bar and what is missing for the next level. */
@@ -181,12 +181,12 @@ public final class ProgressMenu implements InventoryHolder {
         int level = curve.levelOf(xp);
         long missing = curve.xpToNext(xp);
         List<Component> lines = new ArrayList<>();
-        lines.add(messages.get(account ? "progress.menu.account-level" : "progress.menu.level",
+        lines.add(messages.get(viewer, account ? "progress.menu.account-level" : "progress.menu.level",
                 Placeholder.unparsed("level", String.valueOf(level))));
-        lines.add(messages.get("progress.menu.bar", Placeholder.parsed("bar", ProgressBar.mini(curve.fraction(xp), BAR_WIDTH)),
+        lines.add(messages.get(viewer, "progress.menu.bar", Placeholder.parsed("bar", ProgressBar.mini(curve.fraction(xp), BAR_WIDTH)),
                 Placeholder.unparsed("percent", String.valueOf((int) Math.floor(curve.fraction(xp) * 100)))));
-        lines.add(missing == 0 ? messages.get("progress.menu.max")
-                : messages.get("progress.menu.to-next", Placeholder.unparsed("xp", String.valueOf(xp)),
+        lines.add(missing == 0 ? messages.get(viewer, "progress.menu.max")
+                : messages.get(viewer, "progress.menu.to-next", Placeholder.unparsed("xp", String.valueOf(xp)),
                         Placeholder.unparsed("missing", String.valueOf(missing)),
                         Placeholder.unparsed("next", String.valueOf(level + 1))));
         return lines;
@@ -203,7 +203,7 @@ public final class ProgressMenu implements InventoryHolder {
     }
 
     private void backButton(Runnable action) {
-        inventory.setItem(BACK_SLOT, label(ItemStack.of(Material.ARROW), messages.get("progress.menu.back"), List.of()));
+        inventory.setItem(BACK_SLOT, label(ItemStack.of(Material.ARROW), messages.get(viewer, "progress.menu.back"), List.of()));
         actions.put(BACK_SLOT, action);
     }
 

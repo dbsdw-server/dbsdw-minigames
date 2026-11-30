@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.valvloer.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
 import be.dbsdw.minigames.core.api.MatchOutcome;
@@ -54,7 +54,7 @@ public final class ValvloerMatch implements MatchHandler {
 
     private final MatchContext ctx;
     private final Settings settings;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Restorer restorer;
     private final Logger log;
     private final Set<Material> floorTypes;
@@ -73,7 +73,7 @@ public final class ValvloerMatch implements MatchHandler {
     private final Deque<Falling> falling = new ArrayDeque<>();
 
     public ValvloerMatch(MatchContext ctx, Settings settings, Set<Material> floorTypes,
-                         Messages messages, Restorer restorer, Logger log) {
+                         LangMessages messages, Restorer restorer, Logger log) {
         this.ctx = ctx;
         this.settings = settings;
         this.floorTypes = floorTypes;
@@ -135,7 +135,7 @@ public final class ValvloerMatch implements MatchHandler {
         long now = ctx.ticks();
         long grace = settings.graceTicks();
         if (now < grace && (grace - now) % 20 == 0) {
-            everyone().forEach(p -> p.sendActionBar(messages.get("grace.bar",
+            everyone().forEach(p -> p.sendActionBar(messages.get(p, "grace.bar",
                     Placeholder.unparsed("seconds", String.valueOf((grace - now) / 20)))));
         }
         if (now == grace) {
@@ -184,7 +184,7 @@ public final class ValvloerMatch implements MatchHandler {
             return;
         }
         if (now >= settings.timeLimitTicks()) {
-            everyone().forEach(p -> p.sendMessage(messages.get("result.time")));
+            everyone().forEach(p -> p.sendMessage(messages.get(p, "result.time")));
             Survivors.Result r = survivors.atTimeLimit();
             decide(r instanceof Survivors.Result.Running ? new Survivors.Result.Draw() : r);
             return;
@@ -223,7 +223,7 @@ public final class ValvloerMatch implements MatchHandler {
         }
         int t = campTicks.merge(id, 1, Integer::sum);
         if (t == 20) {
-            p.sendActionBar(messages.get("camp.warn"));
+            p.sendActionBar(messages.get(p, "camp.warn"));
             p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.7f);
         }
         return t >= settings.campTicks();

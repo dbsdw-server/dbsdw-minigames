@@ -1,0 +1,270 @@
+# Player messages (MiniMessage format).
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+# Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
+version: 13
+
+no-ticket: "<red>Je kunt hier alleen binnenkomen via survival.<newline><gray>Typ daar <white>/minigames</white>."
+unavailable: "<red>De minigames zijn even dicht. Probeer het straks opnieuw."
+survival-unavailable: "<red>Survival is even niet bereikbaar. Probeer het straks opnieuw."
+to-survival: "<#9CC05A>Terug naar survival..."
+shutdown: "<#FFB52E>De minigameserver herstart. Tot zo!"
+
+# Teams (by index)
+team:
+  "0": "<red>Rood</red>"
+  "1": "<blue>Blauw</blue>"
+  "2": "<green>Groen</green>"
+  "3": "<yellow>Geel</yellow>"
+
+# Lobby items
+item:
+  games: "<#D9C78F><bold>Spellen</bold></#D9C78F> <gray>· rechtsklik"
+  progress: "<#D9C78F><bold>Voortgang</bold></#D9C78F> <gray>· rechtsklik"
+  stats: "<#D9C78F><bold>Statistieken</bold></#D9C78F> <gray>· rechtsklik"
+  survival: "<#9CC05A><bold>Terug naar survival</bold></#9CC05A> <gray>· rechtsklik"
+  room: "<#D9C78F><bold>Speel met vrienden</bold></#D9C78F> <gray>· rechtsklik"
+
+leave:
+  nothing: "<gray>Je zit niet in een wachtrij of spel."
+
+# Queue menus. The <font:dbsdw:menu> part draws the pack's menu background behind the chest
+# (\uF800 and \uF801 are negative spaces that line it up); keep it at the start of each title.
+menu:
+  games:
+    progress: "<#D9C78F>Voortgang"
+    progress-lore: "<gray>Je niveau en wat je vrijspeelt"
+    title: "<font:dbsdw:menu><white>\uF800\uE100\uF801</white></font><#D9C78F>Kies je missie"
+  modes:
+    title: "<font:dbsdw:menu><white>\uF800\uE100\uF801</white></font><game>"
+  mode:
+    queued: "<gray>Wachtrij: <white><queued></white>/<white><needed></white> spelers"
+    countdown: "<#FFB52E>Start over <white><seconds></white>s"
+    no-arena: "<red>Geen veld vrij"
+    click-join: "<#9CC05A>▶ Klik om mee te doen"
+    click-leave: "<red>✖ Klik om de wachtrij te verlaten"
+    # Modes with one queue per team size (e.g. TDM 1v1 to 4v4): the mode opens the sizes menu.
+    sizes: "<gray>Kies: <white><sizes></white>"
+    click-sizes: "<#9CC05A>▶ Klik om te kiezen hoeveel tegen hoeveel"
+    # Modes without a public queue (GameType#publicQueue), e.g. paintball's Verfbom.
+    rooms-only: "<gray>Alleen in een room met vrienden: <white>/room"
+  sizes:
+    title: "<font:dbsdw:menu><white>\uF800\uE100\uF801</white></font><mode>"
+    back: "<gray>◀ Terug"
+
+queue:
+  joined: "<#9CC05A>Je staat in de wachtrij voor <white><mode></white>."
+  left: "<gray>Je bent uit de wachtrij."
+  moved: "<#9CC05A>Je wacht nu op <white><mode></white>."
+  cancelled: "<red>Te weinig spelers: het aftellen stopt."
+  waiting: "<#FFB52E>Genoeg spelers! Wachten op een vrij veld..."
+  closed: "<red>Dit spel is even dicht; je bent uit de wachtrij gehaald."
+  already: "<gray>Je staat al in de wachtrij voor <white><mode></white>."
+  unknown: "<red>Die wachtrij bestaat niet (meer)."
+  # After joining a queue: other team sizes of the same mode where players already wait.
+  sibling: "<#FFB52E><queued> speler(s) wacht(en) al op <white><mode></white>. <click>"
+  sibling-click: "<#9CC05A><bold>[Wissel]</bold>"
+  sibling-hover: "<gray>Klik om naar <white><mode></white> te wisselen"
+  # Action bar in the lobby while waiting in a queue.
+  bar: "<gray>Wachtrij <white><mode></white> <dark_gray>·</dark_gray> <white><queued></white><gray>/<white><needed></white> <gray>spelers"
+  bar-countdown: "<white><mode></white> <dark_gray>·</dark_gray> <#FFB52E>start over <white><seconds></white>s"
+  countdown:
+    title: "<#FFB52E><bold><seconds>"
+    subtitle: "<gray>Maak je klaar..."
+
+match:
+  start: "<#9CC05A><bold>GO GO GO!"
+  start-team: "<gray>Jij vecht voor team <team>"
+  win: "<team> <#FFB52E><bold>wint!"
+  draw: "<#FFB52E><bold>Gelijkspel!"
+  won-sub: "<#9CC05A>Missie geslaagd. Goed geschoten!"
+  lost-sub: "<gray>Missie mislukt... volgende keer beter."
+  draw-sub: "<gray>Niemand wint deze keer."
+  # The other team left the match (all its players gone); <team> is that team.
+  forfeit-sub: "<team> <gray>gaf op · <#9CC05A>missie geslaagd!"
+  forfeit-line: "<#FFB52E>»</#FFB52E> <team> <gray>gaf op: niemand van hen is nog in het spel."
+  error: "<red>Er ging iets mis met dit spel. Je bent terug in de lobby."
+  # The game stopped without a result, to be continued later (e.g. a saved chess game).
+  paused: "<#FFB52E><bold>Gepauzeerd"
+  paused-sub: "<gray>Geen uitslag · je speelt later verder."
+  voice-team: "<#9CC05A>♪</#9CC05A> <gray>Voicechat: je hoort alleen je eigen team."
+  voice-all: "<#9CC05A>♪</#9CC05A> <gray>Voicechat: iedereen in dit spel hoort elkaar."
+  voice-nearby: "<#9CC05A>♪</#9CC05A> <gray>Voicechat: je hoort wie dichtbij is."
+  voice-group-all: "Iedereen"
+  # Time nearly up (games with a time limit): one minute left, ten seconds left, the last five as a big number.
+  time-minute: "<#FFB52E>⏱ Nog één minuut!"
+  time-ten: "<#FFB52E>⏱ Nog <white><bold>10</bold></white> seconden!"
+  time-count: "<#FFB52E><bold><seconds>"
+
+# Resource pack
+pack:
+  prompt: "<#D9C78F>De minigames gebruiken een eigen resourcepack (geweer, geluiden, HUD)."
+  declined: "<red>Zonder de resourcepack kun je niet meedoen.<newline><gray>Zet <white>Server Resource Packs</white> aan bij de serverinstellingen en probeer opnieuw via <white>/minigames</white>."
+  failed: "<red>De resourcepack kon niet geladen worden.<newline><gray>Probeer opnieuw via <white>/minigames</white> op survival."
+
+# Stats
+stats:
+  unavailable: "<red>Statistieken zijn even niet beschikbaar."
+  usage: "<gray>Gebruik: <white>/stats <speler>"
+  none: "<gray><player> heeft nog geen statistieken."
+  header: "<#D9C78F><bold>Statistieken van <player>"
+  game: "<#9CC05A><game>"
+  line: "<gray>  <stat>: <white><value>"
+  top-usage: "<gray>Gebruik: <white>/top <statistiek> [spel]"
+  unknown-stat: "<red>Onbekende statistiek: <stat>"
+  top-header: "<#D9C78F><bold>Top 10 · <stat></bold> <gray>(<game><gray>)"
+  top-line: "<gray> <rank>. <white><player></white> <dark_gray>·</dark_gray> <#FFB52E><value>"
+  top-empty: "<gray>Nog niemand."
+  name:
+    matches: "Gespeeld"
+    wins: "Gewonnen"
+    losses: "Verloren"
+    draws: "Gelijkspel"
+
+leaderboard:
+  loading: "<gray>Ranglijst laden..."
+  title: "<#D9C78F><bold>Top <stat></bold><newline><gray><game>"
+  line: "<gray><rank>. <white><player></white> <#FFB52E><value>"
+  empty: "<gray>Nog niemand"
+
+# Private rooms (/room). <player> and <host> are player names.
+room:
+  created: "<#9CC05A>Je room is klaar. <gray>Nodig vrienden uit met <white>Uitnodigen</white> of <white>/room invite <speler></white>."
+  invite-sent: "<#9CC05A>Uitnodiging gestuurd naar <white><player></white>. <dark_gray>(60 s geldig)"
+  # <join> is the clickable button below.
+  invited: "<#D9C78F><player></#D9C78F> <gray>nodigt je uit voor een room. <join> <dark_gray>(60 s)"
+  join-button: "<#9CC05A><bold>[Meedoen]</bold>"
+  join-hover: "<gray>Klik om mee te doen"
+  joined: "<#9CC05A>Je zit in de room van <white><host></white>."
+  member-joined: "<#9CC05A>»</#9CC05A> <white><player></white> <gray>doet mee."
+  left: "<gray>Je hebt de room verlaten."
+  member-left: "<gray>» <white><player></white> heeft de room verlaten."
+  kicked: "<red>Je bent uit de room gezet."
+  new-host: "<#FFB52E>»</#FFB52E> <white><player></white> <gray>is nu de host."
+  back: "<#9CC05A>Terug in de room van <white><host></white>. <gray>De host kan opnieuw starten."
+  start-failed: "<red>Het spel kon niet starten. Probeer opnieuw."
+  wait-match: "<gray>Je room is aan het spelen. Je doet mee bij het volgende spel."
+  in-room: "<gray>Je zit in een room. Verlaat hem eerst met <white>/room leave</white>."
+  cancelled: "<red>Het aftellen is gestopt."
+  # Shown when the host starts with fewer players than the mode is meant for (e.g. alone).
+  short-warning: "<#FFB52E>⚠ Te weinig spelers:</#FFB52E> <gray>niet elk team heeft iemand, dus het spel loopt misschien niet zoals bedoeld. Alleen tegen bots oefenen? Gebruik <white>/solo</white>."
+  usage: "<gray>Gebruik: <white>/room [invite|join|leave|kick|start] [speler]"
+  no-player: "<red>Speler <white><player></white> is niet online."
+  error:
+    no-room: "<red>Je zit niet in een room."
+    not-host: "<red>Alleen de host kan dat."
+    in-room: "<red>Al in een room."
+    no-invite: "<red>Je hebt geen geldige uitnodiging voor die room."
+    not-member: "<red>Die speler zit niet in je room."
+    full: "<red>De room is vol voor deze modus."
+    team-full: "<red>Dat team is vol."
+    too-few: "<red>Er zijn te weinig spelers."
+    empty-team: "<red>Elk team heeft minstens 1 speler nodig."
+    busy: "<red>Die map is bezet. Kies een andere of probeer zo opnieuw."
+    no-arena: "<red>Alle maps zijn bezet. Probeer zo opnieuw."
+    playing: "<red>Je room is aan het spelen."
+    counting: "<red>Het spel start al."
+    not-allowed: "<red>Dat kan niet met deze teamregel."
+  menu:
+    title: "<#D9C78F>Room van <host>"
+    game-selected: "<#9CC05A>✔ Gekozen spel <dark_gray>· <gray>kies de modus eronder"
+    game-click: "<gray>Klik om dit spel te kiezen"
+    mode-selected: "<#9CC05A>✔ Gekozen"
+    mode-click: "<gray>Klik om te kiezen"
+    more: "<gray>+<white><count></white> meer"
+    map: "<#D9C78F>Map: <white><map>"
+    map-random: "willekeurig"
+    rule: "<#D9C78F>Teams: <white><rule>"
+    rule-pick: "Spelers kiezen"
+    rule-host: "Host verdeelt"
+    rule-random: "Willekeurig"
+    voice: "<#D9C78F>Voicechat: <white><voice>"
+    voice-team: "Per team"
+    voice-all: "Iedereen samen"
+    voice-nearby: "In de buurt"
+    voice-lore-team: "<gray>Elk team praat in een eigen groep"
+    voice-lore-all: "<gray>Alle spelers in één groep"
+    voice-lore-nearby: "<gray>Gewone voicechat: wie dichtbij is"
+    host-click: "<gray>Klik om te wisselen (host)"
+    team-count: "<gray><count>/<max> spelers"
+    team-click: "<#9CC05A>Klik om in dit team te gaan"
+    team-host: "<gray>De host verdeelt de teams"
+    team-random: "<gray>Teams worden willekeurig gemaakt"
+    none: "<gray>Geen team"
+    none-click: "<gray>Klik om geen team te kiezen"
+    none-lore: "<gray>Wie geen team heeft, vult het kleinste team aan"
+    member-host: "<#FFB52E>Host"
+    member-move: "<gray>Klik om naar een ander team te zetten"
+    # Bots the host adds to a team, next to the players (games with bots, e.g. paintball).
+    add-bot: "<#9CC05A>+ Bot toevoegen"
+    add-bot-lore: "<gray>Klik om een bot (<level><gray>) in dit team te zetten"
+    bot: "<white>Bot"
+    bot-lore: "<gray>Niveau: <level>"
+    bot-remove: "<gray>Klik om deze bot weg te halen"
+    bot-level: "<#D9C78F>Bots: <level>"
+    bot-level-lore: "<gray>Hoe goed de bots spelen"
+    option-on: "<option> <dark_gray>· <#9CC05A>aan"
+    option-off: "<option> <dark_gray>· <gray>uit"
+    option-click-on: "<yellow>Klik om aan te zetten"
+    option-click-off: "<yellow>Klik om uit te zetten"
+    invite: "<#9CC05A>Uitnodigen"
+    invite-lore: "<gray>Kies een speler die online is"
+    leave: "<red>Room verlaten"
+    start: "<#9CC05A><bold>▶ START"
+    cancel: "<red><bold>✖ Annuleren"
+    start-host-only: "<gray>Alleen de host kan starten"
+    start-short: "<#FFB52E>⚠ Te weinig spelers"
+    starting: "<#FFB52E>Start over <white><seconds></white>s"
+    playing: "<#FFB52E>Jullie spel is bezig"
+    invite-title: "<#D9C78F>Wie nodig je uit?"
+    invite-empty: "<gray>Niemand om uit te nodigen"
+    back: "<gray>« Terug"
+
+# /solo: play a game alone against a bot.
+solo:
+  title: "<#D9C78F>Solo spelen"
+  none: "<red>Er is nu geen spel dat je alleen kunt spelen."
+  game-click: "<gray>Klik om tegen een bot te spelen"
+  game-selected: "<#9CC05A>✔ Gekozen spel <dark_gray>· <gray>kies de modus eronder"
+  mode-click: "<gray>Klik om te beginnen"
+  leave-room: "<red>Je zit in een room met anderen. Verlaat die eerst met <white>/room leave</white>."
+
+# Levels and XP.
+progress:
+  # Shown after a match: XP earned and the game's level.
+  xp-line: "<#D9C78F>+<xp> XP <dark_gray>· <gray><game> niveau <white><level></white> <dark_gray>(<white><missing></white> tot niveau <next>)"
+  level-up: "<#9CC05A><bold>NIVEAU OMHOOG!</bold> <gray><game> niveau <white><from></white> → <white><to></white>"
+  account-level-up: "<#9CC05A>Je minigames-niveau is nu <white><to></white>"
+  unlocked: "<#FFB52E>★ Vrijgespeeld: <mode>"
+  locked: "<red>Je hebt <game> niveau <white><need></white> nodig voor <mode><red> (jij: <white><have></white>)."
+  option-locked: "<red>Je hebt <game> niveau <white><need></white> nodig voor <option><red> (jij: <white><have></white>)."
+  locked-lore: "<red>Vergrendeld <dark_gray>· <gray><game> niveau <white><need></white> (jij: <white><have></white>)"
+  title: "<#D9C78F>Niveau van <player>"
+  account: "<gray>Minigames: niveau <white><level></white> <dark_gray>(<xp> XP, nog <white><missing></white> tot <next>)"
+  game: "<gray><game>: niveau <white><level></white> <dark_gray>(<xp> XP, nog <white><missing></white> tot <next>)"
+  max: "max"
+  none: "<gray>Nog geen XP. Speel een spel!"
+  unknown-player: "<red>Die speler heb ik niet gezien."
+  # The progress menu (/level, the lobby bottle and the games menu button).
+  menu:
+    title: "<#D9C78F>Voortgang"
+    title-game: "<#D9C78F>Voortgang <dark_gray>· <game>"
+    back: "<gray>« Terug"
+    account: "<#D9C78F><bold>Minigames</bold> <gray>· niveau <white><level>"
+    account-level: "<gray>Je minigames-niveau: <white><level>"
+    level: "<gray>Niveau <white><level>"
+    bar: "<bar> <dark_gray>· <gray><percent>%"
+    to-next: "<gray><xp> XP <dark_gray>· <gray>nog <white><missing></white> XP tot niveau <white><next>"
+    max: "<#9CC05A>Maximaal niveau bereikt"
+    modes-open: "<gray>Speelbaar: <white><open></white> van <white><total></white> modi"
+    all-open: "<#9CC05A>Alle modi speelbaar"
+    click-game: "<#D9C78F>Klik om te zien wat je vrijspeelt"
+    mode-open: "<#9CC05A>✔ Vanaf het begin speelbaar"
+    mode-unlocked: "<#9CC05A>✔ Vrijgespeeld <dark_gray>· <gray>niveau <white><need>"
+    mode-next: "<#FFB52E>★ Volgende doel <dark_gray>· <gray>niveau <white><need></white>, nog <white><missing></white> XP"
+    mode-next-hint: "<gray>Speel potjes <game> om dit vrij te spelen"
+    mode-locked: "<red>Vergrendeld <dark_gray>· <gray>niveau <white><need></white>, nog <white><missing></white> XP"
+    earn: "<#D9C78F>XP verdienen"
+    earn-base: "<gray>Een potje spelen: <white>+<xp> XP"
+    earn-result: "<gray>Winst: <white>+<win> XP <dark_gray>· <gray>gelijkspel: <white>+<draw> XP"
+    earn-stat: "<gray><stat>: <white>+<xp> XP <dark_gray>per stuk"
+    earn-min: "<dark_gray>Potjes korter dan <seconds> seconden tellen niet mee"

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.tutorial;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.PackAssets;
 import io.papermc.paper.dialog.Dialog;
@@ -45,9 +45,9 @@ final class TutorialDialogs {
     record Item(ItemStack stack, Component text) {}
 
     private final Plugin plugin;
-    private final Messages messages;
+    private final LangMessages messages;
 
-    TutorialDialogs(Plugin plugin, Messages messages) {
+    TutorialDialogs(Plugin plugin, LangMessages messages) {
         this.plugin = plugin;
         this.messages = messages;
     }

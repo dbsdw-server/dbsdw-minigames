@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.room;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.core.arena.ArenaDefinition;
@@ -67,13 +67,13 @@ public final class RoomService {
     private final Plugin plugin;
     private final RoomBook book;
     private final ArenaPool pool;
-    private final Messages messages;
+    private final LangMessages messages;
     private final RoomHooks hooks;
     private final Logger log;
     private final RoomMenuListener listener = new RoomMenuListener();
     private long ticks;
 
-    public RoomService(Plugin plugin, RoomBook book, ArenaPool pool, Messages messages, RoomHooks hooks) {
+    public RoomService(Plugin plugin, RoomBook book, ArenaPool pool, LangMessages messages, RoomHooks hooks) {
         this.plugin = plugin;
         this.book = book;
         this.pool = pool;
@@ -98,12 +98,12 @@ public final class RoomService {
         if (!book.inRoom(player.getUniqueId())) {
             List<ModeSpec> modes = hooks.modes();
             if (modes.isEmpty()) {
-                player.sendMessage(messages.get("unavailable"));
+                player.sendMessage(messages.get(player, "unavailable"));
                 return;
             }
             hooks.leaveQueue(player.getUniqueId());
             book.create(player.getUniqueId(), modes.getFirst());
-            player.sendMessage(messages.get("room.created"));
+            player.sendMessage(messages.get(player, "room.created"));
             log.info("[room] " + player.getName() + " made a room");
         }
         openRoom(player);
@@ -127,7 +127,7 @@ public final class RoomService {
         }
         Optional<RoomView> room = book.roomOf(id);
         if (room.isPresent() && (room.get().members().size() > 1 || room.get().counting() || room.get().playing())) {
-            player.sendMessage(messages.get("solo.leave-room"));
+            player.sendMessage(messages.get(player, "solo.leave-room"));
             return;
         }
         Outcome out;
@@ -152,11 +152,11 @@ public final class RoomService {
             error(host, out);
             return;
         }
-        host.sendMessage(messages.get("room.invite-sent", name("player", target)));
-        Component button = messages.get("room.join-button")
+        host.sendMessage(messages.get(host, "room.invite-sent", name("player", target)));
+        Component button = messages.get(target, "room.join-button")
                 .clickEvent(ClickEvent.runCommand("/room join " + host.getName()))
-                .hoverEvent(HoverEvent.showText(messages.get("room.join-hover")));
-        target.sendMessage(messages.get("room.invited", name("player", host), Placeholder.component("join", button)));
+                .hoverEvent(HoverEvent.showText(messages.get(target, "room.join-hover")));
+        target.sendMessage(messages.get(target, "room.invited", name("player", host), Placeholder.component("join", button)));
         log.info("[room] " + host.getName() + " invited " + target.getName());
     }
 
@@ -172,10 +172,10 @@ public final class RoomService {
         }
         hooks.leaveQueue(player.getUniqueId());
         RoomView room = book.roomOf(player.getUniqueId()).orElseThrow();
-        tellOthers(room, player.getUniqueId(), messages.get("room.member-joined", name("player", player)));
-        player.sendMessage(messages.get("room.joined", Placeholder.unparsed("host", nameOf(room.host()))));
+        tellOthers(room, player.getUniqueId(), "room.member-joined", name("player", player));
+        player.sendMessage(messages.get(player, "room.joined", Placeholder.unparsed("host", nameOf(room.host()))));
         if (room.playing()) {
-            player.sendMessage(messages.get("room.wait-match"));
+            player.sendMessage(messages.get(player, "room.wait-match"));
         }
         log.info("[room] " + player.getName() + " joined the room of " + nameOf(room.host()));
         openRoom(player);
@@ -202,7 +202,7 @@ public final class RoomService {
             return;
         }
         if (tell) {
-            player.sendMessage(messages.get("room.left"));
+            player.sendMessage(messages.get(player, "room.left"));
             if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof RoomMenu) {
                 Bukkit.getScheduler().runTask(plugin, () -> player.closeInventory());
             }
@@ -213,9 +213,9 @@ public final class RoomService {
 
     private void afterLeave(RoomBook.Left left, String who) {
         book.room(left.roomId()).ifPresent(room -> {
-            tellAll(room, messages.get("room.member-left", Placeholder.unparsed("player", who)));
-            left.newHost().ifPresent(host -> tellAll(room, messages.get("room.new-host",
-                    Placeholder.unparsed("player", nameOf(host)))));
+            tellAll(room, "room.member-left", Placeholder.unparsed("player", who));
+            left.newHost().ifPresent(host -> tellAll(room, "room.new-host",
+                    Placeholder.unparsed("player", nameOf(host))));
         });
         refresh();
     }
@@ -226,12 +226,12 @@ public final class RoomService {
             error(host, out);
             return;
         }
-        target.sendMessage(messages.get("room.kicked"));
+        target.sendMessage(messages.get(target, "room.kicked"));
         if (target.getOpenInventory().getTopInventory().getHolder(false) instanceof RoomMenu) {
             Bukkit.getScheduler().runTask(plugin, () -> target.closeInventory());
         }
         book.roomOf(host.getUniqueId()).ifPresent(room ->
-                tellAll(room, messages.get("room.member-left", name("player", target))));
+                tellAll(room, "room.member-left", name("player", target)));
         log.info("[room] " + host.getName() + " kicked " + target.getName());
         refresh();
     }
@@ -276,7 +276,7 @@ public final class RoomService {
             log.info("[room] " + host.getName() + (cancelled ? " cancelled the start" : " pressed start")
                     + (cancelled || room.get().botCount() == 0 ? "" : " with bots " + room.get().bots()));
             if (!cancelled && RoomBook.shortHanded(room.get().headcount(), room.get().mode())) {
-                tellAll(room.get(), messages.get("room.short-warning"));
+                tellAll(room.get(), "room.short-warning");
             }
         }
         refresh();
@@ -328,7 +328,7 @@ public final class RoomService {
             switch (event) {
                 case RoomEvent.CountdownTick(int id, List<UUID> members, int seconds) -> countdown(members, seconds);
                 case RoomEvent.CountdownCancelled(int id, List<UUID> members) ->
-                        tell(members, messages.get("room.cancelled"));
+                        tell(members, "room.cancelled");
                 case RoomEvent.Start(int id, ModeSpec mode, ArenaDefinition arena, List<List<UUID>> teams,
                                      VoiceRule voice, List<Integer> bots, int botLevel, Set<String> options) -> {
                     Set<String> offered = new java.util.TreeSet<>();
@@ -339,7 +339,7 @@ public final class RoomService {
                             + (offered.isEmpty() ? "" : " with " + offered));
                     if (!hooks.launch(id, mode, arena, teams, voice, bots, botLevel, offered)) {
                         book.matchEnded(id);
-                        book.room(id).ifPresent(r -> tellAll(r, messages.get("room.start-failed")));
+                        book.room(id).ifPresent(r -> tellAll(r, "room.start-failed"));
                     }
                 }
             }
@@ -352,8 +352,8 @@ public final class RoomService {
     /** The room's match is over and its players are back in the lobby. */
     public void matchEnded(int roomId) {
         book.matchEnded(roomId);
-        book.room(roomId).ifPresent(room -> tellAll(room, messages.get("room.back",
-                Placeholder.unparsed("host", nameOf(room.host())))));
+        book.room(roomId).ifPresent(room -> tellAll(room, "room.back",
+                Placeholder.unparsed("host", nameOf(room.host()))));
     }
 
     // Command helpers
@@ -377,7 +377,7 @@ public final class RoomService {
         Bukkit.getScheduler().runTask(plugin, () -> book.roomOf(player.getUniqueId()).ifPresent(room -> {
             RoomMenu menu = new RoomMenu(RoomMenu.Kind.ROOM);
             Inventory inventory = Bukkit.createInventory(menu, SIZE,
-                    messages.get("room.menu.title", Placeholder.unparsed("host", nameOf(room.host()))));
+                    messages.get(player, "room.menu.title", Placeholder.unparsed("host", nameOf(room.host()))));
             menu.inventory(inventory);
             renderRoom(menu, player, room);
             player.openInventory(inventory);
@@ -387,7 +387,7 @@ public final class RoomService {
     private void openInvite(Player host) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             RoomMenu menu = new RoomMenu(RoomMenu.Kind.INVITE);
-            Inventory inventory = Bukkit.createInventory(menu, SIZE, messages.get("room.menu.invite-title"));
+            Inventory inventory = Bukkit.createInventory(menu, SIZE, messages.get(host, "room.menu.invite-title"));
             menu.inventory(inventory);
             renderInvite(menu, host);
             host.openInventory(inventory);
@@ -427,7 +427,7 @@ public final class RoomService {
             boolean selected = game.equals(chosenGame);
             ItemStack icon = hooks.gameIcon(game);
             ItemMeta meta = icon.getItemMeta();
-            meta.lore(List.of(messages.get(selected ? "room.menu.game-selected" : host ? "room.menu.game-click"
+            meta.lore(List.of(messages.get(viewer, selected ? "room.menu.game-selected" : host ? "room.menu.game-click"
                     : "room.menu.start-host-only")));
             meta.setEnchantmentGlintOverride(selected);
             icon.setItemMeta(meta);
@@ -446,7 +446,7 @@ public final class RoomService {
             meta.itemName(MiniMessage.miniMessage().deserialize(mode.displayName()));
             Component locked = host ? hooks.lockLore(viewer, mode) : null;
             meta.lore(List.of(locked != null ? locked
-                    : messages.get(selected ? "room.menu.mode-selected" : host ? "room.menu.mode-click"
+                    : messages.get(viewer, selected ? "room.menu.mode-selected" : host ? "room.menu.mode-click"
                     : "room.menu.start-host-only")));
             meta.setEnchantmentGlintOverride(selected);
             icon.setItemMeta(meta);
@@ -454,24 +454,24 @@ public final class RoomService {
             menu.action(MODE_ROW + i, p -> chooseMode(p, mode));
         }
 
-        Component map = room.arena().<Component>map(Component::text).orElseGet(() -> messages.get("room.menu.map-random"));
-        inv.setItem(MAP_SLOT, item(Material.FILLED_MAP, messages.get("room.menu.map", Placeholder.component("map", map)),
-                host ? List.of(messages.get("room.menu.host-click")) : List.of()));
+        Component map = room.arena().<Component>map(Component::text).orElseGet(() -> messages.get(viewer, "room.menu.map-random"));
+        inv.setItem(MAP_SLOT, item(Material.FILLED_MAP, messages.get(viewer, "room.menu.map", Placeholder.component("map", map)),
+                host ? List.of(messages.get(viewer, "room.menu.host-click")) : List.of()));
         menu.action(MAP_SLOT, p -> act(p, book.setArena(p.getUniqueId(), nextArena(room))));
 
         String ruleKey = "room.menu.rule-" + room.rule().name().toLowerCase(Locale.ROOT);
         inv.setItem(RULE_SLOT, item(Material.COMPARATOR,
-                messages.get("room.menu.rule", Placeholder.component("rule", messages.get(ruleKey))),
-                host ? List.of(messages.get("room.menu.host-click")) : List.of()));
+                messages.get(viewer, "room.menu.rule", Placeholder.component("rule", messages.get(viewer, ruleKey))),
+                host ? List.of(messages.get(viewer, "room.menu.host-click")) : List.of()));
         menu.action(RULE_SLOT, p -> act(p, book.cycleRule(p.getUniqueId())));
 
         String voiceKey = room.voice().name().toLowerCase(Locale.ROOT);
-        List<Component> voiceLore = new ArrayList<>(List.of(messages.get("room.menu.voice-lore-" + voiceKey)));
+        List<Component> voiceLore = new ArrayList<>(List.of(messages.get(viewer, "room.menu.voice-lore-" + voiceKey)));
         if (host) {
-            voiceLore.add(messages.get("room.menu.host-click"));
+            voiceLore.add(messages.get(viewer, "room.menu.host-click"));
         }
-        inv.setItem(VOICE_SLOT, item(Material.NOTE_BLOCK, messages.get("room.menu.voice",
-                Placeholder.component("voice", messages.get("room.menu.voice-" + voiceKey))), voiceLore));
+        inv.setItem(VOICE_SLOT, item(Material.NOTE_BLOCK, messages.get(viewer, "room.menu.voice",
+                Placeholder.component("voice", messages.get(viewer, "room.menu.voice-" + voiceKey))), voiceLore));
         menu.action(VOICE_SLOT, p -> act(p, book.cycleVoice(p.getUniqueId())));
 
         boolean random = room.rule() == RoomTeams.Rule.RANDOM;
@@ -484,32 +484,32 @@ public final class RoomService {
                     : room.members().stream().filter(m -> room.teamOf(m).equals(OptionalInt.of(t))).toList();
             List<Component> lore = new ArrayList<>();
             int filled = members.size() + room.botsIn(t);
-            lore.add(messages.get("room.menu.team-count", Placeholder.unparsed("count", String.valueOf(filled)),
+            lore.add(messages.get(viewer, "room.menu.team-count", Placeholder.unparsed("count", String.valueOf(filled)),
                     Placeholder.unparsed("max", String.valueOf(room.mode().maxPerTeam()))));
-            lore.add(messages.get(switch (room.rule()) {
+            lore.add(messages.get(viewer, switch (room.rule()) {
                 case PICK -> "room.menu.team-click";
                 case HOST -> "room.menu.team-host";
                 case RANDOM -> "room.menu.team-random";
             }));
-            inv.setItem(header, item(TEAM_WOOL[team], messages.get("team." + team), lore));
+            inv.setItem(header, item(TEAM_WOOL[team], messages.get(viewer, "team." + team), lore));
             menu.action(header, p -> act(p, book.pick(p.getUniqueId(), OptionalInt.of(t))));
             int last = header + 8;
             int next = heads(menu, inv, room, viewer, members, header + 1, last);
-            next = botHeads(menu, inv, room, host, botLevels, t, next, last);
+            next = botHeads(menu, inv, room, viewer, host, botLevels, t, next, last);
             boolean full = random ? room.botsIn(t) >= room.mode().maxPerTeam() : filled >= room.mode().maxPerTeam();
             if (host && !botLevels.isEmpty() && !full && next <= last && room.headcount() < room.mode().maximum()) {
-                inv.setItem(next, item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, messages.get("room.menu.add-bot"),
-                        List.of(messages.get("room.menu.add-bot-lore",
+                inv.setItem(next, item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, messages.get(viewer, "room.menu.add-bot"),
+                        List.of(messages.get(viewer, "room.menu.add-bot-lore",
                                 Placeholder.component("level", level(botLevels, room))))));
                 menu.action(next, p -> act(p, book.addBot(p.getUniqueId(), t)));
             }
         }
         if (!botLevels.isEmpty()) {
-            List<Component> levelLore = new ArrayList<>(List.of(messages.get("room.menu.bot-level-lore")));
+            List<Component> levelLore = new ArrayList<>(List.of(messages.get(viewer, "room.menu.bot-level-lore")));
             if (host) {
-                levelLore.add(messages.get("room.menu.host-click"));
+                levelLore.add(messages.get(viewer, "room.menu.host-click"));
             }
-            inv.setItem(BOT_LEVEL_SLOT, item(Material.ZOMBIE_HEAD, messages.get("room.menu.bot-level",
+            inv.setItem(BOT_LEVEL_SLOT, item(Material.ZOMBIE_HEAD, messages.get(viewer, "room.menu.bot-level",
                     Placeholder.component("level", level(botLevels, room))), levelLore));
             menu.action(BOT_LEVEL_SLOT, p -> act(p, book.cycleBotLevel(p.getUniqueId(), botLevels.size())));
         }
@@ -520,11 +520,11 @@ public final class RoomService {
             boolean on = room.options().contains(option.id());
             ItemStack icon = option.icon().clone();
             ItemMeta meta = icon.getItemMeta();
-            meta.itemName(messages.get(on ? "room.menu.option-on" : "room.menu.option-off",
+            meta.itemName(messages.get(viewer, on ? "room.menu.option-on" : "room.menu.option-off",
                     Placeholder.component("option", option.name())));
             List<Component> lore = new ArrayList<>(option.lore());
             if (host) {
-                lore.add(messages.get(on ? "room.menu.option-click-off" : "room.menu.option-click-on"));
+                lore.add(messages.get(viewer, on ? "room.menu.option-click-off" : "room.menu.option-click-on"));
             }
             meta.lore(lore);
             meta.setEnchantmentGlintOverride(on);
@@ -535,47 +535,47 @@ public final class RoomService {
 
         List<UUID> none = random ? room.members()
                 : room.members().stream().filter(m -> room.teamOf(m).isEmpty()).toList();
-        List<Component> noneLore = new ArrayList<>(List.of(messages.get("room.menu.none-lore")));
+        List<Component> noneLore = new ArrayList<>(List.of(messages.get(viewer, "room.menu.none-lore")));
         if (room.rule() == RoomTeams.Rule.PICK) {
-            noneLore.add(messages.get("room.menu.none-click"));
+            noneLore.add(messages.get(viewer, "room.menu.none-click"));
         }
-        inv.setItem(NONE_SLOT, item(Material.LIGHT_GRAY_WOOL, messages.get("room.menu.none"), noneLore));
+        inv.setItem(NONE_SLOT, item(Material.LIGHT_GRAY_WOOL, messages.get(viewer, "room.menu.none"), noneLore));
         menu.action(NONE_SLOT, p -> act(p, book.pick(p.getUniqueId(), OptionalInt.empty())));
         heads(menu, inv, room, viewer, none, NONE_SLOT + 1, NONE_LAST);
 
         if (host) {
-            inv.setItem(INVITE_SLOT, item(Material.WRITABLE_BOOK, messages.get("room.menu.invite"),
-                    List.of(messages.get("room.menu.invite-lore"))));
+            inv.setItem(INVITE_SLOT, item(Material.WRITABLE_BOOK, messages.get(viewer, "room.menu.invite"),
+                    List.of(messages.get(viewer, "room.menu.invite-lore"))));
             menu.action(INVITE_SLOT, this::openInvite);
         }
-        inv.setItem(LEAVE_SLOT, item(Material.BARRIER, messages.get("room.menu.leave"), List.of()));
+        inv.setItem(LEAVE_SLOT, item(Material.BARRIER, messages.get(viewer, "room.menu.leave"), List.of()));
         menu.action(LEAVE_SLOT, this::leave);
 
         List<Component> startLore = new ArrayList<>();
         Component startName;
         Material startIcon = Material.LIME_CONCRETE;
         if (room.playing()) {
-            startName = messages.get("room.menu.playing");
+            startName = messages.get(viewer, "room.menu.playing");
             startIcon = Material.CLOCK;
         } else if (room.counting()) {
-            startName = host ? messages.get("room.menu.cancel") : messages.get("room.menu.starting",
+            startName = host ? messages.get(viewer, "room.menu.cancel") : messages.get(viewer, "room.menu.starting",
                     Placeholder.unparsed("seconds", String.valueOf(room.secondsLeft().getAsInt())));
             startIcon = host ? Material.RED_CONCRETE : Material.CLOCK;
             if (host) {
-                startLore.add(messages.get("room.menu.starting",
+                startLore.add(messages.get(viewer, "room.menu.starting",
                         Placeholder.unparsed("seconds", String.valueOf(room.secondsLeft().getAsInt()))));
             }
         } else {
-            startName = messages.get("room.menu.start");
+            startName = messages.get(viewer, "room.menu.start");
             if (!host) {
-                startLore.add(messages.get("room.menu.start-host-only"));
+                startLore.add(messages.get(viewer, "room.menu.start-host-only"));
                 startIcon = Material.GRAY_CONCRETE;
             } else if (hooks.lockReason(viewer, room.mode()) != null) {
                 // The host has not unlocked this mode yet: the start button is blocked.
                 startLore.add(hooks.lockReason(viewer, room.mode()));
                 startIcon = Material.GRAY_CONCRETE;
             } else if (RoomBook.shortHanded(room.headcount(), room.mode())) {
-                startLore.add(messages.get("room.menu.start-short"));
+                startLore.add(messages.get(viewer, "room.menu.start-short"));
                 startIcon = Material.YELLOW_CONCRETE;
             }
         }
@@ -588,19 +588,19 @@ public final class RoomService {
     }
 
     /** The team's bots from slot {@code from} on; the host clicks one to take it out. The next free slot. */
-    private int botHeads(RoomMenu menu, Inventory inv, RoomView room, boolean host, List<Component> levels, int team,
+    private int botHeads(RoomMenu menu, Inventory inv, RoomView room, Player viewer, boolean host, List<Component> levels, int team,
                          int from, int to) {
         int slot = from;
         for (int i = 0; i < room.botsIn(team) && slot <= to; i++, slot++) {
             List<Component> lore = new ArrayList<>();
             if (!levels.isEmpty()) {
-                lore.add(messages.get("room.menu.bot-lore", Placeholder.component("level", level(levels, room))));
+                lore.add(messages.get(viewer, "room.menu.bot-lore", Placeholder.component("level", level(levels, room))));
             }
             if (host) {
-                lore.add(messages.get("room.menu.bot-remove"));
+                lore.add(messages.get(viewer, "room.menu.bot-remove"));
                 menu.action(slot, p -> act(p, book.removeBot(p.getUniqueId(), team)));
             }
-            inv.setItem(slot, item(Material.ZOMBIE_HEAD, messages.get("room.menu.bot"), lore));
+            inv.setItem(slot, item(Material.ZOMBIE_HEAD, messages.get(viewer, "room.menu.bot"), lore));
         }
         return slot;
     }
@@ -616,16 +616,16 @@ public final class RoomService {
             }
             if (slot == to && members.size() > capacity) {
                 // more members than slots: the last slot counts the rest
-                inv.setItem(slot, item(Material.PAPER, messages.get("room.menu.more",
+                inv.setItem(slot, item(Material.PAPER, messages.get(viewer, "room.menu.more",
                         Placeholder.unparsed("count", String.valueOf(members.size() - capacity + 1))), List.of()));
                 return to + 1;
             }
             List<Component> lore = new ArrayList<>();
             if (member.equals(room.host())) {
-                lore.add(messages.get("room.menu.member-host"));
+                lore.add(messages.get(viewer, "room.menu.member-host"));
             }
             if (hostMoves) {
-                lore.add(messages.get("room.menu.member-move"));
+                lore.add(messages.get(viewer, "room.menu.member-move"));
                 menu.action(slot, p -> act(p, book.move(p.getUniqueId(), member)));
             }
             inv.setItem(slot, head(member, lore));
@@ -640,17 +640,17 @@ public final class RoomService {
         menu.clearActions();
         List<Player> candidates = invitable(host);
         if (candidates.isEmpty()) {
-            inv.setItem(22, item(Material.PAPER, messages.get("room.menu.invite-empty"), List.of()));
+            inv.setItem(22, item(Material.PAPER, messages.get(host, "room.menu.invite-empty"), List.of()));
         }
         for (int slot = 0; slot < candidates.size() && slot < 45; slot++) {
             Player target = candidates.get(slot);
-            inv.setItem(slot, head(target.getUniqueId(), List.of(messages.get("room.menu.invite-lore"))));
+            inv.setItem(slot, head(target.getUniqueId(), List.of(messages.get(host, "room.menu.invite-lore"))));
             menu.action(slot, p -> {
                 invite(p, target);
                 openRoom(p);
             });
         }
-        inv.setItem(INVITE_BACK_SLOT, item(Material.ARROW, messages.get("room.menu.back"), List.of()));
+        inv.setItem(INVITE_BACK_SLOT, item(Material.ARROW, messages.get(host, "room.menu.back"), List.of()));
         menu.action(INVITE_BACK_SLOT, this::openRoom);
     }
 
@@ -694,10 +694,10 @@ public final class RoomService {
     // Messages
 
     private void countdown(List<UUID> members, int seconds) {
-        Title title = Title.title(messages.get("queue.countdown.title", Placeholder.unparsed("seconds", String.valueOf(seconds))),
-                messages.get("queue.countdown.subtitle"), COUNTDOWN_TIMES);
         players(members).forEach(p -> {
-            p.showTitle(title);
+            p.showTitle(Title.title(messages.get(p, "queue.countdown.title",
+                            Placeholder.unparsed("seconds", String.valueOf(seconds))),
+                    messages.get(p, "queue.countdown.subtitle"), COUNTDOWN_TIMES));
             if (seconds <= COUNTDOWN_SOUND_FROM) {
                 PackItems.play(p, PackAssets.SOUND_COUNTDOWN, 0.8f, 1f);
             }
@@ -705,19 +705,19 @@ public final class RoomService {
     }
 
     private void error(Player player, Outcome out) {
-        player.sendMessage(messages.get("room.error." + out.name().toLowerCase(Locale.ROOT).replace('_', '-')));
+        player.sendMessage(messages.get(player, "room.error." + out.name().toLowerCase(Locale.ROOT).replace('_', '-')));
     }
 
-    private void tellAll(RoomView room, Component message) {
-        tell(room.members(), message);
+    private void tellAll(RoomView room, String key, TagResolver... resolvers) {
+        tell(room.members(), key, resolvers);
     }
 
-    private void tellOthers(RoomView room, UUID except, Component message) {
-        tell(room.members().stream().filter(id -> !id.equals(except)).toList(), message);
+    private void tellOthers(RoomView room, UUID except, String key, TagResolver... resolvers) {
+        tell(room.members().stream().filter(id -> !id.equals(except)).toList(), key, resolvers);
     }
 
-    private static void tell(Collection<UUID> ids, Component message) {
-        players(ids).forEach(p -> p.sendMessage(message));
+    private void tell(Collection<UUID> ids, String key, TagResolver... resolvers) {
+        messages.broadcast(players(ids), key, resolvers);
     }
 
     private static List<Player> players(Collection<UUID> ids) {

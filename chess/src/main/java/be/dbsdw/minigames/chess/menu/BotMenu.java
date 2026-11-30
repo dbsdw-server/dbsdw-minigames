@@ -4,7 +4,7 @@ import be.dbsdw.minigames.chess.ChessGame;
 import be.dbsdw.minigames.chess.PackAssets;
 import be.dbsdw.minigames.chess.bot.BotLevel;
 import be.dbsdw.minigames.chess.rules.Piece;
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.core.pack.PackItems;
 import java.util.ArrayList;
@@ -45,7 +45,7 @@ public final class BotMenu implements InventoryHolder {
 
     private final Inventory inventory;
     private final ChessGame game;
-    private final Messages messages;
+    private final LangMessages messages;
     private final ModeSpec roomMode;
     private final RoomStart roomStart;
     private final List<ModeSpec> modes;

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.room;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Collection;
@@ -17,9 +17,9 @@ public final class RoomCommand implements BasicCommand {
     private static final List<String> SUBS = List.of("invite", "join", "leave", "kick", "start");
 
     private final RoomService rooms;
-    private final Messages messages;
+    private final LangMessages messages;
 
-    public RoomCommand(RoomService rooms, Messages messages) {
+    public RoomCommand(RoomService rooms, LangMessages messages) {
         this.rooms = rooms;
         this.messages = messages;
     }
@@ -40,18 +40,18 @@ public final class RoomCommand implements BasicCommand {
             case "kick" -> withTarget(player, args, rooms::kick);
             case "leave" -> rooms.leave(player);
             case "start" -> rooms.start(player);
-            default -> player.sendMessage(messages.get("room.usage"));
+            default -> player.sendMessage(messages.get(player, "room.usage"));
         }
     }
 
     private void withTarget(Player player, String[] args, BiConsumer<Player, Player> action) {
         if (args.length < 2) {
-            player.sendMessage(messages.get("room.usage"));
+            player.sendMessage(messages.get(player, "room.usage"));
             return;
         }
         Player target = Bukkit.getPlayerExact(args[1]);
         if (target == null) {
-            player.sendMessage(messages.get("room.no-player", Placeholder.unparsed("player", args[1])));
+            player.sendMessage(messages.get(player, "room.no-player", Placeholder.unparsed("player", args[1])));
             return;
         }
         action.accept(player, target);

@@ -21,9 +21,9 @@ docker run --rm -e EXTRA_MODULES="$extra" -v "$root:/src:ro" -v "$cache:/libs:ro
   cp="/libs/console.jar:/libs/maxmind-db.jar:/libs/snakeyaml.jar:/libs/paper/*:/libs/voicechat-api.jar"
   for extra in '"$*"'; do cp="$cp:$extra"; done
   for m in '"$module"' $EXTRA_MODULES; do find /src/$m/src/main/java -name "*.java"; done > main.txt || true
-  [ -s main.txt ] && javac -encoding UTF-8 --release 25 -Xlint:all -Werror -cp "$cp" -d out @main.txt
+  [ -s main.txt ] && javac -encoding UTF-8 --release 25 -Xlint:all -Werror -Xmaxerrs 3000 -cp "$cp" -d out @main.txt
   find /src/'"$module"'/src/test/java -name "*.java" > test.txt
-  javac -encoding UTF-8 --release 25 -Xlint:all -Werror -cp "out:$cp" -d out @test.txt
+  javac -encoding UTF-8 --release 25 -Xlint:all -Werror -Xmaxerrs 3000 -cp "out:$cp" -d out @test.txt
   rcp="$(echo "$cp" | sed "s#/libs/paper/\*#$(ls /libs/paper/*.jar | tr "\n" ":" | sed "s/:\$//")#")"
   java -Dgeo.mmdb=/libs/GeoIP2-Country-Test.mmdb -jar /libs/console.jar execute -cp "out:$rcp:/src/'"$module"'/src/main/resources$(for m in $EXTRA_MODULES; do printf ":/src/$m/src/main/resources"; done)" --scan-classpath out --details=summary --disable-banner
 '

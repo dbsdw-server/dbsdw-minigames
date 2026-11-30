@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.lobby;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackAssets;
 import be.dbsdw.minigames.core.pack.PackItems;
 import java.util.Optional;
@@ -48,9 +48,9 @@ public final class LobbyService {
     private static final NamespacedKey NO_LOCATOR = new NamespacedKey("dbsdw", "no_locator_bar");
 
     private final Plugin plugin;
-    private final Messages messages;
+    private final LangMessages messages;
 
-    public LobbyService(Plugin plugin, Messages messages) {
+    public LobbyService(Plugin plugin, LangMessages messages) {
         this.plugin = plugin;
         this.messages = messages;
     }

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.verstoppertje;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.verstoppertje.rules.Settings;
 import java.util.ArrayList;
@@ -45,7 +45,7 @@ public final class VerstoppertjePlugin extends JavaPlugin {
         if (registry == null) {
             throw new IllegalStateException("MinigameCore's GameRegistry is not available");
         }
-        VerstopGame game = new VerstopGame(this, settings, disguises, Messages.load(this));
+        VerstopGame game = new VerstopGame(this, settings, disguises, LangMessages.load(this));
         registry.register(this, game);
         getServer().getPluginManager().registerEvents(new VerstopListener(game), this);
         getLogger().info("[verstoppertje] enabled: " + disguises.size() + " disguises, hide "

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.progress;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.stats.StatsStore;
@@ -21,12 +21,12 @@ public final class LevelCommand implements BasicCommand {
     private final StatsStore store;
     private final ProgressService progress;
     private final GameRegistry games;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Consumer<Player> openMenu;
 
     /** {@code store} is null when the database could not be opened. */
     public LevelCommand(Plugin plugin, StatsStore store, ProgressService progress, GameRegistry games,
-                        Messages messages, Consumer<Player> openMenu) {
+                        LangMessages messages, Consumer<Player> openMenu) {
         this.openMenu = openMenu;
         this.plugin = plugin;
         this.store = store;
@@ -44,7 +44,7 @@ public final class LevelCommand implements BasicCommand {
         }
         String name = args.length > 0 ? args[0] : sender.getName();
         if (store == null) {
-            sender.sendMessage(messages.get("stats.unavailable"));
+            sender.sendMessage(messages.get(sender, "stats.unavailable"));
             return;
         }
         store.profile(name).thenCompose(profile -> profile.isEmpty()
@@ -57,9 +57,9 @@ public final class LevelCommand implements BasicCommand {
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         if (error != null) {
                             plugin.getLogger().severe("[progress] /level failed: " + error.getMessage());
-                            sender.sendMessage(messages.get("stats.unavailable"));
+                            sender.sendMessage(messages.get(sender, "stats.unavailable"));
                         } else if (found.isEmpty()) {
-                            sender.sendMessage(messages.get("progress.unknown-player"));
+                            sender.sendMessage(messages.get(sender, "progress.unknown-player"));
                         } else {
                             show(sender, found.get().getKey(), found.get().getValue());
                         }
@@ -68,9 +68,9 @@ public final class LevelCommand implements BasicCommand {
     }
 
     private void show(CommandSender sender, String player, Map<String, Long> xp) {
-        sender.sendMessage(messages.get("progress.title", Placeholder.unparsed("player", player)));
+        sender.sendMessage(messages.get(sender, "progress.title", Placeholder.unparsed("player", player)));
         if (xp.getOrDefault(ProgressService.ACCOUNT, 0L) <= 0) {
-            sender.sendMessage(messages.get("progress.none"));
+            sender.sendMessage(messages.get(sender, "progress.none"));
             return;
         }
         sender.sendMessage(line("progress.account", Component.empty(), xp.get(ProgressService.ACCOUNT)));

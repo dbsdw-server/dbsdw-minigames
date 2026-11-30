@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.stats;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.GameType;
 import java.util.ArrayList;
@@ -32,13 +32,13 @@ public final class Leaderboards {
     private final JavaPlugin plugin;
     private final StatsStore store;
     private final GameRegistry games;
-    private final Messages messages;
+    private final LangMessages messages;
     private final List<Board> boards = new ArrayList<>();
     private final Map<Board, TextDisplay> displays = new HashMap<>();
     private final Map<Board, Component> texts = new HashMap<>();
     private long ticks;
 
-    public Leaderboards(JavaPlugin plugin, StatsStore store, GameRegistry games, Messages messages) {
+    public Leaderboards(JavaPlugin plugin, StatsStore store, GameRegistry games, LangMessages messages) {
         this.plugin = plugin;
         this.store = store;
         this.games = games;

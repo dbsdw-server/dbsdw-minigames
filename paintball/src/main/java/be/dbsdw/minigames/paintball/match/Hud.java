@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.paintball.PackAssets;
 import be.dbsdw.minigames.paintball.rules.Clock;
@@ -33,7 +33,7 @@ final class Hud {
             Title.Times.times(Duration.ZERO, Duration.ofMillis(700), Duration.ofMillis(250));
 
     private final MatchContext ctx;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Settings settings;
     private final ModeRules rules;
     private final Scoreboard board;
@@ -42,7 +42,7 @@ final class Hud {
     private final BossBar bossBar;
 
     /** {@code titleKey}: the sidebar heading, e.g. "hud.title-ctf". */
-    Hud(MatchContext ctx, Messages messages, Settings settings, ModeRules rules, String titleKey) {
+    Hud(MatchContext ctx, LangMessages messages, Settings settings, ModeRules rules, String titleKey) {
         this.ctx = ctx;
         this.messages = messages;
         this.settings = settings;

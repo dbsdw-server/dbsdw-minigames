@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.verstoppertje;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ArenaView;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
@@ -32,7 +32,7 @@ final class VerstopGame implements GameType {
     private final Plugin plugin;
     private final Settings settings;
     private final List<Material> disguises;
-    private final Messages messages;
+    private final LangMessages messages;
     private final ModeSpec mode;
     private final Set<VerstopMatch> active = new CopyOnWriteArraySet<>();
     private final RandomGenerator rnd = RandomGenerator.getDefault();
@@ -40,7 +40,7 @@ final class VerstopGame implements GameType {
     private final Map<String, List<Material>> palettes = new ConcurrentHashMap<>();
     private static final int MIN_COUNT = 4;
 
-    VerstopGame(Plugin plugin, Settings settings, List<Material> disguises, Messages messages) {
+    VerstopGame(Plugin plugin, Settings settings, List<Material> disguises, LangMessages messages) {
         this.plugin = plugin;
         this.settings = settings;
         this.disguises = List.copyOf(disguises);

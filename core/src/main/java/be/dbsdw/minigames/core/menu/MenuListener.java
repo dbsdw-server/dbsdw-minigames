@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.menu;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import java.util.Optional;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -15,9 +15,9 @@ import org.bukkit.plugin.Plugin;
 public final class MenuListener implements Listener {
     private final Plugin plugin;
     private final MenuModel model;
-    private final Messages messages;
+    private final LangMessages messages;
 
-    public MenuListener(Plugin plugin, MenuModel model, Messages messages) {
+    public MenuListener(Plugin plugin, MenuModel model, LangMessages messages) {
         this.plugin = plugin;
         this.model = model;
         this.messages = messages;

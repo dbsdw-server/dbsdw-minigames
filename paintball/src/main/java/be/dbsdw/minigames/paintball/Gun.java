@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ChargedProjectiles;
@@ -37,7 +37,7 @@ public final class Gun {
      * with both arms, aiming (the only item it poses like that), and shows the cooldown animation.
      * The crossbow never fires: the plugin cancels every right-click with the gun.
      */
-    public static ItemStack gun(Messages messages, int team) {
+    public static ItemStack gun(LangMessages messages, int team) {
         ItemStack stack = PackItems.item(Material.CROSSBOW, PackAssets.GUN, PackAssets.teamRgb(team));
         stack.setData(DataComponentTypes.CHARGED_PROJECTILES,
                 ChargedProjectiles.chargedProjectiles(List.of(ItemStack.of(Material.ARROW))));
@@ -52,7 +52,7 @@ public final class Gun {
     }
 
     /** The item that opens the shop with the shop on and in the bomb mode. */
-    public static ItemStack shopItem(Messages messages) {
+    public static ItemStack shopItem(LangMessages messages) {
         ItemStack stack = ItemStack.of(Material.EMERALD);
         ItemMeta meta = stack.getItemMeta();
         meta.itemName(messages.get("item.shop"));
@@ -72,7 +72,7 @@ public final class Gun {
     }
 
     /** The gun handed out on the practice range: a gun, marked so leaving the range takes only it. */
-    public static ItemStack practiceGun(Messages messages, int team) {
+    public static ItemStack practiceGun(LangMessages messages, int team) {
         ItemStack stack = gun(messages, team);
         ItemMeta meta = stack.getItemMeta();
         meta.itemName(messages.get("item.practice-gun"));

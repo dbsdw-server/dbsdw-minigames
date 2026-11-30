@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.progress;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.core.stats.StatsStore;
@@ -42,11 +42,11 @@ public final class ProgressService {
     private final StatsStore stats;
     private final LevelCurve curve;
     private final XpRules rules;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Logger log;
     private final Map<UUID, Map<String, Long>> cache = new ConcurrentHashMap<>();
 
-    public ProgressService(Plugin plugin, StatsStore stats, LevelCurve curve, XpRules rules, Messages messages,
+    public ProgressService(Plugin plugin, StatsStore stats, LevelCurve curve, XpRules rules, LangMessages messages,
                            Logger log) {
         this.plugin = plugin;
         this.stats = stats;
@@ -314,21 +314,21 @@ public final class ProgressService {
     public void announce(Player player, GameType game, Gain gain) {
         long total = Math.max(0, xp(player.getUniqueId(), game.id()));
         long missing = curve.xpToNext(total);
-        player.sendMessage(messages.get("progress.xp-line",
+        player.sendMessage(messages.get(player, "progress.xp-line",
                 Placeholder.unparsed("xp", String.valueOf(gain.xp())),
                 Placeholder.component("game", game.displayName()),
                 Placeholder.unparsed("level", String.valueOf(gain.gameTo())),
                 Placeholder.unparsed("missing", String.valueOf(missing)),
                 Placeholder.unparsed("next", missing == 0 ? "-" : String.valueOf(gain.gameTo() + 1))));
         if (gain.gameTo() > gain.gameFrom()) {
-            player.sendMessage(messages.get("progress.level-up",
+            player.sendMessage(messages.get(player, "progress.level-up",
                     Placeholder.component("game", game.displayName()),
                     Placeholder.unparsed("from", String.valueOf(gain.gameFrom())),
                     Placeholder.unparsed("to", String.valueOf(gain.gameTo()))));
             for (ModeSpec mode : game.modes()) {
                 int need = game.requiredLevel(mode);
                 if (need > gain.gameFrom() && need <= gain.gameTo()) {
-                    player.sendMessage(messages.get("progress.unlocked",
+                    player.sendMessage(messages.get(player, "progress.unlocked",
                             Placeholder.component("mode", MiniMessage.miniMessage().deserialize(mode.displayName()))));
                 }
             }
@@ -336,7 +336,7 @@ public final class ProgressService {
         }
         showBar(player);
         if (gain.accountTo() > gain.accountFrom()) {
-            player.sendMessage(messages.get("progress.account-level-up",
+            player.sendMessage(messages.get(player, "progress.account-level-up",
                     Placeholder.unparsed("to", String.valueOf(gain.accountTo()))));
         }
     }

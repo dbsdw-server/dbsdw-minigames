@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.Gear;
 import be.dbsdw.minigames.paintball.PackAssets;
@@ -28,7 +28,7 @@ final class BombView {
     /** The bomb model sits on the bottom of its block; the display's centre is half a block up. */
     private static final double LIFT = 0.5;
 
-    private final Messages messages;
+    private final LangMessages messages;
     private final List<TextDisplay> signs = new ArrayList<>();
     private final List<ItemDisplay> decals = new ArrayList<>();
     private ItemDisplay planted;
@@ -36,7 +36,7 @@ final class BombView {
     private ItemDisplay dropped;
     private float spin;
 
-    BombView(Messages messages) {
+    BombView(LangMessages messages) {
         this.messages = messages;
     }
 

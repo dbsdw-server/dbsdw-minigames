@@ -1,7 +1,7 @@
 package be.dbsdw.minigames.chess;
 
 import be.dbsdw.minigames.chess.save.SaveStore;
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -54,7 +54,7 @@ public final class ChessPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        Messages messages = Messages.load(this);
+        LangMessages messages = LangMessages.load(this);
         game = new ChessGame(this, settings, messages, store, starter);
         registry.register(this, game);
         getServer().getPluginManager().registerEvents(new ChessListener(game), this);

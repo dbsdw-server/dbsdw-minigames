@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import be.dbsdw.minigames.core.lobby.LobbyService;
@@ -94,7 +94,7 @@ public final class PaintballPlugin extends JavaPlugin {
         if (registry == null) {
             throw new IllegalStateException("MinigameCore's GameRegistry is not available");
         }
-        Messages messages = Messages.load(this);
+        LangMessages messages = LangMessages.load(this);
         PaintballGame game = new PaintballGame(this, settings, messages, messages.raw("mode.tdm"), messages.raw("mode.ctf"),
                 Math.max(1, c.getInt("shop.unlock-level", 5)),
                 messages.raw("mode.bomb"), bomb, cash);

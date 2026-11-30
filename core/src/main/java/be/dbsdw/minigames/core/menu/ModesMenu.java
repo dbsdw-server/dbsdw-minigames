@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.menu;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import java.util.ArrayList;
@@ -28,23 +28,23 @@ public final class ModesMenu implements InventoryHolder {
 
     private final GameType game;
     private final MenuModel model;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Inventory inventory;
     private final Map<Integer, String> modeBySlot = new HashMap<>();
     /** Modes with a queue per team size: a click opens their sizes menu. */
     private final Map<Integer, ModeSpec> sizedBySlot = new HashMap<>();
     private GameType.MenuEntry entry;
 
-    private ModesMenu(GameType game, MenuModel model, Messages messages) {
+    private ModesMenu(Player viewer, GameType game, MenuModel model, LangMessages messages) {
         this.game = game;
         this.model = model;
         this.messages = messages;
         this.inventory = Bukkit.createInventory(this, SIZE,
-                messages.get("menu.modes.title", Placeholder.component("game", game.displayName())));
+                messages.get(viewer, "menu.modes.title", Placeholder.component("game", game.displayName())));
     }
 
-    public static void open(Player player, GameType game, MenuModel model, Messages messages) {
-        ModesMenu menu = new ModesMenu(game, model, messages);
+    public static void open(Player player, GameType game, MenuModel model, LangMessages messages) {
+        ModesMenu menu = new ModesMenu(player, game, model, messages);
         menu.render(player);
         player.openInventory(menu.inventory);
     }
@@ -70,22 +70,22 @@ public final class ModesMenu implements InventoryHolder {
             if (locked != null) {
                 lore.add(locked);
             } else if (roomsOnly) {
-                lore.add(messages.get("menu.mode.rooms-only"));
+                lore.add(messages.get(viewer, "menu.mode.rooms-only"));
             } else if (!model.anyArena(mode)) {
-                lore.add(messages.get("menu.mode.no-arena"));
+                lore.add(messages.get(viewer, "menu.mode.no-arena"));
             } else if (sized) {
-                lore.add(messages.get("menu.mode.sizes", Placeholder.component("sizes", sizes(keys))));
-                lore.add(messages.get("menu.mode.click-sizes"));
+                lore.add(messages.get(viewer, "menu.mode.sizes", Placeholder.component("sizes", sizes(keys))));
+                lore.add(messages.get(viewer, "menu.mode.click-sizes"));
             } else {
-                lore.add(messages.get("menu.mode.queued",
+                lore.add(messages.get(viewer, "menu.mode.queued",
                         Placeholder.unparsed("queued", String.valueOf(model.queued(mode.key()))),
                         Placeholder.unparsed("needed", String.valueOf(mode.startMinimum()))));
                 OptionalInt seconds = model.secondsLeft(mode.key());
                 if (seconds.isPresent()) {
-                    lore.add(messages.get("menu.mode.countdown",
+                    lore.add(messages.get(viewer, "menu.mode.countdown",
                             Placeholder.unparsed("seconds", String.valueOf(seconds.getAsInt()))));
                 }
-                lore.add(messages.get(queued ? "menu.mode.click-leave" : "menu.mode.click-join"));
+                lore.add(messages.get(viewer, queued ? "menu.mode.click-leave" : "menu.mode.click-join"));
             }
             meta.lore(lore);
             meta.setEnchantmentGlintOverride(locked == null && queued);

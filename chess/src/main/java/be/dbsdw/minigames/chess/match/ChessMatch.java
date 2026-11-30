@@ -13,7 +13,7 @@ import be.dbsdw.minigames.chess.rules.Move;
 import be.dbsdw.minigames.chess.rules.Piece;
 import be.dbsdw.minigames.chess.rules.Position;
 import be.dbsdw.minigames.chess.save.SavedGame;
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
 import be.dbsdw.minigames.core.api.MatchOutcome;
@@ -59,7 +59,7 @@ public final class ChessMatch implements MatchHandler {
     private final MatchContext ctx;
     private final ChessGame game;
     private final ChessSettings settings;
-    private final Messages messages;
+    private final LangMessages messages;
     private final ChessSettings.TimeControl control;
     private UUID white;
     private UUID black;
@@ -165,10 +165,10 @@ public final class ChessMatch implements MatchHandler {
             equip(p);
         }
         if (solo) {
-            w.sendMessage(messages.get("solo"));
+            w.sendMessage(messages.get(w, "solo"));
         }
         if (botLevel != null) {
-            w.sendMessage(messages.get("bot.start", Placeholder.parsed("level", messages.raw("bot.level." + botLevel.id()))));
+            w.sendMessage(messages.get(w, "bot.start", Placeholder.parsed("level", messages.raw("bot.level." + botLevel.id()))));
         }
         if (resume != null) {
             tellBoth(messages.get("resumed", Placeholder.unparsed("moves", String.valueOf(record.moves().size()))));
@@ -198,7 +198,7 @@ public final class ChessMatch implements MatchHandler {
         Hotbar.give(p, messages, phase == Phase.CLAIM);
         p.showBossBar(bar);
         if (!solo) {
-            p.sendMessage(messages.get(p.getUniqueId().equals(white) ? "you-are-white" : "you-are-black"));
+            p.sendMessage(messages.get(p, p.getUniqueId().equals(white) ? "you-are-white" : "you-are-black"));
         }
     }
 
@@ -272,7 +272,7 @@ public final class ChessMatch implements MatchHandler {
                     phase = Phase.CLAIM;
                     for (Player p : players()) {
                         Hotbar.give(p, messages, true);
-                        p.sendMessage(messages.get("away.choose"));
+                        p.sendMessage(messages.get(p, "away.choose"));
                     }
                 }
             }
@@ -384,12 +384,12 @@ public final class ChessMatch implements MatchHandler {
         }
         lastClick = ctx.ticks();
         if (phase != Phase.PLAYING) {
-            p.sendActionBar(messages.get("away.no-moves"));
+            p.sendActionBar(messages.get(p, "away.no-moves"));
             return;
         }
         boolean isWhite = p.getUniqueId().equals(white);
         if (!solo && isWhite != record.position().whiteToMove()) {
-            p.sendActionBar(messages.get("not-your-turn"));
+            p.sendActionBar(messages.get(p, "not-your-turn"));
             return;
         }
         int sq = look(p);
@@ -426,7 +426,7 @@ public final class ChessMatch implements MatchHandler {
             List<Move> moves = record.legalMovesFrom(sq);
             if (moves.isEmpty()) {
                 deselect();
-                p.sendActionBar(messages.get("no-moves"));
+                p.sendActionBar(messages.get(p, "no-moves"));
                 sound(p, "minecraft:block.note_block.bass", 0.6f, 0.8f);
                 return;
             }
@@ -466,7 +466,7 @@ public final class ChessMatch implements MatchHandler {
                 Sound.Source.PLAYER, 1f, 1f), at.getX(), at.getY(), at.getZ());
         if (after.inCheck() && !record.over()) {
             for (Player p : players()) {
-                p.sendActionBar(messages.get("check"));
+                p.sendActionBar(messages.get(p, "check"));
                 sound(p, PackAssets.SOUND_CHECK, 1f, 1f);
             }
         }
@@ -500,7 +500,7 @@ public final class ChessMatch implements MatchHandler {
                 } else {
                     resignArmed = id;
                     resignUntil = ctx.ticks() + CONFIRM_TICKS;
-                    p.sendActionBar(messages.get("resign.confirm"));
+                    p.sendActionBar(messages.get(p, "resign.confirm"));
                 }
             }
             case CLAIM -> claim(p);
@@ -519,7 +519,7 @@ public final class ChessMatch implements MatchHandler {
                 decided = true;
                 result(MatchOutcome.draw(List.of(messages.get("bot.draw-accepted"))));
             } else {
-                p.sendMessage(messages.get("bot.draw-declined"));
+                p.sendMessage(messages.get(p, "bot.draw-declined"));
             }
             return;
         }
@@ -530,12 +530,12 @@ public final class ChessMatch implements MatchHandler {
             return;
         }
         if (id.equals(drawOffer)) {
-            p.sendActionBar(messages.get("draw.already"));
+            p.sendActionBar(messages.get(p, "draw.already"));
             return;
         }
         drawOffer = id;
-        p.sendMessage(messages.get("draw.offered"));
-        opponent(id).ifPresent(o -> o.sendMessage(messages.get("draw.offer", Placeholder.unparsed("player", p.getName()))));
+        p.sendMessage(messages.get(p, "draw.offered"));
+        opponent(id).ifPresent(o -> o.sendMessage(messages.get(o, "draw.offer", Placeholder.unparsed("player", p.getName()))));
     }
 
     /** Ask to pause, or agree to the opponent's request. */
@@ -550,8 +550,8 @@ public final class ChessMatch implements MatchHandler {
         }
         pauseRequest = id;
         pauseUntil = ctx.ticks() + REQUEST_TICKS;
-        p.sendMessage(messages.get("pause.asked"));
-        opponent(id).ifPresent(o -> o.sendMessage(messages.get("pause.request", Placeholder.unparsed("player", p.getName()))));
+        p.sendMessage(messages.get(p, "pause.asked"));
+        opponent(id).ifPresent(o -> o.sendMessage(messages.get(o, "pause.request", Placeholder.unparsed("player", p.getName()))));
     }
 
     /** The player who stayed takes the win once the grace time is over. */
@@ -617,7 +617,7 @@ public final class ChessMatch implements MatchHandler {
             pauseRequest = null;
             drawOffer = null;
             resignArmed = null;
-            opponent(away).ifPresent(o -> o.sendMessage(messages.get("away.left",
+            opponent(away).ifPresent(o -> o.sendMessage(messages.get(o, "away.left",
                     Placeholder.unparsed("player", player.getName()),
                     Placeholder.unparsed("seconds", String.valueOf(settings.awayGraceTicks() / 20)))));
             updateBar();
@@ -646,7 +646,7 @@ public final class ChessMatch implements MatchHandler {
             } else {
                 Hotbar.give(each, messages, false);
             }
-            each.sendMessage(messages.get("away.back", Placeholder.unparsed("player", p.getName())));
+            each.sendMessage(messages.get(each, "away.back", Placeholder.unparsed("player", p.getName())));
         }
         updateBar();
         return true;

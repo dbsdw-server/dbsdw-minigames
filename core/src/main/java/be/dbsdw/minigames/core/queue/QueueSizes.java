@@ -29,7 +29,7 @@ public final class QueueSizes {
         if (perTeam < 1) {
             throw new IllegalArgumentException("a team needs at least 1 player: " + perTeam);
         }
-        return new ModeSpec(mode.gameId(), mode.id(), mode.displayName(), mode.teams(), perTeam, perTeam,
+        return new ModeSpec(mode.gameId(), mode.id(), mode.names(), mode.teams(), perTeam, perTeam,
                 mode.features());
     }
 }

@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.verstoppertje.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
 import be.dbsdw.minigames.core.api.MatchOutcome;
@@ -68,7 +68,7 @@ public final class VerstopMatch implements MatchHandler {
     private final Settings settings;
     /** The arena's own blocks, most common first: what players get and may become. */
     private final List<Material> disguises;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Logger log;
     private final RandomGenerator rnd;
     private final Set<VerstopMatch> active;
@@ -90,7 +90,7 @@ public final class VerstopMatch implements MatchHandler {
     /** Everyone who was shown the bar, so it is hidden from all of them at the end. */
     private final Set<UUID> barViewers = new HashSet<>();
 
-    public VerstopMatch(Plugin plugin, MatchContext ctx, Settings settings, List<Material> disguises, Messages messages,
+    public VerstopMatch(Plugin plugin, MatchContext ctx, Settings settings, List<Material> disguises, LangMessages messages,
                         Logger log, RandomGenerator rnd, Set<VerstopMatch> active) {
         this.plugin = plugin;
         this.active = active;
@@ -268,14 +268,14 @@ public final class VerstopMatch implements MatchHandler {
         boolean moved = d.still.update(Stillness.key(feet.getX(), feet.getY(), feet.getZ()), now);
         if (moved && d.solid()) {
             d.loosen(all);
-            d.hider.sendActionBar(messages.get("solid.loose"));
+            d.hider.sendActionBar(messages.get(d.hider, "solid.loose"));
         }
         if (d.solid()) {
             return;
         }
         if (d.still.stillFor(now) >= settings.solidTicks() && Disguise.canSolidify(feet) && !dugFloor(feet)) {
             d.solidify(feet, all);
-            d.hider.sendActionBar(messages.get("solid.locked"));
+            d.hider.sendActionBar(messages.get(d.hider, "solid.locked"));
             PackItems.play(d.hider, PackAssets.SOUND_LOCK, 0.7f, 1f);
         } else {
             d.follow();
@@ -408,7 +408,7 @@ public final class VerstopMatch implements MatchHandler {
             return;
         }
         d.change(m.createBlockData(), all);
-        d.hider.sendActionBar(messages.get("item.picked", Placeholder.component("block", Component.translatable(m.translationKey()))));
+        d.hider.sendActionBar(messages.get(d.hider, "item.picked", Placeholder.component("block", Component.translatable(m.translationKey()))));
         d.hider.playSound(d.hider, Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
     }
 
@@ -442,17 +442,17 @@ public final class VerstopMatch implements MatchHandler {
             return;
         }
         if (offLimits(target)) {
-            p.sendActionBar(messages.get("build.off-limits"));
+            p.sendActionBar(messages.get(p, "build.off-limits"));
             return;
         }
         int used = placed.getOrDefault(p.getUniqueId(), 0);
         if (used >= settings.placeLimit()) {
-            p.sendActionBar(messages.get("build.place-full"));
+            p.sendActionBar(messages.get(p, "build.place-full"));
             return;
         }
         for (Disguise d : hidden.values()) {
             if (boxesIn(d.hider, target)) {
-                p.sendActionBar(messages.get(d.hider.equals(p) ? "build.boxed-in" : "build.boxes-other"));
+                p.sendActionBar(messages.get(p, d.hider.equals(p) ? "build.boxed-in" : "build.boxes-other"));
                 return;
             }
         }
@@ -466,7 +466,7 @@ public final class VerstopMatch implements MatchHandler {
         target.setBlockData(data, false);
         target.getWorld().playSound(target.getLocation().add(0.5, 0.5, 0.5), data.getSoundGroup().getPlaceSound(), 1f, 0.8f);
         placed.put(p.getUniqueId(), used + 1);
-        p.sendActionBar(messages.get("build.placed", Placeholder.unparsed("left",
+        p.sendActionBar(messages.get(p, "build.placed", Placeholder.unparsed("left",
                 String.valueOf(BlockRules.left(settings.placeLimit(), used + 1)))));
     }
 
@@ -518,12 +518,12 @@ public final class VerstopMatch implements MatchHandler {
             return;
         }
         if (offLimits(block)) {
-            p.sendActionBar(messages.get("build.off-limits"));
+            p.sendActionBar(messages.get(p, "build.off-limits"));
             return;
         }
         int used = broken.getOrDefault(p.getUniqueId(), 0);
         if (used >= settings.breakLimit()) {
-            p.sendActionBar(messages.get("build.break-full"));
+            p.sendActionBar(messages.get(p, "build.break-full"));
             return;
         }
         remember(block, true);
@@ -532,7 +532,7 @@ public final class VerstopMatch implements MatchHandler {
         block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), was.getSoundGroup().getBreakSound(), 1f, 0.8f);
         block.getWorld().spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 20, 0.25, 0.25, 0.25, 0, was);
         broken.put(p.getUniqueId(), used + 1);
-        p.sendActionBar(messages.get("build.broken", Placeholder.unparsed("left",
+        p.sendActionBar(messages.get(p, "build.broken", Placeholder.unparsed("left",
                 String.valueOf(BlockRules.left(settings.breakLimit(), used + 1)))));
     }
 

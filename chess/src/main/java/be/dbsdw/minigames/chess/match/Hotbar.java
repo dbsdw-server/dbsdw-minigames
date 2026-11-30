@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.chess.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import java.util.Optional;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -34,7 +34,7 @@ public final class Hotbar {
     private Hotbar() {}
 
     /** Hotbar while playing; with {@code away} the claim and keep buttons instead of draw and pause. */
-    static void give(Player player, Messages messages, boolean away) {
+    static void give(Player player, LangMessages messages, boolean away) {
         PlayerInventory inv = player.getInventory();
         inv.clear();
         put(inv, Action.SELECT, messages);
@@ -49,7 +49,7 @@ public final class Hotbar {
         inv.setHeldItemSlot(0);
     }
 
-    private static void put(PlayerInventory inv, Action action, Messages messages) {
+    private static void put(PlayerInventory inv, Action action, LangMessages messages) {
         ItemStack stack = ItemStack.of(action.material);
         ItemMeta meta = stack.getItemMeta();
         String key = "item." + action.name().toLowerCase();

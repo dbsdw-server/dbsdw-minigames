@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ArenaView;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
@@ -42,7 +42,7 @@ final class RunningMatch implements MatchContext {
     private final ModeSpec mode;
     private final ArenaView arena;
     private final MatchState state;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Logger log;
     private MatchHandler handler;
     private final StatsStore stats;
@@ -67,7 +67,7 @@ final class RunningMatch implements MatchContext {
      * voice groups by {@code voiceRule}, under the unique {@code voiceKey}.
      */
     RunningMatch(GameType game, ModeSpec mode, ArenaView arena, List<List<UUID>> teams, int resultsTicks,
-                 Messages messages, Logger log, StatsStore stats, ProgressService progress, Consumer<UUID> onRejoin,
+                 LangMessages messages, Logger log, StatsStore stats, ProgressService progress, Consumer<UUID> onRejoin,
                  MatchVoice voice, VoiceRule voiceRule, String voiceKey, java.util.Set<String> options) {
         this.options = java.util.Set.copyOf(options);
         this.onRejoin = onRejoin;
@@ -117,7 +117,7 @@ final class RunningMatch implements MatchContext {
                 PackItems.play(player, PackAssets.SOUND_START, 0.9f, 1f);
                 joinVoice(player);
                 if (voice.connected(player.getUniqueId())) {
-                    player.sendMessage(messages.get("match.voice-" + voiceRule.name().toLowerCase(java.util.Locale.ROOT)));
+                    player.sendMessage(messages.get(player, "match.voice-" + voiceRule.name().toLowerCase(java.util.Locale.ROOT)));
                 }
             }
         }

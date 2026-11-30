@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.paintball.match;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.paintball.rules.CoachSteps;
 import be.dbsdw.minigames.paintball.rules.CoachSteps.Step;
 import java.util.EnumSet;
@@ -27,13 +27,13 @@ final class TutorialCoach {
             Step.BUY_KIT, Step.DEFEND, Step.DEFUSE_GO, Step.DEFUSE);
 
     final UUID pupil;
-    private final Messages messages;
+    private final LangMessages messages;
     private final BossBar bar;
     private final Set<Step> told = EnumSet.noneOf(Step.class);
     private Step step;
     private boolean shown;
 
-    TutorialCoach(UUID pupil, Messages messages) {
+    TutorialCoach(UUID pupil, LangMessages messages) {
         this.pupil = pupil;
         this.messages = messages;
         this.bar = BossBar.bossBar(Component.empty(), 0f, BossBar.Color.YELLOW, BossBar.Overlay.NOTCHED_10);
@@ -41,7 +41,7 @@ final class TutorialCoach {
 
     /** The welcome at the start of the match. */
     void welcome(Player p) {
-        p.sendMessage(messages.get("tutorial.coach.welcome"));
+        p.sendMessage(messages.get(p, "tutorial.coach.welcome"));
     }
 
     /**
@@ -57,7 +57,7 @@ final class TutorialCoach {
         if (now != step) {
             step = now;
             if (told.add(now)) {
-                p.sendMessage(messages.get("tutorial.coach.tip-prefix")
+                p.sendMessage(messages.get(p, "tutorial.coach.tip-prefix")
                         .append(messages.get("tutorial.tip." + key(now))));
                 p.playSound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.6f);
             }
@@ -79,10 +79,10 @@ final class TutorialCoach {
 
     /** The round is over: say what it meant. */
     void roundOver(Player p, boolean won, boolean swapNext) {
-        p.sendMessage(messages.get("tutorial.coach.tip-prefix").append(messages.get(won
+        p.sendMessage(messages.get(p, "tutorial.coach.tip-prefix").append(messages.get(won
                 ? "tutorial.coach.round-won" : "tutorial.coach.round-lost")));
         if (swapNext) {
-            p.sendMessage(messages.get("tutorial.coach.tip-prefix").append(messages.get("tutorial.coach.swap")));
+            p.sendMessage(messages.get(p, "tutorial.coach.tip-prefix").append(messages.get("tutorial.coach.swap")));
         }
     }
 

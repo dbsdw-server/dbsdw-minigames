@@ -1,6 +1,7 @@
 package be.dbsdw.minigames.core;
 
 import be.dbsdw.minigames.core.admin.MgCommand;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.arena.ArenaDefinition;
 import be.dbsdw.minigames.core.arena.ArenaCopies;
 import be.dbsdw.minigames.core.arena.ArenaPool;
@@ -65,7 +66,7 @@ public final class MinigameCorePlugin extends JavaPlugin {
         // Write keys added by a newer version into an existing config.yml, so they can be edited.
         getConfig().options().copyDefaults(true);
         saveConfig();
-        Messages messages = Messages.load(this);
+        LangMessages messages = LangMessages.load(this);
         getServer().getServicesManager().register(GameRegistry.class, games, this, ServicePriority.Normal);
         TicketSigner signer = loadSigner();
         TicketVerifier verifier = null;

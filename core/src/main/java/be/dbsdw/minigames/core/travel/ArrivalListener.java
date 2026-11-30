@@ -1,6 +1,6 @@
 package be.dbsdw.minigames.core.travel;
 
-import be.dbsdw.minigames.core.Messages;
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.pack.PackHost;
 import net.kyori.adventure.resource.ResourcePackStatus;
 import be.dbsdw.minigames.travel.CookieReads;
@@ -17,7 +17,7 @@ import org.bukkit.event.Listener;
 /** Lets a player in only with a valid ticket from survival, checked before they enter the world. */
 public final class ArrivalListener implements Listener {
     private final TicketVerifier verifier;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Logger log;
     private final PackHost pack;
 
@@ -25,7 +25,7 @@ public final class ArrivalListener implements Listener {
      * {@code verifier} is null when the ticket secret is invalid: everyone is then refused.
      * {@code pack} is null when no resource pack is hosted.
      */
-    public ArrivalListener(TicketVerifier verifier, Messages messages, Logger log, PackHost pack) {
+    public ArrivalListener(TicketVerifier verifier, LangMessages messages, Logger log, PackHost pack) {
         this.verifier = verifier;
         this.messages = messages;
         this.log = log;
