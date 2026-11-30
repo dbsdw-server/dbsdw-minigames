@@ -30,6 +30,7 @@ final class JoinListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         languages.detect(player.getUniqueId(), player.locale().toString(), addressOf(player));
+        store.get(player.getUniqueId()).ifPresent(lang -> player.storeCookie(cookie, CookieCodec.encode(lang)));
         player.retrieveCookie(cookie).thenAccept(bytes -> {
             if (CookieCodec.isAuto(bytes)) {
                 languages.clearChoice(player.getUniqueId(), player.locale().toString(), addressOf(player));
@@ -49,6 +50,27 @@ final class JoinListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onOptions(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent event) {
         languages.reapply(event.getPlayer().getUniqueId());
+    }
+
+    /**
+     * Items a plugin hands to a player (lobby items, guns, hotbar buttons) carry translatable names that Paper does
+     * not translate inside items; render them for the player as they land in the inventory.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSlotChange(io.papermc.paper.event.player.PlayerInventorySlotChangeEvent event) {
+        org.bukkit.inventory.ItemStack stack = event.getNewItemStack();
+        Lang lang = languages.of(event.getPlayer());
+        if (ItemLocalizer.needsLocalizing(stack, lang)) {
+            event.getPlayer().getInventory().setItem(event.getSlot(), ItemLocalizer.localize(stack.clone(), lang));
+        }
+    }
+
+    /** Menus are built before they open; render the translatable item texts for whoever opens them. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onInventoryOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player player && event.getInventory().getHolder(false) != null) {
+            ItemLocalizer.localize(event.getInventory(), languages.of(player));
+        }
     }
 
     @EventHandler

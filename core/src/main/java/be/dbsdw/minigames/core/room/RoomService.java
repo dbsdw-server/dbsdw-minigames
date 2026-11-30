@@ -581,6 +581,7 @@ public final class RoomService {
         }
         inv.setItem(START_SLOT, item(startIcon, startName, startLore));
         menu.action(START_SLOT, this::start);
+        messages.localize(menu.getInventory(), viewer);
     }
 
     private static Component level(List<Component> levels, RoomView room) {
@@ -652,6 +653,7 @@ public final class RoomService {
         }
         inv.setItem(INVITE_BACK_SLOT, item(Material.ARROW, messages.get(host, "room.menu.back"), List.of()));
         menu.action(INVITE_BACK_SLOT, this::openRoom);
+        messages.localize(menu.getInventory(), host);
     }
 
     /** Online players the host could invite: not in a match and not in the host's room. */

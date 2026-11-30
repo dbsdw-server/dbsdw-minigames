@@ -83,6 +83,7 @@ public final class SizesMenu implements InventoryHolder {
         ItemStack back = ItemStack.of(Material.ARROW);
         back.editMeta(m -> m.itemName(messages.get(viewer, "menu.sizes.back")));
         inventory.setItem(BACK_SLOT, back);
+        messages.localize(inventory, viewer);
     }
 
     boolean isBack(int slot) {

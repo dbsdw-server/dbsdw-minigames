@@ -128,6 +128,21 @@ public final class LangMessages {
         return Component.translatable(prefix + key, key, Argument.tagResolver(resolvers));
     }
 
+    /** An item with its translatable name and lore rendered for the viewer; use it where an item is built for one player. */
+    public org.bukkit.inventory.ItemStack localize(org.bukkit.inventory.ItemStack item, CommandSender viewer) {
+        return ItemLocalizer.localize(item, lang(viewer));
+    }
+
+    /** Renders every item of an inventory for the viewer (Paper does not translate texts inside items). */
+    public void localize(org.bukkit.inventory.Inventory inventory, CommandSender viewer) {
+        ItemLocalizer.localize(inventory, lang(viewer));
+    }
+
+    /** A text rendered in a language now, for APIs that Paper does not translate (item names, plain strings). */
+    public Component render(Component component, CommandSender viewer) {
+        return ItemLocalizer.render(component, lang(viewer));
+    }
+
     /** Stops serving this plugin's texts to Paper; call from onDisable. */
     public void close() {
         GlobalTranslator.translator().removeSource(source);

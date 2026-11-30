@@ -100,6 +100,7 @@ public final class ModesMenu implements InventoryHolder {
         }
         entry = game.menuEntry(viewer).orElse(null);
         inventory.setItem(ENTRY_SLOT, entry == null ? null : entry.icon());
+        messages.localize(inventory, viewer);
     }
 
     /** The game's extra button, if this slot holds it. */
