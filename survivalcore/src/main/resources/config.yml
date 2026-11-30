@@ -1,0 +1,10 @@
+# DbsdwSurvival: the optional survival resource pack.
+pack:
+  enabled: true
+  # The pack zip in plugins/DbsdwSurvival/ (CI artifact dbsdw-survival-pack.zip).
+  file: survival-pack.zip
+  # The HTTP server that serves it; the port must be open (extra allocation on the panel).
+  bind: 0.0.0.0
+  port: 25601
+  # The address players download it from (no trailing slash); the SHA-1 is appended.
+  public-url: "http://node1.dbsdw.com:25601"

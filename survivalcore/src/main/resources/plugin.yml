@@ -1,0 +1,7 @@
+name: DbsdwSurvival
+version: '${version}'
+main: be.dbsdw.minigames.survivalcore.SurvivalCorePlugin
+api-version: '26.3'
+folia-supported: true
+depend: [DbsdwLang]
+description: DBSDW survival core - the optional survival resource pack and the shared menu look.

@@ -1,0 +1,6 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 1
+
+pack:
+  prompt: "<#D9C78F>DBSDW Survival</#D9C78F> <gray>has its own look for quests and menus.\n<gray>Optional: decline and everything still works."

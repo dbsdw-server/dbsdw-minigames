@@ -1,0 +1,12 @@
+# DbsdwProgress: the survival rank ladder and the tracker.
+# A rank needs both: hours played and advancements done (recipes do not count). Both come from the server's own
+# statistics, so players who played before the plugin was installed are placed at their rank at once.
+ranks:
+  apprentice: {play-hours: 3, advancements: 10}
+  skilled: {play-hours: 12, advancements: 25}
+  expert: {play-hours: 36, advancements: 45}
+  master: {play-hours: 100, advancements: 70}
+# Regular check per online player (minutes); quests and ranks are also checked shortly after any statistic changes.
+check-minutes: 2
+# Wait after a statistic changes before checking (ticks), so a burst of block breaks gives one check.
+check-delay-ticks: 30

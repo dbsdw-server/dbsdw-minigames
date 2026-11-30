@@ -1,0 +1,6 @@
+# Berichten voor spelers (MiniMessage-formaat), Nederlands.
+# Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
+version: 1
+
+pack:
+  prompt: "<#D9C78F>DBSDW Survival</#D9C78F> <gray>heeft een eigen look voor quests en menu's.\n<gray>Niet verplicht: weiger je, dan werkt alles gewoon."

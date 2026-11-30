@@ -1,0 +1,32 @@
+# Berichten voor spelers (MiniMessage-formaat), Nederlands.
+# Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
+version: 1
+
+rank:
+  beginner: "Beginner"
+  apprentice: "Leerling"
+  skilled: "Gevorderd"
+  expert: "Expert"
+  master: "Meester"
+rank-up:
+  title: "<rank>"
+  subtitle: "<#D9C78F>Nieuwe survival-rang!"
+  chat: "<#D9C78F>✦</#D9C78F> <gray>Je hebt de rang <rank><gray> bereikt. Nieuwe quests wachten in <white>/quests</white>."
+menu:
+  close: "<#C9A26B>Sluiten"
+profile:
+  title: "Jouw profiel"
+  head: "<#D9C78F><player>"
+  rank: "<gray>Rang: <rank>"
+  top: "<#E8B84A>Je hebt de hoogste rang bereikt!"
+  next: "<gray>Volgende rang: <rank>"
+  need-time: "<dark_gray>• <gray><white><have></white>/<white><need></white> uur gespeeld"
+  need-advancements: "<dark_gray>• <gray>Advancements <white><have></white>/<white><need></white>"
+  stat:
+    playtime: "<#D9C78F>Uren gespeeld: <white><value>"
+    mined: "<#D9C78F>Blokken gemined: <white><value>"
+    mobs: "<#D9C78F>Mobs gedood: <white><value>"
+    advancements: "<#D9C78F>Advancements: <white><value>"
+    travelled: "<#D9C78F>Afgelegd: <white><value> km"
+    fish: "<#D9C78F>Vissen gevangen: <white><value>"
+    bred: "<#D9C78F>Dieren gefokt: <white><value>"

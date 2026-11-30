@@ -1,0 +1,7 @@
+name: DbsdwProgress
+version: '${version}'
+main: be.dbsdw.minigames.progress.ProgressPlugin
+api-version: '26.3'
+folia-supported: true
+depend: [DbsdwLang, DbsdwSurvival]
+description: DBSDW survival progress tracker - ranks from statistics, live checks, profile menu.
