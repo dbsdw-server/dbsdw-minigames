@@ -1,0 +1,39 @@
+# Bilingual servers: results (2026-11-30)
+
+Branch `language`, CI green. Spec: `docs/superpowers/specs/2026-11-30-bilingual-design.md`.
+
+## Spike result: approach B (translation by Paper), with explicit rendering where Paper does not translate
+
+Paper's packet encoder translates every outgoing component using the channel attribute `adventure:locale`.
+DbsdwLang overwrites it with the detected language (`LocaleOverride`, reflection, logged once if it fails) and
+registers each plugin's texts as an Adventure `MiniMessageTranslationStore` (`TranslationBundle`).
+
+Checked on a real client (bot, client language en_US) on server 4 (Folia) and server 5:
+
+| Where | Translated by Paper? |
+|---|---|
+| Chat, titles, action bars, boss bars, inventory titles | yes (Dutch for a Dutch choice, English client) |
+| Item names and lore | **no**: the client shows the raw key; DbsdwLang renders them (menu open, slot change, item creation) |
+| Dialogs (tutorial), plain strings, `PlainTextComponentSerializer` | no: use `messages.get(viewer, ...)` |
+| TextDisplay, entity names, scoreboard | not tested; they use the same packet path as chat, so expected yes |
+
+The language also survives the server hop: the explicit choice travels in the `dbsdw:lang` cookie, read in the
+configuration phase, so the first items on the other server are already in the right language.
+
+## Deployed on the test servers (not live)
+
+- Server 4 (Folia survival test): DbsdwLang, DbsdwBridge (new texts), TAB / FancyHolograms / DbsdwLang MOTD patched by
+  `tools/survival-language-config.py` (backups `*.bak-lang`, originals also in node1 `/root/lang-backup-3011/s4-config`).
+- Server 5 (minigames test): DbsdwLang, MinigameCore, Paintball, Chess, Valvloer, Verstoppertje.
+- Old jars and data folders: node1 `/root/lang-backup-3011/` (bridge) and `/root/lang-backup-3011/s5/` (server 5).
+- Test bots `LangBot`, `LangBot2` were removed from AuthMe and the whitelist; the viaproxy container is stopped.
+
+## Not done
+
+- Skript scripts (202 Dutch lines), DbsdwLink messages, the WorldGuard "Welkom" greeting, LiteBans and EssentialsC texts
+  (server-wide languages): still Dutch/English as before. Idea for Skript: a `tr(player, key)` function over language files.
+- TAB and FancyHolograms rendering per viewer was not checked with a client (the placeholders resolve; both plugins
+  evaluate placeholders per player).
+- The queue notification on survival names modes in English (the status feed carries one name per queue).
+- Live survival (server 2 / the 15 December cutover) is untouched. For the cutover add DbsdwLang next to DbsdwBridge
+  (the bridge now depends on it) and run `tools/survival-language-config.py` on the server's plugins folder.
