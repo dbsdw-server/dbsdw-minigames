@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.bridge;
 
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.travel.Destination;
 import be.dbsdw.minigames.travel.NonceCache;
 import be.dbsdw.minigames.travel.TicketIssuer;
@@ -15,7 +16,7 @@ public final class BridgePlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        Messages messages = Messages.load(this);
+        LangMessages messages = LangMessages.load(this);
         TicketSigner signer = loadSigner();
         Clock clock = Clock.systemUTC();
         TicketIssuer issuer = signer == null ? null : new TicketIssuer(signer, clock, new SecureRandom());

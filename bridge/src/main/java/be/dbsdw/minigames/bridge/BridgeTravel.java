@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.bridge;
 
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.travel.Destination;
 import be.dbsdw.minigames.travel.Reachability;
 import be.dbsdw.minigames.travel.TicketIssuer;
@@ -24,11 +25,11 @@ public final class BridgeTravel {
     private final TicketIssuer issuer;
     private final String host;
     private final int port;
-    private final Messages messages;
+    private final LangMessages messages;
     private final MinigamesLeave leave;
 
     /** {@code issuer} is null when the ticket secret is missing: travel is then refused. */
-    BridgeTravel(Plugin plugin, TicketIssuer issuer, String host, int port, Messages messages, MinigamesLeave leave) {
+    BridgeTravel(Plugin plugin, TicketIssuer issuer, String host, int port, LangMessages messages, MinigamesLeave leave) {
         this.plugin = plugin;
         this.issuer = issuer;
         this.host = host;

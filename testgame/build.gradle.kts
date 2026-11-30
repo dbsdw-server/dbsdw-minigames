@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     compileOnly(project(":core"))
+    compileOnly(project(":lang"))
     testImplementation(project(":core"))
 }
 

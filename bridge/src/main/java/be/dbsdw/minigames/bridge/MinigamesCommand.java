@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.bridge;
 
+import be.dbsdw.minigames.lang.LangMessages;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.Collection;
@@ -19,9 +20,9 @@ final class MinigamesCommand implements BasicCommand {
 
     private final BridgeTravel travel;
     private final MinigamesNpc npc;
-    private final Messages messages;
+    private final LangMessages messages;
 
-    MinigamesCommand(BridgeTravel travel, MinigamesNpc npc, Messages messages) {
+    MinigamesCommand(BridgeTravel travel, MinigamesNpc npc, LangMessages messages) {
         this.travel = travel;
         this.npc = npc;
         this.messages = messages;

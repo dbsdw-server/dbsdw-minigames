@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.bridge;
 
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.travel.QueueAnnouncer;
 import be.dbsdw.minigames.travel.QueueStatus;
 import java.net.URI;
@@ -39,7 +40,7 @@ final class QueueNotifier {
 
     private final Plugin plugin;
     private final BridgeTravel travel;
-    private final Messages messages;
+    private final LangMessages messages;
     private final URI status;
     /** The minigame server's /levels, next to /queues. */
     private final URI levels;
@@ -47,7 +48,7 @@ final class QueueNotifier {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
     private boolean failing;
 
-    private QueueNotifier(Plugin plugin, BridgeTravel travel, Messages messages, URI status, Duration gap) {
+    private QueueNotifier(Plugin plugin, BridgeTravel travel, LangMessages messages, URI status, Duration gap) {
         this.plugin = plugin;
         this.travel = travel;
         this.messages = messages;
@@ -57,7 +58,7 @@ final class QueueNotifier {
     }
 
     /** Starts polling, unless {@code url} is empty or invalid (then logs why and does nothing). */
-    static void start(Plugin plugin, BridgeTravel travel, Messages messages, String url, int minutesBetween, int pollSeconds) {
+    static void start(Plugin plugin, BridgeTravel travel, LangMessages messages, String url, int minutesBetween, int pollSeconds) {
         if (url == null || url.isBlank()) {
             plugin.getLogger().info("[queue-notify] queue-notify.status-url is empty - no queue notifications");
             return;

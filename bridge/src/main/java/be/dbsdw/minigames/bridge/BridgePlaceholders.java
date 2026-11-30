@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.bridge;
 
+import be.dbsdw.minigames.lang.LangMessages;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.Plugin;
@@ -12,9 +13,9 @@ import org.bukkit.plugin.Plugin;
 final class BridgePlaceholders extends PlaceholderExpansion {
     private final Plugin plugin;
     private final MinigamesLeave leave;
-    private final Messages messages;
+    private final LangMessages messages;
 
-    BridgePlaceholders(Plugin plugin, MinigamesLeave leave, Messages messages) {
+    BridgePlaceholders(Plugin plugin, MinigamesLeave leave, LangMessages messages) {
         this.plugin = plugin;
         this.leave = leave;
         this.messages = messages;
@@ -46,6 +47,6 @@ final class BridgePlaceholders extends PlaceholderExpansion {
             return null;
         }
         boolean minigames = player != null && leave.isLeaving(player.getUniqueId());
-        return messages.raw(minigames ? "leave-text-minigames" : "leave-text-normal");
+        return messages.raw(be.dbsdw.minigames.lang.Lang.EN, minigames ? "leave-text-minigames" : "leave-text-normal");
     }
 }

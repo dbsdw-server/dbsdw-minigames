@@ -35,7 +35,7 @@ public final class TestGamePlugin extends JavaPlugin {
             }
 
             @Override
-            public Component displayName() {
+            public Component displayName(be.dbsdw.minigames.lang.Lang lang) {
                 return Component.text("Testspel");
             }
 

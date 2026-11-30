@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.bridge;
 
+import be.dbsdw.minigames.lang.LangMessages;
 import github.scarsz.discordsrv.DiscordSRV;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.Message;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.TextChannel;
@@ -37,10 +38,10 @@ final class MinigamesLeave implements Listener {
     private static final int DISCORD_COLOR = 0x9CC05A;
 
     private final Plugin plugin;
-    private final Messages messages;
+    private final LangMessages messages;
     private final Map<UUID, PermissionAttachment> leaving = new ConcurrentHashMap<>();
 
-    MinigamesLeave(Plugin plugin, Messages messages) {
+    MinigamesLeave(Plugin plugin, LangMessages messages) {
         this.plugin = plugin;
         this.messages = messages;
     }
@@ -74,7 +75,7 @@ final class MinigamesLeave implements Listener {
             event.quitMessage(messages.get("quit-to-minigames", Placeholder.unparsed("name", player.getName())));
         }
         if (Bukkit.getPluginManager().isPluginEnabled("DiscordSRV")) {
-            String text = messages.raw("discord-quit-to-minigames").replace("<name>", player.getName());
+            String text = messages.raw(be.dbsdw.minigames.lang.Lang.EN, "discord-quit-to-minigames").replace("<name>", player.getName());
             try {
                 DiscordHook.sendLeave(plugin, player, text);
             } catch (RuntimeException | LinkageError e) {

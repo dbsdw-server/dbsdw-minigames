@@ -4,6 +4,8 @@ plugins {
 
 dependencies {
     "bundle"(project(":travel"))
+    compileOnly(project(":lang"))
+    testImplementation(project(":lang"))
     compileOnly(libs.authme.core) { isTransitive = false }
     compileOnly(libs.viaversion.api)
     compileOnly(libs.floodgate.api)

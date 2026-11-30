@@ -3,7 +3,7 @@ version: '${version}'
 main: be.dbsdw.minigames.bridge.BridgePlugin
 api-version: '26.3'
 folia-supported: true
-depend: [AuthMe]
+depend: [AuthMe, DbsdwLang]
 softdepend: [floodgate, ViaVersion, DiscordSRV, PlaceholderAPI]
 description: Sends DBSDW survival players to the minigame server and logs them back in with a signed ticket.
 permissions:

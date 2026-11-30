@@ -1,0 +1,22 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 6
+
+not-logged-in: "<red>Log in first, then you can go to the minigames."
+bedrock: "<red>The minigames only work on Minecraft Java Edition for now."
+wrong-version: "<red>The minigames work from Minecraft 1.21.9. You are playing with an older version."
+unavailable: "<red>The minigames are closed for a moment. Try again shortly."
+transferring: "<#9CC05A>Off to the minigames..."
+npc-set: "<green>Minigames NPC placed."
+npc-removed: "<green><count> minigames NPC(s) removed."
+# Queue notification: <name> is e.g. "Paintball TDM 2v2", <queued> waiting of <needed> needed (<max> fit).
+queue-notify: "<#D9C78F>[Minigames]</#D9C78F> <white><queued></white><gray>/<white><max></white> players waiting for <white><name></white>. <click>"
+queue-notify-click: "<#9CC05A><bold>[Join]</bold>"
+queue-notify-hover: "<gray>Click to go to the minigames, in the queue for <white><name></white>"
+# For chat plugins with their own leave line (EssentialsC): %dbsdwbridge_leave% after <player> gives one of these.
+leave-text-minigames: "went to the minigames"
+leave-text-normal: "left the game"
+# Leave message (when no chat plugin sends its own) when a player goes to the minigames, instead of the usual "left the game". <name> = player.
+quit-to-minigames: "<yellow><name> went to the minigames"
+# The same for Discord (DiscordSRV, plain text). <name> = player.
+discord-quit-to-minigames: "<name> went to the minigames"
