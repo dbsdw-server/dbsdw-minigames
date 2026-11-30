@@ -1,0 +1,135 @@
+# DbsdwQuests: every quest. Format: see QuestLoader. Tiers: beginner, apprentice, skilled, expert, master.
+# A tier opens at the player's rank (DbsdwProgress) or once unlock-after quests of the tier below are complete.
+# Stat goals count back in time (the server's own statistics); deliver goals take items from the inventory.
+unlock-after: 3
+
+quests:
+  first-tools:
+    tier: beginner
+    theme: mining
+    icon: WOODEN_PICKAXE
+    name: {en: "First Tools", nl: "Eerste gereedschap"}
+    description: {en: "Every adventure starts with a tree.", nl: "Elk avontuur begint bij een boom."}
+    goals:
+      logs: {stat: MINE_BLOCK, of: ["#logs"], amount: 32, text: {en: "Chop logs", nl: "Hak boomstammen"}}
+      stone: {advancement: "minecraft:story/mine_stone", text: {en: "Mine stone with a pickaxe", nl: "Mine steen met een houweel"}}
+      table: {stat: CRAFT_ITEM, of: [CRAFTING_TABLE], amount: 1, text: {en: "Craft a crafting table", nl: "Maak een werkbank"}}
+    reward:
+      money: 100
+      items: ["BREAD 16", "TORCH 32"]
+  settling-in:
+    tier: beginner
+    theme: building
+    icon: RED_BED
+    name: {en: "Settling In", nl: "Je thuis maken"}
+    description: {en: "A bed, a furnace and a full belly.", nl: "Een bed, een oven en een volle maag."}
+    goals:
+      bed: {stat: CRAFT_ITEM, of: ["#beds"], amount: 1, text: {en: "Craft a bed", nl: "Maak een bed"}}
+      furnace: {stat: CRAFT_ITEM, of: [FURNACE], amount: 1, text: {en: "Craft a furnace", nl: "Maak een oven"}}
+      eat: {stat: USE_ITEM, of: [BREAD, COOKED_BEEF, COOKED_PORKCHOP, COOKED_CHICKEN, BAKED_POTATO], amount: 10, text: {en: "Eat 10 cooked meals", nl: "Eet 10 bereide maaltijden"}}
+    reward:
+      money: 150
+      items: ["COOKED_BEEF 16"]
+  iron-age:
+    tier: apprentice
+    theme: mining
+    icon: IRON_INGOT
+    name: {en: "The Iron Age", nl: "De ijzertijd"}
+    description: {en: "Trade your stone tools for iron.", nl: "Ruil je stenen gereedschap in voor ijzer."}
+    goals:
+      ore: {stat: MINE_BLOCK, of: [IRON_ORE, DEEPSLATE_IRON_ORE], amount: 64, text: {en: "Mine iron ore", nl: "Mine ijzererts"}}
+      armor: {advancement: "minecraft:story/obtain_armor", text: {en: "Wear a piece of iron armour", nl: "Draag een stuk ijzeren harnas"}}
+      hand-in: {deliver: IRON_INGOT, amount: 32, text: {en: "Hand in iron ingots", nl: "Lever ijzerstaven in"}}
+    reward:
+      money: 500
+      items: ["SHIELD 1", "IRON_INGOT 8"]
+  green-fingers:
+    tier: apprentice
+    theme: farming
+    icon: WHEAT
+    name: {en: "Green Fingers", nl: "Groene vingers"}
+    description: {en: "Start a farm that feeds you.", nl: "Begin een boerderij die je voedt."}
+    goals:
+      wheat: {stat: MINE_BLOCK, of: [WHEAT, CARROTS, POTATOES, BEETROOTS], amount: 200, text: {en: "Harvest crops", nl: "Oogst gewassen"}}
+      breed: {stat: ANIMALS_BRED, amount: 20, text: {en: "Breed animals", nl: "Fok dieren"}}
+      hay: {deliver: HAY_BLOCK, amount: 16, text: {en: "Hand in hay bales", nl: "Lever hooibalen in"}}
+    reward:
+      money: 400
+      items: ["BONE_MEAL 32"]
+  deep-diver:
+    tier: skilled
+    theme: mining
+    icon: DIAMOND
+    name: {en: "Deep Diver", nl: "Diepe duiker"}
+    description: {en: "Go down to where the diamonds sleep.", nl: "Ga omlaag naar waar de diamanten slapen."}
+    goals:
+      deepslate: {stat: MINE_BLOCK, of: [DEEPSLATE, COBBLED_DEEPSLATE], amount: 1000, text: {en: "Mine deepslate", nl: "Mine deepslate"}}
+      diamonds: {stat: MINE_BLOCK, of: [DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE], amount: 24, text: {en: "Mine diamond ore", nl: "Mine diamanterts"}}
+      hand-in: {deliver: DIAMOND, amount: 8, text: {en: "Hand in diamonds", nl: "Lever diamanten in"}}
+    reward:
+      money: 1500
+      items: ["GOLDEN_APPLE 4"]
+  into-the-nether:
+    tier: skilled
+    theme: nether
+    icon: NETHERRACK
+    name: {en: "Into the Nether", nl: "De Nether in"}
+    description: {en: "Light the portal and survive the heat.", nl: "Steek het portaal aan en overleef de hitte."}
+    goals:
+      enter: {advancement: "minecraft:story/enter_the_nether", text: {en: "Enter the Nether", nl: "Ga de Nether in"}}
+      fortress: {advancement: "minecraft:nether/find_fortress", text: {en: "Find a fortress", nl: "Vind een fort"}}
+      blazes: {stat: KILL_ENTITY, of: [BLAZE], amount: 15, text: {en: "Defeat blazes", nl: "Versla blazes"}}
+    reward:
+      money: 1500
+      items: ["BLAZE_ROD 6"]
+      perks: [{permission: "essentials.hat", name: {en: "/hat", nl: "/hat"}}]
+  monster-hunter:
+    tier: expert
+    theme: combat
+    icon: DIAMOND_SWORD
+    name: {en: "Monster Hunter", nl: "Monsterjager"}
+    description: {en: "The night belongs to you now.", nl: "De nacht is nu van jou."}
+    goals:
+      kills: {stat: MOB_KILLS, amount: 1000, text: {en: "Defeat monsters", nl: "Versla monsters"}}
+      creepers: {stat: KILL_ENTITY, of: [CREEPER], amount: 100, text: {en: "Defeat creepers", nl: "Versla creepers"}}
+      gunpowder: {deliver: GUNPOWDER, amount: 128, text: {en: "Hand in gunpowder", nl: "Lever buskruit in"}}
+    reward:
+      money: 4000
+      items: ["DIAMOND 8"]
+      perks: [{permission: "essentials.workbench", name: {en: "/craft", nl: "/craft"}}]
+  the-end:
+    tier: expert
+    theme: end
+    icon: ENDER_EYE
+    name: {en: "The End?", nl: "Het einde?"}
+    description: {en: "Find the stronghold and face the dragon.", nl: "Vind de stronghold en versla de draak."}
+    goals:
+      eyes: {stat: CRAFT_ITEM, of: [ENDER_EYE], amount: 12, text: {en: "Craft eyes of ender", nl: "Maak enderogen"}}
+      dragon: {advancement: "minecraft:end/kill_dragon", text: {en: "Defeat the Ender Dragon", nl: "Versla de enderdraak"}}
+    reward:
+      money: 5000
+      items: ["SHULKER_SHELL 2"]
+  wither-slayer:
+    tier: master
+    theme: combat
+    icon: NETHER_STAR
+    name: {en: "Wither Slayer", nl: "Witherdoder"}
+    description: {en: "Summon it, fight it, light the beacon.", nl: "Roep hem op, versla hem, steek het baken aan."}
+    goals:
+      wither: {stat: KILL_ENTITY, of: [WITHER], amount: 1, text: {en: "Defeat the Wither", nl: "Versla de Wither"}}
+      beacon: {advancement: "minecraft:nether/create_full_beacon", text: {en: "Build a full-power beacon", nl: "Bouw een baken op volle kracht"}}
+    reward:
+      money: 15000
+      items: ["NETHERITE_INGOT 1"]
+  world-traveller:
+    tier: master
+    theme: exploring
+    icon: ELYTRA
+    name: {en: "World Traveller", nl: "Wereldreiziger"}
+    description: {en: "Fly far, sleep in strange places.", nl: "Vlieg ver, slaap op vreemde plekken."}
+    goals:
+      fly: {stat: AVIATE_ONE_CM, per: 100000, amount: 100, text: {en: "Fly 100 km with elytra", nl: "Vlieg 100 km met elytra"}}
+      biomes: {advancement: "minecraft:adventure/adventuring_time", text: {en: "Visit every biome", nl: "Bezoek elk bioom"}}
+    reward:
+      money: 15000
+      items: ["FIREWORK_ROCKET 64"]

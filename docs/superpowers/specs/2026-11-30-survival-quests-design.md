@@ -87,3 +87,21 @@ Daily/weekly rotation, team quests, collections, NPC quest givers. The quest mod
   with `tools/javac-tests.sh quests` (EXTRA_MODULES="lang").
 - Folia: reading `Player#getStatistic` and inventories on the player's entity scheduler; console commands on
   the global region scheduler; file writes on the async scheduler.
+
+## Update 2026-11-30 (owner, mid-build): separate plugins + survival pack
+
+Owner: "make a resource pack, add a core plugin that handles the resource pack; quests, progress and collections
+will all be different plugins". Answers (question tool):
+
+- **DbsdwSurvival** (`survivalcore/`): serves the survival pack over HTTP (port in config, default 25601, needs a
+  panel allocation), **optional** (declining is fine), plus the shared look: `Menu`, `Items`, `Decor`, `Bars`,
+  `SurvivalUi` (drawn backgrounds/bar glyphs/models/sounds with the pack, vanilla fallback without), `UiSound`.
+- **DbsdwProgress** (`progress/`): tracker + profile. `Rank` (Beginner..Master) from play hours + advancements
+  (config); `ProgressService` API: `stats(player)`, `rank`, `onCheck` (debounced on any statistic increment, on
+  join, every `check-minutes`), one tracked boss bar per player, profile sections. `/profile` menu.
+- **DbsdwQuests** (`quests/`): tiers are the Progress ranks; a tier opens at the player's rank **or** after
+  `unlock-after` quests of the tier below. **Rewards: money, items, perks** (permissions). No titles: this replaces
+  the titles call above.
+- **Collections**: later, as its own plugin on the same core.
+- **Pack content**: drawn menu backgrounds, progress bar glyphs, quest/tier icons, own sounds. Textures are
+  generated with Pillow (docker image `dbsdw-pillow`; the host has no pip).
