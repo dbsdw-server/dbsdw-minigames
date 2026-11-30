@@ -15,6 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LangPlugin extends JavaPlugin {
     private volatile GeoCountry geo = MmdbGeo.none();
     private MmdbGeo open;
+    private LangMessages messages;
 
     @Override
     public void onEnable() {
@@ -23,7 +24,14 @@ public final class LangPlugin extends JavaPlugin {
         ChoiceStore store = new ChoiceStore(dataDir.resolve("choices.properties"));
         LanguageService service = new LanguageService(store, () -> geo);
         getServer().getServicesManager().register(LanguageService.class, service, this, ServicePriority.Normal);
-        LangMessages messages = LangMessages.load(this, service);
+        LocaleOverride override = new LocaleOverride(getLogger());
+        service.onChange((id, lang) -> {
+            org.bukkit.entity.Player online = getServer().getPlayer(id);
+            if (online != null) {
+                override.apply(online, lang);
+            }
+        });
+        messages = LangMessages.load(this, service);
         NamespacedKey cookie = new NamespacedKey("dbsdw", "lang");
 
         getServer().getPluginManager().registerEvents(new JoinListener(service, store, cookie), this);
@@ -71,6 +79,9 @@ public final class LangPlugin extends JavaPlugin {
     @Override
     public synchronized void onDisable() {
         getServer().getServicesManager().unregisterAll(this);
+        if (messages != null) {
+            messages.close();
+        }
         geo = MmdbGeo.none();
         if (open != null) {
             try {

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import org.bukkit.entity.Player;
 
@@ -16,6 +17,7 @@ public class LanguageService {
     private final ChoiceStore store;
     private final Supplier<GeoCountry> geo;
     private final Map<UUID, Lang> cache = new ConcurrentHashMap<>();
+    private volatile BiConsumer<UUID, Lang> applier = (id, lang) -> { };
 
     /** @param geo supplied per lookup so the database can be swapped after a refresh */
     public LanguageService(ChoiceStore store, Supplier<GeoCountry> geo) {
@@ -36,6 +38,11 @@ public class LanguageService {
                 return lang;
             }
         };
+    }
+
+    /** Called with the player and language whenever a player's language is (re)computed or changed, e.g. to apply it to the connection. */
+    public void onChange(BiConsumer<UUID, Lang> applier) {
+        this.applier = applier;
     }
 
     public Lang of(Player player) {
@@ -67,7 +74,16 @@ public class LanguageService {
         }
         Lang lang = LanguageDetector.detect(store.get(id), clientLocale, country);
         cache.put(id, lang);
+        applier.accept(id, lang);
         return lang;
+    }
+
+    /** Applies the cached language again, after something (a client settings packet) may have overwritten it. */
+    public void reapply(UUID id) {
+        Lang lang = cache.get(id);
+        if (lang != null) {
+            applier.accept(id, lang);
+        }
     }
 
     /**
@@ -90,6 +106,7 @@ public class LanguageService {
     public void choose(UUID id, Lang lang) {
         store.set(id, lang);
         cache.put(id, lang);
+        applier.accept(id, lang);
     }
 
     /** Drops the saved choice and goes back to automatic detection. */

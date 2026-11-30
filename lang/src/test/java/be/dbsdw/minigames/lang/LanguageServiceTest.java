@@ -109,6 +109,18 @@ class LanguageServiceTest {
     }
 
     @Test
+    void theApplierSeesEveryChange() throws Exception {
+        LanguageService s = service("NL");
+        java.util.List<String> seen = new java.util.ArrayList<>();
+        s.onChange((who, lang) -> seen.add(who.equals(id) ? lang.code() : "other"));
+        s.detect(id, "en_us", ip());
+        s.choose(id, Lang.EN);
+        s.reapply(id);
+        s.reapply(UUID.randomUUID());
+        assertEquals(java.util.List.of("nl", "en", "en"), seen);
+    }
+
+    @Test
     void fixedServiceAlwaysAnswersTheSame() {
         assertEquals(Lang.NL, LanguageService.fixed(Lang.NL).of(id));
         assertEquals(Lang.NL, LanguageService.fixed(Lang.NL).preLogin(id, null));

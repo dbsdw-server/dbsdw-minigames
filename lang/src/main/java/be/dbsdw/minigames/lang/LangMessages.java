@@ -11,13 +11,18 @@ import java.nio.file.Files;
 import java.net.InetAddress;
 import java.nio.file.StandardCopyOption;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.translation.Argument;
+import net.kyori.adventure.translation.GlobalTranslator;
+import net.kyori.adventure.translation.Translator;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
@@ -35,10 +40,16 @@ public final class LangMessages {
 
     private final TextBook book;
     private final LanguageService languages;
+    private final String prefix;
+    private final Translator source;
+    private final java.util.Set<String> known;
 
-    LangMessages(TextBook book, LanguageService languages) {
+    LangMessages(TextBook book, LanguageService languages, String prefix, Translator source) {
         this.book = book;
         this.languages = languages;
+        this.prefix = prefix;
+        this.source = source;
+        this.known = TranslationBundle.keys(book);
     }
 
     /** Loads the plugin's two files and uses the {@link LanguageService} DbsdwLang registered, or English when it is absent. */
@@ -54,7 +65,10 @@ public final class LangMessages {
             texts.put(lang, loadFile(plugin, "messages_" + lang.code() + ".yml"));
         }
         TextBook book = new TextBook(texts, key -> plugin.getLogger().warning("No text for key '" + key + "' in any language"));
-        return new LangMessages(book, languages);
+        String prefix = "dbsdw." + plugin.getName().toLowerCase(Locale.ROOT) + ".";
+        Translator source = TranslationBundle.build(Key.key("dbsdw", plugin.getName().toLowerCase(Locale.ROOT)), prefix, book);
+        GlobalTranslator.translator().addSource(source);
+        return new LangMessages(book, languages, prefix, source);
     }
 
     private static Map<String, String> loadFile(JavaPlugin plugin, String name) {
@@ -100,6 +114,23 @@ public final class LangMessages {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    /**
+     * A text that Paper renders in the language of whoever it is sent to (chat, titles, action bars, boss bars,
+     * inventory titles). Use it wherever there is no single viewer. Plain-text serializers and string APIs do not
+     * translate it; use {@link #get(Lang, String, TagResolver...)} there.
+     */
+    public Component get(String key, TagResolver... resolvers) {
+        if (!known.contains(key)) {
+            book.raw(Lang.EN, key); // logs the missing key once
+        }
+        return Component.translatable(prefix + key, key, Argument.tagResolver(resolvers));
+    }
+
+    /** Stops serving this plugin's texts to Paper; call from onDisable. */
+    public void close() {
+        GlobalTranslator.translator().removeSource(source);
     }
 
     public Lang lang(CommandSender sender) {

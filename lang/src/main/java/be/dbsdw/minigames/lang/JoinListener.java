@@ -45,6 +45,12 @@ final class JoinListener implements Listener {
         languages.detect(player.getUniqueId(), event.locale().toString(), addressOf(player));
     }
 
+    /** Paper writes the client language onto the connection on every settings packet; put ours back. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onOptions(com.destroystokyo.paper.event.player.PlayerClientOptionsChangeEvent event) {
+        languages.reapply(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         languages.forget(event.getPlayer().getUniqueId());
