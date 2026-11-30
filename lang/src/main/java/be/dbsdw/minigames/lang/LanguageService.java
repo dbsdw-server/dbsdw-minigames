@@ -30,6 +30,11 @@ public class LanguageService {
             public Lang of(UUID id) {
                 return lang;
             }
+
+            @Override
+            public Lang preLogin(UUID id, InetAddress address) {
+                return lang;
+            }
         };
     }
 
@@ -63,6 +68,22 @@ public class LanguageService {
         Lang lang = LanguageDetector.detect(store.get(id), clientLocale, country);
         cache.put(id, lang);
         return lang;
+    }
+
+    /**
+     * The language for a connection that is not a player yet (disconnect screens, the resource pack prompt):
+     * the saved choice, else the country of the address. Nothing is cached.
+     */
+    public Lang preLogin(UUID id, InetAddress address) {
+        Optional<String> country = Optional.empty();
+        if (address != null) {
+            try {
+                country = geo.get().countryOf(address);
+            } catch (RuntimeException e) {
+                country = Optional.empty();
+            }
+        }
+        return LanguageDetector.detect(store.get(id), "", country);
     }
 
     /** Saves an explicit choice and applies it at once. */

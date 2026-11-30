@@ -8,11 +8,13 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.net.InetAddress;
 import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -110,6 +112,20 @@ public final class LangMessages {
 
     public Component get(CommandSender viewer, String key, TagResolver... resolvers) {
         return get(lang(viewer), key, resolvers);
+    }
+
+    /** For a player who may be offline: their saved choice, else English. */
+    public Component get(UUID viewer, String key, TagResolver... resolvers) {
+        return get(languages.of(viewer), key, resolvers);
+    }
+
+    /** The language for a connection that has not joined yet, from its address. */
+    public Lang preLogin(UUID id, InetAddress address) {
+        return languages.preLogin(id, address);
+    }
+
+    public Lang lang(UUID id) {
+        return languages.of(id);
     }
 
     /** The raw MiniMessage text of a key, for APIs that take a string. */

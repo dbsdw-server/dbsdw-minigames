@@ -99,7 +99,18 @@ class LanguageServiceTest {
     }
 
     @Test
+    void preLoginUsesTheChoiceThenTheCountryAndCachesNothing() throws Exception {
+        LanguageService s = service("BE");
+        assertEquals(Lang.NL, s.preLogin(id, ip()));
+        assertEquals(Lang.EN, s.of(id), "nothing cached");
+        s.choose(id, Lang.EN);
+        assertEquals(Lang.EN, s.preLogin(id, ip()));
+        assertEquals(Lang.EN, service(null).preLogin(UUID.randomUUID(), null));
+    }
+
+    @Test
     void fixedServiceAlwaysAnswersTheSame() {
         assertEquals(Lang.NL, LanguageService.fixed(Lang.NL).of(id));
+        assertEquals(Lang.NL, LanguageService.fixed(Lang.NL).preLogin(id, null));
     }
 }
