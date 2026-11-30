@@ -121,6 +121,18 @@ class LanguageServiceTest {
     }
 
     @Test
+    void theTransferCookieSetsAndClearsTheChoice() throws Exception {
+        LanguageService s = service(null);
+        s.applyCookie(id, CookieCodec.encode(Lang.NL));
+        assertEquals(Lang.NL, s.preLogin(id, ip()));
+        s.applyCookie(id, new byte[] {1, 2, 3});
+        s.applyCookie(id, null);
+        assertEquals(Optional.of(Lang.NL), s.choice(id), "garbage changes nothing");
+        s.applyCookie(id, CookieCodec.encodeAuto());
+        assertEquals(Optional.empty(), s.choice(id));
+    }
+
+    @Test
     void fixedServiceAlwaysAnswersTheSame() {
         assertEquals(Lang.NL, LanguageService.fixed(Lang.NL).of(id));
         assertEquals(Lang.NL, LanguageService.fixed(Lang.NL).preLogin(id, null));

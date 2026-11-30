@@ -34,6 +34,7 @@ public final class LangPlugin extends JavaPlugin {
         messages = LangMessages.load(this, service);
         NamespacedKey cookie = new NamespacedKey("dbsdw", "lang");
 
+        getServer().getPluginManager().registerEvents(new ConfigureListener(service, cookie), this);
         getServer().getPluginManager().registerEvents(new JoinListener(service, store, cookie), this);
         getServer().getPluginManager().registerEvents(new MotdListener(this::getConfig, () -> geo), this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->

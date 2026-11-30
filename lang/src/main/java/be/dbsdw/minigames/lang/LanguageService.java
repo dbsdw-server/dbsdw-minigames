@@ -78,6 +78,22 @@ public class LanguageService {
         return lang;
     }
 
+    /**
+     * Applies what the other server left in the transfer cookie: a language is saved as the player's choice,
+     * "auto" drops the saved choice, anything else changes nothing. Cheap and I/O only on a real change.
+     */
+    public void applyCookie(UUID id, byte[] cookie) {
+        if (CookieCodec.isAuto(cookie)) {
+            store.clear(id);
+            return;
+        }
+        CookieCodec.decode(cookie).ifPresent(lang -> {
+            if (store.get(id).orElse(null) != lang) {
+                store.set(id, lang);
+            }
+        });
+    }
+
     /** Applies the cached language again, after something (a client settings packet) may have overwritten it. */
     public void reapply(UUID id) {
         Lang lang = cache.get(id);
