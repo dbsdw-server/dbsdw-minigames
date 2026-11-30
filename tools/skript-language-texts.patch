@@ -1,0 +1,1271 @@
+# Apply in the Skript scripts folder AFTER tools/bazaar-language-link.py: patch -p1 < skript-language-texts.patch
+# (kingevent, maintenance, serverstart, leaderboards, tips, opgear, bazaar_admin: every text in Dutch and English via bzT / bzBroadcastT).
+diff -ruN a/bazaar_admin.sk b/bazaar_admin.sk
+--- a/bazaar_admin.sk	2026-11-30 18:58:57.896130024 +0100
++++ b/bazaar_admin.sk	2026-11-30 18:58:57.896130024 +0100
+@@ -52,7 +52,7 @@
+ 
+ function bzCatList() :: text:
+     loop {-bz::cats::*}:
+-        add "&f%loop-value% &8(%{-bz::cat::%loop-value%::title}%)" to {_l::*}
++        add "&f%loop-value% &8(%bzCatTitle(loop-value)%)" to {_l::*}
+     return join {_l::*} with "&7, "
+ 
+ # Prijs uit tekst. -2 = "auto", 0 = "uit/geen", -1 = ongeldig
+@@ -85,7 +85,7 @@
+         if {_buy} > 0:
+             if ({bazaar::adm::%{_id}%::cat} ? {-bz::catof::%{_id}%} ? "drops") is "drops":
+                 set {bazaar::adm::%{_id}%::cat} to "nature"
+-                bzAdmSay({_p}, "Mobdrops staan niet in de shop, dus dit item staat nu in &aBoerderij & Natuur&f. Wijzig met &e/shopadmin item set categorie <categorie>&f.")
++                bzAdmSay({_p}, bzT("Mobdrops staan niet in de shop, dus dit item staat nu in &aBoerderij & Natuur&f. Wijzig met &e/shopadmin item set categorie <categorie>&f.", "Mob drops are not sold in the shop, so this item is now in &aFarming & Nature&f. Change it with &e/shopadmin item set category <category>&f."))
+     if {_sell} = -2:
+         delete {bazaar::adm::%{_id}%::sell}
+     else if {_sell} >= 0:
+@@ -95,42 +95,42 @@
+     if {bazaar::adm::%{_id}%::sell} is set:
+         if {-bzcap::%{_id}%} is set:
+             if {bazaar::adm::%{_id}%::sell} > {-bzcap::%{_id}%}:
+-                bzAdmSay({_p}, "<#FF6B6B>⚠ Dit item is voor %bzMoney({-bzcap::%{_id}%} / 0.95)% te maken uit shopitems (craften/smelten/villagers). Met jouw vaste verkoopprijs kunnen spelers eindeloos geld maken! Zet hem lager of gebruik 'auto'.")
++                bzAdmSay({_p}, bzT("<#FF6B6B>⚠ Dit item is voor %bzMoney({-bzcap::%{_id}%} / 0.95)% te maken uit shopitems (craften/smelten/villagers). Met jouw vaste verkoopprijs kunnen spelers eindeloos geld maken! Zet hem lager of gebruik 'auto'.", "<#FF6B6B>⚠ This item can be made for %bzMoney({-bzcap::%{_id}%} / 0.95)% from shop items (crafting/smelting/villagers). With your fixed sell price players can make endless money! Set it lower or use 'auto'."))
+     set {_b} to {-bz::base::%{_id}%} ? 0
+     set {_w} to bzWorthOf({_id})
+     if {_b} > 0:
+         if {_w} >= {_b} * 0.6:
+-            bzAdmSay({_p}, "<#FF6B6B>⚠ Let op: verkoopprijs %bzMoney({_w})% is 60%% of meer van de koopprijs %bzMoney({_b})%. Met korting kunnen spelers dan winst maken door te kopen en meteen te verkopen.")
++            bzAdmSay({_p}, bzT("<#FF6B6B>⚠ Let op: verkoopprijs %bzMoney({_w})% is 60%% of meer van de koopprijs %bzMoney({_b})%. Met korting kunnen spelers dan winst maken door te kopen en meteen te verkopen.", "<#FF6B6B>⚠ Careful: sell price %bzMoney({_w})% is 60%% or more of the buy price %bzMoney({_b})%. With a discount players can then make a profit by buying and selling right away."))
+ 
+ function bzAdmInfo(p: player, id: text):
+     set {_name} to bzNl({_id})
+     send " " to {_p}
+     bzSay({_p}, "&f&l", {_id}, " &8(%{_id}%)")
+     if {-bz::custom::%{_id}%} is set:
+-        send "  &7Soort        <#FFCC33>zelf toegevoegd &8(%{_name}%)" to {_p}
++        send bzT("  &7Soort        <#FFCC33>zelf toegevoegd &8(%{_name}%)", "  &7Type         <#FFCC33>custom added &8(%{_name}%)") to {_p}
+     if {bazaar::adm::%{_id}%::removed} is set:
+-        send "  <#FF6B6B>Verwijderd &8(terugzetten: houd vast en /shopadmin item add)" to {_p}
++        send bzT("  <#FF6B6B>Verwijderd &8(terugzetten: houd vast en /shopadmin item add)", "  <#FF6B6B>Removed &8(restore: hold it and /shopadmin item add)") to {_p}
+         stop
+     set {_ct} to {-bz::cat::%{-bz::catof::%{_id}%}%::title} ? "-"
+-    send "  &7Categorie    &f%{_ct}%" to {_p}
++    send bzT("  &7Categorie    &f%{_ct}%", "  &7Category     &f%{_ct}%") to {_p}
+     if {-bz::base::%{_id}%} is set:
+-        send "  &7Koopprijs    &e%bzMoney({-bz::base::%{_id}%})% &8(markt nu %bzMoney(bzMarket({_id}))%)" to {_p}
++        send bzT("  &7Koopprijs    &e%bzMoney({-bz::base::%{_id}%})% &8(markt nu %bzMoney(bzMarket({_id}))%)", "  &7Buy price    &e%bzMoney({-bz::base::%{_id}%})% &8(market now %bzMoney(bzMarket({_id}))%)") to {_p}
+     else:
+-        send "  &7Koopprijs    &8niet te koop" to {_p}
++        send bzT("  &7Koopprijs    &8niet te koop", "  &7Buy price    &8not for sale") to {_p}
+     if {-bz::default::%{_id}%} is set:
+-        send "  &7Standaard    &8koop %bzMoney({-bz::default::%{_id}%})%" to {_p}
++        send bzT("  &7Standaard    &8koop %bzMoney({-bz::default::%{_id}%})%", "  &7Default    &8buy %bzMoney({-bz::default::%{_id}%})%") to {_p}
+     set {_w} to bzWorthOf({_id})
+     if {_w} > 0:
+         if {-bz::sellonly::%{_id}%} is set:
+-            send "  &7Verkoop      &a%bzMoney({_w})% &8(vaste prijs)" to {_p}
++            send bzT("  &7Verkoop      &a%bzMoney({_w})% &8(vaste prijs)", "  &7Sell         &a%bzMoney({_w})% &8(fixed price)") to {_p}
+         else:
+-            send "  &7Verkoop      &a%bzMoney({_w})% &8(auto: %{-bz::cfg::sell-ratio} * 100%%% van de koopprijs)" to {_p}
++            send bzT("  &7Verkoop      &a%bzMoney({_w})% &8(auto: %{-bz::cfg::sell-ratio} * 100%%% van de koopprijs)", "  &7Sell         &a%bzMoney({_w})% &8(auto: %{-bz::cfg::sell-ratio} * 100%%% of the buy price)") to {_p}
+     else:
+-        send "  &7Verkoop      &8niet verkoopbaar" to {_p}
++        send bzT("  &7Verkoop      &8niet verkoopbaar", "  &7Sell      &8not sellable") to {_p}
+     if {-bzcap::%{_id}%} is set:
+-        send "  &7Anti-exploit &8verkoop max &f%bzMoney({-bzcap::%{_id}%})% &8(zelf te maken voor %bzMoney({-bzcap::%{_id}%} / 0.95)%)" to {_p}
+-    send "  &7Drukte       %bzMeter({_id})% %bzMood({_id})% %bzHeatPct({_id})%" to {_p}
+-    send "  &7Verkoopdruk  &f%round(bzGlut({_id}) * 100)%%% &8(max %{-bz::cfg::sell-drop-max} * 100%%%, herstelt %{-bz::cfg::sell-recover} * 100%%%/min)" to {_p}
++        send bzT("  &7Anti-exploit &8verkoop max &f%bzMoney({-bzcap::%{_id}%})% &8(zelf te maken voor %bzMoney({-bzcap::%{_id}%} / 0.95)%)", "  &7Anti-exploit &8sell max &f%bzMoney({-bzcap::%{_id}%})% &8(craftable for %bzMoney({-bzcap::%{_id}%} / 0.95)%)") to {_p}
++    send bzT("  &7Drukte       %bzMeter({_id})% %bzMood({_id})% %bzHeatPct({_id})%", "  &7Demand       %bzMeter({_id})% %bzMood({_id})% %bzHeatPct({_id})%") to {_p}
++    send bzT("  &7Verkoopdruk  &f%round(bzGlut({_id}) * 100)%%% &8(max %{-bz::cfg::sell-drop-max} * 100%%%, herstelt %{-bz::cfg::sell-recover} * 100%%%/min)", "  &7Sell pressure  &f%round(bzGlut({_id}) * 100)%%% &8(max %{-bz::cfg::sell-drop-max} * 100%%%, recovers %{-bz::cfg::sell-recover} * 100%%%/min)") to {_p}
+     send " " to {_p}
+ 
+ # ───────────────────────────── item toevoegen ─────────────────────────────
+@@ -138,7 +138,7 @@
+ function bzAdmAdd(p: player, cat: text, buyT: text, sellT: text):
+     set {_t} to {_p}'s tool
+     if {_t} is air:
+-        bzDeny({_p}, "Houd het item vast dat je wilt toevoegen.")
++        bzDeny({_p}, bzT("Houd het item vast dat je wilt toevoegen.", "Hold the item you want to add."))
+         stop
+     set {_id} to bzIdOf({_t})
+     if {_id} is not "":
+@@ -150,9 +150,9 @@
+                 if {_c} is not "":
+                     set {bazaar::adm::%{_id}%::cat} to {_c}
+             bzAdmSetPrices({_p}, {_id}, bzAdmPrice({_buyT} ? "x"), bzAdmPrice({_sellT} ? "x"))
+-            bzSay({_p}, "&aWeer terug in de shop: ", {_id}, "")
++            bzSay({_p}, bzT("&aWeer terug in de shop: ", "&aBack in the shop: "), {_id}, "")
+             stop
+-        bzDeny({_p}, "Dit item staat al in de shop als '%{_id}%'. Gebruik /shopadmin item set buyprice/sellprice.")
++        bzDeny({_p}, bzT("Dit item staat al in de shop als '%{_id}%'. Gebruik /shopadmin item set buyprice/sellprice.", "This item is already in the shop as '%{_id}%'. Use /shopadmin item set buyprice/sellprice."))
+         stop
+     if {_cat} is not set:
+         bzAskAddItem({_p})
+@@ -164,16 +164,16 @@
+ function bzAdmCreate(p: player, item: item, cat: text, buyT: text, sellT: text):
+     set {_c} to bzCatFind({_cat})
+     if {_c} is "":
+-        bzDeny({_p}, "Onbekende categorie '%{_cat}%'.")
+-        send "%{-bz::prefix}%&7Categorieën: %bzCatList()%" to {_p}
++        bzDeny({_p}, bzT("Onbekende categorie '%{_cat}%'.", "Unknown category '%{_cat}%'."))
++        send bzT("%{-bz::prefix}%&7Categorieën: %bzCatList()%", "%{-bz::prefix}%&7Categories: %bzCatList()%") to {_p}
+         stop
+     set {_buy} to bzAdmPrice({_buyT})
+     set {_sell} to bzAdmPrice({_sellT})
+     if {_buy} = -1:
+-        bzDeny({_p}, "Ongeldige koopprijs '%{_buyT}%'. Gebruik bv. 500, 1,5k of 0 (niet te koop).")
++        bzDeny({_p}, bzT("Ongeldige koopprijs '%{_buyT}%'. Gebruik bv. 500, 1,5k of 0 (niet te koop).", "Invalid buy price '%{_buyT}%'. Use e.g. 500, 1.5k or 0 (not for sale)."))
+         stop
+     if {_sell} = -1:
+-        bzDeny({_p}, "Ongeldige verkoopprijs '%{_sellT}%'. Gebruik bv. 100, auto of 0 (niet verkoopbaar).")
++        bzDeny({_p}, bzT("Ongeldige verkoopprijs '%{_sellT}%'. Gebruik bv. 100, auto of 0 (niet verkoopbaar).", "Invalid sell price '%{_sellT}%'. Use e.g. 100, auto or 0 (not sellable)."))
+         stop
+     if {_buy} = -2:
+         set {_buy} to 0
+@@ -185,7 +185,7 @@
+     set {bazaar::cust::%{_cid}%::cat} to {_c}
+     set {bazaar::custlist::%{_cid}%} to true
+     bzAdmSetPrices({_p}, {_cid}, {_buy}, {_sell})
+-    bzSay({_p}, "&aToegevoegd als &f%{_cid}%&a: ", {_cid}, " &8· &7%{-bz::cat::%{_c}%::title}%")
++    bzSay({_p}, bzT("&aToegevoegd als &f%{_cid}%&a: ", "&aAdded as &f%{_cid}%&a: "), {_cid}, " &8· &7%{-bz::cat::%{_c}%::title}%")
+     bzAdmInfo({_p}, {_cid})
+     play sound "block.anvil.use" with volume 0.5 and pitch 1.6 to {_p}
+ 
+@@ -196,70 +196,70 @@
+     set {-bz::addsnap::%uuid of {_p}%} to {_x}
+     close {_p}'s inventory
+     open multi action dialog to {_p}:
+-        title: mini message from "<bold><gradient:#FFCC33:#FF8A5B>➕ Item toevoegen</gradient></bold>"
++        title: mini message from bzT("<bold><gradient:#FFCC33:#FF8A5B>➕ Item toevoegen</gradient></bold>", "<bold><gradient:#FFCC33:#FF8A5B>➕ Add item</gradient></bold>")
+         body:
+             add item body:
+                 item: {_x}
+                 description:
+                     add plain message body:
+-                        contents: mini message from "<white>Dit exacte item komt in de shop<newline><gray>(ook met naam, enchants en lore)."
++                        contents: mini message from bzT("<white>Dit exacte item komt in de shop<newline><gray>(ook met naam, enchants en lore).", "<white>This exact item goes into the shop<newline><gray>(including name, enchants and lore).")
+                         width: 240
+             add plain message body:
+-                contents: mini message from "<gray>Koopprijs <white>0</white> = niet te koop.<newline><gray>Verkoopprijs <white>auto</white> = 30%% van de koopprijs, <white>0</white> = niet verkoopbaar.<newline><dark_gray>Getallen mogen zo: 1.250 · 12,50 · 1,5k"
++                contents: mini message from bzT("<gray>Koopprijs <white>0</white> = niet te koop.<newline><gray>Verkoopprijs <white>auto</white> = 30%% van de koopprijs, <white>0</white> = niet verkoopbaar.<newline><dark_gray>Getallen mogen zo: 1.250 · 12,50 · 1,5k", "<gray>Buy price <white>0</white> = not for sale.<newline><gray>Sell price <white>auto</white> = 30%% of the buy price, <white>0</white> = not sellable.<newline><dark_gray>Numbers may look like: 1,250 · 12.50 · 1.5k")
+                 width: 300
+         inputs:
+             add single option input:
+                 key: "cat"
+-                label: mini message from "<white>Categorie"
++                label: mini message from bzT("<white>Categorie", "<white>Category")
+                 options:
+                     add options entry:
+                         id: "build"
+-                        display: "Bouwen & Decoratie"
++                        display: bzCatTitle("build")
+                     add options entry:
+                         id: "nature"
+-                        display: "Boerderij & Natuur"
++                        display: bzCatTitle("nature")
+                     add options entry:
+                         id: "food"
+-                        display: "Eten & Drinken"
++                        display: bzCatTitle("food")
+                     add options entry:
+                         id: "ores"
+-                        display: "Ertsen & Edelstenen"
++                        display: bzCatTitle("ores")
+                     add options entry:
+                         id: "combat"
+-                        display: "Gevecht & Gereedschap"
++                        display: bzCatTitle("combat")
+                     add options entry:
+                         id: "nether"
+-                        display: "Nether & End"
++                        display: bzCatTitle("nether")
+                     add options entry:
+                         id: "utility"
+-                        display: "Redstone & Handig"
++                        display: bzCatTitle("utility")
+                     add options entry:
+                         id: "drops"
+-                        display: "Mobdrops & Overig (alleen verkopen)"
++                        display: bzT("Mobdrops & Overig (alleen verkopen)", "Mob drops & Other (sell only)")
+             add text input:
+                 key: "koop"
+-                label: mini message from "<white>Koopprijs ($)"
++                label: mini message from bzT("<white>Koopprijs ($)", "<white>Buy price ($)")
+                 initial: "0"
+                 max_length: 14
+             add text input:
+                 key: "verkoop"
+-                label: mini message from "<white>Verkoopprijs ($)"
++                label: mini message from bzT("<white>Verkoopprijs ($)", "<white>Sell price ($)")
+                 initial: "auto"
+                 max_length: 14
+         columns: 1
+         actions:
+             add callback action button:
+-                label: mini message from "<green><bold>✔ Toevoegen"
+-                tooltip: mini message from "<gray>Zet het item in de shop"
++                label: mini message from bzT("<green><bold>✔ Toevoegen", "<green><bold>✔ Add")
++                tooltip: mini message from bzT("<gray>Zet het item in de shop", "<gray>Put the item in the shop")
+                 trigger:
+                     bzLang(event-player)
+                     bzAddFromDialog(event-player, string tag "cat" of event-nbt, string tag "koop" of event-nbt, string tag "verkoop" of event-nbt)
+         exit_action:
+             add callback action button:
+-                label: mini message from "<red>Annuleren"
++                label: mini message from bzT("<red>Annuleren", "<red>Cancel")
+                 trigger:
+                     bzLang(event-player)
+-                    send "%{-bz::prefix}%&7Toevoegen geannuleerd." to event-player
++                    send bzT("%{-bz::prefix}%&7Toevoegen geannuleerd.", "%{-bz::prefix}%&7Adding cancelled.") to event-player
+ 
+ function bzAddFromDialog(p: player, cat: text, buyT: text, sellT: text):
+     if {_p} doesn't have permission "bosco.bazaar.admin":
+@@ -280,7 +280,7 @@
+     set {_name} to bzNl({_id})
+     if {-bz::custom::%{_id}%} is set:
+         if {_open} > 0:
+-            bzDeny({_p}, "Er lopen nog %{_open}% order(s) voor dit item. Zet het eerst op niet te koop/verkoopbaar (0) en wacht tot ze klaar zijn.")
++            bzDeny({_p}, bzT("Er lopen nog %{_open}% order(s) voor dit item. Zet het eerst op niet te koop/verkoopbaar (0) en wacht tot ze klaar zijn.", "There are still %{_open}% order(s) for this item. First set it to not for sale/not sellable (0) and wait until they are done."))
+             stop
+         delete {bazaar::cust::%{_id}%::*}
+         delete {bazaar::custlist::%{_id}%}
+@@ -289,9 +289,9 @@
+         set {bazaar::adm::%{_id}%::removed} to true
+         set {bazaar::removedlist::%{_id}%} to true
+     bzRebuild()
+-    bzAdmSay({_p}, "&c%{_name}% &8(%{_id}%) &fis verwijderd uit de shop en de verkoop.")
++    bzAdmSay({_p}, bzT("&c%{_name}% &8(%{_id}%) &fis verwijderd uit de shop en de verkoop.", "&c%{_name}% &8(%{_id}%) &fhas been removed from the shop and from selling."))
+     if {_open} > 0:
+-        bzAdmSay({_p}, "&7Er lopen nog %{_open}% order(s) voor dit item; die blijven gewoon werken.")
++        bzAdmSay({_p}, bzT("&7Er lopen nog %{_open}% order(s) voor dit item; die blijven gewoon werken.", "&7There are still %{_open}% order(s) for this item; they keep working."))
+ 
+ function bzAdmItem(p: player, args: texts):
+     set {_sub} to ({_args::2} ? "") in lower case
+@@ -300,7 +300,7 @@
+     else if {_sub} is "remove" or "verwijder" or "verwijderen" or "delete":
+         set {_id} to bzAdmTarget({_p}, {_args::3})
+         if {_id} is "":
+-            bzDeny({_p}, "Houd een shopitem vast of geef het id, bv. /shopadmin item remove oak_log")
++            bzDeny({_p}, bzT("Houd een shopitem vast of geef het id, bv. /shopadmin item remove oak_log", "Hold a shop item or give its id, e.g. /shopadmin item remove oak_log"))
+             stop
+         bzAdmRemove({_p}, {_id})
+     else if {_sub} is "set" or "zet":
+@@ -308,86 +308,86 @@
+         set {_val} to {_args::4} ? ""
+         set {_id} to bzAdmTarget({_p}, {_args::5})
+         if {_id} is "":
+-            bzDeny({_p}, "Houd een shopitem vast of zet het id erachter, bv. /shopadmin item set buyprice 500 oak_log")
++            bzDeny({_p}, bzT("Houd een shopitem vast of zet het id erachter, bv. /shopadmin item set buyprice 500 oak_log", "Hold a shop item or add its id, e.g. /shopadmin item set buyprice 500 oak_log"))
+             stop
+         if {bazaar::adm::%{_id}%::removed} is set:
+-            bzDeny({_p}, "Dit item is verwijderd. Zet het eerst terug met /shopadmin item add.")
++            bzDeny({_p}, bzT("Dit item is verwijderd. Zet het eerst terug met /shopadmin item add.", "This item has been removed. First restore it with /shopadmin item add."))
+             stop
+         if {_what} is "buyprice" or "koopprijs" or "buy" or "koop":
+             set {_v} to bzAdmPrice({_val})
+             if {_v} < 0:
+-                bzDeny({_p}, "Ongeldige prijs. Gebruik bv. 500, 1,5k of 0 (niet te koop).")
++                bzDeny({_p}, bzT("Ongeldige prijs. Gebruik bv. 500, 1,5k of 0 (niet te koop).", "Invalid price. Use e.g. 500, 1.5k or 0 (not for sale)."))
+                 stop
+             bzAdmSetPrices({_p}, {_id}, {_v}, -1)
+             if {_v} > 0:
+-                bzSay({_p}, "&aKoopprijs ingesteld: ", {_id}, " &8· &e%bzMoney({_v})%")
++                bzSay({_p}, bzT("&aKoopprijs ingesteld: ", "&aBuy price set: "), {_id}, " &8· &e%bzMoney({_v})%")
+             else:
+-                bzSay({_p}, "&aNiet meer te koop: ", {_id}, "")
++                bzSay({_p}, bzT("&aNiet meer te koop: ", "&aNo longer for sale: "), {_id}, "")
+         else if {_what} is "sellprice" or "verkoopprijs" or "sell" or "verkoop":
+             set {_v} to bzAdmPrice({_val})
+             if {_v} = -1:
+-                bzDeny({_p}, "Ongeldige prijs. Gebruik bv. 100, auto of 0 (niet verkoopbaar).")
++                bzDeny({_p}, bzT("Ongeldige prijs. Gebruik bv. 100, auto of 0 (niet verkoopbaar).", "Invalid price. Use e.g. 100, auto or 0 (not sellable)."))
+                 stop
+             bzAdmSetPrices({_p}, {_id}, -1, {_v})
+             if {_v} = -2:
+-                bzSay({_p}, "&aVerkoopprijs automatisch: ", {_id}, " &8· &a%bzMoney(bzWorthOf({_id}))%")
++                bzSay({_p}, bzT("&aVerkoopprijs automatisch: ", "&aSell price automatic: "), {_id}, " &8· &a%bzMoney(bzWorthOf({_id}))%")
+             else if {_v} > 0:
+-                bzSay({_p}, "&aVerkoopprijs ingesteld: ", {_id}, " &8· &a%bzMoney({_v})%")
++                bzSay({_p}, bzT("&aVerkoopprijs ingesteld: ", "&aSell price set: "), {_id}, " &8· &a%bzMoney({_v})%")
+             else:
+-                bzSay({_p}, "&aNiet meer verkoopbaar: ", {_id}, "")
++                bzSay({_p}, bzT("&aNiet meer verkoopbaar: ", "&aNo longer sellable: "), {_id}, "")
+         else if {_what} is "categorie" or "category" or "cat":
+             set {_c} to bzCatFind({_val})
+             if {_c} is "":
+-                bzDeny({_p}, "Onbekende categorie '%{_val}%'.")
+-                send "%{-bz::prefix}%&7Categorieën: %bzCatList()%" to {_p}
++                bzDeny({_p}, bzT("Onbekende categorie '%{_val}%'.", "Unknown category '%{_val}%'."))
++                send bzT("%{-bz::prefix}%&7Categorieën: %bzCatList()%", "%{-bz::prefix}%&7Categories: %bzCatList()%") to {_p}
+                 stop
+             if {_c} is "drops":
+                 if {-bz::base::%{_id}%} is set:
+-                    bzDeny({_p}, "Items in Mobdrops & Overig zijn niet te koop. Zet eerst de koopprijs op 0.")
++                    bzDeny({_p}, bzT("Items in Mobdrops & Overig zijn niet te koop. Zet eerst de koopprijs op 0.", "Items in Mob drops & Other are not for sale. First set the buy price to 0."))
+                     stop
+             set {bazaar::adm::%{_id}%::cat} to {_c}
+             if {-bz::custom::%{_id}%} is set:
+                 set {bazaar::cust::%{_id}%::cat} to {_c}
+             bzRebuild()
+-            bzSay({_p}, "&aVerplaatst: ", {_id}, " &8» &f%{-bz::cat::%{_c}%::title}%")
++            bzSay({_p}, bzT("&aVerplaatst: ", "&aMoved: "), {_id}, " &8» &f%{-bz::cat::%{_c}%::title}%")
+         else:
+-            send "%{-bz::prefix}%&7Gebruik: &f/shopadmin item set <buyprice|sellprice|categorie> <waarde> [id]" to {_p}
++            send bzT("%{-bz::prefix}%&7Gebruik: &f/shopadmin item set <buyprice|sellprice|categorie> <waarde> [id]", "%{-bz::prefix}%&7Usage: &f/shopadmin item set <buyprice|sellprice|category> <value> [id]") to {_p}
+     else if {_sub} is "info":
+         set {_id} to bzAdmTarget({_p}, {_args::3})
+         if {_id} is "":
+-            bzDeny({_p}, "Houd een item vast of geef het id.")
++            bzDeny({_p}, bzT("Houd een item vast of geef het id.", "Hold an item or give its id."))
+             stop
+         bzAdmInfo({_p}, {_id})
+     else if {_sub} is "reset":
+         set {_id} to bzAdmTarget({_p}, {_args::3})
+         if {_id} is "":
+-            bzDeny({_p}, "Houd een item vast of geef het id.")
++            bzDeny({_p}, bzT("Houd een item vast of geef het id.", "Hold an item or give its id."))
+             stop
+         if {-bz::custom::%{_id}%} is set:
+-            bzDeny({_p}, "Zelf toegevoegde items hebben geen standaard. Gebruik set of remove.")
++            bzDeny({_p}, bzT("Zelf toegevoegde items hebben geen standaard. Gebruik set of remove.", "Custom added items have no default. Use set or remove."))
+             stop
+         delete {bazaar::adm::%{_id}%::*}
+         delete {bazaar::removedlist::%{_id}%}
+         bzRebuild()
+-        bzSay({_p}, "&aStandaardinstellingen hersteld: ", {_id}, "")
++        bzSay({_p}, bzT("&aStandaardinstellingen hersteld: ", "&aDefaults restored: "), {_id}, "")
+     else if {_sub} is "lijst" or "list":
+-        send "%{-bz::prefix}%&fZelf toegevoegde items:" to {_p}
++        send bzT("%{-bz::prefix}%&fZelf toegevoegde items:", "%{-bz::prefix}%&fCustom added items:") to {_p}
+         loop {bazaar::custlist::*}:
+             set {_ct} to {-bz::catof::%loop-index%} ? "-"
+-            send "  &e%loop-index% &8· &f%bzNl(loop-index)% &8· &7%{_ct}% &8· &7koop &f%bzMoney({-bz::base::%loop-index%} ? 0)% &8· &7verkoop &f%bzMoney(bzWorthOf(loop-index))%" to {_p}
+-        send "%{-bz::prefix}%&fVerwijderde catalogus-items:" to {_p}
++            send bzT("  &e%loop-index% &8· &f%bzNl(loop-index)% &8· &7%{_ct}% &8· &7koop &f%bzMoney({-bz::base::%loop-index%} ? 0)% &8· &7verkoop &f%bzMoney(bzWorthOf(loop-index))%", "  &e%loop-index% &8· &f%bzNl(loop-index)% &8· &7%{_ct}% &8· &7buy &f%bzMoney({-bz::base::%loop-index%} ? 0)% &8· &7sell &f%bzMoney(bzWorthOf(loop-index))%") to {_p}
++        send bzT("%{-bz::prefix}%&fVerwijderde catalogus-items:", "%{-bz::prefix}%&fRemoved catalogue items:") to {_p}
+         loop {bazaar::removedlist::*}:
+             send "  &c%loop-index%" to {_p}
+     else:
+         send " " to {_p}
+-        send "  %{-bz::prefix}%&fItems beheren &8(houd het item vast)" to {_p}
+-        send "  <#FFCC33>/shopadmin item add &7[categorie] [koop] [verkoop]" to {_p}
++        send bzT("  %{-bz::prefix}%&fItems beheren &8(houd het item vast)", "  %{-bz::prefix}%&fManage items &8(hold the item)") to {_p}
++        send bzT("  <#FFCC33>/shopadmin item add &7[categorie] [koop] [verkoop]", "  <#FFCC33>/shopadmin item add &7[category] [buy] [sell]") to {_p}
+         send "  <#FFCC33>/shopadmin item remove &7[id]" to {_p}
+-        send "  <#FFCC33>/shopadmin item set buyprice &7<waarde> [id]  &8(0 = niet te koop)" to {_p}
+-        send "  <#FFCC33>/shopadmin item set sellprice &7<waarde> [id]  &8(0 = uit, auto = 30%%)" to {_p}
+-        send "  <#FFCC33>/shopadmin item set categorie &7<categorie> [id]" to {_p}
+-        send "  <#FFCC33>/shopadmin item info &7· &6reset &7· &6lijst" to {_p}
+-        send "  &8Categorieën: %bzCatList()%" to {_p}
++        send bzT("  <#FFCC33>/shopadmin item set buyprice &7<waarde> [id]  &8(0 = niet te koop)", "  <#FFCC33>/shopadmin item set buyprice &7<value> [id]  &8(0 = not for sale)") to {_p}
++        send bzT("  <#FFCC33>/shopadmin item set sellprice &7<waarde> [id]  &8(0 = uit, auto = 30%%)", "  <#FFCC33>/shopadmin item set sellprice &7<value> [id]  &8(0 = off, auto = 30%%)") to {_p}
++        send bzT("  <#FFCC33>/shopadmin item set categorie &7<categorie> [id]", "  <#FFCC33>/shopadmin item set category &7<category> [id]") to {_p}
++        send bzT("  <#FFCC33>/shopadmin item info &7· &6reset &7· &6lijst", "  <#FFCC33>/shopadmin item info &7· &6reset &7· &6list") to {_p}
++        send bzT("  &8Categorieën: %bzCatList()%", "  &8Categories: %bzCatList()%") to {_p}
+         send " " to {_p}
+ 
+ # ───────────────────────────── prijsvenster (Q in een menu) ─────────────────────────────
+@@ -412,39 +412,39 @@
+     set {_heat} to round(bzHeat({_id}) * 100)
+     set {_lo} to round({-bz::cfg::min-heat} * 100)
+     set {_hi} to round({-bz::cfg::max-heat} * 100)
+-    set {_def} to "<dark_gray>Zelf toegevoegd item (%{_id}%)"
++    set {_def} to bzT("<dark_gray>Zelf toegevoegd item (%{_id}%)", "<dark_gray>Custom added item (%{_id}%)")
+     if {-bz::default::%{_id}%} is set:
+-        set {_def} to "<dark_gray>Standaard koopprijs: %bzMoney({-bz::default::%{_id}%})%"
++        set {_def} to bzT("<dark_gray>Standaard koopprijs: %bzMoney({-bz::default::%{_id}%})%", "<dark_gray>Default buy price: %bzMoney({-bz::default::%{_id}%})%")
+     else if {-bz::defsell::%{_id}%} is set:
+-        set {_def} to "<dark_gray>Standaard verkoopprijs: %bzMoney({-bz::defsell::%{_id}%})%"
++        set {_def} to bzT("<dark_gray>Standaard verkoopprijs: %bzMoney({-bz::defsell::%{_id}%})%", "<dark_gray>Default sell price: %bzMoney({-bz::defsell::%{_id}%})%")
+     close {_p}'s inventory
+     open multi action dialog to {_p}:
+-        title: mini message from "<bold><gradient:#FFCC33:#FF8A5B>⚙ Prijzen instellen</gradient></bold>"
++        title: mini message from bzT("<bold><gradient:#FFCC33:#FF8A5B>⚙ Prijzen instellen</gradient></bold>", "<bold><gradient:#FFCC33:#FF8A5B>⚙ Set prices</gradient></bold>")
+         body:
+             add item body:
+                 item: {-bz::item::%{_id}%}
+                 description:
+                     add plain message body:
+-                        contents: mini message from "<white><bold>%bzNl({_id})%</bold></white> <dark_gray>(%{_id}%)<newline><gray>Verkoop nu: <green>%bzMoney(bzWorthOf({_id}))%</green><newline>%{_def}%"
++                        contents: mini message from bzT("<white><bold>%bzNl({_id})%</bold></white> <dark_gray>(%{_id}%)<newline><gray>Verkoop nu: <green>%bzMoney(bzWorthOf({_id}))%</green><newline>%{_def}%", "<white><bold>%bzNl({_id})%</bold></white> <dark_gray>(%{_id}%)<newline><gray>Sells now: <green>%bzMoney(bzWorthOf({_id}))%</green><newline>%{_def}%")
+                         width: 260
+             add plain message body:
+-                contents: mini message from "<gray>Koopprijs <white>0</white> = niet te koop · verkoop <white>auto</white> = 30%% · <white>0</white> = uit"
++                contents: mini message from bzT("<gray>Koopprijs <white>0</white> = niet te koop · verkoop <white>auto</white> = 30%% · <white>0</white> = uit", "<gray>Buy price <white>0</white> = not for sale · sell <white>auto</white> = 30%% · <white>0</white> = off")
+                 width: 300
+         inputs:
+             add text input:
+                 key: "koop"
+-                label: mini message from "<white>Koopprijs ($)"
++                label: mini message from bzT("<white>Koopprijs ($)", "<white>Buy price ($)")
+                 initial: {_buyInit}
+                 max_length: 14
+             add text input:
+                 key: "verkoop"
+-                label: mini message from "<white>Verkoopprijs ($)"
++                label: mini message from bzT("<white>Verkoopprijs ($)", "<white>Sell price ($)")
+                 initial: {_sellInit}
+                 max_length: 14
+             if {_shop} is true:
+                 add number range input:
+                     key: "drukte"
+-                    label: mini message from "<white>Drukte (%%)"
++                    label: mini message from bzT("<white>Drukte (%%)", "<white>Demand (%%)")
+                     start: {_lo}
+                     end: {_hi}
+                     step: 1
+@@ -452,20 +452,20 @@
+         columns: 2
+         actions:
+             add callback action button:
+-                label: mini message from "<green><bold>✔ Opslaan"
+-                tooltip: mini message from "<gray>Prijzen (en drukte) opslaan"
++                label: mini message from bzT("<green><bold>✔ Opslaan", "<green><bold>✔ Save")
++                tooltip: mini message from bzT("<gray>Prijzen (en drukte) opslaan", "<gray>Save prices (and demand)")
+                 trigger:
+                     bzLang(event-player)
+                     bzAdminSetPrice(event-player, string tag "koop" of event-nbt, string tag "verkoop" of event-nbt, float tag "drukte" of event-nbt)
+             add callback action button:
+-                label: mini message from "<gold><bold>↺ Standaard"
+-                tooltip: mini message from "<gray>Terug naar de prijzen uit de catalogus"
++                label: mini message from bzT("<gold><bold>↺ Standaard", "<gold><bold>↺ Default")
++                tooltip: mini message from bzT("<gray>Terug naar de prijzen uit de catalogus", "<gray>Back to the catalogue prices")
+                 trigger:
+                     bzLang(event-player)
+                     bzAdminResetPrice(event-player)
+         exit_action:
+             add callback action button:
+-                label: mini message from "<red>Terug"
++                label: mini message from bzT("<red>Terug", "<red>Back")
+                 trigger:
+                     bzLang(event-player)
+                     bzReopen(event-player)
+@@ -479,11 +479,11 @@
+     set {_buy} to bzAdmPrice({_buyT} ? "0")
+     set {_sell} to bzAdmPrice({_sellT} ? "auto")
+     if {_buy} = -1:
+-        bzDeny({_p}, "Ongeldige koopprijs.")
++        bzDeny({_p}, bzT("Ongeldige koopprijs.", "Invalid buy price."))
+         bzAskPrice({_p}, {_id})
+         stop
+     if {_sell} = -1:
+-        bzDeny({_p}, "Ongeldige verkoopprijs.")
++        bzDeny({_p}, bzT("Ongeldige verkoopprijs.", "Invalid sell price."))
+         bzAskPrice({_p}, {_id})
+         stop
+     if {_buy} = -2:
+@@ -494,7 +494,7 @@
+             set {bazaar::heat::%{_id}%} to max({-bz::cfg::min-heat}, min({_heat} / 100, {-bz::cfg::max-heat}))
+             if abs({bazaar::heat::%{_id}%}) < 0.001:
+                 delete {bazaar::heat::%{_id}%}
+-    bzSay({_p}, "&aOpgeslagen: ", {_id}, " &8· &7koop &e%bzMoney({-bz::base::%{_id}%} ? 0)% &8· &7verkoop &a%bzMoney(bzWorthOf({_id}))%")
++    bzSay({_p}, bzT("&aOpgeslagen: ", "&aSaved: "), {_id}, bzT(" &8· &7koop &e%bzMoney({-bz::base::%{_id}%} ? 0)% &8· &7verkoop &a%bzMoney(bzWorthOf({_id}))%", " &8· &7buy &e%bzMoney({-bz::base::%{_id}%} ? 0)% &8· &7sell &a%bzMoney(bzWorthOf({_id}))%"))
+     play sound "block.anvil.use" with volume 0.5 and pitch 1.6 to {_p}
+     bzReopen({_p})
+ 
+@@ -505,14 +505,14 @@
+     if {_p} doesn't have permission "bosco.bazaar.admin":
+         stop
+     if {-bz::custom::%{_id}%} is set:
+-        bzDeny({_p}, "Zelf toegevoegde items hebben geen standaardprijs.")
++        bzDeny({_p}, bzT("Zelf toegevoegde items hebben geen standaardprijs.", "Custom added items have no default price."))
+         bzReopen({_p})
+         stop
+     delete {bazaar::adm::%{_id}%::buy}
+     delete {bazaar::adm::%{_id}%::sell}
+     delete {bazaar::adm::%{_id}%::cat}
+     bzRebuild()
+-    bzSay({_p}, "&aStandaard hersteld: ", {_id}, " &8· &7koop &e%bzMoney({-bz::base::%{_id}%} ? 0)% &8· &7verkoop &a%bzMoney(bzWorthOf({_id}))%")
++    bzSay({_p}, bzT("&aStandaard hersteld: ", "&aDefault restored: "), {_id}, bzT(" &8· &7koop &e%bzMoney({-bz::base::%{_id}%} ? 0)% &8· &7verkoop &a%bzMoney(bzWorthOf({_id}))%", " &8· &7buy &e%bzMoney({-bz::base::%{_id}%} ? 0)% &8· &7sell &a%bzMoney(bzWorthOf({_id}))%"))
+     play sound "block.anvil.use" with volume 0.5 and pitch 1.2 to {_p}
+     bzReopen({_p})
+ 
+@@ -528,7 +528,7 @@
+         set {_a1} to {_args::1} in lower case
+         if {_a1} is "item" or "items":
+             if sender is not a player:
+-                send "[Bosco Bazaar] Itembeheer kan alleen in-game." to sender
++                send bzT("[Bosco Bazaar] Itembeheer kan alleen in-game.", "[Bosco Bazaar] Item management is only available in-game.") to sender
+                 stop
+             bzAdmItem(player, {_args::*})
+         else if {_a1} is "prijs" or "price":
+@@ -536,14 +536,14 @@
+                 stop
+             set {_id} to bzAdmTarget(player, {_args::2})
+             if {_id} is "":
+-                send "%{-bz::prefix}%&7Houd een item uit de shop of de waardelijst vast." to player
++                send bzT("%{-bz::prefix}%&7Houd een item uit de shop of de waardelijst vast.", "%{-bz::prefix}%&7Hold an item from the shop or the value list.") to player
+                 stop
+             set {-bz::here::%uuid of player%} to "main"
+             bzAskPrice(player, {_id})
+         else if {_a1} is "krater" or "pickaxe" or "drill":
+             set {_t} to ({_args::2} ? "") parsed as player
+             if {_t} is not set:
+-                send "%{-bz::prefix}%&cGebruik: /shopadmin krater <speler> [minuten]  (standaard %{-bz::cfg::drill-minutes}%)" to sender
++                send bzT("%{-bz::prefix}%&cGebruik: /shopadmin krater <speler> [minuten]  (standaard %{-bz::cfg::drill-minutes}%)", "%{-bz::prefix}%&cUsage: /shopadmin krater <player> [minutes]  (default %{-bz::cfg::drill-minutes}%)") to sender
+                 stop
+             set {_m} to ({_args::3} ? "") parsed as number
+             if {_m} is not set:
+@@ -558,12 +558,12 @@
+             else:
+                 drop {_pick} at {_t}
+             send bzT("%{-bz::prefix}%&fJe kreeg een <#FFB347>⛏ Krater Pickaxe &7(geldig %{_m}% minuten).", "%{-bz::prefix}%&fYou received a <#FFB347>⛏ Krater Pickaxe &7(valid %{_m}% minutes).") to {_t}
+-            send "%{-bz::prefix}%&a%name of {_t}% kreeg een Krater Pickaxe voor %{_m}% minuten." to sender
++            send bzT("%{-bz::prefix}%&a%name of {_t}% kreeg een Krater Pickaxe voor %{_m}% minuten.", "%{-bz::prefix}%&a%name of {_t}% received a Crater Pickaxe for %{_m}% minutes.") to sender
+         else if {_a1} is "chunkloader" or "loader" or "cl":
+             set {_t} to ({_args::2} ? "") parsed as player
+             set {_s} to ({_args::3} ? "") parsed as number
+             if {_t} is not set:
+-                send "%{-bz::prefix}%&cGebruik: /shopadmin chunkloader <speler> <grootte>  (bv. 5 = 5x5 chunks, 1-16)" to sender
++                send bzT("%{-bz::prefix}%&cGebruik: /shopadmin chunkloader <speler> <grootte>  (bv. 5 = 5x5 chunks, 1-16)", "%{-bz::prefix}%&cUsage: /shopadmin chunkloader <player> <size>  (e.g. 5 = 5x5 chunks, 1-16)") to sender
+                 stop
+             if {_s} is not set:
+                 set {_s} to 5
+@@ -575,18 +575,18 @@
+             else:
+                 drop {_item} at {_t}
+             send bzT("%{-bz::prefix}%&fJe kreeg een <#B46CFF>⚡ Chunk Loader %{_s}%×%{_s}%&f.", "%{-bz::prefix}%&fYou received a <#B46CFF>⚡ Chunk Loader %{_s}%×%{_s}%&f.") to {_t}
+-            send "%{-bz::prefix}%&a%name of {_t}% kreeg een Chunk Loader %{_s}%×%{_s}%." to sender
++            send bzT("%{-bz::prefix}%&a%name of {_t}% kreeg een Chunk Loader %{_s}%×%{_s}%.", "%{-bz::prefix}%&a%name of {_t}% received a Chunk Loader %{_s}%×%{_s}%.") to sender
+         else if {_a1} is "chunkloaders" or "loaders":
+-            send "%{-bz::prefix}%&fAlle chunk loaders &8(%size of {bazaar::clowner::*}%)" to sender
++            send bzT("%{-bz::prefix}%&fAlle chunk loaders &8(%size of {bazaar::clowner::*}%)", "%{-bz::prefix}%&fAll chunk loaders &8(%size of {bazaar::clowner::*}%)") to sender
+             loop {bazaar::clowner::*}:
+                 send "  <#B46CFF>⚡ &f%{bazaar::cl::%loop-index%}%×%{bazaar::cl::%loop-index%}% &8· &7%loop-index% &8· &f%{bazaar::clname::%loop-index%} ? loop-value%" to sender
+-            send "  &8Weghalen: ga erheen en hak hem om (admins mogen elke loader breken)." to sender
++            send bzT("  &8Weghalen: ga erheen en hak hem om (admins mogen elke loader breken).", "  &8To remove: go there and break it (admins may break any loader).") to sender
+         else if {_a1} is "inflatie" or "inflation":
+             bzInflate(sender, {_args::2} ? "", {_args::3} ? "")
+         else if {_a1} is "versneller" or "accelerator" or "groeiversneller":
+             set {_t} to ({_args::2} ? "") parsed as player
+             if {_t} is not set:
+-                send "%{-bz::prefix}%&cGebruik: /shopadmin versneller <speler>" to sender
++                send bzT("%{-bz::prefix}%&cGebruik: /shopadmin versneller <speler>", "%{-bz::prefix}%&cUsage: /shopadmin versneller <player>") to sender
+                 stop
+             bzLang({_t})
+             set {_item} to bzMakeAccel()
+@@ -595,46 +595,46 @@
+             else:
+                 drop {_item} at {_t}
+             send bzT("%{-bz::prefix}%&fJe kreeg een <#7CFFB2>⏩ Groeiversneller&f.", "%{-bz::prefix}%&fYou received a <#7CFFB2>⏩ Growth Accelerator&f.") to {_t}
+-            send "%{-bz::prefix}%&a%name of {_t}% kreeg een Groeiversneller." to sender
++            send bzT("%{-bz::prefix}%&a%name of {_t}% kreeg een Groeiversneller.", "%{-bz::prefix}%&a%name of {_t}% received a Growth Accelerator.") to sender
+         else if {_a1} is "balance" or "bal" or "geld" or "saldo":
+             bzAdmBalance(sender, {_args::2} ? "", {_args::3} ? "", {_args::4} ? "")
+         else if {_a1} is "deals":
+             bzRotateDeals(true)
+-            send "%{-bz::prefix}%&aNieuwe flitsdeals gekozen." to sender
++            send bzT("%{-bz::prefix}%&aNieuwe flitsdeals gekozen.", "%{-bz::prefix}%&aNew flash deals chosen.") to sender
+         else if {_a1} is "reset":
+             delete {bazaar::heat::*}
+             delete {bazaar::hist::*}
+             delete {bazaar::glut::*}
+-            send "%{-bz::prefix}%&aAlle drukte is weg: prijzen staan weer op de basisprijs." to sender
++            send bzT("%{-bz::prefix}%&aAlle drukte is weg: prijzen staan weer op de basisprijs.", "%{-bz::prefix}%&aAll demand is gone: prices are back at the base price.") to sender
+         else if {_a1} is "hitte" or "heat" or "drukte":
+             set {_id} to {_args::2} ? ""
+             if {-bz::base::%{_id}%} is not set:
+-                send "%{-bz::prefix}%&cGebruik: /shopadmin hitte <item_id> <getal>  (bv. oak_log 0.5, tussen %{-bz::cfg::min-heat}% en %{-bz::cfg::max-heat}%)" to sender
++                send bzT("%{-bz::prefix}%&cGebruik: /shopadmin hitte <item_id> <getal>  (bv. oak_log 0.5, tussen %{-bz::cfg::min-heat}% en %{-bz::cfg::max-heat}%)", "%{-bz::prefix}%&cUsage: /shopadmin hitte <item_id> <number>  (e.g. oak_log 0.5, between %{-bz::cfg::min-heat}% en %{-bz::cfg::max-heat}%)") to sender
+                 stop
+             set {_v} to bzParseNum({_args::3} ? "0")
+             set {bazaar::heat::%{_id}%} to max({-bz::cfg::min-heat}, min({_v}, {-bz::cfg::max-heat}))
+-            send "%{-bz::prefix}%&a%{_id}% kost nu %bzMoney(bzMarket({_id}))% (basis %bzMoney({-bz::base::%{_id}%})%)." to sender
++            send bzT("%{-bz::prefix}%&a%{_id}% kost nu %bzMoney(bzMarket({_id}))% (basis %bzMoney({-bz::base::%{_id}%})%).", "%{-bz::prefix}%&a%{_id}% now costs %bzMoney(bzMarket({_id}))% (base %bzMoney({-bz::base::%{_id}%})%).") to sender
+         else if {_a1} is "stats":
+-            send "%{-bz::prefix}%&fServertotalen" to sender
+-            send "  &7Aankopen &f%bzNum({bazaar::stats::orders} ? 0)% &8· &7gekocht &f%bzNum({bazaar::stats::items} ? 0)% &8· &7uitgegeven &f%bzMoney({bazaar::stats::spent} ? 0)%" to sender
+-            send "  &7Verkocht &f%bzNum({bazaar::stats::solditems} ? 0)% &7items voor &f%bzMoney({bazaar::stats::earned} ? 0)%" to sender
+-            send "  &7Deals eindigen over &f%bzTimeLeft()%" to sender
++            send bzT("%{-bz::prefix}%&fServertotalen", "%{-bz::prefix}%&fServer totals") to sender
++            send bzT("  &7Aankopen &f%bzNum({bazaar::stats::orders} ? 0)% &8· &7gekocht &f%bzNum({bazaar::stats::items} ? 0)% &8· &7uitgegeven &f%bzMoney({bazaar::stats::spent} ? 0)%", "  &7Purchases &f%bzNum({bazaar::stats::orders} ? 0)% &8· &7bought &f%bzNum({bazaar::stats::items} ? 0)% &8· &7spent &f%bzMoney({bazaar::stats::spent} ? 0)%") to sender
++            send bzT("  &7Verkocht &f%bzNum({bazaar::stats::solditems} ? 0)% &7items voor &f%bzMoney({bazaar::stats::earned} ? 0)%", "  &7Sold &f%bzNum({bazaar::stats::solditems} ? 0)% &7items for &f%bzMoney({bazaar::stats::earned} ? 0)%") to sender
++            send bzT("  &7Deals eindigen over &f%bzTimeLeft()%", "  &7Deals end in &f%bzTimeLeft()%") to sender
+         else:
+             send " " to sender
+-            send "  %{-bz::prefix}%&fBeheer" to sender
+-            send "  <#FFCC33>/shopadmin item ... &8» &7items toevoegen, verwijderen, prijzen (zie /shopadmin item)" to sender
+-            send "  <#FFCC33>/shopadmin prijs &8» &7prijsvenster voor het item in je hand" to sender
+-            send "  <#FFCC33>/shopadmin balance <set|add|remove|reset|info> <speler> [bedrag] &8» &7saldo beheren" to sender
+-            send "  <#FFCC33>/shopadmin inflatie x10 &8» &7alle prijzen én saldo's ×10 (eenmalig, met bevestiging)" to sender
+-            send "  <#FFCC33>/shopadmin versneller <speler> &8» &7gratis Groeiversneller geven" to sender
+-            send "  <#FFCC33>/shopadmin deals &8» &7nieuwe flitsdeals" to sender
+-            send "  <#FFCC33>/shopadmin krater <speler> [minuten] &8» &7gratis Krater Pickaxe geven" to sender
+-            send "  <#FFCC33>/shopadmin chunkloader <speler> <grootte> &8» &7gratis Chunk Loader geven" to sender
+-            send "  <#FFCC33>/shopadmin chunkloaders &8» &7alle geplaatste chunk loaders" to sender
+-            send "  <#FFCC33>/shopadmin reset &8» &7alle drukte weg" to sender
+-            send "  <#FFCC33>/shopadmin hitte <id> <getal> &8» &7drukte van een item" to sender
+-            send "  <#FFCC33>/shopadmin stats &8» &7servertotalen" to sender
+-            send "  &8Tip: druk in een menu op &fQ &8op een item om de prijzen aan te passen." to sender
++            send bzT("  %{-bz::prefix}%&fBeheer", "  %{-bz::prefix}%&fManagement") to sender
++            send bzT("  <#FFCC33>/shopadmin item ... &8» &7items toevoegen, verwijderen, prijzen (zie /shopadmin item)", "  <#FFCC33>/shopadmin item ... &8» &7add or remove items, prices (see /shopadmin item)") to sender
++            send bzT("  <#FFCC33>/shopadmin prijs &8» &7prijsvenster voor het item in je hand", "  <#FFCC33>/shopadmin prijs &8» &7price window for the item in your hand") to sender
++            send bzT("  <#FFCC33>/shopadmin balance <set|add|remove|reset|info> <speler> [bedrag] &8» &7saldo beheren", "  <#FFCC33>/shopadmin balance <set|add|remove|reset|info> <player> [amount] &8» &7manage balances") to sender
++            send bzT("  <#FFCC33>/shopadmin inflatie x10 &8» &7alle prijzen én saldo's ×10 (eenmalig, met bevestiging)", "  <#FFCC33>/shopadmin inflatie x10 &8» &7all prices and balances ×10 (one time, with confirmation)") to sender
++            send bzT("  <#FFCC33>/shopadmin versneller <speler> &8» &7gratis Groeiversneller geven", "  <#FFCC33>/shopadmin versneller <player> &8» &7give a free Growth Accelerator") to sender
++            send bzT("  <#FFCC33>/shopadmin deals &8» &7nieuwe flitsdeals", "  <#FFCC33>/shopadmin deals &8» &7new flash deals") to sender
++            send bzT("  <#FFCC33>/shopadmin krater <speler> [minuten] &8» &7gratis Krater Pickaxe geven", "  <#FFCC33>/shopadmin krater <player> [minutes] &8» &7give a free Crater Pickaxe") to sender
++            send bzT("  <#FFCC33>/shopadmin chunkloader <speler> <grootte> &8» &7gratis Chunk Loader geven", "  <#FFCC33>/shopadmin chunkloader <player> <size> &8» &7give a free Chunk Loader") to sender
++            send bzT("  <#FFCC33>/shopadmin chunkloaders &8» &7alle geplaatste chunk loaders", "  <#FFCC33>/shopadmin chunkloaders &8» &7all placed chunk loaders") to sender
++            send bzT("  <#FFCC33>/shopadmin reset &8» &7alle drukte weg", "  <#FFCC33>/shopadmin reset &8» &7remove all demand") to sender
++            send bzT("  <#FFCC33>/shopadmin hitte <id> <getal> &8» &7drukte van een item", "  <#FFCC33>/shopadmin hitte <id> <number> &8» &7demand of an item") to sender
++            send bzT("  <#FFCC33>/shopadmin stats &8» &7servertotalen", "  <#FFCC33>/shopadmin stats &8» &7server totals") to sender
++            send bzT("  &8Tip: druk in een menu op &fQ &8op een item om de prijzen aan te passen.", "  &8Tip: press &fQ &8on an item in a menu to change its prices.") to sender
+             send " " to sender
+ 
+ command /shopitem [<text>]:
+@@ -661,13 +661,13 @@
+     else if {_act} is "zet":
+         set {_act} to "set"
+     if {_act} is not "set" or "add" or "remove" or "reset" or "info":
+-        send "%{-bz::prefix}%&cGebruik: /shopadmin balance <set|add|remove|reset|info> <speler> [bedrag]" to {_s}
++        send bzT("%{-bz::prefix}%&cGebruik: /shopadmin balance <set|add|remove|reset|info> <speler> [bedrag]", "%{-bz::prefix}%&cUsage: /shopadmin balance <set|add|remove|reset|info> <player> [amount]") to {_s}
+         stop
+     if bzEcoOk() is false:
+-        send "%{-bz::prefix}%&cVault + een economy-plugin ontbreken." to {_s}
++        send bzT("%{-bz::prefix}%&cVault + een economy-plugin ontbreken.", "%{-bz::prefix}%&cVault + an economy plugin are missing.") to {_s}
+         stop
+     if {_who} is "":
+-        send "%{-bz::prefix}%&cWelke speler? /shopadmin balance %{_act}% <speler> [bedrag]" to {_s}
++        send bzT("%{-bz::prefix}%&cWelke speler? /shopadmin balance %{_act}% <speler> [bedrag]", "%{-bz::prefix}%&cWhich player? /shopadmin balance %{_act}% <player> [amount]") to {_s}
+         stop
+     # speler zoeken: online, of uit het register van spelers die hier ooit waren
+     set {_t} to {_who} parsed as player
+@@ -677,22 +677,22 @@
+             if (loop-value in lower case) is {_q}:
+                 set {_t} to loop-index parsed as offline player
+     if {_t} is not set:
+-        send "%{-bz::prefix}%&cOnbekende speler: %{_who}%" to {_s}
++        send bzT("%{-bz::prefix}%&cOnbekende speler: %{_who}%", "%{-bz::prefix}%&cUnknown player: %{_who}%") to {_s}
+         stop
+     set {_name} to {bazaar::pname::%uuid of {_t}%} ? name of {_t}
+     set {_old} to bzBalance({_t})
+     if {_act} is "info":
+-        send "%{-bz::prefix}%&f%{_name}% &7heeft <#FFD86B>%bzMoney({_old})%" to {_s}
++        send bzT("%{-bz::prefix}%&f%{_name}% &7heeft <#FFD86B>%bzMoney({_old})%", "%{-bz::prefix}%&f%{_name}% &7has <#FFD86B>%bzMoney({_old})%") to {_s}
+         stop
+     if {_act} is "reset":
+         set {_amt} to 0
+     else:
+         if {_amount} is "":
+-            send "%{-bz::prefix}%&cTyp ook een bedrag, bv. /shopadmin balance %{_act}% %{_name}% 10k" to {_s}
++            send bzT("%{-bz::prefix}%&cTyp ook een bedrag, bv. /shopadmin balance %{_act}% %{_name}% 10k", "%{-bz::prefix}%&cAlso type an amount, e.g. /shopadmin balance %{_act}% %{_name}% 10k") to {_s}
+             stop
+         set {_amt} to bzParseNum({_amount})
+         if {_amt} < 0:
+-            send "%{-bz::prefix}%&cOngeldig bedrag: %{_amount}%  (voorbeelden: 2500, 12,50, 1,5k, 2m)" to {_s}
++            send bzT("%{-bz::prefix}%&cOngeldig bedrag: %{_amount}%  (voorbeelden: 2500, 12,50, 1,5k, 2m)", "%{-bz::prefix}%&cInvalid amount: %{_amount}%  (examples: 2500, 12.50, 1.5k, 2m)") to {_s}
+             stop
+     if {_act} is "set" or "reset":
+         set balance of {_t} to {_amt}
+@@ -721,22 +721,22 @@
+     if {_f} is not set:
+         set {_f} to 10
+     if {_f} < 2:
+-        send "%{-bz::prefix}%&cKies een factor van minstens 2, bv. /shopadmin inflatie x10" to {_s}
++        send bzT("%{-bz::prefix}%&cKies een factor van minstens 2, bv. /shopadmin inflatie x10", "%{-bz::prefix}%&cChoose a factor of at least 2, e.g. /shopadmin inflatie x10") to {_s}
+         stop
+     set {_cur} to {bazaar::infl} ? 1
+     if {_ok} is not "bevestig" or "confirm":
+         send " " to {_s}
+-        send "%{-bz::prefix}%&fInflatie &e×%{_f}% &8(nu ×%{_cur}%, daarna ×%{_cur} * {_f}%)" to {_s}
+-        send "  &7Dit vermenigvuldigt in één keer met &e%{_f}%&7:" to {_s}
+-        send "  &8- &7alle shop-, verkoop-, deal- en Pass-prijzen, Sell Axe, Krater Pickaxe, Chunk Loaders, Groeiversneller" to {_s}
+-        send "  &8- &7het saldo van &fALLE %size of {bazaar::pname::*}% spelers &7die ooit op de server waren (via Vault)" to {_s}
+-        send "  &8- &7prijzen van veilingen en orders, bounties, en de statistieken (uitgegeven/verdiend)" to {_s}
+-        send "  &7Zo lijkt iedereen meer te verdienen, maar blijft alles in verhouding gelijk." to {_s}
+-        send "  <#FF6B6B>Niet ongedaan te maken. &7Typ: &f/shopadmin inflatie x%{_f}% bevestig" to {_s}
++        send bzT("%{-bz::prefix}%&fInflatie &e×%{_f}% &8(nu ×%{_cur}%, daarna ×%{_cur} * {_f}%)", "%{-bz::prefix}%&fInflatie &e×%{_f}% &8(now ×%{_cur}%, then ×%{_cur} * {_f}%)") to {_s}
++        send bzT("  &7Dit vermenigvuldigt in één keer met &e%{_f}%&7:", "  &7This multiplies in one go by &e%{_f}%&7:") to {_s}
++        send bzT("  &8- &7alle shop-, verkoop-, deal- en Pass-prijzen, Sell Axe, Krater Pickaxe, Chunk Loaders, Groeiversneller", "  &8- &7all shop, sell, deal and Pass prices, Sell Axe, Crater Pickaxe, Chunk Loaders, Growth Accelerator") to {_s}
++        send bzT("  &8- &7het saldo van &fALLE %size of {bazaar::pname::*}% spelers &7die ooit op de server waren (via Vault)", "  &8- &7the balance of &fALL %size of {bazaar::pname::*}% players &7who were ever on the server (via Vault)") to {_s}
++        send bzT("  &8- &7prijzen van veilingen en orders, bounties, en de statistieken (uitgegeven/verdiend)", "  &8- &7prices of auctions and orders, bounties, and the statistics (spent/earned)") to {_s}
++        send bzT("  &7Zo lijkt iedereen meer te verdienen, maar blijft alles in verhouding gelijk.", "  &7Everyone seems to earn more, but everything stays in proportion.") to {_s}
++        send bzT("  <#FF6B6B>Niet ongedaan te maken. &7Typ: &f/shopadmin inflatie x%{_f}% bevestig", "  <#FF6B6B>Cannot be undone. &7Type: &f/shopadmin inflatie x%{_f}% confirm") to {_s}
+         send " " to {_s}
+         stop
+     if bzEcoOk() is false:
+-        send "%{-bz::prefix}%&cVault ontbreekt, saldo's kunnen niet mee. Gestopt." to {_s}
++        send bzT("%{-bz::prefix}%&cVault ontbreekt, saldo's kunnen niet mee. Gestopt.", "%{-bz::prefix}%&cVault is missing, balances cannot follow. Stopped.") to {_s}
+         stop
+     set {_n} to 0
+     loop {bazaar::pname::*}:
+@@ -773,7 +773,7 @@
+     bzRebuild()
+     set {-bzb::min} to 1000 * {bazaar::infl}
+     set {-bzb::max} to 1000000000 * {bazaar::infl}
+-    send "%{-bz::prefix}%&aKlaar: alles ×%{_f}% (totaal ×%{bazaar::infl}%). %{_n}% saldo's aangepast." to {_s}
++    send bzT("%{-bz::prefix}%&aKlaar: alles ×%{_f}% (totaal ×%{bazaar::infl}%). %{_n}% saldo's aangepast.", "%{-bz::prefix}%&aDone: everything ×%{_f}% (total ×%{bazaar::infl}%). %{_n}% balances adjusted.") to {_s}
+     loop all players:
+         bzLang(loop-player)
+         send bzT("%{-bz::prefix}%<#FFD86B>&lDe economie is vernieuwd! &7Alle prijzen én je saldo zijn ×%{_f}%. Je hebt nu &f%bzMoney(bzBalance(loop-player))%&7.", "%{-bz::prefix}%<#FFD86B>&lThe economy was refreshed! &7All prices and your balance are ×%{_f}%. You now have &f%bzMoney(bzBalance(loop-player))%&7.") to loop-player
+diff -ruN a/kingevent.sk b/kingevent.sk
+--- a/kingevent.sk	2026-11-30 18:58:57.872129776 +0100
++++ b/kingevent.sk	2026-11-30 18:58:57.876129817 +0100
+@@ -17,6 +17,12 @@
+         return "%{_m}%:0%{_r}%"
+     return "%{_m}%:%{_r}%"
+ 
++# Title for every player, in each player's own language (DbsdwLang / /language)
++function kteTitleAll(nl: text, en: text, sub: text):
++    loop all players:
++        bzLang(loop-player)
++        send title bzT({_nl}, {_en}) with subtitle {_sub} to loop-player
++
+ function kteReset(p: player):
+     set {_p}'s scale attribute to 1
+     execute console command "lp user %uuid of {_p}% parent remove king"
+@@ -29,7 +35,7 @@
+         set {-kte::cz} to round(z-coordinate of {_loc})
+         set {-kte::cw} to "%world of {-kte::king}%"
+         set {-kte::coordsleft} to {@coords-interval}
+-        broadcast "&6&lKING &7nieuwe coördinaten: &fX %{-kte::cx}% Y %{-kte::cy}% Z %{-kte::cz}% &7(%{-kte::cw}%) &8| &7volgende update over &e%{@coords-interval} / 60% &7min"
++        bzBroadcastT("&6&lKING &7nieuwe coördinaten: &fX %{-kte::cx}% Y %{-kte::cy}% Z %{-kte::cz}% &7(%{-kte::cw}%) &8| &7volgende update over &e%{@coords-interval} / 60% &7min", "&6&lKING &7new coordinates: &fX %{-kte::cx}% Y %{-kte::cy}% Z %{-kte::cz}% &7(%{-kte::cw}%) &8| &7next update in &e%{@coords-interval} / 60% &7min")
+ 
+ function kteCrown(p: player):
+     set {-kte::king} to {_p}
+@@ -44,12 +50,13 @@
+     set {_p}'s scale attribute to 1
+     execute console command "lp user %uuid of {_p}% parent add king"
+     broadcast " "
+-    broadcast "&6&lNIEUWE KING: &e%{_p}%"
+-    broadcast "&7Dood &e%{_p}% &7en ontvang &b{@reward} diamanten&7!"
+-    broadcast "&7De coördinaten worden bekendgemaakt over &e{@head-start} seconden&7."
++    bzBroadcastT("&6&lNIEUWE KING: &e%{_p}%", "&6&lNEW KING: &e%{_p}%")
++    bzBroadcastT("&7Dood &e%{_p}% &7en ontvang &b{@reward} diamanten&7!", "&7Kill &e%{_p}% &7to receive &b{@reward} diamonds&7!")
++    bzBroadcastT("&7De coördinaten worden bekendgemaakt over &e{@head-start} seconden&7.", "&7The coordinates will be revealed in &e{@head-start} seconds&7.")
+     broadcast " "
+-    send title "&6&lNIEUWE KING" with subtitle "&e%{_p}%" to all players
+-    send "&6Je bent de King! Je hebt &e{@head-start} seconden &6voorsprong voordat je coördinaten worden gelekt." to {_p}
++    kteTitleAll("&6&lNIEUWE KING", "&6&lNEW KING", "&e%{_p}%")
++    bzLang({_p})
++    send bzT("&6Je bent de King! Je hebt &e{@head-start} seconden &6voorsprong voordat je coördinaten worden gelekt.", "&6You are the King! You have a &e{@head-start} second &6head start before your coordinates are leaked.") to {_p}
+ 
+ function ktePick():
+     delete {-kte::king}
+@@ -61,7 +68,7 @@
+             add loop-player to {_c::*}
+     delete {-kte::exclude}
+     if size of {_c::*} < 1:
+-        broadcast "&cEr is nu geen speler beschikbaar als King. Zodra er iemand joint, wordt er een King gekozen."
++        bzBroadcastT("&cEr is nu geen speler beschikbaar als King. Zodra er iemand joint, wordt er een King gekozen.", "&cNo player is available as King right now. A King will be chosen as soon as someone joins.")
+         stop
+     set {_i} to random integer between 1 and size of {_c::*}
+     set {_k} to {_c::%{_i}%}
+@@ -86,14 +93,14 @@
+ 
+ function kteEnd():
+     kteClear()
+-    broadcast "&c&lKill the King is gestopt."
++    bzBroadcastT("&c&lKill the King is gestopt.", "&c&lKill the King has been stopped.")
+ 
+ function kteFinish():
+     broadcast " "
+     broadcast "&6&l======== KILL THE KING ========"
+-    broadcast "&cHet event is afgelopen!"
++    bzBroadcastT("&cHet event is afgelopen!", "&cThe event is over!")
+     if {-kte::king} is online:
+-        broadcast "&7De laatste King was &e%{-kte::king}%&7."
++        bzBroadcastT("&7De laatste King was &e%{-kte::king}%&7.", "&7The last King was &e%{-kte::king}%&7.")
+     broadcast " "
+     kteClear()
+ 
+@@ -101,14 +108,18 @@
+     description: Start of stop het Kill the King event
+     permission: kingevent.admin
+     trigger:
++        if sender is a player:
++            bzLang(player)
++        else:
++            delete {-bz::en}
+         if arg-1 is "stop":
+             if {-kte::state} is not set:
+-                send "&cEr loopt geen event."
++                send bzT("&cEr loopt geen event.", "&cNo event is running.")
+                 stop
+             kteEnd()
+             stop
+         if {-kte::state} is set:
+-            send "&cEr loopt al een event. Gebruik &f/kingevent stop &com het te stoppen."
++            send bzT("&cEr loopt al een event. Gebruik &f/kingevent stop &com het te stoppen.", "&cAn event is already running. Use &f/kingevent stop &cto stop it.")
+             stop
+ 
+         set {-kte::state} to "countdown"
+@@ -117,19 +128,19 @@
+ 
+         broadcast " "
+         broadcast "&6&l======== KILL THE KING ========"
+-        broadcast "&eHet event begint over &c1 minuut&e!"
++        bzBroadcastT("&eHet event begint over &c1 minuut&e!", "&eThe event starts in &c1 minute&e!")
+         broadcast " "
+-        broadcast "&6&lHoe werkt het?"
+-        broadcast "&7- Een &lwillekeurige speler &7wordt de &6&lKing&7."
+-        broadcast "&7- De King groeit snel tot &e{@max-scale}x &7zo groot."
+-        broadcast "&7- Dood de King en ontvang &b{@reward} diamanten&7!"
+-        broadcast "&7- Wie de King doodt, wordt zelf de nieuwe King."
+-        broadcast "&7- Elke &e{@rotate-minutes} minuten &7wordt er ook automatisch een nieuwe King gekozen."
+-        broadcast "&7- Een nieuwe King krijgt &e{@head-start} seconden &7voorsprong voordat zijn coördinaten gelekt worden."
+-        broadcast "&7- Daarna worden de coördinaten elke &e%{@coords-interval} / 60% &7minuten bijgewerkt."
+-        broadcast "&7- Als de King de server verlaat, wordt hij gedood en dropt hij zijn loot."
+-        broadcast "&7- Het event duurt &e{@event-minutes} minuten&7."
+-        broadcast "&7- Ben jij de King? Overleef zo lang mogelijk!"
++        bzBroadcastT("&6&lHoe werkt het?", "&6&lHow does it work?")
++        bzBroadcastT("&7- Een &lwillekeurige speler &7wordt de &6&lKing&7.", "&7- A &lrandom player &7becomes the &6&lKing&7.")
++        bzBroadcastT("&7- De King groeit snel tot &e{@max-scale}x &7zo groot.", "&7- The King quickly grows to &e{@max-scale}x &7their size.")
++        bzBroadcastT("&7- Dood de King en ontvang &b{@reward} diamanten&7!", "&7- Kill the King and receive &b{@reward} diamonds&7!")
++        bzBroadcastT("&7- Wie de King doodt, wordt zelf de nieuwe King.", "&7- Whoever kills the King becomes the new King.")
++        bzBroadcastT("&7- Elke &e{@rotate-minutes} minuten &7wordt er ook automatisch een nieuwe King gekozen.", "&7- Every &e{@rotate-minutes} minutes &7a new King is also chosen automatically.")
++        bzBroadcastT("&7- Een nieuwe King krijgt &e{@head-start} seconden &7voorsprong voordat zijn coördinaten gelekt worden.", "&7- A new King gets a &e{@head-start} second &7head start before their coordinates are leaked.")
++        bzBroadcastT("&7- Daarna worden de coördinaten elke &e%{@coords-interval} / 60% &7minuten bijgewerkt.", "&7- After that the coordinates are updated every &e%{@coords-interval} / 60% &7minutes.")
++        bzBroadcastT("&7- Als de King de server verlaat, wordt hij gedood en dropt hij zijn loot.", "&7- If the King leaves the server they are killed and drop their loot.")
++        bzBroadcastT("&7- Het event duurt &e{@event-minutes} minuten&7.", "&7- The event lasts &e{@event-minutes} minutes&7.")
++        bzBroadcastT("&7- Ben jij de King? Overleef zo lang mogelijk!", "&7- Are you the King? Survive as long as you can!")
+         broadcast " "
+ 
+         loop 60 times:
+@@ -137,18 +148,18 @@
+                 stop
+             set {_left} to 61 - loop-value
+             if {_left} is 30:
+-                broadcast "&6Kill the King &7begint over &e30 seconden&7!"
++                bzBroadcastT("&6Kill the King &7begint over &e30 seconden&7!", "&6Kill the King &7starts in &e30 seconds&7!")
+             if {_left} is 10:
+-                broadcast "&6Kill the King &7begint over &e10 seconden&7!"
++                bzBroadcastT("&6Kill the King &7begint over &e10 seconden&7!", "&6Kill the King &7starts in &e10 seconds&7!")
+             if {_left} is between 1 and 5:
+-                send title "&e&l%{_left}%" to all players
++                kteTitleAll("&e&l%{_left}%", "&e&l%{_left}%", "")
+             wait 1 second
+ 
+         if {-kte::run} is not {_run}:
+             stop
+         set {-kte::state} to "running"
+         set {-kte::evtime} to 0
+-        broadcast "&6&lKill the King is begonnen!"
++        bzBroadcastT("&6&lKill the King is begonnen!", "&6&lKill the King has begun!")
+         ktePick()
+ 
+ every second:
+@@ -159,26 +170,26 @@
+         kteFinish()
+         stop
+     if {_left} is 1800:
+-        broadcast "&6Kill the King &7eindigt over &e30 minuten&7!"
++        bzBroadcastT("&6Kill the King &7eindigt over &e30 minuten&7!", "&6Kill the King &7ends in &e30 minutes&7!")
+     if {_left} is 600:
+-        broadcast "&6Kill the King &7eindigt over &e10 minuten&7!"
++        bzBroadcastT("&6Kill the King &7eindigt over &e10 minuten&7!", "&6Kill the King &7ends in &e10 minutes&7!")
+     if {_left} is 300:
+-        broadcast "&6Kill the King &7eindigt over &e5 minuten&7!"
++        bzBroadcastT("&6Kill the King &7eindigt over &e5 minuten&7!", "&6Kill the King &7ends in &e5 minutes&7!")
+     if {_left} is 60:
+-        broadcast "&6Kill the King &7eindigt over &e1 minuut&7!"
++        bzBroadcastT("&6Kill the King &7eindigt over &e1 minuut&7!", "&6Kill the King &7ends in &e1 minute&7!")
+ 
+     subtract 1 from {-kte::rotleft}
+     if {-kte::rotleft} is 60:
+         if {-kte::king} is online:
+-            broadcast "&6Er komt een nieuwe King over &e1 minuut&7!"
++            bzBroadcastT("&6Er komt een nieuwe King over &e1 minuut&7!", "&6A new King arrives in &e1 minute&7!")
+     if {-kte::rotleft} is 10:
+         if {-kte::king} is online:
+-            broadcast "&6Er komt een nieuwe King over &e10 seconden&7!"
++            bzBroadcastT("&6Er komt een nieuwe King over &e10 seconden&7!", "&6A new King arrives in &e10 seconds&7!")
+     if {-kte::rotleft} <= 0:
+         if {-kte::king} is online:
+             if size of all players > 1:
+                 broadcast " "
+-                broadcast "&6&lDe tijd van de King is om! &7Er wordt een nieuwe King gekozen."
++                bzBroadcastT("&6&lDe tijd van de King is om! &7Er wordt een nieuwe King gekozen.", "&6&lThe King's time is up! &7A new King is being chosen.")
+                 kteReset({-kte::king})
+                 set {-kte::exclude} to {-kte::king}
+                 ktePick()
+@@ -198,13 +209,15 @@
+     subtract 1 from {-kte::coordsleft}
+     if {-kte::coordsleft} <= 0:
+         kteUpdateCoords()
+-    if {-kte::cx} is set:
+-        set {_coords} to "&f%{-kte::cx}% %{-kte::cy}% %{-kte::cz}%"
+-    else:
+-        set {_coords} to "&c&overborgen"
+-    send action bar "&6&lKING &e%{-kte::king}% &8| %{_coords}% &8| &7Coords &e%kteClock({-kte::coordsleft})% &8| &7Wissel &e%kteClock({-kte::rotleft})%" to all players
++    loop all players:
++        bzLang(loop-player)
++        if {-kte::cx} is set:
++            set {_coords} to "&f%{-kte::cx}% %{-kte::cy}% %{-kte::cz}%"
++        else:
++            set {_coords} to bzT("&c&overborgen", "&c&ohidden")
++        send action bar bzT("&6&lKING &e%{-kte::king}% &8| %{_coords}% &8| &7Coords &e%kteClock({-kte::coordsleft})% &8| &7Wissel &e%kteClock({-kte::rotleft})%", "&6&lKING &e%{-kte::king}% &8| %{_coords}% &8| &7Coords &e%kteClock({-kte::coordsleft})% &8| &7Swap &e%kteClock({-kte::rotleft})%") to loop-player
+     if {-kte::elapsed} is {_total}:
+-        broadcast "&6De King heeft zijn maximale grootte bereikt!"
++        bzBroadcastT("&6De King heeft zijn maximale grootte bereikt!", "&6The King has reached their maximum size!")
+ 
+ on death of player:
+     {-kte::state} is "running"
+@@ -223,18 +236,18 @@
+             if {_now} < {-kte::cd::%{_key}%}:
+                 set {_pay} to false
+         broadcast " "
+-        broadcast "&c&l%{_old}% &7(de King) is gedood door &e&l%{_k}%&7!"
++        bzBroadcastT("&c&l%{_old}% &7(de King) is gedood door &e&l%{_k}%&7!", "&c&l%{_old}% &7(the King) was killed by &e&l%{_k}%&7!")
+         if {_pay} is true:
+             set {-kte::cd::%{_key}%} to {_now} + ({@farm-cooldown} * 60)
+             give {@reward} diamonds to {_k}
+-            broadcast "&e%{_k}% &7ontvangt &b{@reward} diamanten&7."
++            bzBroadcastT("&e%{_k}% &7ontvangt &b{@reward} diamanten&7.", "&e%{_k}% &7receives &b{@reward} diamonds&7.")
+         else:
+-            broadcast "&e%{_k}% &7krijgt geen diamanten: dezelfde speler is te kort geleden al gedood."
++            bzBroadcastT("&e%{_k}% &7krijgt geen diamanten: dezelfde speler is te kort geleden al gedood.", "&e%{_k}% &7gets no diamonds: the same player was killed too recently.")
+         kteReset({_old})
+         kteCrown({_k})
+     else:
+         broadcast " "
+-        broadcast "&c&l%{_old}% &7(de King) is gestorven. Er wordt een nieuwe King gekozen."
++        bzBroadcastT("&c&l%{_old}% &7(de King) is gestorven. Er wordt een nieuwe King gekozen.", "&c&l%{_old}% &7(the King) has died. A new King is being chosen.")
+         kteReset({_old})
+         set {-kte::exclude} to {_old}
+         ktePick()
+@@ -242,7 +255,7 @@
+ on quit:
+     {-kte::state} is "running"
+     player is {-kte::king}
+-    broadcast "&cDe King heeft de server verlaten en wordt gedood!"
++    bzBroadcastT("&cDe King heeft de server verlaten en wordt gedood!", "&cThe King has left the server and is being killed!")
+     # Dood de King: de death-event hierboven kiest daarna automatisch een nieuwe King
+     kill player
+     # Fallback als de death-event niet gevuurd heeft
+diff -ruN a/leaderboards.sk b/leaderboards.sk
+--- a/leaderboards.sk	2026-11-30 18:58:57.884129900 +0100
++++ b/leaderboards.sk	2026-11-30 18:58:57.888129941 +0100
+@@ -6,9 +6,9 @@
+     balance-board: vault_eco_balance
+     type: alltime
+ 
+-function showTop(header: text, board: text, color: text, prefix: text):
++function showTop(header: text, header_nl: text, board: text, color: text, prefix: text):
+     broadcast " "
+-    broadcast {_header}
++    bzBroadcastT({_header_nl}, {_header})
+     set {_shown} to 0
+     delete {_seen::*}
+     loop integers from 1 to 30:
+@@ -24,11 +24,11 @@
+ 
+ function showLeaderboard(board: text):
+     if {_board} is "deaths":
+-        showTop("&c&lMOST DEATHS &8- &c&lALL TIME", "{@deaths-board}", "&c", "")
++        showTop("&c&lMOST DEATHS &8- &c&lALL TIME", "&c&lMEESTE DODEN &8- &c&lALLER TIJDEN", "{@deaths-board}", "&c", "")
+     else if {_board} is "balance":
+-        showTop("&6&lRICHEST PLAYERS &8- &6&lALL TIME", "{@balance-board}", "&a", "$")
++        showTop("&6&lRICHEST PLAYERS &8- &6&lALL TIME", "&6&lRIJKSTE SPELERS &8- &6&lALLER TIJDEN", "{@balance-board}", "&a", "$")
+     else:
+-        showTop("&a&lMOST KILLS &8- &a&lALL TIME", "{@kills-board}", "&c", "")
++        showTop("&a&lMOST KILLS &8- &a&lALL TIME", "&a&lMEESTE KILLS &8- &a&lALLER TIJDEN", "{@kills-board}", "&c", "")
+ 
+ function showNextLeaderboard():
+     if {-lb::next} is "deaths":
+@@ -49,15 +49,19 @@
+     usage: &c/forcelb [kills|deaths|balance]
+     description: Force a leaderboard broadcast (admin only)
+     permission: leaderboards.admin
+-    permission message: &cJe hebt hier geen toestemming voor.
++    permission message: &cYou do not have permission for this. (Je hebt hier geen toestemming voor.)
+     trigger:
++        if sender is a player:
++            bzLang(player)
++        else:
++            delete {-bz::en}
+         if arg-1 is not set:
+             showNextLeaderboard()
+-            send "&aVolgende leaderboard uit de rotatie is getoond." to sender
++            send bzT("&aVolgende leaderboard uit de rotatie is getoond.", "&aShowed the next leaderboard in the rotation.") to sender
+         else:
+             set {_b} to lowercase arg-1
+             if {_b} is "kills" or "deaths" or "balance":
+                 showLeaderboard({_b})
+-                send "&aLeaderboard &e%{_b}% &agetoond." to sender
++                send bzT("&aLeaderboard &e%{_b}% &agetoond.", "&aShowed the &e%{_b}% &aleaderboard.") to sender
+             else:
+-                send "&cGebruik: /forcelb [kills|deaths|balance]" to sender
+\ No newline at end of file
++                send bzT("&cGebruik: /forcelb [kills|deaths|balance]", "&cUsage: /forcelb [kills|deaths|balance]") to sender
+\ No newline at end of file
+diff -ruN a/maintenance.sk b/maintenance.sk
+--- a/maintenance.sk	2026-11-30 18:58:57.876129817 +0100
++++ b/maintenance.sk	2026-11-30 18:58:57.880129859 +0100
+@@ -16,6 +16,22 @@
+         return "1 minuut"
+     return "%{_s}% seconden"
+ 
++# English version of mtLabel (the warnings go to every player in their own language)
++function mtLabelEn(s: number) :: text:
++    if {_s} >= 7200:
++        return "%floor({_s} / 3600)% hours"
++    if {_s} >= 3600:
++        return "1 hour"
++    if {_s} >= 120:
++        return "%floor({_s} / 60)% minutes"
++    if {_s} >= 60:
++        return "1 minute"
++    return "%{_s}% seconds"
++
++function mtKick(p: player):
++    bzLang({_p})
++    kick {_p} due to bzT("&c&lOnderhoud &7- de server is tijdelijk gesloten.", "&c&lMaintenance &7- the server is temporarily closed.")
++
+ function mtPad(n: number) :: text:
+     if {_n} < 10:
+         return "0%{_n}%"
+@@ -79,8 +95,12 @@
+     description: Plan onderhoud
+     permission: maintenance.admin
+     trigger:
++        if sender is a player:
++            bzLang(player)
++        else:
++            delete {-bz::en}
+         if arg-1 is not set:
+-            send "&eGebruik: &f/maintenance <dd/mm/jjjj> <uu:mm> &7| &f/maintenance status &7| &f/maintenance cancel &7| &f/maintenance off"
++            send bzT("&eGebruik: &f/maintenance <dd/mm/jjjj> <uu:mm> &7| &f/maintenance status &7| &f/maintenance cancel &7| &f/maintenance off", "&eUsage: &f/maintenance <dd/mm/yyyy> <hh:mm> &7| &f/maintenance status &7| &f/maintenance cancel &7| &f/maintenance off")
+             stop
+ 
+         set {_a::*} to arg-1 split at " "
+@@ -88,29 +108,29 @@
+ 
+         if {_cmd} is "status":
+             if {maintenance::active} is true:
+-                send "&cDe server is nu in onderhoud."
++                send bzT("&cDe server is nu in onderhoud.", "&cThe server is in maintenance now.")
+             else if {maintenance::start} is set:
+                 set {_rest} to {maintenance::start} - unix timestamp of now
+-                send "&eOnderhoud gepland op &f%{maintenance::text}% &7(over %mtLabel({_rest})%)&e."
++                send bzT("&eOnderhoud gepland op &f%{maintenance::text}% &7(over %mtLabel({_rest})%)&e.", "&eMaintenance planned for &f%{maintenance::text}% &7(in %mtLabelEn({_rest})%)&e.")
+             else:
+-                send "&aEr is geen onderhoud gepland."
++                send bzT("&aEr is geen onderhoud gepland.", "&aNo maintenance is planned.")
+             stop
+         if {_cmd} is "cancel":
+             if {maintenance::start} is not set:
+-                send "&cEr is geen onderhoud gepland."
++                send bzT("&cEr is geen onderhoud gepland.", "&cNo maintenance is planned.")
+                 stop
+             delete {maintenance::start}
+             delete {maintenance::text}
+             delete {maintenance::warned::*}
+-            broadcast "&a&lHet geplande onderhoud is geannuleerd."
++            bzBroadcastT("&a&lHet geplande onderhoud is geannuleerd.", "&a&lThe planned maintenance has been cancelled.")
+             stop
+         if {_cmd} is "off":
+             delete {maintenance::active}
+-            send "&aOnderhoudsmodus staat uit, spelers kunnen weer joinen."
++            send bzT("&aOnderhoudsmodus staat uit, spelers kunnen weer joinen.", "&aMaintenance mode is off, players can join again.")
+             stop
+ 
+         if {_a::2} is not set:
+-            send "&eGebruik: &f/maintenance <dd/mm/jjjj> <uu:mm> &7(bijvoorbeeld &f/maintenance 30/10/2026 02:00&7)"
++            send bzT("&eGebruik: &f/maintenance <dd/mm/jjjj> <uu:mm> &7(bijvoorbeeld &f/maintenance 30/10/2026 02:00&7)", "&eUsage: &f/maintenance <dd/mm/yyyy> <hh:mm> &7(for example &f/maintenance 30/10/2026 02:00&7)")
+             stop
+ 
+         set {_d::*} to {_a::1} split at "/"
+@@ -122,7 +142,7 @@
+         if size of {_t::*} is not 2:
+             set {_ok} to false
+         if {_ok} is false:
+-            send "&cOngeldig formaat. Gebruik: &f/maintenance 30/10/2026 02:00"
++            send bzT("&cOngeldig formaat. Gebruik: &f/maintenance 30/10/2026 02:00", "&cInvalid format. Use: &f/maintenance 30/10/2026 02:00")
+             stop
+ 
+         set {_day} to {_d::1} parsed as integer
+@@ -142,7 +162,7 @@
+         if {_min} is not set:
+             set {_ok} to false
+         if {_ok} is false:
+-            send "&cOngeldig formaat. Gebruik: &f/maintenance 30/10/2026 02:00"
++            send bzT("&cOngeldig formaat. Gebruik: &f/maintenance 30/10/2026 02:00", "&cInvalid format. Use: &f/maintenance 30/10/2026 02:00")
+             stop
+ 
+         if {_year} is not between 2000 and 2100:
+@@ -156,16 +176,16 @@
+         if {_day} < 1:
+             set {_ok} to false
+         if {_ok} is false:
+-            send "&cDat is geen geldige datum of tijd."
++            send bzT("&cDat is geen geldige datum of tijd.", "&cThat is not a valid date or time.")
+             stop
+         if {_day} > mtMonthDays({_year}, {_month}):
+-            send "&cDat is geen geldige datum of tijd."
++            send bzT("&cDat is geen geldige datum of tijd.", "&cThat is not a valid date or time.")
+             stop
+ 
+         set {_start} to mtToUnix({_year}, {_month}, {_day}, {_hour}, {_min})
+         set {_left} to {_start} - unix timestamp of now
+         if {_left} <= 0:
+-            send "&cDat tijdstip ligt in het verleden."
++            send bzT("&cDat tijdstip ligt in het verleden.", "&cThat time is in the past.")
+             stop
+ 
+         set {maintenance::start} to {_start}
+@@ -178,8 +198,8 @@
+                 set {maintenance::warned::%loop-value%} to true
+ 
+         broadcast " "
+-        broadcast "&c&lONDERHOUD GEPLAND"
+-        broadcast "&7De server gaat in onderhoud op &f%{maintenance::text}%&7."
++        bzBroadcastT("&c&lONDERHOUD GEPLAND", "&c&lMAINTENANCE PLANNED")
++        bzBroadcastT("&7De server gaat in onderhoud op &f%{maintenance::text}%&7.", "&7The server will go into maintenance on &f%{maintenance::text}%&7.")
+         broadcast " "
+ 
+ every second:
+@@ -189,19 +209,19 @@
+         delete {maintenance::start}
+         delete {maintenance::warned::*}
+         set {maintenance::active} to true
+-        broadcast "&c&lDe server gaat nu in onderhoud."
++        bzBroadcastT("&c&lDe server gaat nu in onderhoud.", "&c&lThe server is going into maintenance now.")
+         loop all players:
+             if loop-player doesn't have permission "maintenance.bypass":
+-                kick loop-player due to "&c&lOnderhoud &7- de server is tijdelijk gesloten."
++                mtKick(loop-player)
+         stop
+     loop (3600, 1800, 600, 300, 60, 30, 10 and 5):
+         if {_left} <= loop-value:
+             if {maintenance::warned::%loop-value%} is not set:
+                 set {maintenance::warned::%loop-value%} to true
+-                broadcast "&e&lONDERHOUD &7over &f%mtLabel(loop-value)%&7."
++                bzBroadcastT("&e&lONDERHOUD &7over &f%mtLabel(loop-value)%&7.", "&e&lMAINTENANCE &7in &f%mtLabelEn(loop-value)%&7.")
+ 
+ on join:
+     {maintenance::active} is true
+     player doesn't have permission "maintenance.bypass"
+     wait 1 tick
+-    kick player due to "&c&lOnderhoud &7- de server is tijdelijk gesloten."
+\ No newline at end of file
++    mtKick(player)
+\ No newline at end of file
+diff -ruN a/opgear.sk b/opgear.sk
+--- a/opgear.sk	2026-11-30 18:58:57.892129983 +0100
++++ b/opgear.sk	2026-11-30 18:58:57.896130024 +0100
+@@ -8,7 +8,7 @@
+ command /opgear:
+     description: Geef jezelf full enchanted netherite gear
+     permission: op
+-    permission message: &cAlleen ops kunnen dit commando gebruiken.
++    permission message: &cOnly ops can use this command. (Alleen ops kunnen dit commando gebruiken.)
+     executable by: players
+     trigger:
+         # Armor (wordt direct aangetrokken)
+@@ -30,4 +30,5 @@
+         give player 64 golden carrots
+         give player totem of undying
+ 
+-        send "&a[OPGear] &7Je hebt je full enchanted netherite gear ontvangen!" to player
++        bzLang(player)
++        send bzT("&a[OPGear] &7Je hebt je full enchanted netherite gear ontvangen!", "&a[OPGear] &7You received your fully enchanted netherite gear!") to player
+diff -ruN a/serverstart.sk b/serverstart.sk
+--- a/serverstart.sk	2026-11-30 18:58:57.880129859 +0100
++++ b/serverstart.sk	2026-11-30 18:58:57.884129900 +0100
+@@ -25,7 +25,11 @@
+ 	permission: {@permission}
+ 	trigger:
+ 		if {border::running} is true:
+-			send "{@prefix}&cThe border is already growing. Use &e/serverstop &cto stop it." to sender
++			if sender is a player:
++				bzLang(player)
++			else:
++				delete {-bz::en}
++			send bzT("{@prefix}&cDe border groeit al. Gebruik &e/serverstop &com hem te stoppen.", "{@prefix}&cThe border is already growing. Use &e/serverstop &cto stop it.") to sender
+ 			stop
+ 
+ 		set {border::running} to true
+@@ -36,12 +40,13 @@
+ 		execute console command "execute in minecraft:overworld run worldborder set {@end-size} {@duration}"
+ 
+ 		broadcast ""
+-		broadcast "{@prefix}&a&lThe server has started!"
+-		broadcast "{@prefix}&7The world border will grow from &e{@start-size} &7to &e{@end-size} &7blocks in &e4 hours&7."
++		bzBroadcastT("{@prefix}&a&lDe server is gestart!", "{@prefix}&a&lThe server has started!")
++		bzBroadcastT("{@prefix}&7De wereldborder groeit van &e{@start-size} &7naar &e{@end-size} &7blokken in &e4 uur&7.", "{@prefix}&7The world border will grow from &e{@start-size} &7to &e{@end-size} &7blocks in &e4 hours&7.")
+ 		broadcast ""
+ 
+ 		loop all players:
+-			send title "&a&lSERVER STARTED" with subtitle "&7The border is now growing..." to loop-player for 5 seconds
++			bzLang(loop-player)
++			send title bzT("&a&lSERVER GESTART", "&a&lSERVER STARTED") with subtitle bzT("&7De border groeit nu...", "&7The border is now growing...") to loop-player for 5 seconds
+ 			play sound "entity.ender_dragon.growl" with volume 0.6 to loop-player
+ 
+ command /serverstop:
+@@ -50,21 +55,29 @@
+ 	permission: {@permission}
+ 	trigger:
+ 		if {border::running} is not true:
+-			send "{@prefix}&cThe border is not growing right now." to sender
++			if sender is a player:
++				bzLang(player)
++			else:
++				delete {-bz::en}
++			send bzT("{@prefix}&cDe border groeit nu niet.", "{@prefix}&cThe border is not growing right now.") to sender
+ 			stop
+ 
+ 		delete {border::running}
+ 		delete {border::end}
+ 
+ 		execute console command "execute in minecraft:overworld run worldborder set {@start-size}"
+-		broadcast "{@prefix}&cThe border growth has been stopped and the border was reset."
++		bzBroadcastT("{@prefix}&cDe groei van de border is gestopt en de border is teruggezet.", "{@prefix}&cThe border growth has been stopped and the border was reset.")
+ 
+ command /borderstatus:
+ 	aliases: /borderinfo
+ 	description: Shows how long until the border is fully grown
+ 	trigger:
++		if sender is a player:
++			bzLang(player)
++		else:
++			delete {-bz::en}
+ 		if {border::running} is not true:
+-			send "{@prefix}&7The border is not growing right now." to sender
++			send bzT("{@prefix}&7De border groeit nu niet.", "{@prefix}&7The border is not growing right now.") to sender
+ 			stop
+ 
+ 		set {_secs} to floor({border::end} - (unix timestamp of now))
+@@ -73,7 +86,7 @@
+ 		set {_h} to floor({_secs} / 3600)
+ 		set {_m} to floor(({_secs} - ({_h} * 3600)) / 60)
+ 		set {_s} to {_secs} - ({_h} * 3600) - ({_m} * 60)
+-		send "{@prefix}&7Border is growing to &e{@end-size} &7blocks. Time remaining: &e%{_h}%h %{_m}%m %{_s}%s&7." to sender
++		send bzT("{@prefix}&7De border groeit naar &e{@end-size} &7blokken. Resterende tijd: &e%{_h}%u %{_m}%m %{_s}%s&7.", "{@prefix}&7Border is growing to &e{@end-size} &7blocks. Time remaining: &e%{_h}%h %{_m}%m %{_s}%s&7.") to sender
+ 
+ # ---------------------------------------------------------------
+ # Completion check (also survives restarts and reloads)
+@@ -85,8 +98,9 @@
+ 			delete {border::running}
+ 			delete {border::end}
+ 			broadcast ""
+-			broadcast "{@prefix}&a&lThe world border has reached its full size of &e{@end-size} &a&lblocks!"
++			bzBroadcastT("{@prefix}&a&lDe wereldborder heeft zijn volledige grootte van &e{@end-size} &a&lblokken bereikt!", "{@prefix}&a&lThe world border has reached its full size of &e{@end-size} &a&lblocks!")
+ 			broadcast ""
+ 			loop all players:
+-				send title "&6&lBORDER COMPLETE" with subtitle "&7Full size: {@end-size} blocks" to loop-player for 5 seconds
++				bzLang(loop-player)
++				send title bzT("&6&lBORDER KLAAR", "&6&lBORDER COMPLETE") with subtitle bzT("&7Volledige grootte: {@end-size} blokken", "&7Full size: {@end-size} blocks") to loop-player for 5 seconds
+ 				play sound "ui.toast.challenge_complete" with volume 1 to loop-player
+diff -ruN a/tips.sk b/tips.sk
+--- a/tips.sk	2026-11-30 18:58:57.888129941 +0100
++++ b/tips.sk	2026-11-30 18:58:57.892129983 +0100
+@@ -31,6 +31,14 @@
+     if {-tips::index} > size of {_tips::*}:
+         set {-tips::index} to 1
+ 
+-    broadcast " "
+-    broadcast {_tips::%{-tips::index}%}
+-    broadcast " "
+\ No newline at end of file
++    set {_en::1} to "&6&lTIP &8» &7Use &e/tpa <player> &7to teleport to another player. They have to accept your request with &e/tpaccept&7."
++    set {_en::2} to "&6&lTIP &8» &7Use &e/sethome &7to set a home where you are standing."
++    set {_en::3} to "&6&lTIP &8» &7Use &e/home &7to teleport back to your home."
++    set {_en::4} to "&6&lTIP &8» &7Use &e/back &7to go back to your previous location."
++    set {_en::5} to "&c&lNOTE &8» &7Name changes are &cnot supported&7. If you change your Minecraft name, we cannot transfer your data (such as your progress)."
++    loop all players:
++        bzLang(loop-player)
++        send " " to loop-player
++        send bzT({_tips::%{-tips::index}%}, {_en::%{-tips::index}%}) to loop-player
++        send " " to loop-player
++    send {_tips::%{-tips::index}%} to console
+\ No newline at end of file
