@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     "bundle"(libs.maxmind.db)
+    compileOnly(libs.placeholderapi) { isTransitive = false }
 }
 
 tasks.jar {

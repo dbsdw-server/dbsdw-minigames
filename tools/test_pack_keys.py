@@ -21,7 +21,7 @@ UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
 
 def sources() -> list[Path]:
     files = sorted(ROOT.glob("*/src/main/java/**/PackAssets.java"))
-    files += sorted(ROOT.glob("*/src/main/resources/messages.yml"))
+    files += sorted(ROOT.glob("*/src/main/resources/messages_*.yml"))
     return files
 
 
