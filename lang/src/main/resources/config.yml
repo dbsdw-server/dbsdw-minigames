@@ -1,0 +1,13 @@
+# Detection: a saved /language choice wins; otherwise Dutch when the client language is Dutch or the IP
+# country is the Netherlands or Belgium; otherwise English. IP addresses are never stored.
+geo:
+  # DB-IP Lite country database (CC BY 4.0, https://db-ip.com), looked up in memory, relative to this folder.
+  database: dbip-country-lite.mmdb
+  # Download and refresh the database monthly. Without a database players are told apart by client language only.
+  refresh: true
+
+# The server-list text in the language of the pinging country. Off by default: it replaces other MOTD plugins.
+motd:
+  enabled: false
+  en: "<dark_red><bold>DON BOSCO</bold> <dark_gray>| <white><bold>SINT-DENIJS-WESTREM</bold>\n<dark_gray>✦ <red>On dbsdw? Log in at <aqua>dbsdw.com <dark_gray>✦"
+  nl: "<dark_red><bold>DON BOSCO</bold> <dark_gray>| <white><bold>SINT-DENIJS-WESTREM</bold>\n<dark_gray>✦ <red>Zit je op dbsdw? Log in op <aqua>dbsdw.com <dark_gray>✦"

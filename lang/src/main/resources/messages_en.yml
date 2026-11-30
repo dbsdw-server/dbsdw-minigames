@@ -1,0 +1,18 @@
+# Player messages (MiniMessage format). Raise "version" when texts change: servers with an older file get it backed up and replaced.
+# "texts.*" entries are served to PlaceholderAPI as %dbsdwlang_msg_<key>%.
+version: 1
+
+language:
+  only-players: "<red>Only players can use /language."
+  current: "<gray>Your language is <white><language></white> (<mode>). Change it with <white>/language en</white>, <white>/language nl</white> or <white>/language auto</white>."
+  set: "<green>Language set to <white><language></white>."
+  auto: "<green>Automatic language on again: <white><language></white>."
+  unknown: "<red>Use <white>/language en</white>, <white>/language nl</white> or <white>/language auto</white>."
+  mode-chosen: "your choice"
+  mode-auto: "automatic"
+  name:
+    en: "English"
+    nl: "Dutch"
+
+texts:
+  example: "<gray>English example text"

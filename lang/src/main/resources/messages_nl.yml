@@ -1,0 +1,18 @@
+# Spelersberichten (MiniMessage-opmaak). Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een backup en een vervanging.
+# "texts.*" komt als %dbsdwlang_msg_<sleutel>% naar PlaceholderAPI.
+version: 1
+
+language:
+  only-players: "<red>Alleen spelers kunnen /language gebruiken."
+  current: "<gray>Je taal is <white><language></white> (<mode>). Wijzig met <white>/language en</white>, <white>/language nl</white> of <white>/language auto</white>."
+  set: "<green>Taal ingesteld op <white><language></white>."
+  auto: "<green>Automatische taal staat weer aan: <white><language></white>."
+  unknown: "<red>Gebruik <white>/language en</white>, <white>/language nl</white> of <white>/language auto</white>."
+  mode-chosen: "jouw keuze"
+  mode-auto: "automatisch"
+  name:
+    en: "Engels"
+    nl: "Nederlands"
+
+texts:
+  example: "<gray>Nederlandse voorbeeldtekst"

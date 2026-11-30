@@ -1,0 +1,7 @@
+name: DbsdwLang
+version: '${version}'
+main: be.dbsdw.minigames.lang.LangPlugin
+api-version: '26.3'
+folia-supported: true
+description: Which language each player speaks (English, or Dutch by country or client language), shared by every DBSDW server.
+softdepend: [PlaceholderAPI]

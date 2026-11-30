@@ -17,6 +17,15 @@ class CookieCodecTest {
     }
 
     @Test
+    void autoMeansNoChoice() {
+        assertEquals(Optional.empty(), CookieCodec.decode(CookieCodec.encodeAuto()));
+        assertEquals(true, CookieCodec.isAuto(CookieCodec.encodeAuto()));
+        assertEquals(false, CookieCodec.isAuto(CookieCodec.encode(Lang.NL)));
+        assertEquals(false, CookieCodec.isAuto(null));
+        assertEquals(false, CookieCodec.isAuto(new byte[0]));
+    }
+
+    @Test
     void garbageDecodesToEmpty() {
         assertEquals(Optional.empty(), CookieCodec.decode(null));
         assertEquals(Optional.empty(), CookieCodec.decode(new byte[0]));
