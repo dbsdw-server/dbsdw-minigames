@@ -595,7 +595,7 @@ public final class VerstopMatch implements MatchHandler {
         fill(s, 1);
         ItemStack sword = ItemStack.of(Material.WOODEN_SWORD);
         sword.editMeta(meta -> meta.customName(messages.get("item.seeker")));
-        s.getInventory().setItem(0, sword);
+        s.getInventory().setItem(0, messages.localize(sword, s));
         s.getInventory().setHeldItemSlot(0);
     }
 

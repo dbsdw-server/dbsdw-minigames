@@ -85,7 +85,7 @@ public final class LobbyService {
         reset(player);
         player.setGameMode(GameMode.ADVENTURE);
         for (LobbyItem item : LobbyItem.values()) {
-            player.getInventory().setItem(item.slot, create(item));
+            player.getInventory().setItem(item.slot, messages.localize(create(item), player));
         }
         player.getInventory().setHeldItemSlot(LobbyItem.GAMES.slot);
     }

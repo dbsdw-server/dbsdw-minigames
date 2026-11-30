@@ -57,7 +57,7 @@ public final class Hotbar {
         meta.lore(java.util.List.of(messages.get(key + "-lore")));
         meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, action.name());
         stack.setItemMeta(meta);
-        inv.setItem(action.slot, stack);
+        inv.setItem(action.slot, inv.getHolder() instanceof org.bukkit.entity.Player owner ? messages.localize(stack, owner) : stack);
     }
 
     /** The action of a chess hotbar item, if it is one. */

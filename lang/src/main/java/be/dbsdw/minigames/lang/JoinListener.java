@@ -62,6 +62,7 @@ final class JoinListener implements Listener {
         Lang lang = languages.of(event.getPlayer());
         if (ItemLocalizer.needsLocalizing(stack, lang)) {
             event.getPlayer().getInventory().setItem(event.getSlot(), ItemLocalizer.localize(stack.clone(), lang));
+            event.getPlayer().updateInventory();
         }
     }
 
