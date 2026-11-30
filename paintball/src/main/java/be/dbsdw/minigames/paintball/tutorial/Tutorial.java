@@ -92,10 +92,10 @@ public final class Tutorial {
         String key = "tutorial.intro." + PAGES[page];
         TagResolver values = values();
         List<TutorialDialogs.Item> items = switch (PAGES[page]) {
-            case "attack" -> List.of(dialogs.item(PackAssets.BOMB, "tutorial.intro.item-bomb", values));
-            case "defend" -> List.of(dialogs.item(PackAssets.DEFUSE_KIT, "tutorial.intro.item-kit", values));
-            case "shop" -> List.of(dialogs.item(PackAssets.PAINT_GRENADE, "tutorial.intro.item-grenade", values),
-                    dialogs.item(PackAssets.SMOKE_GRENADE, "tutorial.intro.item-smoke", values));
+            case "attack" -> List.of(dialogs.item(player, PackAssets.BOMB, "tutorial.intro.item-bomb", values));
+            case "defend" -> List.of(dialogs.item(player, PackAssets.DEFUSE_KIT, "tutorial.intro.item-kit", values));
+            case "shop" -> List.of(dialogs.item(player, PackAssets.PAINT_GRENADE, "tutorial.intro.item-grenade", values),
+                    dialogs.item(player, PackAssets.SMOKE_GRENADE, "tutorial.intro.item-smoke", values));
             default -> List.of();
         };
         List<TutorialDialogs.Button> buttons = new java.util.ArrayList<>();
@@ -118,9 +118,9 @@ public final class Tutorial {
                 startGuided(p);
             }));
         }
-        dialogs.show(player, messages.get("tutorial.intro.title", Placeholder.unparsed("page", Integer.toString(page + 1)),
+        dialogs.show(player, messages.get(player, "tutorial.intro.title", Placeholder.unparsed("page", Integer.toString(page + 1)),
                         Placeholder.unparsed("pages", Integer.toString(PAGES.length))),
-                PICTURES[page], messages.get(key, values), items, buttons);
+                PICTURES[page], messages.get(player, key, values), items, buttons);
     }
 
     /** The rules' numbers for the texts: seconds to plant, defuse and so on, rounds to win. */
@@ -143,8 +143,8 @@ public final class Tutorial {
 
     /** The {@code /tutorial} menu: watch the intro again or play the guided match. */
     public void menu(Player player) {
-        dialogs.show(player, messages.get("tutorial.menu.title"), PackAssets.CARD_BOTS,
-                messages.get("tutorial.menu.text", values()), List.of(),
+        dialogs.show(player, messages.get(player, "tutorial.menu.title"), PackAssets.CARD_BOTS,
+                messages.get(player, "tutorial.menu.text", values()), List.of(),
                 List.of(new TutorialDialogs.Button("tutorial.button.intro", p -> intro(p, 0, () -> { })),
                         new TutorialDialogs.Button("tutorial.button.guided", p -> {
                             p.closeDialog();
@@ -195,8 +195,8 @@ public final class Tutorial {
                 return;
             }
             task[0].cancel();
-            dialogs.show(p, messages.get("tutorial.done.title"), PackAssets.CARD_ROUNDS,
-                    messages.get("tutorial.done.text", values()), List.of(),
+            dialogs.show(p, messages.get(p, "tutorial.done.title"), PackAssets.CARD_ROUNDS,
+                    messages.get(p, "tutorial.done.text", values()), List.of(),
                     List.of(new TutorialDialogs.Button("tutorial.button.again", q -> {
                                 q.closeDialog();
                                 startGuided(q);

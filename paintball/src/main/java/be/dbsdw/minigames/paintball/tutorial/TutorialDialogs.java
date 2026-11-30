@@ -72,8 +72,8 @@ final class TutorialDialogs {
         return PackItems.item(Material.PAPER, model, null);
     }
 
-    Item item(String model, String key, TagResolver... resolvers) {
-        return new Item(packItem(model), messages.get(key, resolvers));
+    Item item(Player player, String model, String key, TagResolver... resolvers) {
+        return new Item(packItem(model), messages.get(player, key, resolvers));
     }
 
     /**
@@ -91,8 +91,8 @@ final class TutorialDialogs {
         }
         List<ActionButton> actions = new ArrayList<>();
         for (Button b : buttons) {
-            actions.add(ActionButton.builder(messages.get(b.key()))
-                    .tooltip(messages.get(b.key() + "-tooltip"))
+            actions.add(ActionButton.builder(messages.get(player, b.key()))
+                    .tooltip(messages.get(player, b.key() + "-tooltip"))
                     .width(BUTTON_WIDTH)
                     .action(DialogAction.customClick((response, audience) -> {
                         if (audience instanceof Player p) {
