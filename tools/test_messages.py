@@ -12,7 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CALL = re.compile(r'messages\.(?:get|raw)\(\s*"([a-z0-9_.\-]+)"')
-TERNARY = re.compile(r'messages\.get\([^;]*?\?\s*"([a-z0-9_.\-]+)"\s*:\s*"([a-z0-9_.\-]+)"')
+# A class's own text("key", ...) helper around messages.get (not Component.text).
+HELPER = re.compile(r'(?<![.\w])text\(\s*"([a-z0-9_.\-]+)"')
+TERNARY = re.compile(r'(?:messages\.get|(?<![.\w])text)\([^;]*?\?\s*"([a-z0-9_.\-]+)"\s*:\s*"([a-z0-9_.\-]+)"')
 FLAG_EVENT = re.compile(r'flagEvent\(\s*"([a-z0-9_.\-]+)"')
 
 
@@ -37,7 +39,7 @@ class MessageKeysTest(unittest.TestCase):
                 keys = yaml_keys(ROOT / module / f"src/main/resources/messages_{lang}.yml")
                 for java in (ROOT / module / "src/main/java").rglob("*.java"):
                     text = java.read_text(encoding="utf-8")
-                    used = set(CALL.findall(text))
+                    used = set(CALL.findall(text)) | set(HELPER.findall(text))
                     for a, b in TERNARY.findall(text):
                         used |= {a, b}
                     used |= set(FLAG_EVENT.findall(text))

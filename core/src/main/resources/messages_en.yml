@@ -1,7 +1,7 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 13
+version: 14
 
 no-ticket: "<red>You can only get in through survival.<newline><gray>Type <white>/minigames</white> there."
 unavailable: "<red>The minigames are closed for a moment. Try again shortly."
@@ -247,7 +247,6 @@ progress:
   # The progress menu (/level, the lobby bottle and the games menu button).
   menu:
     title: "<#D9C78F>Progress"
-    title-game: "<#D9C78F>Progress <dark_gray>· <game>"
     back: "<gray>« Back"
     account: "<#D9C78F><bold>Minigames</bold> <gray>· level <white><level>"
     account-level: "<gray>Your minigames level: <white><level>"
@@ -257,8 +256,7 @@ progress:
     max: "<#9CC05A>Maximum level reached"
     modes-open: "<gray>Playable: <white><open></white> of <white><total></white> modes"
     all-open: "<#9CC05A>All modes playable"
-    click-game: "<#D9C78F>Click to see what you unlock"
-    mode-open: "<#9CC05A>✔ Playable from the start"
+    click-game: "<#D9C78F>Click for your level road"
     mode-unlocked: "<#9CC05A>✔ Unlocked <dark_gray>· <gray>level <white><need>"
     mode-next: "<#FFB52E>★ Next goal <dark_gray>· <gray>level <white><need></white>, <white><missing></white> XP to go"
     mode-next-hint: "<gray>Play rounds of <game> to unlock this"
@@ -268,3 +266,20 @@ progress:
     earn-result: "<gray>Win: <white>+<win> XP <dark_gray>· <gray>draw: <white>+<draw> XP"
     earn-stat: "<gray><stat>: <white>+<xp> XP <dark_gray>each"
     earn-min: "<dark_gray>Rounds shorter than <seconds> seconds do not count"
+    # The level road: one tile per level, snaking through the chest; the count on a tile is its level.
+    road:
+      title: "<#D9C78F><name> <dark_gray>· <gray>level road <dark_gray>(<page>/<pages>)"
+      account: "Minigames"
+      click: "<#D9C78F>Click for your level road"
+      here: "<#FFB52E><bold>Level <level></bold> <dark_gray>· <gray>you are here"
+      top: "<#FFB52E><bold>Level <level></bold> <dark_gray>· <gray>the end of the road"
+      done: "<#9CC05A>Level <level>"
+      done-lore: "<#9CC05A>✔ Reached"
+      todo: "<gray>Level <level>"
+      todo-lore: "<white><missing></white> <gray>XP to go"
+      reward-level: "<gray>Unlocks at level <white><level>"
+      reward-also: "<gray>+ <name>"
+      prev: "<gray>« Previous"
+      next: "<gray>Next »"
+      page-levels: "<dark_gray>Levels <from> to <to>"
+      jump: "<#D9C78F>Click to go to your own level"
