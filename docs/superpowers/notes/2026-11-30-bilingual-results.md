@@ -33,9 +33,14 @@ configuration phase, so the first items on the other server are already in the r
 - Skript: checked after the first report (which was wrong to call it Dutch-only). The Bazaar scripts already have their own
   bilingual layer: about 650 `bzT("nl", "en")` calls, a per-player choice in `{bazaar::lang::<uuid>}` ("en", else Dutch),
   chosen in `/shop` (Taal · Language) or `/shop taal`. It is not connected to DbsdwLang: an unset player is Dutch there,
-  whatever DbsdwLang says. Texts that do not use `bzT` (about 190 lines): `bazaar_admin` (88, staff), `kingevent` (54, mixed
+  whatever DbsdwLang says (**linked afterwards, see below**). Texts that do not use `bzT` (about 190 lines): `bazaar_admin` (88, staff), `kingevent` (54, mixed
   Dutch/English broadcasts), `maintenance` (19), `serverstart` (14), `leaderboards` (7), `bazaar_catalog` (6), `tips` (3),
-  `bazaar_recipes` (2), `opgear` (1). Nothing in the scripts was changed.
+  `bazaar_recipes` (2), `opgear` (1).
+- Linked on server 4 with `tools/bazaar-language-link.py` (`bazaar_core.sk`, `bazaar_gui.sk`; originals in node1
+  `/root/lang-backup-3011/skript/`): a player without a Bazaar choice gets `placeholder "dbsdwlang_lang"`, so the shop
+  follows DbsdwLang and `/language`; the shop's own language button still wins ("nl" is now saved explicitly).
+  Skript loaded "All scripts loaded without errors" (379 structures). A bot saw "Building & Decor" after `/language en`
+  and "Bouwen & Decoratie" after `/language nl`.
 - DbsdwLink messages, the WorldGuard "Welkom" greeting, LiteBans and EssentialsC texts (server-wide languages): unchanged.
 - TAB and FancyHolograms rendering per viewer was not checked with a client (the placeholders resolve; both plugins
   evaluate placeholders per player).
