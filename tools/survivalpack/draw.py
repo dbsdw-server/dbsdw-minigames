@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Draw the DBSDW survival pack (textures + the JSON that uses them) into survivalpack/.
+
+Needs Pillow. The host has no pip, so run it in the local docker image (see memory / README):
+    docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src dbsdw-pillow python tools/survivalpack/draw.py
+
+Everything is drawn from code with a fixed random seed, so the PNGs only change when this script does.
+Then build the zip with: python3 tools/build_pack.py --src survivalpack --name dbsdw-survival-pack.zip
+
+Look: warm parchment inside an oak frame, leaf corners, recessed slots; survival, not army.
+Glyphs (font dbsdw:survival), kept in step with SurvivalUi:
+  \\ue200-\\ue204 menu backgrounds (quests, quest tier, quest detail, profile, collections), 176x222,
+  \\ue210 / \\ue211 progress bar piece full / empty (white, tinted by the text colour),
+  \\uf800 = -8 px, \\uf801 = -169 px (move to the menu's left edge and back).
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[2] / "survivalpack"
+ASSETS = ROOT / "assets" / "dbsdw"
+
+WOOD_DARK = (74, 50, 32, 255)
+WOOD = (122, 86, 52, 255)
+WOOD_LIGHT = (150, 109, 68, 255)
+PARCHMENT = (234, 223, 196, 255)
+PARCHMENT_DARK = (214, 198, 160, 255)
+SLOT = (201, 180, 140, 255)
+SLOT_SHADOW = (150, 128, 92, 255)
+SLOT_LIGHT = (246, 238, 218, 255)
+LEAF = (94, 140, 58, 255)
+LEAF_LIGHT = (127, 176, 79, 255)
+INK = (63, 42, 20, 255)
+TIERS = {"beginner": (143, 203, 107), "apprentice": (95, 179, 161), "skilled": (108, 155, 210),
+         "expert": (176, 124, 216), "master": (232, 184, 74)}
+
+
+def save(img: Image.Image, rel: str) -> None:
+    path = ASSETS / "textures" / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path, optimize=True)
+
+
+def write_json(rel: str, data: dict, root: Path = ASSETS) -> None:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+# ---- menu backgrounds ----------------------------------------------------------------------------------------------
+
+def slot(d: ImageDraw.ImageDraw, x: int, y: int) -> None:
+    """An 18x18 recessed slot whose top-left corner is (x, y), like vanilla's but in parchment tones."""
+    d.rectangle([x, y, x + 17, y + 17], fill=SLOT)
+    d.line([x, y, x + 16, y], fill=SLOT_SHADOW)
+    d.line([x, y, x, y + 16], fill=SLOT_SHADOW)
+    d.line([x + 1, y + 17, x + 17, y + 17], fill=SLOT_LIGHT)
+    d.line([x + 17, y + 1, x + 17, y + 17], fill=SLOT_LIGHT)
+
+
+def leaf_corner(d: ImageDraw.ImageDraw, x: int, y: int, fx: int, fy: int) -> None:
+    """A small sprig of leaves in a corner; fx/fy (+1/-1) point it into the panel."""
+    for i in range(7):
+        d.point((x + fx * i, y + fy * (i // 2)), fill=LEAF)
+    for lx, ly in [(2, 1), (4, 2), (6, 3), (1, 3), (3, 4)]:
+        d.point((x + fx * lx, y + fy * ly), fill=LEAF_LIGHT)
+        d.point((x + fx * (lx + 1), y + fy * ly), fill=LEAF)
+
+
+def ornament(d: ImageDraw.ImageDraw, kind: str, x: int, y: int) -> None:
+    """A 10x10 picture at the right of the title band."""
+    if kind == "quests":  # open book
+        d.rectangle([x, y + 2, x + 4, y + 8], fill=(246, 238, 218, 255), outline=INK)
+        d.rectangle([x + 5, y + 2, x + 9, y + 8], fill=(246, 238, 218, 255), outline=INK)
+        for r in (4, 6):
+            d.line([x + 1, y + r, x + 3, y + r], fill=SLOT_SHADOW)
+            d.line([x + 6, y + r, x + 8, y + r], fill=SLOT_SHADOW)
+    elif kind == "tier":  # banner
+        d.line([x + 1, y, x + 8, y], fill=WOOD_DARK)
+        d.polygon([(x + 2, y + 1), (x + 7, y + 1), (x + 7, y + 9), (x + 4, y + 7), (x + 2, y + 9)], fill=(176, 64, 48, 255))
+        d.point((x + 4, y + 4), fill=(232, 184, 74, 255))
+    elif kind == "detail":  # scroll
+        d.rectangle([x + 1, y + 1, x + 8, y + 8], fill=(246, 238, 218, 255), outline=INK)
+        d.line([x, y + 1, x + 9, y + 1], fill=WOOD)
+        d.line([x, y + 8, x + 9, y + 8], fill=WOOD)
+        for r in (3, 5):
+            d.line([x + 2, y + r, x + 7, y + r], fill=SLOT_SHADOW)
+    elif kind == "profile":  # shield
+        d.polygon([(x + 1, y), (x + 8, y), (x + 8, y + 5), (x + 4, y + 9), (x + 1, y + 5)], fill=(108, 155, 210, 255), outline=INK)
+        d.line([x + 4, y + 1, x + 4, y + 7], fill=(232, 184, 74, 255))
+    elif kind == "collections":  # chest
+        d.rectangle([x, y + 2, x + 9, y + 9], fill=WOOD_LIGHT, outline=WOOD_DARK)
+        d.line([x, y + 5, x + 9, y + 5], fill=WOOD_DARK)
+        d.rectangle([x + 4, y + 4, x + 5, y + 6], fill=(232, 184, 74, 255))
+
+
+def background(kind: str, seed: int) -> Image.Image:
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (176, 222), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # oak frame with grain
+    d.rounded_rectangle([0, 0, 175, 221], radius=4, fill=WOOD, outline=WOOD_DARK)
+    for _ in range(140):
+        x, y = rnd.randrange(2, 174), rnd.randrange(2, 220)
+        d.line([x, y, x + rnd.randrange(2, 6), y], fill=WOOD_LIGHT if rnd.random() < 0.5 else WOOD_DARK)
+    # parchment
+    d.rounded_rectangle([4, 4, 171, 217], radius=2, fill=PARCHMENT)
+    for _ in range(900):
+        x, y = rnd.randrange(5, 171), rnd.randrange(5, 217)
+        d.point((x, y), fill=PARCHMENT_DARK)
+    # title band and ornament
+    d.line([6, 15, 169, 15], fill=PARCHMENT_DARK)
+    ornament(d, kind, 160, 4)
+    # container slots (6 rows) and the player inventory (3 rows + hotbar)
+    for row in range(6):
+        for col in range(9):
+            slot(d, 7 + col * 18, 17 + row * 18)
+    # divider: a vine between the menu and the inventory, after the client's "Inventory" label at (8, 128)
+    for x in range(70, 166):
+        d.point((x, 132 + (1 if (x // 6) % 2 else 0)), fill=LEAF)
+        if x % 12 == 3:
+            d.point((x, 131), fill=LEAF_LIGHT)
+            d.point((x + 1, 131), fill=LEAF_LIGHT)
+    for row in range(3):
+        for col in range(9):
+            slot(d, 7 + col * 18, 139 + row * 18)
+    for col in range(9):
+        slot(d, 7 + col * 18, 197)
+    # leaf corners on the frame
+    leaf_corner(d, 2, 2, 1, 1)
+    leaf_corner(d, 173, 2, -1, 1)
+    leaf_corner(d, 2, 219, 1, -1)
+    leaf_corner(d, 173, 219, -1, -1)
+    return img
+
+
+# ---- small glyphs and item icons -----------------------------------------------------------------------------------
+
+def bar_piece(full: bool) -> Image.Image:
+    img = Image.new("RGBA", (4, 7), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    colour = (255, 255, 255, 255) if full else (200, 200, 200, 255)
+    d.rectangle([0, 1, 3, 5], fill=colour)
+    d.line([1, 0, 2, 0], fill=colour)
+    d.line([1, 6, 2, 6], fill=colour)
+    return img
+
+
+def tier_badge(colour: tuple[int, int, int], level: int) -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    dark = tuple(max(0, c - 70) for c in colour) + (255,)
+    light = tuple(min(255, c + 50) for c in colour) + (255,)
+    d.ellipse([1, 1, 14, 14], fill=colour + (255,), outline=dark)
+    d.arc([3, 3, 12, 12], 200, 290, fill=light)
+    # one pip per level, in a row
+    start = 8 - level
+    for n in range(level):
+        d.rectangle([start + n * 2, 7, start + n * 2, 9], fill=(255, 250, 230, 255))
+    d.line([6, 14, 4, 15], fill=dark)
+    d.line([9, 14, 11, 15], fill=dark)
+    return img
+
+
+def claim_icon() -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 6, 13, 14], fill=(150, 109, 68, 255), outline=WOOD_DARK)
+    d.rectangle([2, 4, 13, 7], fill=(170, 125, 78, 255), outline=WOOD_DARK)
+    d.rectangle([7, 6, 8, 9], fill=(232, 184, 74, 255))
+    for x, y in [(4, 1), (11, 2), (8, 0)]:
+        d.point((x, y), fill=(255, 236, 140, 255))
+        d.point((x - 1, y + 1), fill=(255, 236, 140, 160))
+        d.point((x + 1, y + 1), fill=(255, 236, 140, 160))
+    return img
+
+
+def sun_icon() -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for x0, y0, x1, y1 in [(7, 0, 8, 2), (7, 13, 8, 15), (0, 7, 2, 8), (13, 7, 15, 8)]:
+        d.rectangle([x0, y0, x1, y1], fill=(240, 190, 60, 255))
+    for p in [(2, 2), (13, 2), (2, 13), (13, 13)]:
+        d.point(p, fill=(240, 190, 60, 255))
+    d.ellipse([3, 3, 12, 12], fill=(255, 214, 80, 255), outline=(214, 150, 40, 255))
+    return img
+
+
+def calendar_icon() -> Image.Image:
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([1, 2, 14, 14], fill=(246, 238, 218, 255), outline=INK)
+    d.rectangle([1, 2, 14, 5], fill=(108, 155, 210, 255), outline=INK)
+    for r in range(2):
+        for c in range(4):
+            d.point((3 + c * 3, 8 + r * 3), fill=SLOT_SHADOW)
+    d.point((9, 11), fill=(176, 64, 48, 255))
+    d.line([4, 1, 4, 3], fill=INK)
+    d.line([11, 1, 11, 3], fill=INK)
+    return img
+
+
+def pack_icon() -> Image.Image:
+    img = background("quests", 99).crop((0, 0, 64, 64)).resize((128, 128), Image.NEAREST)
+    d = ImageDraw.Draw(img)
+    d.rectangle([28, 34, 62, 94], fill=(246, 238, 218, 255), outline=INK, width=3)
+    d.rectangle([66, 34, 100, 94], fill=(246, 238, 218, 255), outline=INK, width=3)
+    for y in range(46, 86, 10):
+        d.line([34, y, 56, y], fill=SLOT_SHADOW, width=2)
+        d.line([72, y, 94, y], fill=SLOT_SHADOW, width=2)
+    d.ellipse([88, 14, 116, 42], fill=LEAF_LIGHT, outline=LEAF, width=3)
+    return img
+
+
+# ---- JSON ----------------------------------------------------------------------------------------------------------
+
+BACKGROUNDS = [("quests", ""), ("tier", ""), ("detail", ""), ("profile", ""), ("collections", "")]
+ICONS = {"quest_claim": claim_icon, "quest_daily": sun_icon, "quest_weekly": calendar_icon}
+# Our sound events (UiSound.packEvent) layered from vanilla sound files the client already has.
+SOUNDS = {
+    "survival.ui.click": [("random/click", 0.5, 1.3)],
+    "survival.ui.page": [("item/book/page1", 0.9, 1.0), ("item/book/page2", 0.9, 1.05)],
+    "survival.ui.deny": [("note/bass", 0.7, 0.6)],
+    "survival.ui.deliver": [("random/pop", 0.8, 0.9), ("random/orb", 0.4, 0.8)],
+    "survival.quest.progress": [("note/chime", 0.45, 1.6)],
+    "survival.quest.complete": [("ui/toast/challenge_complete", 0.6, 1.0)],
+    "survival.quest.claim": [("random/levelup", 0.7, 1.1), ("random/orb", 0.6, 1.2)],
+    "survival.tier.unlock": [("block/beacon/activate", 0.8, 1.2), ("note/bell", 0.6, 1.0)],
+}
+
+
+def main() -> None:
+    providers = []
+    for n, (kind, char) in enumerate(BACKGROUNDS):
+        save(background(kind, 1000 + n), f"font/menu_{kind}.png")
+        providers.append({"type": "bitmap", "file": f"dbsdw:font/menu_{kind}.png", "ascent": 13, "height": 222, "chars": [char]})
+    save(bar_piece(True), "font/bar_full.png")
+    save(bar_piece(False), "font/bar_empty.png")
+    providers.append({"type": "bitmap", "file": "dbsdw:font/bar_full.png", "ascent": 7, "height": 7, "chars": [""]})
+    providers.append({"type": "bitmap", "file": "dbsdw:font/bar_empty.png", "ascent": 7, "height": 7, "chars": [""]})
+    providers.append({"type": "space", "advances": {"": -8, "": -169}})
+    write_json("font/survival.json", {"providers": providers})
+
+    icons = dict(ICONS)
+    for level, (tier, colour) in enumerate(TIERS.items(), start=1):
+        icons[f"tier_{tier}"] = lambda c=colour, lv=level: tier_badge(c, lv)
+    for name, draw in icons.items():
+        save(draw(), f"item/{name}.png")
+        write_json(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dbsdw:item/{name}"}})
+        write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"dbsdw:item/{name}"}})
+
+    write_json("sounds.json", {event: {"sounds": [{"name": f"minecraft:{f}", "volume": v, "pitch": p} for f, v, p in layers]}
+                               for event, layers in SOUNDS.items()})
+    write_json("pack.mcmeta", {"pack": {"description": "DBSDW Survival", "min_format": [97, 1], "max_format": [97, 1]}}, ROOT)
+    pack_icon().save(ROOT / "pack.png", optimize=True)
+    print(f"drew {len(BACKGROUNDS)} backgrounds, 2 bar pieces, {len(icons)} icons, {len(SOUNDS)} sounds into {ROOT}")
+
+
+if __name__ == "__main__":
+    main()

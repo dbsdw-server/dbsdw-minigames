@@ -1,0 +1,74 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/menu_quests.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue200"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/menu_tier.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue201"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/menu_detail.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue202"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/menu_profile.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue203"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/menu_collections.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue204"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/bar_full.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "\ue210"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/bar_empty.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "\ue211"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\uf800": -8,
+        "\uf801": -169
+      }
+    }
+  ]
+}

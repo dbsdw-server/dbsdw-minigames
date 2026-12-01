@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "DBSDW Survival",
+    "min_format": [
+      97,
+      1
+    ],
+    "max_format": [
+      97,
+      1
+    ]
+  }
+}

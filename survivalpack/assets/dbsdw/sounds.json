@@ -1,0 +1,94 @@
+{
+  "survival.ui.click": {
+    "sounds": [
+      {
+        "name": "minecraft:random/click",
+        "volume": 0.5,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "survival.ui.page": {
+    "sounds": [
+      {
+        "name": "minecraft:item/book/page1",
+        "volume": 0.9,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:item/book/page2",
+        "volume": 0.9,
+        "pitch": 1.05
+      }
+    ]
+  },
+  "survival.ui.deny": {
+    "sounds": [
+      {
+        "name": "minecraft:note/bass",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "survival.ui.deliver": {
+    "sounds": [
+      {
+        "name": "minecraft:random/pop",
+        "volume": 0.8,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:random/orb",
+        "volume": 0.4,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "survival.quest.progress": {
+    "sounds": [
+      {
+        "name": "minecraft:note/chime",
+        "volume": 0.45,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "survival.quest.complete": {
+    "sounds": [
+      {
+        "name": "minecraft:ui/toast/challenge_complete",
+        "volume": 0.6,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "survival.quest.claim": {
+    "sounds": [
+      {
+        "name": "minecraft:random/levelup",
+        "volume": 0.7,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:random/orb",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "survival.tier.unlock": {
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/activate",
+        "volume": 0.8,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:note/bell",
+        "volume": 0.6,
+        "pitch": 1.0
+      }
+    ]
+  }
+}
