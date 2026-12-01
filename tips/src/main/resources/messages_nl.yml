@@ -1,0 +1,199 @@
+# DbsdwTips spelersberichten (MiniMessage), Nederlands.
+# Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en het nieuwe.
+version: 1
+
+tips:
+  line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
+  button:
+    more: "<#8FCB6B>[Meer]</#8FCB6B>"
+    more-hover: "<gray>Lees de hele tip"
+    got-it: "<dark_gray>[Begrepen]</dark_gray>"
+    got-it-hover: "<gray>Dit weet ik, toon het niet meer"
+  got-it: "<dark_gray>✔ <gray>Tip <name> <gray>staat op gedaan. Alle tips: <#D9C78F>/tips"
+  dialog:
+    title: "<#D9C78F>Tip: <name>"
+    got-it: "✔ Begrepen"
+    got-it-tooltip: "Zet deze tip op gedaan; hij komt niet meer terug"
+    all: "Alle tips"
+    all-tooltip: "Open /tips"
+    close: "Sluiten"
+    close-tooltip: "Sluit dit venster"
+    not-for-you: "<newline><newline><gray><i>Dit is een leerlingenvoordeel: zie de tip 'Leerlingenvoordelen'.</i>"
+  menu:
+    title: "Tips <dark_gray>· <done>/<total> gedaan"
+    name: "<#D9C78F><name>"
+    name-done: "<#8FCB6B><name> <dark_gray>✔"
+    done: "<#8FCB6B>✔ Gedaan"
+    todo: "<#D9C78F>● Nog niet gedaan"
+    not-for-you: "<dark_gray>✖ Leerlingenvoordeel (zie 'Leerlingenvoordelen')"
+    click: "<dark_gray>Klik om meer te lezen"
+    info: "<#D9C78F>Tips"
+    info-lore: "Tips komen vanzelf terwijl je speelt,<newline>één per keer, alleen als ze passen.<newline>Gedane tips komen nooit terug.<newline>Ga over een tip om hem te lezen, klik voor meer."
+    tutorial: "<#D9C78F>Uitleg"
+    tutorial-lore: "Bekijk de uitleg over Welkom, Quests<newline>of Collecties opnieuw.<newline><dark_gray>Ook: /tutorial"
+
+intro:
+  first-time: "<dark_gray>» <gray>De eerste keer hier? Eerst een korte uitleg."
+  page: " <dark_gray>(<page>/<pages>)"
+  button:
+    skip: "Overslaan"
+    skip-tooltip: "Sla de uitleg over (opnieuw bekijken met /tutorial)"
+    back: "◀ Terug"
+    back-tooltip: "De vorige pagina"
+    next: "Volgende ▶"
+    next-tooltip: "De volgende pagina"
+    done: "Aan de slag!"
+    done-tooltip: "Sluit de uitleg"
+  welcome:
+    0:
+      title: "<#D9C78F>Welkom op DBSDW Survival"
+      text: "De officiële Minecraft-server van <#D9C78F>Don Bosco Sint-Denijs-Westrem</#D9C78F>: gemaakt door leerlingen, voor leerlingen. Gasten zijn ook welkom!<newline><newline>Overleef, bouw je basis, handel met anderen en klim van <#8FCB6B>Beginner</#8FCB6B> tot <#E8B84A>Meester</#E8B84A> met quests en collecties."
+    1:
+      title: "<#D9C78F>De regels, kort"
+      text: "<#8FCB6B>✔</#8FCB6B> Wees respectvol: geen pesten, haat of bedreigingen.<newline><#8FCB6B>✔</#8FCB6B> Speel eerlijk: geen hacks, x-ray, auto-clickers, dupen of bugs misbruiken.<newline><#8FCB6B>✔</#8FCB6B> Blijf van andermans bouwwerken en spullen af, geen oplichting.<newline><#8FCB6B>✔</#8FCB6B> Hou de chat proper: geen spam of reclame.<newline><newline>Alle regels en straffen: <click:open_url:'https://dbsdw.com/rules'><u><#D9C78F>dbsdw.com/rules</#D9C78F></u></click>"
+    2:
+      title: "<#D9C78F>De winkel"
+      text: "Typ <#D9C78F>/shop</#D9C78F> om de bazaar te openen: koop wat je nodig hebt en verkoop wat je verzameld hebt. De prijzen bewegen mee met wat iedereen koopt en verkoopt.<newline><newline>Meer tips komen vanzelf terwijl je speelt, één per keer. Lees ze allemaal met <#D9C78F>/tips</#D9C78F> en bekijk dit opnieuw met <#D9C78F>/tutorial</#D9C78F>. Veel plezier!"
+  quests:
+    0:
+      title: "<#D9C78F>Quests"
+      text: "Het questboek heeft quests voor elke rang, van <#8FCB6B>Beginner</#8FCB6B> tot <#E8B84A>Meester</#E8B84A>. De meeste tellen wat je toch al doet: mijnen, boeren, vechten, verkennen.<newline><newline>Voltooi quests en speel om te stijgen: een hogere rang opent moeilijkere quests met betere beloningen."
+    1:
+      title: "<#D9C78F>Dagelijks en wekelijks"
+      text: "Elke dag krijg je <#D9C78F>3 dagquests</#D9C78F> en elke week <#D9C78F>3 weekquests</#D9C78F>, gekozen voor jouw rang. Ze tellen vanaf het moment dat je ze krijgt.<newline><newline>Voltooi meerdere dagen na elkaar alle dagquests voor een streakbonus."
+
+    2:
+      title: "<#D9C78F>Inleveren, volgen, ophalen"
+      text: "Sommige quests vragen items: open de quest en klik op het doel om ze <#D9C78F>in te leveren</#D9C78F>.<newline><newline><#D9C78F>Volg</#D9C78F> een quest om tijdens het spelen zijn voortgang op je scherm te zien.<newline><newline>Klaar? Klik op <#8FCB6B>Ophalen</#8FCB6B> voor je geld, items of voordelen."
+  collections:
+    0:
+      title: "<#D9C78F>Collecties"
+      text: "Je collectie heeft honderden items en wezens om te <#D9C78F>ontdekken</#D9C78F>: grondstoffen, decoratieve blokken, zeldzame vondsten en mobs.<newline><newline>Raap een item op, craft of smelt het en het telt. Wezens tellen als je ze verslaat."
+    1:
+      title: "<#D9C78F>Levels en bonussen"
+      text: "Elk item stijgt van <#D9C78F>I tot V</#D9C78F> hoe meer je verzamelt, en elk level levert geld op.<newline><newline>Maak een hele categorie vol voor een extra bonus: <#8FCB6B>rechtsklik</#8FCB6B> erop in het menu om hem op te halen. Je collectie staat ook in je <#D9C78F>/profile</#D9C78F>."
+
+tutorial:
+  title: "<#D9C78F>Uitleg"
+  text: "Kies een uitleg om opnieuw te bekijken.<newline><newline><gray>Alle tips staan in <#D9C78F>/tips</#D9C78F>."
+  button:
+    welcome: "Welkom"
+    welcome-tooltip: "Wat de server is, de regels en de winkel"
+    quests: "Quests"
+    quests-tooltip: "Rangen, dag- en weekquests, ophalen"
+    collections: "Collecties"
+    collections-tooltip: "Items en wezens ontdekken, levels"
+    tips: "Alle tips"
+    tips-tooltip: "Open /tips"
+
+tip:
+  student:
+    name: "Leerlingenvoordelen"
+    short: "Zit je op Don Bosco SDW? Verifieer je voor /tpa, /back en homes."
+    hover: "Log in op <#D9C78F>dbsdw.com/login</#D9C78F> met je schoolmail<newline>en typ daarna <#D9C78F>/link <i>code</i></#D9C78F> in het spel."
+    text: "Leerlingen van Don Bosco Sint-Denijs-Westrem krijgen extra voordelen: <#D9C78F>/tpa</#D9C78F>, <#D9C78F>/back</#D9C78F>, homes en een leerlingenbadge.<newline><newline>1. Ga naar <click:open_url:'https://dbsdw.com/login'><u><#D9C78F>dbsdw.com/login</#D9C78F></u></click> en verifieer met je schoolmail (achternaamvoornaam@donboscosdw.be).<newline>2. Klik op je accountpagina op <i>Koppelcode aanvragen</i>.<newline>3. Typ hier in de chat <#D9C78F>/link <i>code</i></#D9C78F>. Je voordelen werken meteen."
+  sethome:
+    name: "Je home"
+    short: "Het wordt nacht: typ /sethome om deze plek als je home te bewaren."
+    hover: "<#D9C78F>/sethome [naam]</#D9C78F> bewaart waar je staat.<newline>Teleporteer altijd terug met <#D9C78F>/home</#D9C78F>."
+    text: "Typ <#D9C78F>/sethome</#D9C78F> waar je je home wilt, bijvoorbeeld naast je bed of in je basis. Geef een naam om er meerdere te hebben: <#D9C78F>/sethome mijn</#D9C78F>.<newline><newline>Later brengt <#D9C78F>/home</#D9C78F> je terug, en <#D9C78F>/delhome <i>naam</i></#D9C78F> verwijdert er een."
+  home:
+    name: "Terug naar huis"
+    short: "Ver van huis? /home brengt je meteen terug."
+    hover: "<#D9C78F>/home</#D9C78F> of <#D9C78F>/home <i>naam</i></#D9C78F> teleporteert je naar huis.<newline><#D9C78F>/homes</#D9C78F> toont ze allemaal."
+    text: "Je bent ver van je home. Typ <#D9C78F>/home</#D9C78F> om terug te teleporteren, of <#D9C78F>/home <i>naam</i></#D9C78F> voor een andere.<newline><newline>Tip: zet een home op elke belangrijke plek (een mijn, een farm, de basis van een vriend) met <#D9C78F>/sethome <i>naam</i></#D9C78F>."
+  back:
+    name: "Terug waar je was"
+    short: "Gestorven? /back brengt je naar waar je stierf, om je spullen te halen."
+    hover: "<#D9C78F>/back</#D9C78F> brengt je terug naar waar je stierf<newline>of vanwaar je teleporteerde."
+    text: "Typ na een dood <#D9C78F>/back</#D9C78F> om terug te gaan naar de plek waar je stierf en je spullen op te rapen voor ze verdwijnen (5 minuten).<newline><newline>Het werkt ook na een teleport: <#D9C78F>/back</#D9C78F> brengt je naar waar je daarvoor was."
+  tpa:
+    name: "Op bezoek"
+    short: "Iemand bezoeken? /tpa <i>speler</i> vraagt om naar hen te teleporteren."
+    hover: "<#D9C78F>/tpa <i>speler</i></#D9C78F>: jij gaat naar hen.<newline><#D9C78F>/tpahere <i>speler</i></#D9C78F>: zij komen naar jou.<newline>Zij aanvaarden met <#D9C78F>/tpaccept</#D9C78F>."
+    text: "Typ <#D9C78F>/tpa <i>speler</i></#D9C78F> om te vragen of je naar een andere speler mag teleporteren, of <#D9C78F>/tpahere <i>speler</i></#D9C78F> om hen naar jou te vragen.<newline><newline>Zij aanvaarden met <#D9C78F>/tpaccept</#D9C78F> of weigeren met <#D9C78F>/tpdeny</#D9C78F>. Jij doet hetzelfde als iemand het jou vraagt."
+  shop:
+    name: "De winkel"
+    short: "Een volle stack in je tas? Verkoop hem in de /shop."
+    hover: "<#D9C78F>/shop</#D9C78F> opent de bazaar: koop en verkoop bijna alles.<newline>Prijzen veranderen met wat iedereen verhandelt."
+    text: "<#D9C78F>/shop</#D9C78F> (of /winkel) opent de bazaar. Koop blokken, eten, gereedschap en speciale items, en verkoop wat je gefarmd of gemijnd hebt.<newline><newline>Prijzen bewegen: als veel mensen iets verkopen, zakt de prijs even, dus het loont om verschillende dingen te verkopen."
+  sell:
+    name: "Snel verkopen"
+    short: "Inventaris vol? /sell opent een kist: leg items erin, sluit en je krijgt geld."
+    hover: "<#D9C78F>/sell</#D9C78F>: een verkoopkist, sluit om te verkopen.<newline><#D9C78F>/sell hand</#D9C78F> of <#D9C78F>/sell alles</#D9C78F> werken ook."
+    text: "Typ <#D9C78F>/sell</#D9C78F> (of /verkoop) voor een verkoopkist: leg de items erin en sluit hem, en het geld is meteen van jou. <#D9C78F>/sell hand</#D9C78F> verkoopt wat je vasthoudt.<newline><newline>Wat je eerder verkocht staat in <#D9C78F>/sellhistory</#D9C78F>."
+  worth:
+    name: "Wat is het waard?"
+    short: "/worth toont wat je items waard zijn in de winkel."
+    hover: "<#D9C78F>/worth</#D9C78F> toont de waarden per categorie.<newline><#D9C78F>/worthtoggle</#D9C78F> toont of verbergt de waarderegel op items."
+    text: "Items tonen een waarderegel in je inventaris: wat de winkel ervoor betaalt. <#D9C78F>/worth</#D9C78F> (of /waarde) toont alle waarden, <#D9C78F>/worth hand</#D9C78F> checkt het item in je hand.<newline><newline>Liever zonder die extra regel? <#D9C78F>/worthtoggle</#D9C78F> zet hem uit."
+  ah:
+    name: "Veilinghuis"
+    short: "Handel met spelers in het veilinghuis: /ah."
+    hover: "<#D9C78F>/ah</#D9C78F> om te bekijken en kopen,<newline><#D9C78F>/ah verkoop <i>prijs</i></#D9C78F> om te verkopen wat je vasthoudt."
+    text: "In het veilinghuis verkopen spelers aan elkaar. <#D9C78F>/ah</#D9C78F> (of /veiling) toont alles wat te koop is, <#D9C78F>/ah verkoop <i>prijs</i></#D9C78F> zet het item in je hand te koop (bijvoorbeeld <#D9C78F>/ah verkoop 2,5k</#D9C78F>).<newline><newline>Je krijgt je geld ook als je offline bent. Niet verkochte items komen terug in <#D9C78F>/ah ophalen</#D9C78F>."
+  order:
+    name: "Bestellingen"
+    short: "Veel van iets nodig? Laat anderen het voor je verzamelen met /order."
+    hover: "<#D9C78F>/order</#D9C78F>: plaats een bestelling of lever aan die van anderen.<newline>Het geld staat vast, dus leveren betaalt altijd."
+    text: "Met <#D9C78F>/order</#D9C78F> (of /bestelling) vraag je items aan andere spelers, bijvoorbeeld 640 tarwe aan $20 per stuk. Je geld wordt meteen vastgezet, dus wie levert wordt altijd betaald.<newline><newline>Je kan ook zelf leveren aan bestellingen van anderen voor snel geld. Wat jij bestelde haal je op bij <i>Mijn orders</i>."
+  bounty:
+    name: "Premies"
+    short: "Zet een premie op iemands hoofd met /bounty."
+    hover: "<#D9C78F>/bounty</#D9C78F> toont alle premies,<newline><#D9C78F>/bounty <i>speler</i></#D9C78F> zet er een."
+    text: "<#D9C78F>/bounty <i>speler</i></#D9C78F> (of /premie) zet geld op een speler: wie hem doodt, krijgt alles. <#D9C78F>/bounty</#D9C78F> toont iedereen met een premie.<newline><newline>Gevechten moeten eerlijk blijven: geen TP-killen en niet uitloggen tijdens een gevecht (zie de regels)."
+  daily:
+    name: "Dag- en weekquests"
+    short: "Je eerste quest is klaar! Probeer de dag- en weekquests in /quests."
+    hover: "3 dagquests en 3 weekquests, gekozen voor jouw rang.<newline>Alle dagquests na elkaar geeft een streakbonus."
+    text: "In <#D9C78F>/quests</#D9C78F> vind je de <#D9C78F>dagquests</#D9C78F> en <#D9C78F>weekquests</#D9C78F>: elke dag en elke week 3 nieuwe, gekozen voor jouw rang.<newline><newline>Voltooi meerdere dagen na elkaar alle dagquests voor een streakbonus."
+  track:
+    name: "Een quest volgen"
+    short: "Volg een quest om tijdens het spelen zijn voortgang op je scherm te zien."
+    hover: "Open een quest in <#D9C78F>/quests</#D9C78F> en klik op <i>Volgen</i>."
+    text: "Open een quest in <#D9C78F>/quests</#D9C78F> en klik op de enderparel om hem te <#D9C78F>volgen</#D9C78F>. Zijn voortgang staat dan bovenaan je scherm, zodat je ziet hoever je staat zonder het boek te openen."
+  profile:
+    name: "Je profiel"
+    short: "Je bent gestegen! Bekijk je rang en statistieken in /profile."
+    hover: "<#D9C78F>/profile</#D9C78F>: je rang, wat de volgende vraagt,<newline>je quests en je collectie."
+    text: "<#D9C78F>/profile</#D9C78F> toont je rang, wat je nodig hebt voor de volgende, en knoppen naar je quests en collectie.<newline><newline>Rangen komen van je speeltijd en de advancements die je haalde, dus gewoon spelen doet je stijgen."
+  team:
+    name: "Teams"
+    short: "Samen spelen? Maak een team met /team create <i>naam</i>."
+    hover: "<#D9C78F>/team create <i>naam</i></#D9C78F>, <#D9C78F>/team invite <i>speler</i></#D9C78F>,<newline><#D9C78F>/team join <i>team</i></#D9C78F>."
+    text: "Start een team met <#D9C78F>/team create <i>naam</i></#D9C78F> en nodig vrienden uit met <#D9C78F>/team invite <i>speler</i></#D9C78F>. Zij komen erbij met <#D9C78F>/team join <i>team</i></#D9C78F>.<newline><newline>Hou teamnamen vriendelijk: ongepaste teamnamen zijn tegen de regels."
+  chunkloader:
+    name: "Chunk loaders"
+    short: "Farms die blijven draaien als je weg bent: /chunkloader."
+    hover: "Een chunk loader houdt het gebied eromheen geladen,<newline>ook als er niemand in de buurt is."
+    text: "Een <#D9C78F>chunk loader</#D9C78F> is een lodestone die je plaatst: het gebied eromheen (3x3 tot 10x10 chunks) blijft geladen, ook als je ver weg of offline bent. Gewassen groeien, hoppers, ovens en redstone blijven werken.<newline><newline>Koop er een met <#D9C78F>/chunkloader</#D9C78F> of in de winkel. Mob spawners hebben nog altijd een speler in de buurt nodig."
+  stats:
+    name: "Statistieken"
+    short: "Hoe doe jij het? /stats toont je statistieken en de beste spelers."
+    hover: "<#D9C78F>/stats</#D9C78F> of <#D9C78F>/stats <i>speler</i></#D9C78F>:<newline>speeltijd, kills, deaths, mobs en meer."
+    text: "<#D9C78F>/stats</#D9C78F> (of /statistieken) toont je speeltijd, kills, deaths, mobs en afstand, plus de ranglijst. <#D9C78F>/stats <i>speler</i></#D9C78F> toont die van iemand anders."
+  voice:
+    name: "Voicechat"
+    short: "Deze server heeft voicechat in de buurt: installeer de mod Simple Voice Chat."
+    hover: "Met de mod <#D9C78F>Simple Voice Chat</#D9C78F> hoor je<newline>spelers in je buurt. Druk V voor de instellingen."
+    text: "Praat met spelers in je buurt met de mod <#D9C78F>Simple Voice Chat</#D9C78F> (Fabric, Forge of NeoForge, op Modrinth of CurseForge). Hoe dichterbij iemand is, hoe luider je hem hoort.<newline><newline>Druk in het spel op <#D9C78F>V</#D9C78F> voor de instellingen en groepen. Zonder de mod speel je gewoon zoals altijd."
+  king:
+    name: "Kill the King"
+    short: "Let op voor Kill the King: één speler wordt een reuzenkoning, goed voor diamanten."
+    hover: "Een willekeurige speler wordt de King.<newline>Dood de King voor diamanten en word zelf de nieuwe King."
+    text: "Af en toe start <#D9C78F>Kill the King</#D9C78F>: een willekeurige speler wordt een reuzenkoning en zijn coördinaten worden gedeeld. Dood de King voor <#D9C78F>diamanten</#D9C78F> en word zelf de nieuwe King.<newline><newline>Ben jij de King? Overleef zo lang mogelijk!"
+  museum:
+    name: "Het museum"
+    short: "Toon je beste items in je eigen museumzaal; de poort staat op spawn."
+    hover: "Schenk items aan je eigen museumzaal,<newline>neem ze terug wanneer je wilt."
+    text: "Door de museumpoort op spawn kom je in het <#D9C78F>museum</#D9C78F>: iedereen krijgt een eigen zaal om zijn beste items te tonen. Anderen kunnen op bezoek komen.<newline><newline>Je items blijven van jou: neem ze terug wanneer je wilt. Je vindt het ook in <#D9C78F>/collections</#D9C78F> (Mijn museum)."
+  language:
+    name: "Taal"
+    short: "Engels of Nederlands? /taal wisselt de teksten van de server."
+    hover: "<#D9C78F>/taal</#D9C78F> (of /language) om Engels of Nederlands te kiezen."
+    text: "De server praat Engels of Nederlands met je. We kozen er een voor jou; typ <#D9C78F>/taal</#D9C78F> (of <#D9C78F>/language</#D9C78F>) om te wisselen.<newline><newline>Hou het in de chat bij Engels of Nederlands, zodat iedereen kan volgen."
+  name:
+    name: "Je naam"
+    short: "Hou je Minecraft-naam: na een naamswijziging kunnen we je voortgang niet overzetten."
+    hover: "Naamswijzigingen worden niet ondersteund:<newline>je voortgang blijft bij je oude naam."
+    text: "Verander je Minecraft-naam liever niet terwijl je hier speelt. Na een naamswijziging kunnen we je gegevens (geld, homes, voortgang) <#D9C78F>niet</#D9C78F> naar de nieuwe naam overzetten.<newline><newline>Ongepaste namen en skins zijn tegen de regels."

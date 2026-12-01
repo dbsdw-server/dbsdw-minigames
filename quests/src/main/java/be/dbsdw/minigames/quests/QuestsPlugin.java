@@ -56,7 +56,7 @@ public final class QuestsPlugin extends JavaPlugin {
 
             @Override
             public void click(Player viewer) {
-                menus.openBook(viewer);
+                be.dbsdw.minigames.survivalcore.Guide.gate(viewer, "quests", () -> menus.openBook(viewer));
             }
         });
         QuestsCommand command = new QuestsCommand(this, service, menus, messages);

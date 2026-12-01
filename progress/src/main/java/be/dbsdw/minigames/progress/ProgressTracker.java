@@ -72,6 +72,7 @@ final class ProgressTracker implements Listener {
             player.showTitle(Title.title(messages.get(player, "rank-up.title", name), messages.get(player, "rank-up.subtitle", name)));
             player.sendMessage(messages.get(player, "rank-up.chat", name));
             SurvivalUi.get().play(player, UiSound.UNLOCK);
+            be.dbsdw.minigames.survivalcore.Guide.milestone(player, be.dbsdw.minigames.survivalcore.Guide.RANK_UP);
         }
     }
 }
