@@ -131,7 +131,7 @@ minutes), intro versions. Active minutes kept as a counter in PDC.
 ## Texts
 
 `messages_en.yml` and `messages_nl.yml` in the module, each with its own version. Welcome "about": DBSDW survival
-— survive and build in a world whose border grows, trade at the bazaar, climb from Beginner to Master with quests
+— survive and build, trade at the bazaar, climb from Beginner to Master with quests
 and collections, Kill the King events. Rules from `EssentialsC/rules.txt` (respect, no griefing/stealing, no
 cheats, no spam/ads, have fun) plus the name-change note.
 
