@@ -75,6 +75,12 @@ queue:
     title: "<#FFB52E><bold><seconds>"
     subtitle: "<gray>Maak je klaar..."
 
+reward:
+  # Na een openbare match: survival-geld, uitbetaald op survival door de bridge.
+  earned: "<green>+<amount> survival-geld</green> <gray>(uitbetaald op survival)"
+  reduced: "<yellow>+<amount> survival-geld: weer dezelfde tegenstanders, minder beloning."
+  cap: "<yellow>+<amount> survival-geld: daglimiet bereikt."
+
 match:
   start: "<#9CC05A><bold>GO GO GO!"
   start-team: "<gray>Jij vecht voor team <team>"

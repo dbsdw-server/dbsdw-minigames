@@ -55,6 +55,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import be.dbsdw.minigames.core.progress.ProgressMenu;
 import be.dbsdw.minigames.core.progress.ProgressService;
+import be.dbsdw.minigames.core.progress.XpRules;
 import be.dbsdw.minigames.core.stats.StatsStore;
 import be.dbsdw.minigames.core.voice.MatchVoice;
 import be.dbsdw.minigames.core.voice.VoiceRule;
@@ -82,6 +83,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     private final StatsStore stats;
     private final ProgressService progress;
     private final RoomService rooms;
+    private final PublicPlay publicPlay;
     private final SoloMenu solo;
     /** Room id of each running room match. */
     private final Map<RunningMatch, Integer> roomOfMatch = new HashMap<>();
@@ -114,6 +116,8 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         this.copier = new ArenaCopier(plugin);
         this.menus = new MenuListener(plugin, this, messages);
         this.rooms = new RoomService(plugin, new RoomBook(pool, rnd, defaultVoice), pool, messages, this);
+        this.publicPlay = new PublicPlay(plugin, stats, registry, messages,
+                progress == null ? XpRules.defaults().minSeconds() : progress.rules().minSeconds(), rnd);
         this.solo = new SoloMenu(plugin, messages, this::soloModes, this::gameIcon, this::modeIcon, rooms::startSolo);
         registry.onRegister(game -> game.modes().forEach(mode -> addQueues(game, mode)));
     }
@@ -152,6 +156,11 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
 
     public MenuListener menuListener() {
         return menus;
+    }
+
+    /** Rating-balanced teams, rating updates and money for public queue matches; also a join/quit listener. */
+    public PublicPlay publicPlay() {
+        return publicPlay;
     }
 
     public RoomService rooms() {
@@ -284,8 +293,9 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
             plugin.getLogger().info("[queue] " + queue + " start fell through: " + online.size() + " player(s) online");
             return;
         }
-        open(game.get(), mode, arena, world, TeamSplit.split(online, mode.teams(), rnd), null, defaultVoice,
-                java.util.Set.of());
+        boolean rated = mode.teams() == 2 && game.get().publicQueueRules(mode).isPresent();
+        List<List<UUID>> teams = rated ? publicPlay.teams(mode.gameId(), online) : TeamSplit.split(online, mode.teams(), rnd);
+        open(game.get(), mode, arena, world, teams, null, defaultVoice, java.util.Set.of(), rated ? publicPlay : null);
     }
 
     /**
@@ -294,6 +304,12 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
      */
     private boolean open(GameType game, ModeSpec mode, ArenaDefinition arena, World world, List<List<UUID>> teams,
                          Integer roomId, VoiceRule voiceRule, java.util.Set<String> options) {
+        return open(game, mode, arena, world, teams, roomId, voiceRule, options, null);
+    }
+
+    /** {@code publicPlay}: only for public queue matches with rating and money, null otherwise. */
+    private boolean open(GameType game, ModeSpec mode, ArenaDefinition arena, World world, List<List<UUID>> teams,
+                         Integer roomId, VoiceRule voiceRule, java.util.Set<String> options, PublicPlay publicPlay) {
         Optional<ArenaDefinition> template = pool.templateOf(arena.name());
         if (template.isPresent()) {
             try {
@@ -312,7 +328,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
                 teams, resultsTicks, messages, plugin.getLogger(), stats, progress, id -> {
                     queues.remove(id);
                     matchByPlayer.put(id, self[0]);
-                }, voice, voiceRule, "dbsdw-" + (++matchCount), options);
+                }, voice, voiceRule, "dbsdw-" + (++matchCount), options, publicPlay);
         self[0] = match;
         matchesByArena.put(arena.name(), match);
         if (roomId != null) {

@@ -125,6 +125,7 @@ public final class MinigameCorePlugin extends JavaPlugin {
         plugins.registerEvents(manager.rooms().listener(), this);
         plugins.registerEvents(manager.solo(), this);
         plugins.registerEvents(new ProgressListener(progress), this);
+        plugins.registerEvents(manager.publicPlay(), this);
         plugins.registerEvents(new ProgressMenuListener(this), this);
         getServer().getOnlinePlayers().forEach(p -> progress.load(p.getUniqueId()));
         plugins.registerEvents(npc, this);

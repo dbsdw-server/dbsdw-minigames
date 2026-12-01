@@ -60,6 +60,10 @@ final class RunningMatch implements MatchContext {
     /** Unique per match: the prefix of its voice group keys. */
     private final String voiceKey;
     private final TimeWarning timeWarning = new TimeWarning();
+    /** Public queue match of a game with public queue rules: rating and money after it; null otherwise. */
+    private final PublicPlay publicPlay;
+    /** The rosters at the start, leavers included. */
+    private final List<List<UUID>> startTeams;
     /** Room options the host switched on; none for public queue matches. */
     private final java.util.Set<String> options;
 
@@ -69,8 +73,11 @@ final class RunningMatch implements MatchContext {
      */
     RunningMatch(GameType game, ModeSpec mode, ArenaView arena, List<List<UUID>> teams, int resultsTicks,
                  LangMessages messages, Logger log, StatsStore stats, ProgressService progress, Consumer<UUID> onRejoin,
-                 MatchVoice voice, VoiceRule voiceRule, String voiceKey, java.util.Set<String> options) {
+                 MatchVoice voice, VoiceRule voiceRule, String voiceKey, java.util.Set<String> options,
+                 PublicPlay publicPlay) {
         this.options = java.util.Set.copyOf(options);
+        this.publicPlay = publicPlay;
+        this.startTeams = teams.stream().map(List::copyOf).toList();
         this.onRejoin = onRejoin;
         this.voice = voice;
         this.voiceRule = voiceRule;
@@ -246,6 +253,20 @@ final class RunningMatch implements MatchContext {
             deltas.clear();
         }
         Map<UUID, ProgressService.Gain> gains = awardXp(outcome);
+        if (publicPlay != null && !outcome.practice()) {
+            java.util.Set<UUID> present = new java.util.HashSet<>();
+            for (UUID id : state.everyone()) {
+                if (Bukkit.getPlayer(id) != null) {
+                    present.add(id);
+                }
+            }
+            try {
+                publicPlay.finished(game, PublicResult.of(startTeams, present, outcome.winner()), names, ticks / 20,
+                        withBots);
+            } catch (RuntimeException e) {
+                log.log(java.util.logging.Level.SEVERE, "[match] rating/reward after " + mode.key() + " failed", e);
+            }
+        }
         saveStats();
         Component title = outcome.winner().isPresent()
                 ? text("match.win", Placeholder.component("team", teamName(outcome.winner().getAsInt())))

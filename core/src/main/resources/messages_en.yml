@@ -75,6 +75,12 @@ queue:
     title: "<#FFB52E><bold><seconds>"
     subtitle: "<gray>Get ready..."
 
+reward:
+  # After a public match: survival money, paid on survival by the bridge.
+  earned: "<green>+<amount> survival money</green> <gray>(paid on survival)"
+  reduced: "<yellow>+<amount> survival money: same opponents again, reduced reward."
+  cap: "<yellow>+<amount> survival money: daily limit reached."
+
 match:
   start: "<#9CC05A><bold>GO!"
   start-team: "<gray>You are on team <team>"

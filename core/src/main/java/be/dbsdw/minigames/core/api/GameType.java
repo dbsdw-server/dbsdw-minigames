@@ -67,6 +67,14 @@ public interface GameType {
         return java.util.Optional.empty();
     }
 
+    /**
+     * Survival money for the game's public queue matches (modes with {@link #publicQueueRules}). Empty
+     * (the default): no money.
+     */
+    default java.util.Optional<be.dbsdw.minigames.core.reward.RewardRules> rewardRules() {
+        return java.util.Optional.empty();
+    }
+
     /** The game's own stat names (the core adds matches, wins, losses, draws), in display order. */
     default List<String> stats() {
         return List.of();
