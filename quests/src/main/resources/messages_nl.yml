@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 2
+version: 3
 
 tier:
   beginner: "Beginner"
@@ -9,6 +9,24 @@ tier:
   expert: "Expert"
   master: "Meester"
 menu:
+  page:
+    previous: "<#C9A26B>← Pagina <page>/<pages>"
+    next: "<#C9A26B>Pagina <page>/<pages> →"
+  theme:
+    title: "<#D9C78F>Filter op thema"
+    all: "Alle thema's"
+    chosen: "<#8FCB6B>▶ <theme>"
+    other: "<dark_gray>  <gray><theme>"
+    hint: "<dark_gray>Linksklik: volgende · Rechtsklik: vorige"
+  period:
+    daily: "<#E8B84A>Dagquests"
+    weekly: "<#6C9BD2>Weekquests"
+    daily-title: "Dagquests"
+    weekly-title: "Weekquests"
+    done: "<gray>Opgehaald: <white><done></white>/<white><total></white>"
+    resets: "<gray>Nieuwe quests over: <white><time>"
+    streak: "<gray>Dagreeks: <#E8B84A><streak></#E8B84A> <dark_gray>(bonus elke <every> dagen)"
+    none: "<gray>Nog geen quests voor jouw rang"
   close: "<#C9A26B>Sluiten"
   back: "<#C9A26B>Terug"
   book:
@@ -32,6 +50,7 @@ menu:
     unlock-rank: "<dark_gray>• <gray>Haal de rang <tier> <dark_gray>(/profile)"
     unlock-quests: "<dark_gray>• <gray>of werk nog <white><count></white> <tier>-<gray>quests af"
   quest:
+    theme: "<gray>Thema: <white><theme>"
     tier: "<gray>Niveau: <tier>"
     pinned: "<#D9C78F>⌖ Op je scherm gevolgd"
     state:
@@ -88,3 +107,24 @@ admin:
 streak:
   day: "<#D9C78F>✦</#D9C78F> <gray>Alle dagquests klaar! Reeks: <white><streak></white> dag(en)."
   bonus: "<#E8B84A>✦ Reeks van <streak> dagen! Bonus: <amount> munten."
+theme:
+  mining: "Mijnbouw"
+  farming: "Landbouw"
+  combat: "Gevechten"
+  exploring: "Verkennen"
+  building: "Bouwen"
+  nether: "Nether"
+  end: "The End"
+  fishing: "Vissen"
+  crafting: "Maken"
+  enchanting: "Betoveren"
+  brewing: "Brouwen"
+  animals: "Dieren"
+  trading: "Handel"
+  cooking: "Koken"
+  gear: "Uitrusting"
+  ocean: "Oceaan"
+  woodcutting: "Houthakken"
+  adventure: "Avontuur"
+  redstone: "Redstone"
+  misc: "Overig"

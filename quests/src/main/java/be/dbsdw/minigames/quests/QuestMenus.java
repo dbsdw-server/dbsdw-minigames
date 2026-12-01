@@ -87,6 +87,9 @@ final class QuestMenus {
             openBook(player);
         });
 
+        menu.button(29, periodButton(player, ui, snapshot, Quest.Pool.DAILY), e -> openPeriodic(player, Quest.Pool.DAILY));
+        menu.button(33, periodButton(player, ui, snapshot, Quest.Pool.WEEKLY), e -> openPeriodic(player, Quest.Pool.WEEKLY));
+
         Quest pinned = book.quest(service.progress(player).pinned());
         if (pinned != null && snapshot.state(pinned) != Snapshot.State.CLAIMED) {
             menu.button(39, Items.item(Material.COMPASS, messages.get(player, "menu.book.pinned", texts.questTag(player, pinned)),
@@ -132,17 +135,117 @@ final class QuestMenus {
     // ---- one tier -----------------------------------------------------------------------------------------------
 
     void openTier(Player player, Rank tier) {
+        openTier(player, tier, 0, null);
+    }
+
+    /** A tier's story quests, ready ones first and claimed ones last, 21 per page, optionally of one theme. */
+    void openTier(Player player, Rank tier, int page, String theme) {
         SurvivalUi ui = SurvivalUi.get();
         Snapshot snapshot = service.snapshot(player);
+        List<Quest> all = service.book().tier(tier);
+        List<String> themes = all.stream().map(Quest::theme).distinct().sorted().toList();
+        List<Quest> quests = new ArrayList<>(all.stream().filter(q -> theme == null || q.theme().equals(theme)).toList());
+        quests.sort(java.util.Comparator.comparingInt(q -> order(snapshot.state(q))));
+        int pages = Math.max(1, (quests.size() + QUEST_SLOTS.length - 1) / QUEST_SLOTS.length);
+        int current = Math.max(0, Math.min(page, pages - 1));
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER,
                 messages.get(player, "menu.tier.title", Placeholder.unparsed("tier", texts.tierName(player, tier)))));
-        List<Quest> quests = service.book().tier(tier);
         String pinned = service.progress(player).pinned();
-        for (int i = 0; i < quests.size() && i < QUEST_SLOTS.length; i++) {
-            Quest quest = quests.get(i);
+        int from = current * QUEST_SLOTS.length;
+        for (int i = 0; i < QUEST_SLOTS.length && from + i < quests.size(); i++) {
+            Quest quest = quests.get(from + i);
             menu.button(QUEST_SLOTS[i], questItem(player, ui, snapshot, quest, quest.id().equals(pinned)), e -> openQuest(player, quest));
         }
-        menu.button(49, Items.item(Material.ARROW, messages.get(player, "menu.back")), e -> openBook(player));
+        if (current > 0) {
+            menu.button(45, Items.item(Material.ARROW, messages.get(player, "menu.page.previous", count("page", current), count("pages", pages))),
+                    e -> openTier(player, tier, current - 1, theme));
+        }
+        if (current < pages - 1) {
+            menu.button(53, Items.item(Material.ARROW, messages.get(player, "menu.page.next", count("page", current + 2), count("pages", pages))),
+                    e -> openTier(player, tier, current + 1, theme));
+        }
+        if (themes.size() > 1) {
+            List<Component> lore = new ArrayList<>();
+            lore.add(themeLine(player, null, theme == null));
+            for (String t : themes) {
+                lore.add(themeLine(player, t, t.equals(theme)));
+            }
+            lore.add(Component.empty());
+            lore.add(messages.get(player, "menu.theme.hint"));
+            menu.button(47, Items.item(Material.HOPPER, messages.get(player, "menu.theme.title"), lore), e -> {
+                int index = theme == null ? -1 : themes.indexOf(theme);
+                int next = e.isRightClick() ? index - 1 : index + 1;
+                String chosen = next < 0 ? (next == -1 ? null : themes.get(themes.size() - 1)) : next >= themes.size() ? null : themes.get(next);
+                ui.play(player, UiSound.CLICK);
+                openTier(player, tier, 0, chosen);
+            });
+        }
+        menu.button(49, Items.item(Material.OAK_DOOR, messages.get(player, "menu.back")), e -> openBook(player));
+        ui.play(player, UiSound.PAGE);
+        finish(player, ui, menu);
+    }
+
+    private static int order(Snapshot.State state) {
+        return switch (state) {
+            case READY -> 0;
+            case ACTIVE -> 1;
+            case LOCKED -> 2;
+            case CLAIMED -> 3;
+        };
+    }
+
+    private Component themeLine(Player player, String theme, boolean chosen) {
+        Component name = theme == null ? messages.get(player, "menu.theme.all") : themeName(player, theme);
+        return messages.get(player, chosen ? "menu.theme.chosen" : "menu.theme.other", Placeholder.component("theme", name));
+    }
+
+    Component themeName(Player player, String theme) {
+        return messages.get(player, "theme." + theme);
+    }
+
+    // ---- daily and weekly ---------------------------------------------------------------------------------------
+
+    private ItemStack periodButton(Player player, SurvivalUi ui, Snapshot snapshot, Quest.Pool pool) {
+        List<Quest> quests = snapshot.periodic(pool);
+        long done = quests.stream().filter(q -> snapshot.state(q) == Snapshot.State.CLAIMED).count();
+        long ready = quests.stream().filter(q -> snapshot.state(q) == Snapshot.State.READY).count();
+        String key = pool.name().toLowerCase(Locale.ROOT);
+        List<Component> lore = new ArrayList<>();
+        lore.add(messages.get(player, "menu.period.done", count("done", done), count("total", quests.size())));
+        lore.add(bar(player, ui, quests.isEmpty() ? 0 : (double) done / quests.size(), 14, GOLD));
+        lore.add(messages.get(player, "menu.period.resets", Placeholder.unparsed("time", Periods.format(Periods.left(pool, service.now())))));
+        if (pool == Quest.Pool.DAILY) {
+            lore.add(messages.get(player, "menu.period.streak", count("streak", service.progress(player).streak()),
+                    count("every", service.streakEvery())));
+        }
+        if (ready > 0) {
+            lore.add(messages.get(player, "menu.tier.ready", count("count", ready)));
+        }
+        lore.add(Component.empty());
+        lore.add(messages.get(player, "menu.tier.open-hint"));
+        ItemStack item = Items.item(pool == Quest.Pool.DAILY ? Material.SUNFLOWER : Material.CLOCK,
+                messages.get(player, "menu.period." + key), lore);
+        item = ui.icon(player, item, "quest_" + key);
+        return ready > 0 ? Items.glow(item) : item;
+    }
+
+    void openPeriodic(Player player, Quest.Pool pool) {
+        SurvivalUi ui = SurvivalUi.get();
+        Snapshot snapshot = service.snapshot(player);
+        String key = pool.name().toLowerCase(Locale.ROOT);
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER, messages.get(player, "menu.period." + key + "-title")));
+        menu.set(4, periodButton(player, ui, snapshot, pool));
+        List<Quest> quests = snapshot.periodic(pool);
+        int[] slots = quests.size() <= 3 ? new int[] {20, 22, 24} : QUEST_SLOTS;
+        String pinned = service.progress(player).pinned();
+        if (quests.isEmpty()) {
+            menu.set(22, Items.item(Material.BARRIER, messages.get(player, "menu.period.none")));
+        }
+        for (int i = 0; i < quests.size() && i < slots.length; i++) {
+            Quest quest = quests.get(i);
+            menu.button(slots[i], questItem(player, ui, snapshot, quest, quest.id().equals(pinned)), e -> openQuest(player, quest));
+        }
+        menu.button(49, Items.item(Material.OAK_DOOR, messages.get(player, "menu.back")), e -> openBook(player));
         ui.play(player, UiSound.PAGE);
         finish(player, ui, menu);
     }
@@ -212,6 +315,10 @@ final class QuestMenus {
             summary.add(texts.text(player, quest.description()).colorIfAbsent(TextColor.color(0xAAAAAA)));
         }
         summary.add(messages.get(player, "menu.quest.tier", texts.tierTag(player, quest.tier())));
+        summary.add(messages.get(player, "menu.quest.theme", Placeholder.component("theme", themeName(player, quest.theme()))));
+        if (quest.periodic()) {
+            summary.add(messages.get(player, "menu.period.resets", Placeholder.unparsed("time", Periods.format(Periods.left(quest.pool(), service.now())))));
+        }
         summary.add(bar(player, ui, snapshot.fraction(quest), 20, QuestTexts.color(quest.tier()))
                 .append(Component.text(" " + Bars.percent(snapshot.fraction(quest)) + "%")));
         Material icon = Material.matchMaterial(quest.icon());
@@ -262,7 +369,13 @@ final class QuestMenus {
             }
             openQuest(player, quest);
         });
-        menu.button(49, Items.item(Material.ARROW, messages.get(player, "menu.back")), e -> openTier(player, quest.tier()));
+        menu.button(49, Items.item(Material.OAK_DOOR, messages.get(player, "menu.back")), e -> {
+            if (quest.periodic()) {
+                openPeriodic(player, quest.pool());
+            } else {
+                openTier(player, quest.tier());
+            }
+        });
         ui.play(player, UiSound.PAGE);
         finish(player, ui, menu);
     }

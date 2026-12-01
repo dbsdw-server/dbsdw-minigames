@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 2
+version: 3
 
 tier:
   beginner: "Beginner"
@@ -9,6 +9,24 @@ tier:
   expert: "Expert"
   master: "Master"
 menu:
+  page:
+    previous: "<#C9A26B>← Page <page>/<pages>"
+    next: "<#C9A26B>Page <page>/<pages> →"
+  theme:
+    title: "<#D9C78F>Filter by theme"
+    all: "All themes"
+    chosen: "<#8FCB6B>▶ <theme>"
+    other: "<dark_gray>  <gray><theme>"
+    hint: "<dark_gray>Left-click: next · Right-click: previous"
+  period:
+    daily: "<#E8B84A>Daily quests"
+    weekly: "<#6C9BD2>Weekly quests"
+    daily-title: "Daily quests"
+    weekly-title: "Weekly quests"
+    done: "<gray>Claimed: <white><done></white>/<white><total></white>"
+    resets: "<gray>New quests in: <white><time>"
+    streak: "<gray>Daily streak: <#E8B84A><streak></#E8B84A> <dark_gray>(bonus every <every> days)"
+    none: "<gray>No quests for your rank yet"
   close: "<#C9A26B>Close"
   back: "<#C9A26B>Back"
   book:
@@ -32,6 +50,7 @@ menu:
     unlock-rank: "<dark_gray>• <gray>Reach the rank <tier> <dark_gray>(/profile)"
     unlock-quests: "<dark_gray>• <gray>or finish <white><count></white> more <tier> <gray>quests"
   quest:
+    theme: "<gray>Theme: <white><theme>"
     tier: "<gray>Tier: <tier>"
     pinned: "<#D9C78F>⌖ Tracked on screen"
     state:
@@ -88,3 +107,24 @@ admin:
 streak:
   day: "<#D9C78F>✦</#D9C78F> <gray>All daily quests done! Streak: <white><streak></white> day(s)."
   bonus: "<#E8B84A>✦ <streak>-day streak! Bonus: <amount> coins."
+theme:
+  mining: "Mining"
+  farming: "Farming"
+  combat: "Combat"
+  exploring: "Exploring"
+  building: "Building"
+  nether: "Nether"
+  end: "The End"
+  fishing: "Fishing"
+  crafting: "Crafting"
+  enchanting: "Enchanting"
+  brewing: "Brewing"
+  animals: "Animals"
+  trading: "Trading"
+  cooking: "Cooking"
+  gear: "Gear"
+  ocean: "Ocean"
+  woodcutting: "Woodcutting"
+  adventure: "Adventure"
+  redstone: "Redstone"
+  misc: "Other"
