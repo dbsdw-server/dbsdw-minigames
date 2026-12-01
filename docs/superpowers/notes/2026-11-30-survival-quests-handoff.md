@@ -23,14 +23,19 @@ Deploy (server 4): CI artifact `plugin-jars` → `/root/quests-deploy/` on node1
 → start. **quests.yml is only copied when missing**: after regenerating, back it up and replace
 `plugins/DbsdwQuests/quests.yml` too (done on 2026-12-01, backup in `/root/quests-deploy/backup/`).
 
+- **DbsdwCollections** (`collections/`): 350 entries from `tools/collections/generate_collections.py` (110 resources,
+  142 decorative, 51 rare finds, 47 creatures); items count PICKUP + CRAFT_ITEM + smelted counter (back in time) or
+  being carried, creatures count kills; levels I-V with money, category bonus (right-click when complete),
+  `/collections`, `/profile` button, chat on finds and levels (one check per player per 10 s). Bot-checked on server 4.
+- **Survival pack** live on server 4: allocation 25602 added through the panel (tinker, `UpdateServerBuild`),
+  `plugins/DbsdwSurvival/survival-pack.zip`, URL `http://62.83.125.228:25602/<sha1>.zip` (200 from outside).
+  To update: CI artifact `survival-pack` → replace the zip → restart.
+
 ## Open
 
-1. **Survival pack hosting**: `survivalpack/` is drawn (`tools/survivalpack/draw.py`, Pillow in docker image
-   `dbsdw-pillow`) and CI builds `dbsdw-survival-pack.zip` (artifact `survival-pack`). DbsdwSurvival serves it on
-   `pack.port` (default 25601) at `pack.public-url`: that needs a **port allocation for server 4 on the panel**
-   (owner). Then copy the zip to `plugins/DbsdwSurvival/survival-pack.zip` and set the URL. Not yet checked in a
-   real client: background alignment (ascent 13, -8/-169 like the minigames menu) and bar glyph height.
+1. **Survival pack in a real client**: not yet seen by a person (the bot declines packs): background alignment
+   (ascent 13, -8/-169 like the minigames menu), bar glyph height, icons, sounds.
 2. Perk permissions in quests (`essentials.workbench`, `.hat`, `.enderchest`, `.anvil`) and `eco give` printing
    "An admin gave you $X": check with the owner which perms EssentialsC uses and whether the money line is OK.
-3. Collections plugin (next).
+3. Collections: a real level-up and claim in game (unit tested; the bot cannot pick up or kill).
 4. Merge `quests` into main after `language` is merged (it is based on it).
