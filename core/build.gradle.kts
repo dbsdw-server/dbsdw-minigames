@@ -9,6 +9,7 @@ tasks.jar {
 dependencies {
     compileOnly(project(":lang"))
     testImplementation(project(":lang"))
+    testRuntimeOnly(libs.sqlite.jdbc)
     "bundle"(project(":travel"))
     compileOnly(libs.voicechat.api)
 }

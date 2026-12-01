@@ -12,6 +12,8 @@ discordsrv = "1.30.5"
 placeholderapi = "2.12.3"
 # Reads the DB-IP Lite country database; no dependencies of its own, bundled into DbsdwLang.
 maxmind-db = "4.0.0"
+# Tests only: Paper ships its own SQLite driver at runtime.
+sqlite-jdbc = "3.50.3.0"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
@@ -25,3 +27,4 @@ voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref =
 discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" }
 placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
 maxmind-db = { module = "com.maxmind.db:maxmind-db", version.ref = "maxmind-db" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }

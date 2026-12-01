@@ -1,5 +1,9 @@
 package be.dbsdw.minigames.core.stats;
 
+import be.dbsdw.minigames.core.rating.Rating;
+import be.dbsdw.minigames.core.reward.Payout;
+import java.util.Collection;
+
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -32,6 +36,13 @@ public final class StatsStore {
     public record Row(String name, long value) {
     }
 
+    /**
+     * A player's payouts that bear on the next one: matches against the same opponents in the repeat
+     * window, and the money recorded since the start of the day.
+     */
+    public record History(int sameOpponents, long earnedToday) {
+    }
+
     private final ExecutorService db = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "MinigameCore-stats");
         t.setDaemon(true);
@@ -57,6 +68,15 @@ public final class StatsStore {
                     s.execute("CREATE TABLE IF NOT EXISTS names (uuid TEXT PRIMARY KEY, name TEXT NOT NULL)");
                     s.execute("CREATE INDEX IF NOT EXISTS stats_top ON stats (game, stat, value)");
                     s.execute("CREATE INDEX IF NOT EXISTS names_name ON names (name COLLATE NOCASE)");
+                    // Hidden skill ratings: never part of stats, profiles or leaderboards.
+                    s.execute("CREATE TABLE IF NOT EXISTS ratings (uuid TEXT NOT NULL, game TEXT NOT NULL,"
+                            + " value REAL NOT NULL, matches INTEGER NOT NULL, PRIMARY KEY (uuid, game))");
+                    // Survival money for public matches; survival's bridge confirms what it paid.
+                    s.execute("CREATE TABLE IF NOT EXISTS payouts (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                            + " uuid TEXT NOT NULL, name TEXT NOT NULL, game TEXT NOT NULL, amount INTEGER NOT NULL,"
+                            + " opponents TEXT NOT NULL, created INTEGER NOT NULL, confirmed INTEGER NOT NULL DEFAULT 0)");
+                    s.execute("CREATE INDEX IF NOT EXISTS payouts_player ON payouts (uuid, created)");
+                    s.execute("CREATE INDEX IF NOT EXISTS payouts_open ON payouts (confirmed, id)");
                 }
                 return null;
             }).get(10, TimeUnit.SECONDS);
@@ -210,6 +230,136 @@ public final class StatsStore {
                     }
                 }
                 return rows;
+            } catch (SQLException e) {
+                throw new IllegalStateException(e);
+            }
+        }, db);
+    }
+
+    /** The hidden ratings of these players in one game; players without one are left out. */
+    public CompletableFuture<Map<UUID, Rating>> ratings(String game, Collection<UUID> ids) {
+        List<UUID> copy = List.copyOf(ids);
+        return CompletableFuture.supplyAsync(() -> {
+            Map<UUID, Rating> out = new LinkedHashMap<>();
+            try (PreparedStatement q = connection.prepareStatement(
+                    "SELECT value, matches FROM ratings WHERE uuid = ? AND game = ?")) {
+                for (UUID id : copy) {
+                    q.setString(1, id.toString());
+                    q.setString(2, game);
+                    try (ResultSet r = q.executeQuery()) {
+                        if (r.next()) {
+                            out.put(id, new Rating(r.getDouble(1), r.getInt(2)));
+                        }
+                    }
+                }
+                return out;
+            } catch (SQLException e) {
+                throw new IllegalStateException(e);
+            }
+        }, db);
+    }
+
+    /** Stores (replaces) hidden ratings in one game. */
+    public CompletableFuture<Void> saveRatings(String game, Map<UUID, Rating> ratings) {
+        Map<UUID, Rating> copy = Map.copyOf(ratings);
+        return CompletableFuture.runAsync(() -> {
+            try (PreparedStatement q = connection.prepareStatement(
+                    "INSERT INTO ratings (uuid, game, value, matches) VALUES (?, ?, ?, ?)"
+                            + " ON CONFLICT(uuid, game) DO UPDATE SET value = excluded.value, matches = excluded.matches")) {
+                for (Map.Entry<UUID, Rating> e : copy.entrySet()) {
+                    q.setString(1, e.getKey().toString());
+                    q.setString(2, game);
+                    q.setDouble(3, e.getValue().value());
+                    q.setInt(4, e.getValue().matches());
+                    q.addBatch();
+                }
+                q.executeBatch();
+            } catch (SQLException e) {
+                log.log(Level.SEVERE, "[stats] saving " + game + " ratings failed", e);
+                throw new IllegalStateException(e);
+            }
+        }, db);
+    }
+
+    /**
+     * Records money owed to a player. An amount of 0 is recorded too (it counts for the repeat rule)
+     * but is never handed to survival.
+     */
+    public CompletableFuture<Void> recordPayout(UUID id, String name, String game, long amount, String opponentsKey,
+                                                long createdMillis) {
+        return CompletableFuture.runAsync(() -> {
+            try (PreparedStatement q = connection.prepareStatement(
+                    "INSERT INTO payouts (uuid, name, game, amount, opponents, created) VALUES (?, ?, ?, ?, ?, ?)")) {
+                q.setString(1, id.toString());
+                q.setString(2, name);
+                q.setString(3, game);
+                q.setLong(4, amount);
+                q.setString(5, opponentsKey);
+                q.setLong(6, createdMillis);
+                q.executeUpdate();
+            } catch (SQLException e) {
+                log.log(Level.SEVERE, "[stats] recording a payout of " + amount + " for " + name + " failed", e);
+                throw new IllegalStateException(e);
+            }
+        }, db);
+    }
+
+    /** Matches against exactly these opponents since {@code windowStartMillis}, and money since {@code dayStartMillis}. */
+    public CompletableFuture<History> payoutHistory(UUID id, String opponentsKey, long windowStartMillis,
+                                                    long dayStartMillis) {
+        return CompletableFuture.supplyAsync(() -> {
+            try (PreparedStatement same = connection.prepareStatement(
+                    "SELECT COUNT(*) FROM payouts WHERE uuid = ? AND opponents = ? AND created >= ?");
+                 PreparedStatement today = connection.prepareStatement(
+                    "SELECT COALESCE(SUM(amount), 0) FROM payouts WHERE uuid = ? AND created >= ?")) {
+                same.setString(1, id.toString());
+                same.setString(2, opponentsKey);
+                same.setLong(3, windowStartMillis);
+                today.setString(1, id.toString());
+                today.setLong(2, dayStartMillis);
+                try (ResultSet a = same.executeQuery(); ResultSet b = today.executeQuery()) {
+                    a.next();
+                    b.next();
+                    return new History(a.getInt(1), b.getLong(1));
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException(e);
+            }
+        }, db);
+    }
+
+    /** Payouts survival has not confirmed yet (amount above 0), oldest first. */
+    public CompletableFuture<List<Payout>> unconfirmedPayouts(int limit) {
+        return CompletableFuture.supplyAsync(() -> {
+            try (PreparedStatement q = connection.prepareStatement(
+                    "SELECT id, uuid, name, game, amount FROM payouts WHERE confirmed = 0 AND amount > 0 ORDER BY id LIMIT ?")) {
+                q.setInt(1, limit);
+                List<Payout> out = new ArrayList<>();
+                try (ResultSet r = q.executeQuery()) {
+                    while (r.next()) {
+                        out.add(new Payout(r.getLong(1), UUID.fromString(r.getString(2)), r.getString(3),
+                                r.getString(4), r.getLong(5)));
+                    }
+                }
+                return out;
+            } catch (SQLException e) {
+                throw new IllegalStateException(e);
+            }
+        }, db);
+    }
+
+    /** Marks payouts as paid by survival; returns how many were still open. */
+    public CompletableFuture<Integer> confirmPayouts(Collection<Long> ids) {
+        List<Long> copy = List.copyOf(ids);
+        return CompletableFuture.supplyAsync(() -> {
+            int changed = 0;
+            try (PreparedStatement q = connection.prepareStatement(
+                    "UPDATE payouts SET confirmed = 1 WHERE id = ? AND confirmed = 0")) {
+                for (long id : copy) {
+                    q.setLong(1, id);
+                    changed += q.executeUpdate();
+                }
+                return changed;
             } catch (SQLException e) {
                 throw new IllegalStateException(e);
             }
