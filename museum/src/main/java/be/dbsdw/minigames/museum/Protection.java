@@ -1,5 +1,7 @@
 package be.dbsdw.minigames.museum;
 
+import io.papermc.paper.event.entity.EntityInsideBlockEvent;
+import io.papermc.paper.event.entity.EntityPortalReadyEvent;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.ArmorStand;
@@ -18,6 +20,7 @@ import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
@@ -27,18 +30,51 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.plugin.Plugin;
 
 /**
  * Nothing in the museum dimension can be changed by hand: no building or breaking, no damage, no frames or stands
  * touched, no mobs. The exit portal and falling off the island take the player out or back.
+ *
+ * <p>The exit portal is made of real nether portal blocks, but vanilla portal travel never starts in the museum:
+ * being inside a portal block is cancelled ({@link EntityInsideBlockEvent}), so nobody ends up in the Nether.
+ * Teleports never run inside a movement event: Folia would finish handling that movement packet in the old world
+ * ("World mismatch"), so they go to the player's scheduler for the next tick.
  */
 final class Protection implements Listener {
+    private final Plugin plugin;
     private final Rooms rooms;
     private final Travel travel;
 
-    Protection(Rooms rooms, Travel travel) {
+    Protection(Plugin plugin, Rooms rooms, Travel travel) {
+        this.plugin = plugin;
         this.rooms = rooms;
         this.travel = travel;
+    }
+
+    /** Leaves the museum on the player's next tick, never in the middle of an event. */
+    private void leaveLater(Player player) {
+        player.getScheduler().run(plugin, task -> travel.leave(player), null);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onInsidePortal(EntityInsideBlockEvent event) {
+        if (event.getBlock().getType() == Material.NETHER_PORTAL && in(event.getBlock().getLocation())) {
+            event.setCancelled(true);
+            if (event.getEntity() instanceof Player player) {
+                leaveLater(player);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPortalReady(EntityPortalReadyEvent event) {
+        deny(event, event.getEntity().getLocation());
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onEntityPortal(EntityPortalEvent event) {
+        deny(event, event.getFrom());
     }
 
     private boolean in(Location loc) {
@@ -139,7 +175,7 @@ final class Protection implements Listener {
     public void onPortal(PlayerPortalEvent event) {
         if (in(event.getFrom())) {
             event.setCancelled(true);
-            travel.leave(event.getPlayer());
+            leaveLater(event.getPlayer());
         }
     }
 
@@ -153,13 +189,13 @@ final class Protection implements Listener {
         }
         Player player = event.getPlayer();
         if (to.getBlock().getType() == Material.NETHER_PORTAL) {
-            travel.leave(player);
+            leaveLater(player);
         } else if (to.getY() < rooms.originY() - 8) {
             int room = rooms.roomAt(to);
             if (room >= 0) {
-                player.teleportAsync(rooms.spawn(room));
+                player.getScheduler().run(plugin, task -> player.teleportAsync(rooms.spawn(room)), null);
             } else {
-                travel.leave(player);
+                leaveLater(player);
             }
         }
     }

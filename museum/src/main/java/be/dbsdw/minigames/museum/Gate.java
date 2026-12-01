@@ -12,22 +12,25 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.plugin.Plugin;
 
 /** The museum gate at the spawn: walking into its box takes the player to their own museum. */
 final class Gate implements Listener {
+    private final Plugin plugin;
     private final Travel travel;
     private final NamespacedKey world;
     private final int[] box;
     private final Map<UUID, Long> last = new ConcurrentHashMap<>();
 
-    private Gate(Travel travel, NamespacedKey world, int[] box) {
+    private Gate(Plugin plugin, Travel travel, NamespacedKey world, int[] box) {
+        this.plugin = plugin;
         this.travel = travel;
         this.world = world;
         this.box = box;
     }
 
     /** From config {@code gate: {world: ..., box: [x1, y1, z1, x2, y2, z2]}}; null when there is no gate. */
-    static Gate load(ConfigurationSection config, Travel travel) {
+    static Gate load(Plugin plugin, ConfigurationSection config, Travel travel) {
         if (config == null || !config.getBoolean("enabled", true)) {
             return null;
         }
@@ -36,7 +39,7 @@ final class Gate implements Listener {
         if (key == null || b.size() != 6) {
             return null;
         }
-        return new Gate(travel, key, new int[] {Math.min(b.get(0), b.get(3)), Math.min(b.get(1), b.get(4)), Math.min(b.get(2), b.get(5)),
+        return new Gate(plugin, travel, key, new int[] {Math.min(b.get(0), b.get(3)), Math.min(b.get(1), b.get(4)), Math.min(b.get(2), b.get(5)),
                 Math.max(b.get(0), b.get(3)), Math.max(b.get(1), b.get(4)), Math.max(b.get(2), b.get(5))});
     }
 
@@ -64,6 +67,8 @@ final class Gate implements Listener {
         if (previous != null && now - previous < 5000) {
             return;
         }
-        travel.visit(player, player.getUniqueId(), false);
+        // the return point is where the player stood before stepping in; teleport on the next tick, not in the event
+        Location before = from.clone();
+        player.getScheduler().run(plugin, task -> travel.visit(player, player.getUniqueId(), false, before), null);
     }
 }

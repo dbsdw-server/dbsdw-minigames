@@ -72,6 +72,11 @@ final class Travel implements Listener {
 
     /** {@code warmup} false: straight in (the spawn gate, which players walk through). */
     void visit(Player player, UUID owner, boolean warmup) {
+        visit(player, owner, warmup, null);
+    }
+
+    /** {@code returnTo}: where {@code /museum leave} brings the player back (null: where they stand now). */
+    void visit(Player player, UUID owner, boolean warmup, Location returnTo) {
         Long fight = lastFight.get(player.getUniqueId());
         if (fight != null && System.currentTimeMillis() - fight < combatMillis) {
             player.sendMessage(messages.get(player, "travel.combat"));
@@ -79,7 +84,7 @@ final class Travel implements Listener {
         }
         boolean inside = rooms.isMuseum(player.getWorld());
         if (inside || !warmup || warmupTicks == 0) {
-            go(player, owner, inside);
+            go(player, owner, inside, returnTo);
             return;
         }
         Location start = player.getLocation();
@@ -90,13 +95,13 @@ final class Travel implements Listener {
                 player.sendMessage(messages.get(player, "travel.moved"));
                 return;
             }
-            go(player, owner, false);
+            go(player, owner, false, returnTo);
         }, null, warmupTicks);
     }
 
-    private void go(Player player, UUID owner, boolean inside) {
+    private void go(Player player, UUID owner, boolean inside, Location returnTo) {
         if (!inside) {
-            Location from = player.getLocation();
+            Location from = returnTo != null ? returnTo : player.getLocation();
             RoomData mine = store.get(player.getUniqueId());
             mine.back(new RoomData.Return(from.getWorld().getKey().toString(), from.getX(), from.getY(), from.getZ(),
                     from.getYaw(), from.getPitch()));

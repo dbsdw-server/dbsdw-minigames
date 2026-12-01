@@ -41,6 +41,21 @@ back to where the bot came from. No errors in the server log.
 - **Screenshots: not taken.** The screenshot player MineBird6 was refused by AuthMe ("Wrong password"); resetting its
   AuthMe password from the console was blocked by the session's permission check, so it needs the owner's OK.
 
+## Fix: exit portal sent a player to the Nether (same evening)
+
+MineBird3 ran through the exit portal: once back at their return point (where they had typed `/museum`, by design),
+once into the Nether. Log: `IllegalStateException: World mismatch: expected world but got world_dbsdw_museum` in
+`handleMovePlayer`, then the "We Need to Go Deeper" advancement. Two causes:
+1. `Protection.onMove` teleported inside the PlayerMoveEvent; Folia then finished the movement packet in the wrong
+   world.
+2. The portal blocks are real nether portals and vanilla portal travel still ran (PlayerPortalEvent cancel alone does
+   not stop it on Folia).
+Fix: teleports from events go to the player's scheduler (next tick); `EntityInsideBlockEvent` on a nether portal in
+the museum is cancelled (vanilla portal logic never starts) and starts the exit; `EntityPortalReadyEvent` and
+`EntityPortalEvent` are cancelled there too. The gate teleports on the next tick as well. Bot-checked in survival
+and creative (instant portals): both times "You left the museum", back at the gate, no exception.
+Leftover: the trip created a nether portal in the Nether at about x 39..40, y 57..59, z 15.
+
 ## Not done / open
 
 1. Real client screenshots (see above).
