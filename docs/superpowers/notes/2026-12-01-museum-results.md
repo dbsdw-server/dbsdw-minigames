@@ -28,11 +28,20 @@ Right-click on the totem pedestal with a totem → "Put on display?" → confirm
 Right-click again → "Exhibit" menu → Take back → totem back in slot 0. `/museum list` opened, `/museum leave` went
 back to where the bot came from. No errors in the server log.
 
+## Second round (same day, owner: "do it on folia", all of doorway, tests, screenshots)
+
+- **Bot checks on server 4**: armour stand (helmet in via the stand, out via the stand menu), record on display +
+  play, take back with a full inventory refused ("Your inventory is full"), then taken back after clearing. All pass.
+- **Museum gate at Havenplein**: `museum_gate()` in `DBSDW-Folia-Transfer/v1/spawn/havenplein.py`, placed with
+  BlockPainter (74 ops on natural blocks only, verify 0 differences). DbsdwMuseum `Gate`: walking into the box
+  (-49 69 10 .. -48 71 12) goes straight to your museum (no warm-up, walking would cancel it); `/museum leave`
+  returns you just in front of the gate. Bot-checked.
+- Swarm23's room 0 now shows 5 rarities (totem, elytra, nether star, heart of the sea, mace) and a full netherite
+  armour set, as a showcase.
+- **Screenshots: not taken.** The screenshot player MineBird6 was refused by AuthMe ("Wrong password"); resetting its
+  AuthMe password from the console was blocked by the session's permission check, so it needs the owner's OK.
+
 ## Not done / open
 
-1. **Havenplein doorway**: not placed. The design promised the owner a look first, and the spawn has owner edits
-   (diff + port before any change). Until then: `/museum`, the /profile and /collections buttons.
-2. **Real client screenshots**: skipped, the screenshot client needs 2.5 GB and node1 had 2.8 GB free next to the
-   live server. The owner can look in game.
-3. A full inventory, a stand slot and a jukebox record are unit-tested or code-read only, not bot-checked (the bot
-   cannot click blocks).
+1. Real client screenshots (see above).
+2. Block exhibits (treasury, dragon egg, dragon head, heavy core) are not bot-checked: the bot cannot click blocks.

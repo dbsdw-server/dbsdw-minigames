@@ -67,13 +67,18 @@ final class Travel implements Listener {
 
     /** Takes {@code player} to the museum of {@code owner} (their own when it is them). Runs on the player's thread. */
     void visit(Player player, UUID owner) {
+        visit(player, owner, true);
+    }
+
+    /** {@code warmup} false: straight in (the spawn gate, which players walk through). */
+    void visit(Player player, UUID owner, boolean warmup) {
         Long fight = lastFight.get(player.getUniqueId());
         if (fight != null && System.currentTimeMillis() - fight < combatMillis) {
             player.sendMessage(messages.get(player, "travel.combat"));
             return;
         }
         boolean inside = rooms.isMuseum(player.getWorld());
-        if (inside || warmupTicks == 0) {
+        if (inside || !warmup || warmupTicks == 0) {
             go(player, owner, inside);
             return;
         }

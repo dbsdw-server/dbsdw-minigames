@@ -81,6 +81,10 @@ public final class MuseumPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(travel, this);
         getServer().getPluginManager().registerEvents(new Protection(rooms, travel), this);
         getServer().getPluginManager().registerEvents(new Interactions(rooms, book, store, index, menus, curator, messages), this);
+        Gate gate = Gate.load(getConfig().getConfigurationSection("gate"), travel);
+        if (gate != null) {
+            getServer().getPluginManager().registerEvents(gate, this);
+        }
         registerCommand();
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new MuseumPlaceholders(this, book, store, index).register();
