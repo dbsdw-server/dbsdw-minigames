@@ -26,6 +26,16 @@ public final class SurvivalUi {
     static final String BAR_FULL = "";
     static final String BAR_EMPTY = "";
     static final TextColor TITLE_COLOR = TextColor.color(0x3F2A14);
+    /** The progress plaque drawn above a menu (176 px, advance 177), its 3 px fill piece and pixel digits 0-9 and %. */
+    static final String PLAQUE = "\ue205";
+    static final String PLAQUE_FILL = "\ue212";
+    static final char DIGIT_ZERO = '\ue220';
+    static final char PERCENT = '\ue22a';
+    /** Bar pieces in the plaque's track (126 px). */
+    static final int PLAQUE_PIECES = 42;
+    /** The plaque's text area, in px from the title start (menu x 8): 131..163. */
+    static final int TEXT_LEFT = 131;
+    static final int TEXT_WIDTH = 33;
     static final TextColor EMPTY_COLOR = TextColor.color(0x3B3B3B);
 
     /** A drawn 6-row menu background in the survival pack. */
@@ -80,6 +90,24 @@ public final class SurvivalUi {
         return Component.text()
                 .append(Component.text(BEFORE_BACKGROUND + background.glyph() + AFTER_BACKGROUND)
                         .font(FONT).color(NamedTextColor.WHITE))
+                .append(title.colorIfAbsent(TITLE_COLOR))
+                .build();
+    }
+
+    /**
+     * A menu title with a progress plaque floating above the menu: a bar filled to {@code fraction} in {@code color}
+     * and the percentage. Without the pack: the title followed by the percentage.
+     */
+    public Component title(Player player, Background background, Component title, double fraction, TextColor color) {
+        int percent = Bars.percent(fraction);
+        if (!hasPack(player)) {
+            return title.append(Component.text(" · " + percent + "%", NamedTextColor.DARK_GRAY));
+        }
+        int pieces = Bars.filled(fraction, PLAQUE_PIECES);
+        return Component.text()
+                .append(Component.text(Plaque.layout(background.glyph()), NamedTextColor.WHITE).font(FONT))
+                .append(Component.text(Plaque.fill(pieces), color).font(FONT))
+                .append(Component.text(Plaque.text(pieces, percent), TITLE_COLOR).font(FONT))
                 .append(title.colorIfAbsent(TITLE_COLOR))
                 .build();
     }

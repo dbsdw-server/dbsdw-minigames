@@ -39,9 +39,10 @@ final class CollectionMenus {
         SurvivalUi ui = SurvivalUi.get();
         View view = service.view(player);
         CollectionBook book = service.book();
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.COLLECTIONS, messages.get(player, "menu.title")));
         int total = book.all().size();
         int found = view.totalDiscovered();
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.COLLECTIONS, messages.get(player, "menu.title"),
+                total == 0 ? 0 : (double) found / total, GOLD));
         ItemStack head = Items.item(Material.PLAYER_HEAD, messages.get(player, "menu.head", Placeholder.unparsed("player", player.getName())),
                 List.of(messages.get(player, "menu.discovered", count("done", found), count("total", total)),
                         ui.bar(player, total == 0 ? 0 : (double) found / total, 20, GOLD),
@@ -102,7 +103,8 @@ final class CollectionMenus {
         int pages = Math.max(1, (entries.size() + ENTRY_SLOTS.length - 1) / ENTRY_SLOTS.length);
         int current = Math.max(0, Math.min(page, pages - 1));
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.COLLECTIONS,
-                messages.get(player, "menu.category-title", categoryName(player, category))));
+                messages.get(player, "menu.category-title", categoryName(player, category)),
+                entries.isEmpty() ? 0 : (double) view.discovered(category.key()) / entries.size(), GOLD));
         int from = current * ENTRY_SLOTS.length;
         for (int i = 0; i < ENTRY_SLOTS.length && from + i < entries.size(); i++) {
             Entry entry = entries.get(from + i);

@@ -48,10 +48,11 @@ final class QuestMenus {
         SurvivalUi ui = SurvivalUi.get();
         Snapshot snapshot = service.snapshot(player);
         QuestBook book = service.book();
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUESTS, messages.get(player, "menu.book.title")));
-
         int total = book.storyCount();
         int done = snapshot.totalComplete();
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUESTS, messages.get(player, "menu.book.title"),
+                total == 0 ? 0 : (double) done / total, GOLD));
+
         List<Component> headLore = new ArrayList<>();
         headLore.add(messages.get(player, "menu.book.level", texts.tierTag(player, snapshot.level())));
         headLore.add(messages.get(player, "menu.book.done", count("done", done), count("total", total)));
@@ -149,7 +150,8 @@ final class QuestMenus {
         int pages = Math.max(1, (quests.size() + QUEST_SLOTS.length - 1) / QUEST_SLOTS.length);
         int current = Math.max(0, Math.min(page, pages - 1));
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER,
-                messages.get(player, "menu.tier.title", Placeholder.unparsed("tier", texts.tierName(player, tier)))));
+                messages.get(player, "menu.tier.title", Placeholder.unparsed("tier", texts.tierName(player, tier))),
+                all.isEmpty() ? 0 : (double) snapshot.complete(tier) / all.size(), QuestTexts.color(tier)));
         String pinned = service.progress(player).pinned();
         int from = current * QUEST_SLOTS.length;
         for (int i = 0; i < QUEST_SLOTS.length && from + i < quests.size(); i++) {
@@ -233,9 +235,11 @@ final class QuestMenus {
         SurvivalUi ui = SurvivalUi.get();
         Snapshot snapshot = service.snapshot(player);
         String key = pool.name().toLowerCase(Locale.ROOT);
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER, messages.get(player, "menu.period." + key + "-title")));
-        menu.set(4, periodButton(player, ui, snapshot, pool));
         List<Quest> quests = snapshot.periodic(pool);
+        long claimed = quests.stream().filter(q -> snapshot.state(q) == Snapshot.State.CLAIMED).count();
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER, messages.get(player, "menu.period." + key + "-title"),
+                quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD));
+        menu.set(4, periodButton(player, ui, snapshot, pool));
         int[] slots = quests.size() <= 3 ? new int[] {20, 22, 24} : QUEST_SLOTS;
         String pinned = service.progress(player).pinned();
         if (quests.isEmpty()) {
@@ -308,7 +312,8 @@ final class QuestMenus {
         Snapshot snapshot = service.snapshot(player);
         Snapshot.State state = snapshot.state(quest);
         PlayerProgress data = service.progress(player);
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_DETAIL, texts.text(player, quest.name())));
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_DETAIL, texts.text(player, quest.name()),
+                snapshot.fraction(quest), QuestTexts.color(quest.tier())));
 
         List<Component> summary = new ArrayList<>();
         if (!quest.description().isEmpty()) {

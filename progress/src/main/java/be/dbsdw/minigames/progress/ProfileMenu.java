@@ -40,7 +40,9 @@ final class ProfileMenu {
         StatSource stats = service.stats(player);
         RankRules rules = service.rules();
         Rank rank = rules.rank(stats);
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.PROFILE, messages.get(player, "profile.title")));
+        Rank shown = rank.next() == null ? rank : rank.next();
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.PROFILE, messages.get(player, "profile.title"),
+                rules.towardsNext(stats), TextColor.fromHexString(shown.color())));
 
         menu.set(4, head(player, ui, stats, rules, rank));
         menu.set(19, stat(player, Material.CLOCK, "profile.stat.playtime", RankRules.playHours(stats)));

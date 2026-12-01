@@ -217,6 +217,59 @@ def pack_icon() -> Image.Image:
     return img
 
 
+# ---- the progress plaque above a menu ------------------------------------------------------------------------------
+# All plaque glyphs are 32 px tall with ascent 31, so their top row sits 18 px above the menu (a menu background with
+# ascent 13 starts at the menu's top edge). The plaque uses rows 0-15 of that; the rest is transparent.
+PLAQUE_TRACK = (8, 133)  # inner x range of the bar: 42 pieces of 3 px (SurvivalUi.PLAQUE_PIECES)
+DIGITS = {
+    "0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"],
+    "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "111", "001", "111"],
+    "4": ["101", "101", "111", "001", "001"], "5": ["111", "100", "111", "001", "111"],
+    "6": ["111", "100", "111", "101", "111"], "7": ["111", "001", "001", "001", "001"],
+    "8": ["111", "101", "111", "101", "111"], "9": ["111", "101", "111", "001", "111"],
+    "%": ["11001", "11010", "00100", "01011", "10011"],
+}
+
+
+def plaque() -> Image.Image:
+    img = Image.new("RGBA", (176, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, 175, 15], radius=3, fill=WOOD, outline=WOOD_DARK)
+    d.rounded_rectangle([2, 2, 173, 13], radius=1, fill=PARCHMENT)
+    d.rectangle([7, 4, 134, 11], fill=(96, 72, 48, 255), outline=SLOT_SHADOW)
+    d.line([8, 5, 133, 5], fill=(80, 58, 38, 255))
+    leaf_corner(d, 2, 2, 1, 1)
+    leaf_corner(d, 173, 13, -1, -1)
+    return img
+
+
+def fill_piece() -> Image.Image:
+    """One 3 px step of the bar fill, white so the text colour tints it; a lighter top row gives it a shine."""
+    img = Image.new("RGBA", (3, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 6, 2, 10], fill=(225, 225, 225, 255))
+    d.line([0, 5, 2, 5], fill=(255, 255, 255, 255))
+    return img
+
+
+def digit(rows: list[str]) -> Image.Image:
+    img = Image.new("RGBA", (len(rows[0]), 32), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, bit in enumerate(row):
+            if bit == "1":
+                img.putpixel((x, 5 + y), (255, 255, 255, 255))
+    return img
+
+
+def shifts() -> dict[str, int]:
+    """Space glyphs: \uf810+i moves back 2^i px, \uf830+i moves forward 2^i px (i = 0..8), so code can reach any x."""
+    advances = {}
+    for i in range(9):
+        advances[chr(0xF810 + i)] = -(2 ** i)
+        advances[chr(0xF830 + i)] = 2 ** i
+    return advances
+
+
 # ---- JSON ----------------------------------------------------------------------------------------------------------
 
 BACKGROUNDS = [("quests", ""), ("tier", ""), ("detail", ""), ("profile", ""), ("collections", "")]
@@ -243,7 +296,16 @@ def main() -> None:
     save(bar_piece(False), "font/bar_empty.png")
     providers.append({"type": "bitmap", "file": "dbsdw:font/bar_full.png", "ascent": 7, "height": 7, "chars": [""]})
     providers.append({"type": "bitmap", "file": "dbsdw:font/bar_empty.png", "ascent": 7, "height": 7, "chars": [""]})
-    providers.append({"type": "space", "advances": {"": -8, "": -169}})
+    save(plaque(), "font/plaque.png")
+    providers.append({"type": "bitmap", "file": "dbsdw:font/plaque.png", "ascent": 31, "height": 32, "chars": [chr(0xE205)]})
+    save(fill_piece(), "font/plaque_fill.png")
+    providers.append({"type": "bitmap", "file": "dbsdw:font/plaque_fill.png", "ascent": 31, "height": 32, "chars": [chr(0xE212)]})
+    for n, (char, rows) in enumerate(DIGITS.items()):
+        name = "percent" if char == "%" else char
+        save(digit(rows), f"font/plaque_{name}.png")
+        providers.append({"type": "bitmap", "file": f"dbsdw:font/plaque_{name}.png", "ascent": 31, "height": 32,
+                          "chars": [chr(0xE220 + n)]})
+    providers.append({"type": "space", "advances": {chr(0xF800): -8, chr(0xF801): -169, **shifts()}})
     write_json("font/survival.json", {"providers": providers})
 
     icons = dict(ICONS)

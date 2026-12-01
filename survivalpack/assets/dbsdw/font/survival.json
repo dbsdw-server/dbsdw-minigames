@@ -64,10 +64,145 @@
       ]
     },
     {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue205"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_fill.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue212"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_0.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue220"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_1.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue221"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_2.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue222"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_3.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue223"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_4.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue224"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_5.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue225"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_6.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue226"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_7.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue227"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_8.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue228"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_9.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue229"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/plaque_percent.png",
+      "ascent": 31,
+      "height": 32,
+      "chars": [
+        "\ue22a"
+      ]
+    },
+    {
       "type": "space",
       "advances": {
         "\uf800": -8,
-        "\uf801": -169
+        "\uf801": -169,
+        "\uf810": -1,
+        "\uf830": 1,
+        "\uf811": -2,
+        "\uf831": 2,
+        "\uf812": -4,
+        "\uf832": 4,
+        "\uf813": -8,
+        "\uf833": 8,
+        "\uf814": -16,
+        "\uf834": 16,
+        "\uf815": -32,
+        "\uf835": 32,
+        "\uf816": -64,
+        "\uf836": 64,
+        "\uf817": -128,
+        "\uf837": 128,
+        "\uf818": -256,
+        "\uf838": 256
       }
     }
   ]
