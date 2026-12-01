@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -30,6 +31,8 @@ final class QuestMenus {
     private static final int[] QUEST_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
     /** A goal per row, in column 1; with the pack its wide bar is drawn over columns 2-7 of that row. */
     private static final int[] GOAL_SLOTS = {10, 19, 28, 37};
+    /** Glass panes in a row's bar without the pack (columns 2-7). */
+    private static final int PANE_BAR = 6;
     private static final TextColor GOLD = TextColor.color(0xD9C78F);
 
     private final QuestService service;
@@ -233,27 +236,60 @@ final class QuestMenus {
         return ready > 0 ? Items.glow(item) : item;
     }
 
+    /**
+     * Today's (or this week's) quests, one per row like the goals in the quest detail: the quest in column 1 and its
+     * progress as a wide bar beside it (drawn with the pack, glass panes without).
+     */
     void openPeriodic(Player player, Quest.Pool pool) {
         SurvivalUi ui = SurvivalUi.get();
         Snapshot snapshot = service.snapshot(player);
         String key = pool.name().toLowerCase(Locale.ROOT);
         List<Quest> quests = snapshot.periodic(pool);
+        List<Quest> shown = quests.subList(0, Math.min(quests.size(), GOAL_SLOTS.length));
         long claimed = quests.stream().filter(q -> snapshot.state(q) == Snapshot.State.CLAIMED).count();
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER, messages.get(player, "menu.period." + key + "-title"),
-                quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD));
+        List<SurvivalUi.GoalBar> bars = new ArrayList<>();
+        for (Quest quest : shown) {
+            bars.add(new SurvivalUi.GoalBar(snapshot.fraction(quest), rowColor(snapshot, quest)));
+        }
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_DETAIL, messages.get(player, "menu.period." + key + "-title"),
+                quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD, bars));
         menu.set(4, periodButton(player, ui, snapshot, pool));
-        int[] slots = QUEST_SLOTS;
         String pinned = service.progress(player).pinned();
         if (quests.isEmpty()) {
             menu.set(22, Items.item(Material.BARRIER, messages.get(player, "menu.period.none")));
         }
-        for (int i = 0; i < quests.size() && i < slots.length; i++) {
-            Quest quest = quests.get(i);
-            menu.button(slots[i], questItem(player, ui, snapshot, quest, quest.id().equals(pinned)), e -> openQuest(player, quest));
+        boolean pack = ui.hasPack(player);
+        for (int i = 0; i < shown.size(); i++) {
+            Quest quest = shown.get(i);
+            int slot = GOAL_SLOTS[i];
+            menu.button(slot, questItem(player, ui, snapshot, quest, quest.id().equals(pinned)), e -> openQuest(player, quest));
+            if (!pack) {
+                Snapshot.State state = snapshot.state(quest);
+                paneBar(menu, slot + 1, snapshot.fraction(quest),
+                        state == Snapshot.State.READY || state == Snapshot.State.CLAIMED, () -> openQuest(player, quest));
+            }
         }
         menu.button(49, Items.item(Material.OAK_DOOR, messages.get(player, "menu.back")), e -> openBook(player));
         ui.play(player, UiSound.PAGE);
         finish(player, ui, menu);
+    }
+
+    /** Bar colour of a quest row: green once ready or claimed, else the quest's tier colour. */
+    private static TextColor rowColor(Snapshot snapshot, Quest quest) {
+        Snapshot.State state = snapshot.state(quest);
+        return state == Snapshot.State.READY || state == Snapshot.State.CLAIMED ? TextColor.color(0x8FCB6B)
+                : QuestTexts.color(quest.tier());
+    }
+
+    /** Without the pack: the row's bar as six glass panes from {@code first} on (columns 2-7), with the percentage. */
+    private static void paneBar(Menu menu, int first, double fraction, boolean done, Runnable open) {
+        int filled = done ? PANE_BAR : Bars.filled(fraction, PANE_BAR);
+        Component name = Component.text(Bars.percent(fraction) + "%", done ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+        for (int i = 0; i < PANE_BAR; i++) {
+            Material pane = i >= filled ? Material.GRAY_STAINED_GLASS_PANE
+                    : done ? Material.LIME_STAINED_GLASS_PANE : Material.YELLOW_STAINED_GLASS_PANE;
+            menu.button(first + i, Items.item(pane, name), e -> open.run());
+        }
     }
 
     private ItemStack questItem(Player player, SurvivalUi ui, Snapshot snapshot, Quest quest, boolean pinned) {
