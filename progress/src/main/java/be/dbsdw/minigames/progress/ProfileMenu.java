@@ -42,9 +42,7 @@ final class ProfileMenu {
         Rank rank = rules.rank(stats);
         Rank shown = rank.next() == null ? rank : rank.next();
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.PROFILE, messages.get(player, "profile.title"),
-                rules.towardsNext(stats), TextColor.fromHexString(shown.color()),
-                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(rank.next() == null ? messages.get(player, "line.top")
-                        : messages.get(player, "line.next", Placeholder.unparsed("rank", messages.raw(player, "rank." + rank.next().key()))))));
+                rules.towardsNext(stats), TextColor.fromHexString(shown.color())));
 
         menu.set(4, head(player, ui, stats, rules, rank));
         menu.set(19, stat(player, Material.CLOCK, "profile.stat.playtime", RankRules.playHours(stats)));

@@ -10,11 +10,13 @@ class PlaqueTest {
     private static int pen(String text) {
         int px = Plaque.moved(text);
         for (char c : text.toCharArray()) {
-            if (c >= '' && c <= '') {
+            if (c >= '\ue200' && c <= '\ue205') {
                 px += 177;
-            } else if (c == '' || c >= '' && c <= '') {
+            } else if (c >= '\ue230' && c <= '\ue233') {
+                px += 128;
+            } else if (c == '\ue212' || c >= '\ue220' && c <= '\ue229' || c >= '\ue234' && c <= '\ue237') {
                 px += 4;
-            } else if (c == '') {
+            } else if (c == '\ue22a') {
                 px += 6;
             }
         }
@@ -35,6 +37,17 @@ class PlaqueTest {
             String all = Plaque.layout("") + Plaque.fill(pieces) + Plaque.text(pieces, percent);
             assertEquals(0, pen(all), "percent " + percent);
         }
+    }
+
+    @Test
+    void goalRowsReturnToTheTitleStart() {
+        for (int row = 1; row <= GoalRows.ROWS; row++) {
+            for (int pieces = 0; pieces <= GoalRows.PIECES; pieces++) {
+                assertEquals(0, pen(GoalRows.row(row) + GoalRows.fill(row, pieces) + GoalRows.back(pieces)), "row " + row);
+            }
+            assertEquals(37, pen(GoalRows.row(row)), "fill starts at menu x 45");
+        }
+        assertEquals(105, GoalRows.PIECES * 3, "35 pieces fill the 106 px track");
     }
 
     @Test

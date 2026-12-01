@@ -204,6 +204,78 @@
         "\uf818": -256,
         "\uf838": 256
       }
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_row.png",
+      "ascent": -22,
+      "height": 18,
+      "chars": [
+        "\ue230"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_fill.png",
+      "ascent": -28,
+      "height": 6,
+      "chars": [
+        "\ue234"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_row.png",
+      "ascent": -40,
+      "height": 18,
+      "chars": [
+        "\ue231"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_fill.png",
+      "ascent": -46,
+      "height": 6,
+      "chars": [
+        "\ue235"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_row.png",
+      "ascent": -58,
+      "height": 18,
+      "chars": [
+        "\ue232"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_fill.png",
+      "ascent": -64,
+      "height": 6,
+      "chars": [
+        "\ue236"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_row.png",
+      "ascent": -76,
+      "height": 18,
+      "chars": [
+        "\ue233"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/goal_fill.png",
+      "ascent": -82,
+      "height": 6,
+      "chars": [
+        "\ue237"
+      ]
     }
   ]
 }

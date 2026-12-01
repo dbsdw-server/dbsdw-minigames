@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 2
+version: 3
 
 menu:
   title: "Verzamelingen"
@@ -44,7 +44,3 @@ tracker:
 profile:
   button: "<#D9C78F>Verzamelingen"
   button-lore: "<gray>Ontdekt: <white><done></white>/<white><total>"
-# The info line written on the menu itself (pixel font, upper case, about 24 characters).
-line:
-  main: "<found>/<total> ontdekt · <count> klaar"
-  category: "<found>/<total> ontdekt · p. <page>/<pages>"

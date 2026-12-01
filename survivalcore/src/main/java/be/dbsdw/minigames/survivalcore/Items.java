@@ -46,6 +46,19 @@ public final class Items {
         return item;
     }
 
+    /**
+     * A bar under the item's icon that fills with {@code fraction}: the vanilla durability bar (red when nearly empty,
+     * green when nearly full), so it works without the pack too. A full item shows no bar. Makes the item unstackable.
+     */
+    public static ItemStack progress(ItemStack item, double fraction) {
+        double clamped = Double.isNaN(fraction) ? 0 : Math.max(0, Math.min(1, fraction));
+        item.setAmount(1);
+        item.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
+        item.setData(DataComponentTypes.MAX_DAMAGE, 1000);
+        item.setData(DataComponentTypes.DAMAGE, (int) Math.round((1 - clamped) * 1000));
+        return item;
+    }
+
     public static ItemStack glow(ItemStack item) {
         item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         return item;

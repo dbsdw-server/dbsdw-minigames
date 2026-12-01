@@ -1,10 +1,12 @@
 package be.dbsdw.minigames.survivalcore;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
@@ -20,8 +22,6 @@ import org.bukkit.inventory.ItemStack;
  */
 public final class SurvivalUi {
     public static final Key FONT = Key.key("dbsdw", "survival");
-    /** The pixel font of the info line on a menu (between the menu and the player inventory). */
-    public static final Key LINE_FONT = Key.key("dbsdw", "menu_line");
     /** Space glyphs in {@link #FONT}: back 8 px before a background, back 169 px after it. */
     static final String BEFORE_BACKGROUND = "";
     static final String AFTER_BACKGROUND = "";
@@ -96,46 +96,41 @@ public final class SurvivalUi {
                 .build();
     }
 
-    /**
-     * A menu title with a progress plaque floating above the menu: a bar filled to {@code fraction} in {@code color}
-     * and the percentage. Without the pack: the title followed by the percentage.
-     */
-    public Component title(Player player, Background background, Component title, double fraction, TextColor color) {
-        return title(player, background, title, fraction, color, null);
-    }
+    /** One goal's wide bar in the quest detail: how full, in which colour. */
+    public record GoalBar(double fraction, TextColor color) {}
 
     /**
-     * Like {@link #title(Player, Background, Component, double, TextColor)}, plus an info line written on the menu
-     * itself in the pack's pixel font (upper case, what does not fit is cut). Without the pack the line is left out:
-     * menus show the same facts in their items.
+     * Like {@link #title(Player, Background, Component, double, TextColor)}, plus a wide bar per goal row in the quest
+     * detail (rows 1-4: the goal's slot in column 1, the bar over columns 2-7). Without the pack the rows are left
+     * out: the goal items show their bars in their lore.
      */
-    public Component title(Player player, Background background, Component title, double fraction, TextColor color, String line) {
+    public Component title(Player player, Background background, Component title, double fraction, TextColor color,
+                           List<GoalBar> rows) {
         int percent = Bars.percent(fraction);
         if (!hasPack(player)) {
             return title.append(Component.text(" · " + percent + "%", NamedTextColor.DARK_GRAY));
         }
         int pieces = Bars.filled(fraction, PLAQUE_PIECES);
-        return Component.text()
+        TextComponent.Builder out = Component.text()
                 .append(Component.text(Plaque.layout(background.glyph()), NamedTextColor.WHITE).font(FONT))
                 .append(Component.text(Plaque.fill(pieces), color).font(FONT))
-                .append(Component.text(Plaque.text(pieces, percent), TITLE_COLOR).font(FONT))
-                .append(infoLine(line))
-                .append(title.colorIfAbsent(TITLE_COLOR))
-                .build();
+                .append(Component.text(Plaque.text(pieces, percent), TITLE_COLOR).font(FONT));
+        for (int i = 0; i < rows.size() && i < GoalRows.ROWS; i++) {
+            GoalBar bar = rows.get(i);
+            int filled = Bars.filled(bar.fraction(), GoalRows.PIECES);
+            out.append(Component.text(GoalRows.row(i + 1), NamedTextColor.WHITE).font(FONT))
+                    .append(Component.text(GoalRows.fill(i + 1, filled), bar.color()).font(FONT))
+                    .append(Component.text(GoalRows.back(filled)).font(FONT));
+        }
+        return out.append(title.colorIfAbsent(TITLE_COLOR)).build();
     }
 
-    /** The info line: to its start, the text in the pixel font, and back to the title start. Empty without text. */
-    static Component infoLine(String line) {
-        String text = InfoLine.fit(line);
-        if (text.isEmpty()) {
-            return Component.empty();
-        }
-        int width = InfoLine.width(text);
-        return Component.text()
-                .append(Component.text(Plaque.shift(InfoLine.START)).font(FONT))
-                .append(Component.text(text, TITLE_COLOR).font(LINE_FONT))
-                .append(Component.text(Plaque.shift(-(InfoLine.START + width))).font(FONT))
-                .build();
+    /**
+     * A menu title with a progress plaque floating above the menu: a bar filled to {@code fraction} in {@code color}
+     * and the percentage. Without the pack: the title followed by the percentage.
+     */
+    public Component title(Player player, Background background, Component title, double fraction, TextColor color) {
+        return title(player, background, title, fraction, color, List.of());
     }
 
     /** A progress bar of {@code segments} pieces, filled in {@code color}. */

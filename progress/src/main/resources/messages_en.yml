@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 2
+version: 3
 
 rank:
   beginner: "Beginner"
@@ -30,7 +30,3 @@ profile:
     travelled: "<#D9C78F>Travelled: <white><value> km"
     fish: "<#D9C78F>Fish caught: <white><value>"
     bred: "<#D9C78F>Animals bred: <white><value>"
-# The info line written on the menu itself (pixel font, upper case, about 24 characters).
-line:
-  next: "next rank: <rank>"
-  top: "highest rank"

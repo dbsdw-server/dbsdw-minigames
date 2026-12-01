@@ -119,9 +119,10 @@ def background(kind: str, seed: int) -> Image.Image:
     # container slots (6 rows) and the player inventory (3 rows + hotbar)
     for row in range(6):
         for col in range(9):
-            slot(d, 7 + col * 18, 17 + row * 18)
+            if kind != "detail" or (row, col) in DETAIL_SLOTS:
+                slot(d, 7 + col * 18, 17 + row * 18)
     # divider: a vine between the menu and the inventory, after the client's "Inventory" label at (8, 128)
-    for x in range(158, 166):
+    for x in range(70, 166):
         d.point((x, 132 + (1 if (x // 6) % 2 else 0)), fill=LEAF)
         if x % 12 == 3:
             d.point((x, 131), fill=LEAF_LIGHT)
@@ -270,62 +271,29 @@ def shifts() -> dict[str, int]:
     return advances
 
 
-# ---- the info line on a menu -------------------------------------------------------------------------------------
-# A small pixel font (font dbsdw:menu_line) whose glyphs sit in the band between the menu and the player inventory,
-# right of the client's "Inventory" label: top at menu y 129 (ascent 13 - 129 = -116). Upper case only.
-# draw.py also writes PixelFont.java (each character's advance) so the code can move the pen back after the line.
-LINE_ASCENT = -116
-PIXEL_FONT = {
-    "A": ["010", "101", "111", "101", "101"], "B": ["110", "101", "110", "101", "110"], "C": ["011", "100", "100", "100", "011"],
-    "D": ["110", "101", "101", "101", "110"], "E": ["111", "100", "110", "100", "111"], "F": ["111", "100", "110", "100", "100"],
-    "G": ["011", "100", "101", "101", "011"], "H": ["101", "101", "111", "101", "101"], "I": ["111", "010", "010", "010", "111"],
-    "J": ["001", "001", "001", "101", "010"], "K": ["101", "101", "110", "101", "101"], "L": ["100", "100", "100", "100", "111"],
-    "M": ["10001", "11011", "10101", "10001", "10001"], "N": ["1001", "1101", "1011", "1001", "1001"],
-    "O": ["010", "101", "101", "101", "010"], "P": ["110", "101", "110", "100", "100"], "Q": ["010", "101", "101", "110", "011"],
-    "R": ["110", "101", "110", "101", "101"], "S": ["011", "100", "010", "001", "110"], "T": ["111", "010", "010", "010", "010"],
-    "U": ["101", "101", "101", "101", "111"], "V": ["101", "101", "101", "101", "010"],
-    "W": ["10001", "10001", "10101", "11011", "10001"], "X": ["101", "101", "010", "101", "101"],
-    "Y": ["101", "101", "010", "010", "010"], "Z": ["111", "001", "010", "100", "111"],
-    **DIGITS,
-    "/": ["001", "001", "010", "100", "100"], ":": ["0", "1", "0", "1", "0"], ".": ["0", "0", "0", "0", "1"],
-    ",": ["0", "0", "0", "1", "1"], "-": ["000", "000", "111", "000", "000"], "+": ["000", "010", "111", "010", "000"],
-    "(": ["01", "10", "10", "10", "01"], ")": ["10", "01", "01", "01", "10"], "!": ["1", "1", "1", "0", "1"],
-    "?": ["111", "001", "010", "000", "010"], "'": ["1", "1", "0", "0", "0"], "\u00b7": ["0", "0", "1", "0", "0"],
-    "\u00d7": ["000", "101", "010", "101", "000"],
-}
-SPACE_ADVANCE = 3
+# ---- goal rows in the quest detail ---------------------------------------------------------------------------------
+# The detail menu draws no slots in rows 1-4; each goal gets a row glyph instead: its slot (column 1) and a wide bar
+# track over columns 2-7. Fill pieces (3 px, white, tinted by the text colour) go in the track. Row r (1-4) has its
+# slot top at menu y 17 + 18r; a glyph's top is at 13 - ascent.
+DETAIL_SLOTS = {(0, 4), (5, 0), (5, 2), (5, 4), (5, 6)}  # (row, column): summary, back, track, reward, claim
 
 
-def pixel_sheet() -> tuple[Image.Image, list[str]]:
-    """All pixel-font glyphs in a sheet of 16 x n cells of 5 x 5 px; returns the sheet and the provider's chars rows."""
-    chars = list(PIXEL_FONT)
-    rows = [chars[i:i + 16] for i in range(0, len(chars), 16)]
-    img = Image.new("RGBA", (16 * 5, len(rows) * 5), (0, 0, 0, 0))
-    for r, row in enumerate(rows):
-        for c, ch in enumerate(row):
-            for y, line in enumerate(PIXEL_FONT[ch]):
-                for x, bit in enumerate(line):
-                    if bit == "1":
-                        img.putpixel((c * 5 + x, r * 5 + y), (255, 255, 255, 255))
-    return img, ["".join(row).ljust(16, "\u0000") for row in rows]
+def goal_row() -> Image.Image:
+    """Slot at x 0-17, track at x 19-126 (y 5-12): the row starts at menu x 25 (column 1)."""
+    img = Image.new("RGBA", (127, 18), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    slot(d, 0, 0)
+    d.rectangle([19, 5, 126, 12], fill=(96, 72, 48, 255), outline=SLOT_SHADOW)
+    d.line([20, 6, 125, 6], fill=(80, 58, 38, 255))
+    return img
 
 
-def write_pixel_font_java() -> None:
-    """The advance of every pixel-font character (glyph width + 1; space 3), for SurvivalUi's info line."""
-    path = Path(__file__).resolve().parents[2] / "survivalcore/src/main/java/be/dbsdw/minigames/survivalcore/PixelFont.java"
-    chars = "".join(PIXEL_FONT) + " "
-    advances = ", ".join(str(len(PIXEL_FONT[c][0]) + 1) for c in PIXEL_FONT) + f", {SPACE_ADVANCE}"
-    escaped = "".join(c if c.isascii() and c not in '"\\' else f"\\u{ord(c):04x}" for c in chars)
-    path.write_text(f"""package be.dbsdw.minigames.survivalcore;
-
-/** GENERATED by tools/survivalpack/draw.py: the pixel font of the menu info line (font dbsdw:menu_line). */
-final class PixelFont {{
-    static final String CHARS = "{escaped}";
-    static final int[] ADVANCES = {{{advances}}};
-
-    private PixelFont() {{}}
-}}
-""", encoding="utf-8")
+def goal_fill() -> Image.Image:
+    img = Image.new("RGBA", (3, 6), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 1, 2, 5], fill=(225, 225, 225, 255))
+    d.line([0, 0, 2, 0], fill=(255, 255, 255, 255))
+    return img
 
 
 # ---- JSON ----------------------------------------------------------------------------------------------------------
@@ -364,13 +332,15 @@ def main() -> None:
         providers.append({"type": "bitmap", "file": f"dbsdw:font/plaque_{name}.png", "ascent": 31, "height": 32,
                           "chars": [chr(0xE220 + n)]})
     providers.append({"type": "space", "advances": {chr(0xF800): -8, chr(0xF801): -169, **shifts()}})
+    save(goal_row(), "font/goal_row.png")
+    save(goal_fill(), "font/goal_fill.png")
+    for r in range(1, 5):
+        top = 17 + 18 * r
+        providers.append({"type": "bitmap", "file": "dbsdw:font/goal_row.png", "ascent": 13 - top, "height": 18,
+                          "chars": [chr(0xE22F + r)]})
+        providers.append({"type": "bitmap", "file": "dbsdw:font/goal_fill.png", "ascent": 13 - (top + 6), "height": 6,
+                          "chars": [chr(0xE233 + r)]})
     write_json("font/survival.json", {"providers": providers})
-    sheet, rows = pixel_sheet()
-    save(sheet, "font/pixel_font.png")
-    write_json("font/menu_line.json", {"providers": [
-        {"type": "bitmap", "file": "dbsdw:font/pixel_font.png", "ascent": LINE_ASCENT, "height": 5, "chars": rows},
-        {"type": "space", "advances": {" ": SPACE_ADVANCE}}]})
-    write_pixel_font_java()
 
     icons = dict(ICONS)
     for level, (tier, colour) in enumerate(TIERS.items(), start=1):
