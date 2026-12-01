@@ -50,8 +50,8 @@ final class QuestTracker implements Listener {
         boolean first = before == null;
         int quiet = 0;
         for (Quest quest : snapshot.ready()) {
-            if (!data.announced(quest.id())) {
-                data.announce(quest.id());
+            if (!data.announced(data.key(quest))) {
+                data.announce(data.key(quest));
                 if (first) {
                     quiet++;
                 } else {
@@ -98,7 +98,8 @@ final class QuestTracker implements Listener {
     /** Updates the pinned quest's boss bar; returns its goal values (to spot progress next time). */
     private long[] pinned(Player player, PlayerProgress data, Snapshot snapshot, Seen before) {
         Quest quest = service.book().quest(data.pinned());
-        if (quest == null || snapshot.state(quest) == Snapshot.State.CLAIMED || snapshot.state(quest) == Snapshot.State.LOCKED) {
+        if (quest == null || snapshot.state(quest) == Snapshot.State.CLAIMED || snapshot.state(quest) == Snapshot.State.LOCKED
+                || quest.periodic() && !snapshot.periodic(quest.pool()).contains(quest)) {
             progress.untrack(player, OWNER);
             return new long[0];
         }

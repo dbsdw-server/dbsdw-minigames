@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 1
+version: 2
 
 tier:
   beginner: "Beginner"
@@ -85,3 +85,6 @@ admin:
   no-player: "<red>That player is not online."
   reset: "<green>Quest progress of <player> reset."
   usage: "<gray>/quests admin reload | reset <player>"
+streak:
+  day: "<#D9C78F>✦</#D9C78F> <gray>All daily quests done! Streak: <white><streak></white> day(s)."
+  bonus: "<#E8B84A>✦ <streak>-day streak! Bonus: <amount> coins."

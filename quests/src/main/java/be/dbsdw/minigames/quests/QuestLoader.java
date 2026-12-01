@@ -15,7 +15,8 @@ import org.bukkit.configuration.ConfigurationSection;
  * unlock-after: 3
  * quests:
  *   first-tools:
- *     tier: beginner
+ *     tier: beginner          (daily and weekly quests are handed out to players of this rank and up)
+ *     pool: story             (story = once; daily / weekly = handed out per period, count from then)
  *     theme: mining
  *     icon: WOODEN_PICKAXE
  *     name: {en: "First Tools", nl: "Eerste gereedschap"}
@@ -25,6 +26,11 @@ import org.bukkit.configuration.ConfigurationSection;
  *       stone: {advancement: "minecraft:story/mine_stone", text: {...}}
  *       iron: {deliver: IRON_INGOT, amount: 16, text: {...}}
  *       hours: {stat: PLAY_ONE_MINUTE, per: 72000, amount: 2, text: {...}}
+ *       brews: {counter: brewed, amount: 20, text: {...}}             (DbsdwProgress counters)
+ *       xp: {level: 30, text: {...}}
+ *       armour: {wear: [DIAMOND_HELMET, DIAMOND_CHESTPLATE, DIAMOND_LEGGINGS, DIAMOND_BOOTS], amount: 4,
+ *                with: {enchant: protection, level: 4}, text: {...}}
+ *       sword: {enchant: sharpness, amount: 5, text: {...}}             (level 5 on anything carried or worn)
  *     reward:
  *       money: 250
  *       items: ["BREAD 16", "IRON_INGOT 4"]
@@ -40,13 +46,24 @@ final class QuestLoader {
     /** Why a goal cannot be read (stat, subject), or null; checks each subject of stat goals. */
     private final BiFunction<String, String, String> statProblem;
     private final Function<String, String> materialProblem;
+    private final Function<String, String> counterProblem;
+    private final Function<String, String> enchantmentProblem;
     private final List<String> problems = new ArrayList<>();
 
     QuestLoader(Function<String, List<String>> expand, BiFunction<String, String, String> statProblem,
-                Function<String, String> materialProblem) {
+                Function<String, String> materialProblem, Function<String, String> counterProblem,
+                Function<String, String> enchantmentProblem) {
         this.expand = expand;
         this.statProblem = statProblem;
         this.materialProblem = materialProblem;
+        this.counterProblem = counterProblem;
+        this.enchantmentProblem = enchantmentProblem;
+    }
+
+    /** A loader that accepts every name (tests, tools). */
+    static QuestLoader lenient() {
+        return new QuestLoader(e -> e.startsWith("#") ? List.of("OAK_LOG") : List.of(e), (s, m) -> null, m -> null,
+                c -> null, e -> null);
     }
 
     QuestBook load(ConfigurationSection root) {
@@ -87,8 +104,14 @@ final class QuestLoader {
                 goals.add(goal(goalId, goalSection.getConfigurationSection(goalId)));
             }
         }
+        Quest.Pool pool;
+        try {
+            pool = Quest.Pool.valueOf(q.getString("pool", "story").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("unknown pool " + q.getString("pool"));
+        }
         return new Quest(id, tier, q.getString("theme", "misc"), icon, name, text(q, "description"), goals,
-                reward(q.getConfigurationSection("reward")));
+                reward(q.getConfigurationSection("reward")), pool);
     }
 
     private Goal goal(String id, ConfigurationSection g) {
@@ -100,6 +123,41 @@ final class QuestLoader {
         if (g.isString("advancement")) {
             return new Goal(id, Goal.Kind.ADVANCEMENT, null, List.of(g.getString("advancement")), 1, 1, text);
         }
+        if (g.contains("level")) {
+            return new Goal(id, Goal.Kind.LEVEL, null, List.of(), g.getLong("level"), 1, text);
+        }
+        if (g.isString("counter") || g.isList("counter")) {
+            List<String> counters = g.isList("counter") ? g.getStringList("counter") : List.of(g.getString("counter"));
+            List<String> names = new ArrayList<>();
+            for (String counter : counters) {
+                String name = counter.toLowerCase(Locale.ROOT);
+                check(counterProblem.apply(name));
+                names.add(name);
+            }
+            return new Goal(id, Goal.Kind.COUNTER, null, names, amount, g.getLong("per", 1), text);
+        }
+        if (g.isString("enchant")) {
+            String enchant = g.getString("enchant").toLowerCase(Locale.ROOT);
+            check(enchantmentProblem.apply(enchant));
+            return new Goal(id, Goal.Kind.ENCHANT, null, List.of(), amount, 1, text, enchant, (int) amount);
+        }
+        if (g.isList("wear")) {
+            List<String> materials = new ArrayList<>();
+            for (String entry : g.getStringList("wear")) {
+                for (String material : expand.apply(entry.startsWith("#") ? entry : entry.toUpperCase(Locale.ROOT))) {
+                    check(materialProblem.apply(material));
+                    materials.add(material);
+                }
+            }
+            String enchant = null;
+            int level = 0;
+            if (g.isConfigurationSection("with")) {
+                enchant = g.getString("with.enchant", "").toLowerCase(Locale.ROOT);
+                check(enchantmentProblem.apply(enchant));
+                level = g.getInt("with.level", 1);
+            }
+            return new Goal(id, Goal.Kind.WEAR, null, materials, amount, 1, text, enchant, level);
+        }
         if (g.isString("deliver")) {
             String material = g.getString("deliver").toUpperCase(Locale.ROOT);
             check(materialProblem.apply(material));
@@ -107,7 +165,7 @@ final class QuestLoader {
         }
         String stat = g.getString("stat");
         if (stat == null) {
-            throw new IllegalArgumentException("goal " + id + " needs stat, advancement or deliver");
+            throw new IllegalArgumentException("goal " + id + " needs stat, counter, advancement, deliver, level, wear or enchant");
         }
         stat = stat.toUpperCase(Locale.ROOT);
         List<String> subjects = new ArrayList<>();

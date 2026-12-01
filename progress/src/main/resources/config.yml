@@ -10,3 +10,5 @@ ranks:
 check-minutes: 2
 # Wait after a statistic changes before checking (ticks), so a burst of block breaks gives one check.
 check-delay-ticks: 30
+# Time zone for "days played" (and the quests' daily/weekly reset).
+time-zone: Europe/Brussels

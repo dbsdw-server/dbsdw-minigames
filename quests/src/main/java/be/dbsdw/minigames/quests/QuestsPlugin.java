@@ -38,7 +38,7 @@ public final class QuestsPlugin extends JavaPlugin {
         QuestLoader loader = loader();
         QuestBook book = loader.load(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "quests.yml")));
         loader.problems().forEach(p -> getLogger().warning("quests.yml: " + p));
-        service = new QuestService(this, store, progress, book);
+        service = new QuestService(this, store, progress, book, messages);
         QuestTexts texts = new QuestTexts(messages);
         QuestTracker tracker = new QuestTracker(service, progress, texts);
         QuestMenus menus = new QuestMenus(service, tracker, texts);
@@ -80,7 +80,8 @@ public final class QuestsPlugin extends JavaPlugin {
 
     private QuestLoader loader() {
         return new QuestLoader(QuestsPlugin::expand, progress::statProblem,
-                m -> Material.matchMaterial(m) == null ? "unknown material " + m : null);
+                m -> Material.matchMaterial(m) == null ? "unknown material " + m : null,
+                progress::counterProblem, progress::enchantmentProblem);
     }
 
     /** {@code #logs} → every material in the block (or else item) tag {@code minecraft:logs}; plain names stay. */

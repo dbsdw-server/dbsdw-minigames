@@ -27,6 +27,7 @@ public final class ProgressService {
     private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Tracked> tracked = new ConcurrentHashMap<>();
     private final long delayTicks;
+    private Counters counters;
 
     private record Tracked(String owner, BossBar bar) {}
 
@@ -46,7 +47,26 @@ public final class ProgressService {
 
     /** The player's live statistics; use on the player's thread and only for the current tick. */
     public StatSource stats(Player player) {
-        return new BukkitStats(player);
+        return new BukkitStats(player, counters);
+    }
+
+    void counters(Counters counters) {
+        this.counters = counters;
+    }
+
+    /** Adds to one of our own counters ({@link Counters}) from any thread; quests and other plugins may count too. */
+    public void addCounter(Player player, String name, long amount) {
+        counters.add(player, name, amount, () -> requestCheck(player));
+    }
+
+    /** Why a counter name cannot be counted, or null. */
+    public String counterProblem(String name) {
+        return Counters.problem(name);
+    }
+
+    /** Why an enchantment name (e.g. {@code sharpness}, {@code minecraft:mending}) is unknown, or null. */
+    public String enchantmentProblem(String name) {
+        return BukkitStats.enchantmentOf(name) == null ? "unknown enchantment " + name : null;
     }
 
     public RankRules rules() {

@@ -3,3 +3,13 @@
 money-command: "eco give <player> <amount>"
 # Console command that grants a perk for good; <player> and <permission> are filled in.
 perk-command: "lp user <player> permission set <permission> true"
+# Daily and weekly quests reset at midnight (weekly: Monday) in this time zone.
+time-zone: Europe/Brussels
+daily:
+  # Daily quests handed out per player per day, from the daily pool, matched to their rank.
+  count: 3
+  # Every this many days in a row with all dailies claimed, a bonus of streak-money.
+  streak-every: 7
+  streak-money: 2500
+weekly:
+  count: 3

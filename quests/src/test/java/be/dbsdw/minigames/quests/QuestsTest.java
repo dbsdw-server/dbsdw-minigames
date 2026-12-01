@@ -35,7 +35,7 @@ class QuestsTest {
     }
 
     private static QuestBook bundled() {
-        QuestLoader loader = new QuestLoader(e -> e.startsWith("#") ? List.of("OAK_LOG") : List.of(e), (s, m) -> null, m -> null);
+        QuestLoader loader = QuestLoader.lenient();
         QuestBook book = loader.load(YamlConfiguration.loadConfiguration(new InputStreamReader(
                 QuestsTest.class.getResourceAsStream("/quests.yml"), StandardCharsets.UTF_8)));
         assertEquals(List.of(), loader.problems());
@@ -115,6 +115,74 @@ class QuestsTest {
         long value = Snapshot.current(quest, hours, new PlayerProgress(),
                 new Stats(Map.of("PLAY_ONE_MINUTE", 3 * 72_000L + 10), List.of()));
         assertEquals(3, value);
+    }
+
+    @Test
+    void dailyQuestsCountFromWhenTheyWereHandedOut() {
+        Goal fish = new Goal("fish", Goal.Kind.STAT, "FISH_CAUGHT", List.of(), 10, 1, Text.EMPTY);
+        Quest daily = new Quest("fishing-day", Rank.BEGINNER, "fishing", "COD", new Text("F", "F"), Text.EMPTY,
+                List.of(fish), Reward.NONE, Quest.Pool.DAILY);
+        QuestBook book = new QuestBook(List.of(daily), 3);
+        PlayerProgress progress = new PlayerProgress();
+        progress.assign(Quest.Pool.DAILY, "2026-12-01", List.of("fishing-day"), Map.of("fishing-day.fish", 100L));
+        Snapshot s = Snapshot.of(book, progress, new Stats(Map.of("FISH_CAUGHT", 104L), List.of()), Rank.BEGINNER);
+        assertEquals(4, s.goal(daily, 0), "only fish caught since the quest was given");
+        assertEquals(List.of(daily), s.periodic(Quest.Pool.DAILY));
+        s = Snapshot.of(book, progress, new Stats(Map.of("FISH_CAUGHT", 111L), List.of()), Rank.BEGINNER);
+        assertEquals(Snapshot.State.READY, s.state(daily));
+        assertTrue(progress.claim(progress.key(daily)));
+        // next day: a fresh assignment forgets the claim
+        progress.assign(Quest.Pool.DAILY, "2026-12-02", List.of("fishing-day"), Map.of("fishing-day.fish", 111L));
+        s = Snapshot.of(book, progress, new Stats(Map.of("FISH_CAUGHT", 111L), List.of()), Rank.BEGINNER);
+        assertEquals(Snapshot.State.ACTIVE, s.state(daily));
+        assertEquals(0, progress.claimedCount(), "daily claims are not story claims");
+    }
+
+    @Test
+    void pickStaysAtOrBelowTheRankAndIsRepeatable() {
+        List<Quest> pool = List.of(daily("b", Rank.BEGINNER), daily("a", Rank.APPRENTICE), daily("s", Rank.SKILLED),
+                daily("m", Rank.MASTER));
+        List<Quest> picks = QuestService.pick(pool, Rank.APPRENTICE, new java.util.Random(7), 3);
+        assertEquals(2, picks.size());
+        assertTrue(picks.stream().allMatch(q -> q.tier().ordinal() <= Rank.APPRENTICE.ordinal()));
+        assertEquals(picks, QuestService.pick(pool, Rank.APPRENTICE, new java.util.Random(7), 3));
+    }
+
+    @Test
+    void streakCountsDaysInARow() {
+        PlayerProgress progress = new PlayerProgress();
+        assertEquals(1, progress.streakDay("2026-12-01", "2026-11-30"));
+        assertEquals(1, progress.streakDay("2026-12-01", "2026-11-30"), "same day counts once");
+        assertEquals(2, progress.streakDay("2026-12-02", "2026-12-01"));
+        assertEquals(1, progress.streakDay("2026-12-05", "2026-12-04"), "a missed day starts over");
+    }
+
+    @Test
+    void newGoalKindsReadLiveState() {
+        StatSource live = new StatSource() {
+            public long statistic(String stat, String subject) { return 0; }
+            public boolean advancement(String key) { return false; }
+            public int advancementsDone() { return 0; }
+            public long counter(String key) { return "brewed".equals(key) ? 12 : 0; }
+            public int level() { return 31; }
+            public int wearing(List<String> materials, String enchantment, int minLevel) { return materials.size() == 4 ? 3 : 0; }
+            public int enchantment(String enchantment) { return "sharpness".equals(enchantment) ? 4 : 0; }
+        };
+        Quest quest = new Quest("x", Rank.BEGINNER, "misc", "STONE", new Text("X", "X"), Text.EMPTY, List.of(
+                new Goal("brew", Goal.Kind.COUNTER, null, List.of("brewed"), 10, 1, Text.EMPTY),
+                new Goal("lvl", Goal.Kind.LEVEL, null, List.of(), 30, 1, Text.EMPTY),
+                new Goal("wear", Goal.Kind.WEAR, null, List.of("A", "B", "C", "D"), 4, 1, Text.EMPTY),
+                new Goal("ench", Goal.Kind.ENCHANT, null, List.of(), 5, 1, Text.EMPTY, "sharpness", 5)), Reward.NONE);
+        PlayerProgress progress = new PlayerProgress();
+        assertEquals(10, Snapshot.current(quest, quest.goals().get(0), progress, live));
+        assertEquals(30, Snapshot.current(quest, quest.goals().get(1), progress, live));
+        assertEquals(3, Snapshot.current(quest, quest.goals().get(2), progress, live));
+        assertEquals(4, Snapshot.current(quest, quest.goals().get(3), progress, live));
+    }
+
+    private static Quest daily(String id, Rank tier) {
+        return new Quest(id, tier, "misc", "STONE", new Text(id, id), Text.EMPTY,
+                List.of(new Goal("g", Goal.Kind.STAT, "JUMP", List.of(), 1, 1, Text.EMPTY)), Reward.NONE, Quest.Pool.DAILY);
     }
 
     private static Quest quest(String id, Rank tier) {

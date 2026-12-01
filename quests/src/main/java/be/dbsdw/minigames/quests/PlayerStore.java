@@ -71,8 +71,28 @@ final class PlayerStore implements Listener {
                 }
             }
         }
+        Map<String, Long> baselines = new HashMap<>();
+        ConfigurationSection base = yaml.getConfigurationSection("baselines");
+        if (base != null) {
+            for (String quest : base.getKeys(false)) {
+                ConfigurationSection goals = base.getConfigurationSection(quest);
+                if (goals != null) {
+                    for (String goal : goals.getKeys(false)) {
+                        baselines.put(quest + "." + goal, goals.getLong(goal));
+                    }
+                }
+            }
+        }
+        Map<Quest.Pool, PlayerProgress.Assigned> assigned = new java.util.EnumMap<>(Quest.Pool.class);
+        for (Quest.Pool pool : Quest.Pool.values()) {
+            ConfigurationSection a = yaml.getConfigurationSection("assigned." + pool.name().toLowerCase());
+            if (a != null) {
+                assigned.put(pool, new PlayerProgress.Assigned(a.getString("period", ""), a.getStringList("quests")));
+            }
+        }
         progress.load(new PlayerProgress.Data(delivered, new HashSet<>(yaml.getStringList("claimed")),
-                new HashSet<>(yaml.getStringList("announced")), yaml.getString("pinned")));
+                new HashSet<>(yaml.getStringList("announced")), yaml.getString("pinned"), baselines, assigned,
+                yaml.getInt("streak"), yaml.getString("streak-day")));
         return progress;
     }
 
@@ -94,6 +114,13 @@ final class PlayerStore implements Listener {
         yaml.set("claimed", data.claimed().stream().sorted().toList());
         yaml.set("announced", data.announced().stream().sorted().toList());
         yaml.set("pinned", data.pinned());
+        data.baselines().forEach((key, value) -> yaml.set("baselines." + key, value));
+        data.assigned().forEach((pool, a) -> {
+            yaml.set("assigned." + pool.name().toLowerCase() + ".period", a.period());
+            yaml.set("assigned." + pool.name().toLowerCase() + ".quests", a.quests());
+        });
+        yaml.set("streak", data.streak());
+        yaml.set("streak-day", data.streakDay());
         File target = file(id);
         File temp = new File(dir, id + ".yml.tmp");
         try {

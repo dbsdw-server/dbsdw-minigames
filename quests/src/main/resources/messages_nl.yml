@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 1
+version: 2
 
 tier:
   beginner: "Beginner"
@@ -85,3 +85,6 @@ admin:
   no-player: "<red>Die speler is niet online."
   reset: "<green>Questvoortgang van <player> gewist."
   usage: "<gray>/quests admin reload | reset <player>"
+streak:
+  day: "<#D9C78F>✦</#D9C78F> <gray>Alle dagquests klaar! Reeks: <white><streak></white> dag(en)."
+  bonus: "<#E8B84A>✦ Reeks van <streak> dagen! Bonus: <amount> munten."

@@ -22,7 +22,11 @@ public final class ProgressPlugin extends JavaPlugin {
         messages = LangMessages.load(this);
         ProgressService service = new ProgressService(this, rules(getConfig().getConfigurationSection("ranks")),
                 getConfig().getLong("check-delay-ticks", 30));
+        Counters counters = new Counters(this);
+        service.counters(counters);
         getServer().getServicesManager().register(ProgressService.class, service, this, ServicePriority.Normal);
+        getServer().getPluginManager().registerEvents(new CounterListener(this, counters, service,
+                java.time.ZoneId.of(getConfig().getString("time-zone", "Europe/Brussels"))), this);
         getServer().getPluginManager().registerEvents(new ProgressTracker(this, service, messages,
                 getConfig().getLong("check-minutes", 2) * 60 * 20), this);
         ProfileMenu profile = new ProfileMenu(service, messages);
