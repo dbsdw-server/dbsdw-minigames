@@ -10,6 +10,7 @@ Then build the zip with: python3 tools/build_pack.py --src survivalpack --name d
 Look: warm parchment inside an oak frame, leaf corners, recessed slots; survival, not army.
 Glyphs (font dbsdw:survival), kept in step with SurvivalUi:
   \\ue200-\\ue204 menu backgrounds (quests, quest tier, quest detail, profile, collections), 176x222,
+  \\ue206 menu background of the daily and weekly quests (like the detail: rows drawn by row glyphs),
   \\ue210 / \\ue211 progress bar piece full / empty (white, tinted by the text colour),
   \\uf800 = -8 px, \\uf801 = -169 px (move to the menu's left edge and back).
 """
@@ -84,7 +85,7 @@ def ornament(d: ImageDraw.ImageDraw, kind: str, x: int, y: int) -> None:
         d.line([x + 1, y, x + 8, y], fill=WOOD_DARK)
         d.polygon([(x + 2, y + 1), (x + 7, y + 1), (x + 7, y + 9), (x + 4, y + 7), (x + 2, y + 9)], fill=(176, 64, 48, 255))
         d.point((x + 4, y + 4), fill=(232, 184, 74, 255))
-    elif kind == "detail":  # scroll
+    elif kind in ("detail", "periodic"):  # scroll
         d.rectangle([x + 1, y + 1, x + 8, y + 8], fill=(246, 238, 218, 255), outline=INK)
         d.line([x, y + 1, x + 9, y + 1], fill=WOOD)
         d.line([x, y + 8, x + 9, y + 8], fill=WOOD)
@@ -119,7 +120,7 @@ def background(kind: str, seed: int) -> Image.Image:
     # container slots (6 rows) and the player inventory (3 rows + hotbar)
     for row in range(6):
         for col in range(9):
-            if kind != "detail" or (row, col) in DETAIL_SLOTS:
+            if kind not in ROW_MENUS or (row, col) in ROW_MENUS[kind]:
                 slot(d, 7 + col * 18, 17 + row * 18)
     # divider: a vine between the menu and the inventory, after the client's "Inventory" label at (8, 128)
     for x in range(70, 166):
@@ -276,6 +277,9 @@ def shifts() -> dict[str, int]:
 # track over columns 2-7. Fill pieces (3 px, white, tinted by the text colour) go in the track. Row r (1-4) has its
 # slot top at menu y 17 + 18r; a glyph's top is at 13 - ascent.
 DETAIL_SLOTS = {(0, 4), (5, 0), (5, 2), (5, 4), (5, 6)}  # (row, column): summary, back, track, reward, claim
+# The daily and weekly menu shows its quests the same way, one per row; it only has the period button and back.
+PERIODIC_SLOTS = {(0, 4), (5, 4)}
+ROW_MENUS = {"detail": DETAIL_SLOTS, "periodic": PERIODIC_SLOTS}
 
 
 def goal_row() -> Image.Image:
@@ -298,7 +302,7 @@ def goal_fill() -> Image.Image:
 
 # ---- JSON ----------------------------------------------------------------------------------------------------------
 
-BACKGROUNDS = [("quests", ""), ("tier", ""), ("detail", ""), ("profile", ""), ("collections", "")]
+BACKGROUNDS = [("quests", ""), ("tier", ""), ("detail", ""), ("profile", ""), ("collections", ""), ("periodic", "")]
 ICONS = {"quest_claim": claim_icon, "quest_daily": sun_icon, "quest_weekly": calendar_icon}
 # Our sound events (UiSound.packEvent) layered from vanilla sound files the client already has.
 SOUNDS = {

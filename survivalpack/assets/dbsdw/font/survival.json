@@ -47,6 +47,15 @@
     },
     {
       "type": "bitmap",
+      "file": "dbsdw:font/menu_periodic.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue206"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "dbsdw:font/bar_full.png",
       "ascent": 7,
       "height": 7,

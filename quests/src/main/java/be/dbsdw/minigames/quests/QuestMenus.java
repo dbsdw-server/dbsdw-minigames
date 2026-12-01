@@ -251,7 +251,7 @@ final class QuestMenus {
         for (Quest quest : shown) {
             bars.add(new SurvivalUi.GoalBar(snapshot.fraction(quest), rowColor(snapshot, quest)));
         }
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_DETAIL, messages.get(player, "menu.period." + key + "-title"),
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_PERIODIC, messages.get(player, "menu.period." + key + "-title"),
                 quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD, bars));
         menu.set(4, periodButton(player, ui, snapshot, pool));
         String pinned = service.progress(player).pinned();
