@@ -48,6 +48,7 @@ final class QuestLoader {
     private final Function<String, String> materialProblem;
     private final Function<String, String> counterProblem;
     private final Function<String, String> enchantmentProblem;
+    private Function<String, String> advancementProblem = a -> null;
     private final List<String> problems = new ArrayList<>();
 
     QuestLoader(Function<String, List<String>> expand, BiFunction<String, String, String> statProblem,
@@ -58,6 +59,12 @@ final class QuestLoader {
         this.materialProblem = materialProblem;
         this.counterProblem = counterProblem;
         this.enchantmentProblem = enchantmentProblem;
+    }
+
+    /** Also checks advancement keys (needs a server, so not in the constructor tests use). */
+    QuestLoader advancements(Function<String, String> problem) {
+        this.advancementProblem = problem;
+        return this;
     }
 
     /** A loader that accepts every name (tests, tools). */
@@ -121,6 +128,7 @@ final class QuestLoader {
         Text text = text(g, "text");
         long amount = g.getLong("amount", 1);
         if (g.isString("advancement")) {
+            check(advancementProblem.apply(g.getString("advancement")));
             return new Goal(id, Goal.Kind.ADVANCEMENT, null, List.of(g.getString("advancement")), 1, 1, text);
         }
         if (g.contains("level")) {

@@ -45,8 +45,11 @@ class QuestsTest {
     @Test
     void bundledQuestsLoadWithBothLanguagesInEveryTier() {
         QuestBook book = bundled();
+        assertTrue(book.all().size() >= 500, "500+ quests, got " + book.all().size());
         for (Rank tier : Rank.values()) {
             assertFalse(book.tier(tier).isEmpty(), "no quests in " + tier);
+            assertTrue(book.pool(Quest.Pool.DAILY).stream().anyMatch(q -> q.tier() == tier), "no daily quests for " + tier);
+            assertTrue(book.pool(Quest.Pool.WEEKLY).stream().anyMatch(q -> q.tier() == tier), "no weekly quests for " + tier);
         }
         for (Quest quest : book.all()) {
             assertFalse(quest.name().get(Lang.NL).equals(quest.name().get(Lang.EN)) && quest.name().nl().isBlank(), quest.id());
@@ -62,37 +65,38 @@ class QuestsTest {
         Snapshot s = Snapshot.of(bundled(), new PlayerProgress(), new Stats(Map.of(), List.of()), Rank.BEGINNER);
         assertTrue(s.open(Rank.BEGINNER));
         assertFalse(s.open(Rank.APPRENTICE));
-        assertEquals(Snapshot.State.LOCKED, s.state(bundled().quest("iron-age")));
+        assertEquals(Snapshot.State.LOCKED, s.state(bundled().quest("ore-iron-2")));
     }
 
     @Test
     void grinderRankOpensTiersAndStatsCountBackInTime() {
         QuestBook book = bundled();
         Map<String, Long> values = new HashMap<>();
-        values.put("MINE_BLOCK:OAK_LOG", 500L);
-        values.put("CRAFT_ITEM:CRAFTING_TABLE", 3L);
-        Snapshot s = Snapshot.of(book, new PlayerProgress(), new Stats(values, List.of("minecraft:story/mine_stone")), Rank.SKILLED);
+        values.put("CRAFT_ITEM:TORCH", 5000L);
+        Snapshot s = Snapshot.of(book, new PlayerProgress(), new Stats(values, List.of("minecraft:adventure/sleep_in_bed")), Rank.SKILLED);
         assertTrue(s.open(Rank.SKILLED));
         assertFalse(s.open(Rank.EXPERT));
-        assertEquals(Snapshot.State.READY, s.state(book.quest("first-tools")));
+        assertEquals(Snapshot.State.READY, s.state(book.quest("craft-torch-1")), "counted back in time");
+        assertEquals(Snapshot.State.READY, s.state(book.quest("milestone-sleep")));
         assertEquals(Rank.SKILLED, s.level());
     }
 
     @Test
     void deliverGoalsCountHandInsAndClaimedStaysClaimed() {
         QuestBook book = bundled();
-        Quest quest = book.quest("iron-age");
+        Quest quest = book.quest("ore-coal-1");
         PlayerProgress progress = new PlayerProgress();
-        progress.deliver("iron-age", "hand-in", 20);
+        progress.deliver("ore-coal-1", "g2", 5);
         Snapshot s = Snapshot.of(book, progress, new Stats(Map.of(), List.of()), Rank.APPRENTICE);
-        assertEquals(20, s.goal(quest, 2));
-        progress.deliver("iron-age", "hand-in", 50);
+        assertEquals(5, s.goal(quest, 1));
+        progress.deliver("ore-coal-1", "g2", 50);
         s = Snapshot.of(book, progress, new Stats(Map.of(), List.of()), Rank.APPRENTICE);
-        assertEquals(32, s.goal(quest, 2), "capped at the amount");
-        assertTrue(progress.claim("iron-age"));
-        assertFalse(progress.claim("iron-age"), "a second claim must not pay again");
+        assertEquals(8, s.goal(quest, 1), "capped at the amount");
+        assertTrue(progress.claim("ore-coal-1"));
+        assertFalse(progress.claim("ore-coal-1"), "a second claim must not pay again");
         s = Snapshot.of(book, progress, new Stats(Map.of(), List.of()), Rank.APPRENTICE);
         assertEquals(Snapshot.State.CLAIMED, s.state(quest));
+        assertEquals(1, progress.claimedCount());
     }
 
     @Test

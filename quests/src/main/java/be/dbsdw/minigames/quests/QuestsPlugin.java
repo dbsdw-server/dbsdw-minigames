@@ -81,7 +81,10 @@ public final class QuestsPlugin extends JavaPlugin {
     private QuestLoader loader() {
         return new QuestLoader(QuestsPlugin::expand, progress::statProblem,
                 m -> Material.matchMaterial(m) == null ? "unknown material " + m : null,
-                progress::counterProblem, progress::enchantmentProblem);
+                progress::counterProblem, progress::enchantmentProblem).advancements(a -> {
+                    NamespacedKey key = NamespacedKey.fromString(a);
+                    return key == null || Bukkit.getAdvancement(key) == null ? "unknown advancement " + a : null;
+                });
     }
 
     /** {@code #logs} → every material in the block (or else item) tag {@code minecraft:logs}; plain names stay. */
