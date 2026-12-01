@@ -16,9 +16,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "economy"))
 import prices  # noqa: E402
 
-# Money per level for an item the shop prices: this share of the shop sell value of the level's amount, at least the
-# rarity's money (so cheap bulk items still pay something).
+# Money per level for an item with an effort value (tools/economy/effort.py): this share of the value of the level's
+# amount, at least the rarity's money (so cheap bulk items still pay something).
 COLLECT_RATE = 0.05
+# No level pays more than this many times its rarity's money (the same outlier cap the quests use).
+MAX_OVER_RARITY = 2.0
 
 RARITIES = {
     # amounts per level, money per level
@@ -123,14 +125,15 @@ def creatures() -> dict[str, str]:
 
 
 def level_money(material: str, rarity: str) -> list[int] | None:
-    """Money per level from the shop price, or None to use the rarity's money."""
-    sell = prices.sell(material)
-    if sell is None:
+    """Money per level from the effort value, or None to use the rarity's money."""
+    worth = prices.value(material)
+    if worth is None:
         return None
     levels, base = RARITIES[rarity]
     money, last = [], 0
     for amount, floor in zip(levels, base):
-        value = max(prices.nice(max(floor, amount * sell * COLLECT_RATE)), last + 10)
+        value = min(prices.nice(max(floor, amount * worth * COLLECT_RATE)), prices.nice(floor * MAX_OVER_RARITY))
+        value = max(value, last + 10)
         money.append(value)
         last = value
     return money if money != base else None

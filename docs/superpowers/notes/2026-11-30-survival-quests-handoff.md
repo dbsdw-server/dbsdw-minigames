@@ -32,10 +32,13 @@ Deploy (server 4): CI artifact `plugin-jars` → `/root/quests-deploy/` on node1
   To update: CI artifact `survival-pack` → replace the zip → restart.
 
 - **Merged into main** on 2026-12-01 (`b2be85b`; `language` was already in main).
-- **Rewards on the shop prices** (`tools/economy/shop_prices.json` from the bazaar catalog, `prices.py`): quest money =
-  tier base + 40% of the sell value of gathered produce + 1.5x sell value of hand-ins (below the buy price, so no
-  buy-and-hand-in profit) + effort per tier for goals without produce; daily 0.5x, weekly 1.5x (hand-ins always
-  full). Item rewards capped at half the money. Collection levels pay 5% of the shop value of the level's amount.
+- **Rewards on effort values** (rebalanced 2026-12-01, see `2026-12-01-reward-rebalance.md`): items are valued
+  by how hard they are to get on this server (`tools/economy/effort.py`: $20,000 an hour / items per hour with the
+  method a player really uses: farms, chunk loaders, dupers), not by the bazaar prices. Quest money = tier base +
+  40% of gathered produce + 1.5x hand-ins (never above 0.9x the shop buy price) + effort per goal without produce;
+  daily 0.5x, weekly 1.5x. Per pool and tier the work part is scaled so the median stays as before, and no quest
+  pays more than 2x its median. Item rewards capped at half the money. Collection levels pay 5% of the effort
+  value of the level's amount, at most 2x the rarity's money.
   Money goes through Vault (`survivalcore/Money`), no console command. Perks are `essentialsc.craftingtable`,
   `.stonecutter`, `.enderchest`, `.anvil` (default players lack them; checked in EssentialsC 4.3.6).
 
@@ -43,6 +46,6 @@ Deploy (server 4): CI artifact `plugin-jars` → `/root/quests-deploy/` on node1
 
 1. **Survival pack in a real client**: not yet seen by a person (the bot declines packs): background alignment
    (ascent 13, -8/-169 like the minigames menu), bar glyph height, icons, sounds.
-2. Prices are a snapshot of the catalog defaults: when the shop changes, update `tools/economy/shop_prices.json`
-   and regenerate both yml files (then replace the server copies).
+2. Reward values are in `tools/economy/effort.py` (rates per hour). Change a rate there, regenerate both yml files
+   and replace the server copies. `shop_prices.json` is only the hand-in guard now; refresh it when the shop changes.
 3. Collections: a real level-up and claim in game (unit tested; the bot cannot pick up or kill).

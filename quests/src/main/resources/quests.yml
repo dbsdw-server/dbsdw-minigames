@@ -22,7 +22,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.coal>", nl: "Lever <lang:item.minecraft.coal> in"}
     reward:
-      money: 550
+      money: 680
       items: ["TORCH 32"]
   ore-coal-2:
     tier: "apprentice"
@@ -41,7 +41,7 @@ quests:
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.coal>", nl: "Lever <lang:item.minecraft.coal> in"}
     reward:
-      money: 1600
+      money: 1900
       items: ["IRON_PICKAXE 1"]
   ore-coal-3:
     tier: "skilled"
@@ -60,8 +60,8 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:item.minecraft.coal>", nl: "Lever <lang:item.minecraft.coal> in"}
     reward:
-      money: 4400
-      items: ["GOLDEN_APPLE 1"]
+      money: 3800
+      items: ["GOLDEN_APPLE 2"]
   ore-copper-1:
     tier: "beginner"
     theme: "mining"
@@ -83,7 +83,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.copper_ingot>", nl: "Lever <lang:item.minecraft.copper_ingot> in"}
     reward:
-      money: 1600
+      money: 770
       items: ["TORCH 32"]
   ore-copper-2:
     tier: "apprentice"
@@ -106,7 +106,7 @@ quests:
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.copper_ingot>", nl: "Lever <lang:item.minecraft.copper_ingot> in"}
     reward:
-      money: 4800
+      money: 1900
       items: ["IRON_PICKAXE 1"]
   ore-copper-3:
     tier: "skilled"
@@ -129,7 +129,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:item.minecraft.copper_ingot>", nl: "Lever <lang:item.minecraft.copper_ingot> in"}
     reward:
-      money: 13000
+      money: 3800
       items: ["GOLDEN_APPLE 2"]
   ore-iron-1:
     tier: "beginner"
@@ -152,7 +152,7 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
     reward:
-      money: 1200
+      money: 770
       items: ["TORCH 32"]
   ore-iron-2:
     tier: "apprentice"
@@ -175,7 +175,7 @@ quests:
         amount: 12
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
     reward:
-      money: 3600
+      money: 1900
       items: ["IRON_PICKAXE 1"]
   ore-iron-3:
     tier: "skilled"
@@ -198,7 +198,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
     reward:
-      money: 9700
+      money: 3800
       items: ["GOLDEN_APPLE 2"]
   ore-iron-4:
     tier: "expert"
@@ -221,7 +221,7 @@ quests:
         amount: 80
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
     reward:
-      money: 24000
+      money: 14000
       items: ["DIAMOND 4"]
   ore-gold-1:
     tier: "apprentice"
@@ -244,7 +244,7 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:item.minecraft.gold_ingot>", nl: "Lever <lang:item.minecraft.gold_ingot> in"}
     reward:
-      money: 2000
+      money: 1900
       items: ["IRON_PICKAXE 1"]
   ore-gold-2:
     tier: "skilled"
@@ -267,8 +267,8 @@ quests:
         amount: 12
         text: {en: "Hand in <lang:item.minecraft.gold_ingot>", nl: "Lever <lang:item.minecraft.gold_ingot> in"}
     reward:
-      money: 5900
-      items: ["GOLDEN_APPLE 1"]
+      money: 3800
+      items: ["GOLDEN_APPLE 2"]
   ore-gold-3:
     tier: "expert"
     theme: "mining"
@@ -290,7 +290,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:item.minecraft.gold_ingot>", nl: "Lever <lang:item.minecraft.gold_ingot> in"}
     reward:
-      money: 16000
+      money: 14000
       items: ["DIAMOND 4"]
   ore-redstone-1:
     tier: "apprentice"
@@ -309,7 +309,7 @@ quests:
         amount: 6
         text: {en: "Hand in <lang:item.minecraft.redstone>", nl: "Lever <lang:item.minecraft.redstone> in"}
     reward:
-      money: 1200
+      money: 1100
       items: ["IRON_PICKAXE 1"]
   ore-redstone-2:
     tier: "skilled"
@@ -328,8 +328,8 @@ quests:
         amount: 18
         text: {en: "Hand in <lang:item.minecraft.redstone>", nl: "Lever <lang:item.minecraft.redstone> in"}
     reward:
-      money: 3600
-      items: ["GOLDEN_CARROT 8"]
+      money: 2400
+      items: ["GOLDEN_APPLE 2"]
   ore-redstone-3:
     tier: "expert"
     theme: "mining"
@@ -347,7 +347,7 @@ quests:
         amount: 48
         text: {en: "Hand in <lang:item.minecraft.redstone>", nl: "Lever <lang:item.minecraft.redstone> in"}
     reward:
-      money: 9500
+      money: 7700
       items: ["DIAMOND 4"]
   ore-lapis-1:
     tier: "apprentice"
@@ -366,7 +366,7 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:item.minecraft.lapis_lazuli>", nl: "Lever <lang:item.minecraft.lapis_lazuli> in"}
     reward:
-      money: 1400
+      money: 1700
       items: ["IRON_PICKAXE 1"]
   ore-lapis-2:
     tier: "skilled"
@@ -385,8 +385,8 @@ quests:
         amount: 12
         text: {en: "Hand in <lang:item.minecraft.lapis_lazuli>", nl: "Lever <lang:item.minecraft.lapis_lazuli> in"}
     reward:
-      money: 4000
-      items: ["GOLDEN_APPLE 1"]
+      money: 3800
+      items: ["GOLDEN_APPLE 2"]
   ore-lapis-3:
     tier: "expert"
     theme: "mining"
@@ -404,7 +404,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:item.minecraft.lapis_lazuli>", nl: "Lever <lang:item.minecraft.lapis_lazuli> in"}
     reward:
-      money: 11000
+      money: 12000
       items: ["DIAMOND 4"]
   ore-diamond-1:
     tier: "skilled"
@@ -423,8 +423,8 @@ quests:
         amount: 2
         text: {en: "Hand in <lang:item.minecraft.diamond>", nl: "Lever <lang:item.minecraft.diamond> in"}
     reward:
-      money: 4900
-      items: ["GOLDEN_APPLE 1"]
+      money: 3800
+      items: ["GOLDEN_APPLE 2"]
   ore-diamond-2:
     tier: "expert"
     theme: "mining"
@@ -461,8 +461,8 @@ quests:
         amount: 16
         text: {en: "Hand in <lang:item.minecraft.diamond>", nl: "Lever <lang:item.minecraft.diamond> in"}
     reward:
-      money: 38000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 34000
+      items: ["NETHERITE_INGOT 1"]
   ore-emerald-1:
     tier: "skilled"
     theme: "mining"
@@ -480,8 +480,8 @@ quests:
         amount: 1
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 1400
-      items: ["GOLDEN_CARROT 4"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   ore-emerald-2:
     tier: "expert"
     theme: "mining"
@@ -499,8 +499,8 @@ quests:
         amount: 3
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 3700
-      items: ["DIAMOND 2"]
+      money: 6700
+      items: ["DIAMOND 4"]
   ore-emerald-3:
     tier: "master"
     theme: "mining"
@@ -518,8 +518,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 9500
-      items: ["DIAMOND 4"]
+      money: 18000
+      items: ["NETHERITE_INGOT 1"]
   ore-quartz-1:
     tier: "skilled"
     theme: "mining"
@@ -537,8 +537,8 @@ quests:
         amount: 16
         text: {en: "Hand in <lang:item.minecraft.quartz>", nl: "Lever <lang:item.minecraft.quartz> in"}
     reward:
-      money: 1700
-      items: ["GOLDEN_CARROT 8"]
+      money: 1500
+      items: ["GOLDEN_APPLE 2"]
   ore-quartz-2:
     tier: "expert"
     theme: "mining"
@@ -557,7 +557,7 @@ quests:
         text: {en: "Hand in <lang:item.minecraft.quartz>", nl: "Lever <lang:item.minecraft.quartz> in"}
     reward:
       money: 4700
-      items: ["DIAMOND 2"]
+      items: ["DIAMOND 4"]
   ore-debris-1:
     tier: "expert"
     theme: "mining"
@@ -579,7 +579,7 @@ quests:
         amount: 1
         text: {en: "Hand in <lang:item.minecraft.netherite_scrap>", nl: "Lever <lang:item.minecraft.netherite_scrap> in"}
     reward:
-      money: 31000
+      money: 6500
       items: ["DIAMOND 4"]
   ore-debris-2:
     tier: "master"
@@ -602,7 +602,7 @@ quests:
         amount: 3
         text: {en: "Hand in <lang:item.minecraft.netherite_scrap>", nl: "Lever <lang:item.minecraft.netherite_scrap> in"}
     reward:
-      money: 91000
+      money: 18000
       items: ["NETHERITE_INGOT 1"]
   wood-oak-1:
     tier: "beginner"
@@ -625,7 +625,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.oak_planks>", nl: "Lever <lang:block.minecraft.oak_planks> in"}
     reward:
-      money: 1300
+      money: 770
       items: ["BREAD 16"]
   wood-oak-2:
     tier: "apprentice"
@@ -648,7 +648,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.oak_planks>", nl: "Lever <lang:block.minecraft.oak_planks> in"}
     reward:
-      money: 3700
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-oak-3:
     tier: "skilled"
@@ -671,7 +671,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.oak_planks>", nl: "Lever <lang:block.minecraft.oak_planks> in"}
     reward:
-      money: 11000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-spruce-1:
     tier: "beginner"
@@ -694,7 +694,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.spruce_planks>", nl: "Lever <lang:block.minecraft.spruce_planks> in"}
     reward:
-      money: 1300
+      money: 770
       items: ["BREAD 16"]
   wood-spruce-2:
     tier: "apprentice"
@@ -717,7 +717,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.spruce_planks>", nl: "Lever <lang:block.minecraft.spruce_planks> in"}
     reward:
-      money: 3700
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-spruce-3:
     tier: "skilled"
@@ -740,7 +740,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.spruce_planks>", nl: "Lever <lang:block.minecraft.spruce_planks> in"}
     reward:
-      money: 11000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-birch-1:
     tier: "beginner"
@@ -763,7 +763,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.birch_planks>", nl: "Lever <lang:block.minecraft.birch_planks> in"}
     reward:
-      money: 1300
+      money: 770
       items: ["BREAD 16"]
   wood-birch-2:
     tier: "apprentice"
@@ -786,7 +786,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.birch_planks>", nl: "Lever <lang:block.minecraft.birch_planks> in"}
     reward:
-      money: 3700
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-birch-3:
     tier: "skilled"
@@ -809,7 +809,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.birch_planks>", nl: "Lever <lang:block.minecraft.birch_planks> in"}
     reward:
-      money: 11000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-jungle-1:
     tier: "beginner"
@@ -832,7 +832,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.jungle_planks>", nl: "Lever <lang:block.minecraft.jungle_planks> in"}
     reward:
-      money: 1300
+      money: 770
       items: ["BREAD 16"]
   wood-jungle-2:
     tier: "apprentice"
@@ -855,7 +855,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.jungle_planks>", nl: "Lever <lang:block.minecraft.jungle_planks> in"}
     reward:
-      money: 3700
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-jungle-3:
     tier: "skilled"
@@ -878,7 +878,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.jungle_planks>", nl: "Lever <lang:block.minecraft.jungle_planks> in"}
     reward:
-      money: 11000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-acacia-1:
     tier: "beginner"
@@ -901,7 +901,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.acacia_planks>", nl: "Lever <lang:block.minecraft.acacia_planks> in"}
     reward:
-      money: 1300
+      money: 770
       items: ["BREAD 16"]
   wood-acacia-2:
     tier: "apprentice"
@@ -924,7 +924,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.acacia_planks>", nl: "Lever <lang:block.minecraft.acacia_planks> in"}
     reward:
-      money: 3700
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-acacia-3:
     tier: "skilled"
@@ -947,7 +947,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.acacia_planks>", nl: "Lever <lang:block.minecraft.acacia_planks> in"}
     reward:
-      money: 11000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-dark_oak-1:
     tier: "beginner"
@@ -970,7 +970,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.dark_oak_planks>", nl: "Lever <lang:block.minecraft.dark_oak_planks> in"}
     reward:
-      money: 1300
+      money: 770
       items: ["BREAD 16"]
   wood-dark_oak-2:
     tier: "apprentice"
@@ -993,7 +993,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.dark_oak_planks>", nl: "Lever <lang:block.minecraft.dark_oak_planks> in"}
     reward:
-      money: 3700
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-dark_oak-3:
     tier: "skilled"
@@ -1016,7 +1016,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.dark_oak_planks>", nl: "Lever <lang:block.minecraft.dark_oak_planks> in"}
     reward:
-      money: 11000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-mangrove-1:
     tier: "beginner"
@@ -1039,7 +1039,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.mangrove_planks>", nl: "Lever <lang:block.minecraft.mangrove_planks> in"}
     reward:
-      money: 1400
+      money: 770
       items: ["BREAD 16"]
   wood-mangrove-2:
     tier: "apprentice"
@@ -1062,7 +1062,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.mangrove_planks>", nl: "Lever <lang:block.minecraft.mangrove_planks> in"}
     reward:
-      money: 4000
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-mangrove-3:
     tier: "skilled"
@@ -1085,7 +1085,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.mangrove_planks>", nl: "Lever <lang:block.minecraft.mangrove_planks> in"}
     reward:
-      money: 13000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-cherry-1:
     tier: "beginner"
@@ -1108,7 +1108,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.cherry_planks>", nl: "Lever <lang:block.minecraft.cherry_planks> in"}
     reward:
-      money: 1400
+      money: 770
       items: ["BREAD 16"]
   wood-cherry-2:
     tier: "apprentice"
@@ -1131,7 +1131,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.cherry_planks>", nl: "Lever <lang:block.minecraft.cherry_planks> in"}
     reward:
-      money: 4300
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-cherry-3:
     tier: "skilled"
@@ -1154,7 +1154,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.cherry_planks>", nl: "Lever <lang:block.minecraft.cherry_planks> in"}
     reward:
-      money: 14000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   wood-pale_oak-1:
     tier: "beginner"
@@ -1177,7 +1177,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:block.minecraft.pale_oak_planks>", nl: "Lever <lang:block.minecraft.pale_oak_planks> in"}
     reward:
-      money: 1400
+      money: 770
       items: ["BREAD 16"]
   wood-pale_oak-2:
     tier: "apprentice"
@@ -1200,7 +1200,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.pale_oak_planks>", nl: "Lever <lang:block.minecraft.pale_oak_planks> in"}
     reward:
-      money: 4300
+      money: 1900
       items: ["IRON_AXE 1"]
   wood-pale_oak-3:
     tier: "skilled"
@@ -1223,7 +1223,7 @@ quests:
         amount: 256
         text: {en: "Hand in <lang:block.minecraft.pale_oak_planks>", nl: "Lever <lang:block.minecraft.pale_oak_planks> in"}
     reward:
-      money: 14000
+      money: 3800
       items: ["DIAMOND_AXE 1"]
   crop-wheat-1:
     tier: "beginner"
@@ -1241,7 +1241,7 @@ quests:
         amount: 1
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 570
+      money: 390
       items: ["BONE_MEAL 16"]
   crop-wheat-2:
     tier: "apprentice"
@@ -1259,7 +1259,7 @@ quests:
         amount: 5
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 2000
+      money: 1300
       items: ["BONE_MEAL 64"]
   crop-wheat-3:
     tier: "skilled"
@@ -1277,7 +1277,7 @@ quests:
         amount: 14
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 5500
+      money: 2800
       items: ["GOLDEN_CARROT 16"]
   crop-wheat-4:
     tier: "expert"
@@ -1295,7 +1295,7 @@ quests:
         amount: 35
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 14000
+      money: 8200
       items: ["DIAMOND_HOE 1"]
   crop-carrots-1:
     tier: "beginner"
@@ -1313,7 +1313,7 @@ quests:
         amount: 40
         text: {en: "Hand in <lang:item.minecraft.carrot>", nl: "Lever <lang:item.minecraft.carrot> in"}
     reward:
-      money: 1600
+      money: 740
       items: ["BONE_MEAL 16"]
   crop-carrots-2:
     tier: "apprentice"
@@ -1331,7 +1331,7 @@ quests:
         amount: 120
         text: {en: "Hand in <lang:item.minecraft.carrot>", nl: "Lever <lang:item.minecraft.carrot> in"}
     reward:
-      money: 4800
+      money: 1900
       items: ["BONE_MEAL 64"]
   crop-carrots-3:
     tier: "skilled"
@@ -1349,7 +1349,7 @@ quests:
         amount: 320
         text: {en: "Hand in <lang:item.minecraft.carrot>", nl: "Lever <lang:item.minecraft.carrot> in"}
     reward:
-      money: 13000
+      money: 3800
       items: ["GOLDEN_CARROT 16"]
   crop-carrots-4:
     tier: "expert"
@@ -1367,7 +1367,7 @@ quests:
         amount: 800
         text: {en: "Hand in <lang:item.minecraft.carrot>", nl: "Lever <lang:item.minecraft.carrot> in"}
     reward:
-      money: 32000
+      money: 14000
       items: ["DIAMOND_HOE 1"]
   crop-potatoes-1:
     tier: "beginner"
@@ -1385,7 +1385,7 @@ quests:
         amount: 40
         text: {en: "Hand in <lang:item.minecraft.baked_potato>", nl: "Lever <lang:item.minecraft.baked_potato> in"}
     reward:
-      money: 1900
+      money: 770
       items: ["BONE_MEAL 16"]
   crop-potatoes-2:
     tier: "apprentice"
@@ -1403,7 +1403,7 @@ quests:
         amount: 120
         text: {en: "Hand in <lang:item.minecraft.baked_potato>", nl: "Lever <lang:item.minecraft.baked_potato> in"}
     reward:
-      money: 5800
+      money: 1900
       items: ["BONE_MEAL 64"]
   crop-potatoes-3:
     tier: "skilled"
@@ -1421,7 +1421,7 @@ quests:
         amount: 320
         text: {en: "Hand in <lang:item.minecraft.baked_potato>", nl: "Lever <lang:item.minecraft.baked_potato> in"}
     reward:
-      money: 16000
+      money: 3800
       items: ["GOLDEN_CARROT 16"]
   crop-potatoes-4:
     tier: "expert"
@@ -1439,7 +1439,7 @@ quests:
         amount: 800
         text: {en: "Hand in <lang:item.minecraft.baked_potato>", nl: "Lever <lang:item.minecraft.baked_potato> in"}
     reward:
-      money: 39000
+      money: 14000
       items: ["DIAMOND_HOE 1"]
   crop-beetroots-1:
     tier: "beginner"
@@ -1457,7 +1457,7 @@ quests:
         amount: 12
         text: {en: "Hand in <lang:item.minecraft.beetroot>", nl: "Lever <lang:item.minecraft.beetroot> in"}
     reward:
-      money: 430
+      money: 360
       items: ["BONE_MEAL 16"]
   crop-beetroots-2:
     tier: "apprentice"
@@ -1475,7 +1475,7 @@ quests:
         amount: 36
         text: {en: "Hand in <lang:item.minecraft.beetroot>", nl: "Lever <lang:item.minecraft.beetroot> in"}
     reward:
-      money: 1300
+      money: 1100
       items: ["BONE_MEAL 64"]
   crop-beetroots-3:
     tier: "skilled"
@@ -1493,7 +1493,7 @@ quests:
         amount: 96
         text: {en: "Hand in <lang:item.minecraft.beetroot>", nl: "Lever <lang:item.minecraft.beetroot> in"}
     reward:
-      money: 3500
+      money: 2300
       items: ["GOLDEN_CARROT 16"]
   crop-beetroots-4:
     tier: "expert"
@@ -1511,7 +1511,7 @@ quests:
         amount: 240
         text: {en: "Hand in <lang:item.minecraft.beetroot>", nl: "Lever <lang:item.minecraft.beetroot> in"}
     reward:
-      money: 8700
+      money: 6800
       items: ["DIAMOND_HOE 1"]
   crop-melon-1:
     tier: "beginner"
@@ -1530,7 +1530,7 @@ quests:
         amount: 40
         text: {en: "Hand in <lang:item.minecraft.melon_slice>", nl: "Lever <lang:item.minecraft.melon_slice> in"}
     reward:
-      money: 840
+      money: 340
       items: ["BONE_MEAL 16"]
   crop-melon-2:
     tier: "apprentice"
@@ -1549,7 +1549,7 @@ quests:
         amount: 120
         text: {en: "Hand in <lang:item.minecraft.melon_slice>", nl: "Lever <lang:item.minecraft.melon_slice> in"}
     reward:
-      money: 2500
+      money: 990
       items: ["BONE_MEAL 64"]
   crop-melon-3:
     tier: "skilled"
@@ -1568,7 +1568,7 @@ quests:
         amount: 320
         text: {en: "Hand in <lang:item.minecraft.melon_slice>", nl: "Lever <lang:item.minecraft.melon_slice> in"}
     reward:
-      money: 6800
+      money: 2200
       items: ["GOLDEN_CARROT 16"]
   crop-pumpkin-1:
     tier: "beginner"
@@ -1587,7 +1587,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.pumpkin_pie>", nl: "Lever <lang:item.minecraft.pumpkin_pie> in"}
     reward:
-      money: 910
+      money: 430
       items: ["BONE_MEAL 16"]
   crop-pumpkin-2:
     tier: "apprentice"
@@ -1606,7 +1606,7 @@ quests:
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.pumpkin_pie>", nl: "Lever <lang:item.minecraft.pumpkin_pie> in"}
     reward:
-      money: 2700
+      money: 1300
       items: ["BONE_MEAL 64"]
   crop-pumpkin-3:
     tier: "skilled"
@@ -1625,7 +1625,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:item.minecraft.pumpkin_pie>", nl: "Lever <lang:item.minecraft.pumpkin_pie> in"}
     reward:
-      money: 7300
+      money: 2900
       items: ["GOLDEN_CARROT 16"]
   crop-sugar_cane-1:
     tier: "beginner"
@@ -1644,7 +1644,7 @@ quests:
         amount: 16
         text: {en: "Hand in <lang:item.minecraft.paper>", nl: "Lever <lang:item.minecraft.paper> in"}
     reward:
-      money: 780
+      money: 440
       items: ["BONE_MEAL 16"]
   crop-sugar_cane-2:
     tier: "apprentice"
@@ -1663,7 +1663,7 @@ quests:
         amount: 48
         text: {en: "Hand in <lang:item.minecraft.paper>", nl: "Lever <lang:item.minecraft.paper> in"}
     reward:
-      money: 2300
+      money: 1300
       items: ["BONE_MEAL 64"]
   crop-sugar_cane-3:
     tier: "skilled"
@@ -1682,7 +1682,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:item.minecraft.paper>", nl: "Lever <lang:item.minecraft.paper> in"}
     reward:
-      money: 6200
+      money: 2800
       items: ["GOLDEN_CARROT 16"]
   crop-cocoa-1:
     tier: "apprentice"
@@ -1700,7 +1700,7 @@ quests:
         amount: 20
         text: {en: "Hand in <lang:item.minecraft.cocoa_beans>", nl: "Lever <lang:item.minecraft.cocoa_beans> in"}
     reward:
-      money: 1800
+      money: 1100
       items: ["BONE_MEAL 64"]
   crop-cocoa-2:
     tier: "skilled"
@@ -1718,7 +1718,7 @@ quests:
         amount: 60
         text: {en: "Hand in <lang:item.minecraft.cocoa_beans>", nl: "Lever <lang:item.minecraft.cocoa_beans> in"}
     reward:
-      money: 5300
+      money: 2700
       items: ["GOLDEN_CARROT 16"]
   crop-cocoa-3:
     tier: "expert"
@@ -1736,7 +1736,7 @@ quests:
         amount: 160
         text: {en: "Hand in <lang:item.minecraft.cocoa_beans>", nl: "Lever <lang:item.minecraft.cocoa_beans> in"}
     reward:
-      money: 14000
+      money: 8200
       items: ["DIAMOND_HOE 1"]
   crop-nether_wart-1:
     tier: "skilled"
@@ -1754,7 +1754,7 @@ quests:
         amount: 30
         text: {en: "Hand in <lang:item.minecraft.nether_wart>", nl: "Lever <lang:item.minecraft.nether_wart> in"}
     reward:
-      money: 4700
+      money: 2400
       items: ["GOLDEN_CARROT 16"]
   crop-nether_wart-2:
     tier: "expert"
@@ -1772,7 +1772,7 @@ quests:
         amount: 90
         text: {en: "Hand in <lang:item.minecraft.nether_wart>", nl: "Lever <lang:item.minecraft.nether_wart> in"}
     reward:
-      money: 14000
+      money: 7900
       items: ["DIAMOND_HOE 1"]
   crop-nether_wart-3:
     tier: "master"
@@ -1790,8 +1790,8 @@ quests:
         amount: 240
         text: {en: "Hand in <lang:item.minecraft.nether_wart>", nl: "Lever <lang:item.minecraft.nether_wart> in"}
     reward:
-      money: 36000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 21000
+      items: ["NETHERITE_INGOT 1"]
   crop-sweet_berries-1:
     tier: "beginner"
     theme: "farming"
@@ -1808,7 +1808,7 @@ quests:
         amount: 20
         text: {en: "Hand in <lang:item.minecraft.sweet_berries>", nl: "Lever <lang:item.minecraft.sweet_berries> in"}
     reward:
-      money: 840
+      money: 770
       items: ["BONE_MEAL 16"]
   crop-sweet_berries-2:
     tier: "apprentice"
@@ -1826,7 +1826,7 @@ quests:
         amount: 60
         text: {en: "Hand in <lang:item.minecraft.sweet_berries>", nl: "Lever <lang:item.minecraft.sweet_berries> in"}
     reward:
-      money: 2500
+      money: 1900
       items: ["BONE_MEAL 64"]
   crop-sweet_berries-3:
     tier: "skilled"
@@ -1844,7 +1844,7 @@ quests:
         amount: 160
         text: {en: "Hand in <lang:item.minecraft.sweet_berries>", nl: "Lever <lang:item.minecraft.sweet_berries> in"}
     reward:
-      money: 6800
+      money: 3800
       items: ["GOLDEN_CARROT 16"]
   crop-bamboo-1:
     tier: "apprentice"
@@ -1863,7 +1863,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.bamboo>", nl: "Lever <lang:block.minecraft.bamboo> in"}
     reward:
-      money: 1200
+      money: 640
       items: ["BONE_MEAL 64"]
   crop-bamboo-2:
     tier: "skilled"
@@ -1882,7 +1882,7 @@ quests:
         amount: 96
         text: {en: "Hand in <lang:block.minecraft.bamboo>", nl: "Lever <lang:block.minecraft.bamboo> in"}
     reward:
-      money: 3500
+      money: 1400
       items: ["GOLDEN_CARROT 16"]
   crop-kelp-1:
     tier: "apprentice"
@@ -1901,8 +1901,8 @@ quests:
         amount: 1
         text: {en: "Hand in <lang:block.minecraft.dried_kelp_block>", nl: "Lever <lang:block.minecraft.dried_kelp_block> in"}
     reward:
-      money: 530
-      items: ["BONE_MEAL 16"]
+      money: 560
+      items: ["BONE_MEAL 64"]
   crop-kelp-2:
     tier: "skilled"
     theme: "farming"
@@ -1920,8 +1920,8 @@ quests:
         amount: 5
         text: {en: "Hand in <lang:block.minecraft.dried_kelp_block>", nl: "Lever <lang:block.minecraft.dried_kelp_block> in"}
     reward:
-      money: 1700
-      items: ["GOLDEN_CARROT 8"]
+      money: 1300
+      items: ["GOLDEN_CARROT 16"]
   crop-kelp-3:
     tier: "expert"
     theme: "farming"
@@ -1939,7 +1939,7 @@ quests:
         amount: 14
         text: {en: "Hand in <lang:block.minecraft.dried_kelp_block>", nl: "Lever <lang:block.minecraft.dried_kelp_block> in"}
     reward:
-      money: 4400
+      money: 4100
       items: ["DIAMOND_HOE 1"]
   crop-cactus-1:
     tier: "beginner"
@@ -1958,7 +1958,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.green_dye>", nl: "Lever <lang:item.minecraft.green_dye> in"}
     reward:
-      money: 440
+      money: 320
       items: ["BONE_MEAL 16"]
   crop-cactus-2:
     tier: "apprentice"
@@ -1977,7 +1977,7 @@ quests:
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.green_dye>", nl: "Lever <lang:item.minecraft.green_dye> in"}
     reward:
-      money: 1300
+      money: 930
       items: ["BONE_MEAL 64"]
   hunt-zombie-1:
     tier: "beginner"
@@ -1996,8 +1996,8 @@ quests:
         amount: 10
         text: {en: "Hand in <lang:item.minecraft.rotten_flesh>", nl: "Lever <lang:item.minecraft.rotten_flesh> in"}
     reward:
-      money: 170
-      items: ["BREAD 4"]
+      money: 240
+      items: ["BREAD 8"]
   hunt-zombie-2:
     tier: "apprentice"
     theme: "combat"
@@ -2015,7 +2015,7 @@ quests:
         amount: 30
         text: {en: "Hand in <lang:item.minecraft.rotten_flesh>", nl: "Lever <lang:item.minecraft.rotten_flesh> in"}
     reward:
-      money: 510
+      money: 710
       items: ["ARROW 32"]
   hunt-zombie-3:
     tier: "skilled"
@@ -2034,8 +2034,8 @@ quests:
         amount: 60
         text: {en: "Hand in <lang:item.minecraft.rotten_flesh>", nl: "Lever <lang:item.minecraft.rotten_flesh> in"}
     reward:
-      money: 1200
-      items: ["GOLDEN_CARROT 4"]
+      money: 1400
+      items: ["GOLDEN_APPLE 2"]
   hunt-zombie-4:
     tier: "expert"
     theme: "combat"
@@ -2057,8 +2057,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 5300
-      items: ["DIAMOND 3"]
+      money: 6900
+      items: ["DIAMOND 6"]
   hunt-skeleton-1:
     tier: "beginner"
     theme: "combat"
@@ -2076,7 +2076,7 @@ quests:
         amount: 10
         text: {en: "Hand in <lang:item.minecraft.bone>", nl: "Lever <lang:item.minecraft.bone> in"}
     reward:
-      money: 380
+      money: 350
       items: ["BREAD 8"]
   hunt-skeleton-2:
     tier: "apprentice"
@@ -2095,7 +2095,7 @@ quests:
         amount: 30
         text: {en: "Hand in <lang:item.minecraft.bone>", nl: "Lever <lang:item.minecraft.bone> in"}
     reward:
-      money: 1100
+      money: 1000
       items: ["ARROW 64"]
   hunt-skeleton-3:
     tier: "skilled"
@@ -2114,8 +2114,8 @@ quests:
         amount: 60
         text: {en: "Hand in <lang:item.minecraft.bone>", nl: "Lever <lang:item.minecraft.bone> in"}
     reward:
-      money: 2500
-      items: ["GOLDEN_CARROT 8"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   hunt-skeleton-4:
     tier: "expert"
     theme: "combat"
@@ -2137,8 +2137,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 7800
-      items: ["DIAMOND 3"]
+      money: 8200
+      items: ["DIAMOND 6"]
   hunt-spider-1:
     tier: "beginner"
     theme: "combat"
@@ -2156,8 +2156,8 @@ quests:
         amount: 7
         text: {en: "Hand in <lang:item.minecraft.string>", nl: "Lever <lang:item.minecraft.string> in"}
     reward:
-      money: 300
-      items: ["BREAD 8"]
+      money: 160
+      items: ["BREAD 4"]
   hunt-spider-2:
     tier: "apprentice"
     theme: "combat"
@@ -2175,8 +2175,8 @@ quests:
         amount: 22
         text: {en: "Hand in <lang:item.minecraft.string>", nl: "Lever <lang:item.minecraft.string> in"}
     reward:
-      money: 910
-      items: ["ARROW 64"]
+      money: 460
+      items: ["ARROW 32"]
   hunt-spider-3:
     tier: "skilled"
     theme: "combat"
@@ -2194,8 +2194,8 @@ quests:
         amount: 45
         text: {en: "Hand in <lang:item.minecraft.string>", nl: "Lever <lang:item.minecraft.string> in"}
     reward:
-      money: 2000
-      items: ["GOLDEN_CARROT 8"]
+      money: 930
+      items: ["GOLDEN_APPLE 2"]
   hunt-creeper-1:
     tier: "beginner"
     theme: "combat"
@@ -2213,8 +2213,8 @@ quests:
         amount: 7
         text: {en: "Hand in <lang:item.minecraft.gunpowder>", nl: "Lever <lang:item.minecraft.gunpowder> in"}
     reward:
-      money: 600
-      items: ["BREAD 16"]
+      money: 290
+      items: ["BREAD 8"]
   hunt-creeper-2:
     tier: "apprentice"
     theme: "combat"
@@ -2232,7 +2232,7 @@ quests:
         amount: 22
         text: {en: "Hand in <lang:item.minecraft.gunpowder>", nl: "Lever <lang:item.minecraft.gunpowder> in"}
     reward:
-      money: 1800
+      money: 860
       items: ["ARROW 64"]
   hunt-creeper-3:
     tier: "skilled"
@@ -2251,8 +2251,8 @@ quests:
         amount: 45
         text: {en: "Hand in <lang:item.minecraft.gunpowder>", nl: "Lever <lang:item.minecraft.gunpowder> in"}
     reward:
-      money: 3900
-      items: ["GOLDEN_APPLE 1"]
+      money: 1700
+      items: ["GOLDEN_APPLE 2"]
   hunt-creeper-4:
     tier: "expert"
     theme: "combat"
@@ -2274,7 +2274,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 11000
+      money: 7600
       items: ["DIAMOND 6"]
   hunt-enderman-1:
     tier: "apprentice"
@@ -2293,8 +2293,8 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:item.minecraft.ender_pearl>", nl: "Lever <lang:item.minecraft.ender_pearl> in"}
     reward:
-      money: 1500
-      items: ["ARROW 64"]
+      money: 540
+      items: ["ARROW 32"]
   hunt-enderman-2:
     tier: "skilled"
     theme: "combat"
@@ -2312,8 +2312,8 @@ quests:
         amount: 12
         text: {en: "Hand in <lang:item.minecraft.ender_pearl>", nl: "Lever <lang:item.minecraft.ender_pearl> in"}
     reward:
-      money: 4500
-      items: ["GOLDEN_APPLE 1"]
+      money: 1200
+      items: ["GOLDEN_APPLE 2"]
   hunt-enderman-3:
     tier: "expert"
     theme: "combat"
@@ -2335,8 +2335,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 12000
-      items: ["DIAMOND 6"]
+      money: 6500
+      items: ["DIAMOND 3"]
   hunt-enderman-4:
     tier: "master"
     theme: "combat"
@@ -2358,8 +2358,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 26000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 16000
+      items: ["NETHERITE_INGOT 1"]
   hunt-witch-1:
     tier: "skilled"
     theme: "combat"
@@ -2377,8 +2377,8 @@ quests:
         amount: 2
         text: {en: "Hand in <lang:item.minecraft.glowstone_dust>", nl: "Lever <lang:item.minecraft.glowstone_dust> in"}
     reward:
-      money: 860
-      items: ["GOLDEN_CARROT 4"]
+      money: 890
+      items: ["GOLDEN_APPLE 2"]
   hunt-witch-2:
     tier: "expert"
     theme: "combat"
@@ -2400,7 +2400,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 4700
+      money: 6000
       items: ["DIAMOND 3"]
   hunt-slime-1:
     tier: "apprentice"
@@ -2419,8 +2419,8 @@ quests:
         amount: 5
         text: {en: "Hand in <lang:item.minecraft.slime_ball>", nl: "Lever <lang:item.minecraft.slime_ball> in"}
     reward:
-      money: 1200
-      items: ["ARROW 64"]
+      money: 620
+      items: ["ARROW 32"]
   hunt-slime-2:
     tier: "skilled"
     theme: "combat"
@@ -2438,8 +2438,8 @@ quests:
         amount: 15
         text: {en: "Hand in <lang:item.minecraft.slime_ball>", nl: "Lever <lang:item.minecraft.slime_ball> in"}
     reward:
-      money: 3400
-      items: ["GOLDEN_CARROT 8"]
+      money: 1400
+      items: ["GOLDEN_APPLE 2"]
   hunt-slime-3:
     tier: "expert"
     theme: "combat"
@@ -2461,7 +2461,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 9700
+      money: 7000
       items: ["DIAMOND 6"]
   hunt-drowned-1:
     tier: "apprentice"
@@ -2476,8 +2476,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.drowned>", nl: "Versla <lang:entity.minecraft.drowned>"}
         of: ["DROWNED"]
     reward:
-      money: 700
-      items: ["ARROW 32"]
+      money: 950
+      items: ["ARROW 64"]
   hunt-drowned-2:
     tier: "skilled"
     theme: "combat"
@@ -2491,8 +2491,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.drowned>", nl: "Versla <lang:entity.minecraft.drowned>"}
         of: ["DROWNED"]
     reward:
-      money: 1800
-      items: ["GOLDEN_CARROT 8"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   hunt-drowned-3:
     tier: "expert"
     theme: "combat"
@@ -2510,8 +2510,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 7000
-      items: ["DIAMOND 3"]
+      money: 8900
+      items: ["DIAMOND 6"]
   hunt-husk-1:
     tier: "apprentice"
     theme: "combat"
@@ -2525,8 +2525,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.husk>", nl: "Versla <lang:entity.minecraft.husk>"}
         of: ["HUSK"]
     reward:
-      money: 700
-      items: ["ARROW 32"]
+      money: 950
+      items: ["ARROW 64"]
   hunt-husk-2:
     tier: "skilled"
     theme: "combat"
@@ -2540,8 +2540,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.husk>", nl: "Versla <lang:entity.minecraft.husk>"}
         of: ["HUSK"]
     reward:
-      money: 1800
-      items: ["GOLDEN_CARROT 8"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   hunt-stray-1:
     tier: "apprentice"
     theme: "combat"
@@ -2555,8 +2555,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.stray>", nl: "Versla <lang:entity.minecraft.stray>"}
         of: ["STRAY"]
     reward:
-      money: 700
-      items: ["ARROW 32"]
+      money: 950
+      items: ["ARROW 64"]
   hunt-stray-2:
     tier: "skilled"
     theme: "combat"
@@ -2570,8 +2570,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.stray>", nl: "Versla <lang:entity.minecraft.stray>"}
         of: ["STRAY"]
     reward:
-      money: 1800
-      items: ["GOLDEN_CARROT 8"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   hunt-pillager-1:
     tier: "skilled"
     theme: "combat"
@@ -2585,8 +2585,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.pillager>", nl: "Versla <lang:entity.minecraft.pillager>"}
         of: ["PILLAGER"]
     reward:
-      money: 1800
-      items: ["GOLDEN_CARROT 8"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   hunt-pillager-2:
     tier: "expert"
     theme: "combat"
@@ -2604,8 +2604,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 7000
-      items: ["DIAMOND 3"]
+      money: 8900
+      items: ["DIAMOND 6"]
   hunt-pillager-3:
     tier: "master"
     theme: "combat"
@@ -2623,8 +2623,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 23000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
   hunt-phantom-1:
     tier: "skilled"
     theme: "combat"
@@ -2642,8 +2642,8 @@ quests:
         amount: 2
         text: {en: "Hand in <lang:item.minecraft.phantom_membrane>", nl: "Lever <lang:item.minecraft.phantom_membrane> in"}
     reward:
-      money: 1500
-      items: ["GOLDEN_CARROT 8"]
+      money: 1200
+      items: ["GOLDEN_APPLE 2"]
   hunt-phantom-2:
     tier: "expert"
     theme: "combat"
@@ -2665,8 +2665,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 6700
-      items: ["DIAMOND 3"]
+      money: 7000
+      items: ["DIAMOND 6"]
   hunt-blaze-1:
     tier: "skilled"
     theme: "combat"
@@ -2684,8 +2684,8 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:item.minecraft.blaze_rod>", nl: "Lever <lang:item.minecraft.blaze_rod> in"}
     reward:
-      money: 1900
-      items: ["GOLDEN_CARROT 8"]
+      money: 1100
+      items: ["GOLDEN_APPLE 2"]
   hunt-blaze-2:
     tier: "expert"
     theme: "combat"
@@ -2707,7 +2707,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 7800
+      money: 6500
       items: ["DIAMOND 3"]
   hunt-blaze-3:
     tier: "master"
@@ -2730,8 +2730,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 18000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 16000
+      items: ["NETHERITE_INGOT 1"]
   hunt-ghast-1:
     tier: "skilled"
     theme: "combat"
@@ -2749,8 +2749,8 @@ quests:
         amount: 1
         text: {en: "Hand in <lang:item.minecraft.ghast_tear>", nl: "Lever <lang:item.minecraft.ghast_tear> in"}
     reward:
-      money: 1800
-      items: ["GOLDEN_CARROT 8"]
+      money: 1200
+      items: ["GOLDEN_APPLE 2"]
   hunt-ghast-2:
     tier: "expert"
     theme: "combat"
@@ -2772,7 +2772,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 8000
+      money: 7200
       items: ["DIAMOND 6"]
   hunt-ghast-3:
     tier: "master"
@@ -2795,8 +2795,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 18000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 17000
+      items: ["NETHERITE_INGOT 1"]
   hunt-wither_skeleton-1:
     tier: "skilled"
     theme: "combat"
@@ -2815,7 +2815,7 @@ quests:
         text: {en: "Hand in <lang:item.minecraft.coal>", nl: "Lever <lang:item.minecraft.coal> in"}
     reward:
       money: 1000
-      items: ["GOLDEN_CARROT 4"]
+      items: ["GOLDEN_APPLE 2"]
   hunt-wither_skeleton-2:
     tier: "expert"
     theme: "combat"
@@ -2837,7 +2837,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 5100
+      money: 6400
       items: ["DIAMOND 3"]
   hunt-wither_skeleton-3:
     tier: "master"
@@ -2860,8 +2860,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 12000
-      items: ["DIAMOND 4"]
+      money: 16000
+      items: ["NETHERITE_INGOT 1"]
   hunt-magma_cube-1:
     tier: "skilled"
     theme: "combat"
@@ -2879,8 +2879,8 @@ quests:
         amount: 3
         text: {en: "Hand in <lang:item.minecraft.magma_cream>", nl: "Lever <lang:item.minecraft.magma_cream> in"}
     reward:
-      money: 1400
-      items: ["GOLDEN_CARROT 4"]
+      money: 960
+      items: ["GOLDEN_APPLE 2"]
   hunt-magma_cube-2:
     tier: "expert"
     theme: "combat"
@@ -2902,7 +2902,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 6400
+      money: 6200
       items: ["DIAMOND 3"]
   hunt-hoglin-1:
     tier: "skilled"
@@ -2921,8 +2921,8 @@ quests:
         amount: 3
         text: {en: "Hand in <lang:item.minecraft.leather>", nl: "Lever <lang:item.minecraft.leather> in"}
     reward:
-      money: 1000
-      items: ["GOLDEN_CARROT 4"]
+      money: 1300
+      items: ["GOLDEN_APPLE 2"]
   hunt-hoglin-2:
     tier: "expert"
     theme: "combat"
@@ -2944,8 +2944,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 5200
-      items: ["DIAMOND 3"]
+      money: 7400
+      items: ["DIAMOND 6"]
   hunt-piglin_brute-1:
     tier: "expert"
     theme: "combat"
@@ -2963,8 +2963,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 7000
-      items: ["DIAMOND 3"]
+      money: 8900
+      items: ["DIAMOND 6"]
   hunt-piglin_brute-2:
     tier: "master"
     theme: "combat"
@@ -2982,8 +2982,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 23000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
   hunt-guardian-1:
     tier: "expert"
     theme: "combat"
@@ -3005,7 +3005,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 4900
+      money: 5900
       items: ["DIAMOND 3"]
   hunt-guardian-2:
     tier: "master"
@@ -3028,8 +3028,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 12000
-      items: ["DIAMOND 4"]
+      money: 15000
+      items: ["NETHERITE_INGOT 1"]
   hunt-shulker-1:
     tier: "expert"
     theme: "combat"
@@ -3051,8 +3051,8 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 17000
-      items: ["DIAMOND 6"]
+      money: 6400
+      items: ["DIAMOND 3"]
   hunt-shulker-2:
     tier: "master"
     theme: "combat"
@@ -3074,8 +3074,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 48000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 16000
+      items: ["NETHERITE_INGOT 1"]
   hunt-vindicator-1:
     tier: "expert"
     theme: "combat"
@@ -3097,7 +3097,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 5400
+      money: 5900
       items: ["DIAMOND 3"]
   hunt-vindicator-2:
     tier: "master"
@@ -3120,8 +3120,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 14000
-      items: ["DIAMOND 4"]
+      money: 15000
+      items: ["NETHERITE_INGOT 1"]
   hunt-evoker-1:
     tier: "expert"
     theme: "combat"
@@ -3143,7 +3143,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 47000
+      money: 7300
       items: ["DIAMOND 6"]
   hunt-evoker-2:
     tier: "master"
@@ -3166,8 +3166,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 72000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 17000
+      items: ["NETHERITE_INGOT 1"]
   hunt-breeze-1:
     tier: "expert"
     theme: "combat"
@@ -3189,7 +3189,7 @@ quests:
         amount: 1500
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 5300
+      money: 5900
       items: ["DIAMOND 3"]
   hunt-breeze-2:
     tier: "master"
@@ -3212,8 +3212,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 13000
-      items: ["DIAMOND 4"]
+      money: 15000
+      items: ["NETHERITE_INGOT 1"]
   hunt-ravager-1:
     tier: "master"
     theme: "combat"
@@ -3235,8 +3235,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 12000
-      items: ["DIAMOND 4"]
+      money: 15000
+      items: ["NETHERITE_INGOT 1"]
   hunt-warden-1:
     tier: "master"
     theme: "combat"
@@ -3254,8 +3254,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 23000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
   hunt-elder_guardian-1:
     tier: "master"
     theme: "combat"
@@ -3273,8 +3273,8 @@ quests:
         amount: 5000
         text: {en: "Defeat any mobs", nl: "Versla mobs"}
     reward:
-      money: 23000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
   fish-1:
     tier: "beginner"
     theme: "fishing"
@@ -3294,8 +3294,8 @@ quests:
         advancement: "minecraft:husbandry/fishy_business"
         text: {en: "Catch your first fish", nl: "Vang je eerste vis"}
     reward:
-      money: 390
-      items: ["COOKED_COD 8"]
+      money: 480
+      items: ["COOKED_COD 16"]
   fish-2:
     tier: "apprentice"
     theme: "fishing"
@@ -3312,7 +3312,7 @@ quests:
         amount: 16
         text: {en: "Hand in <lang:item.minecraft.salmon>", nl: "Lever <lang:item.minecraft.salmon> in"}
     reward:
-      money: 900
+      money: 1900
       items: ["FISHING_ROD 1"]
   fish-3:
     tier: "skilled"
@@ -3333,7 +3333,7 @@ quests:
         advancement: "minecraft:husbandry/tactical_fishing"
         text: {en: "Catch a fish with a bucket", nl: "Vang een vis met een emmer"}
     reward:
-      money: 3100
+      money: 3800
       items: ["NAME_TAG 2"]
   fish-4:
     tier: "expert"
@@ -3351,7 +3351,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.pufferfish>", nl: "Lever <lang:item.minecraft.pufferfish> in"}
     reward:
-      money: 4200
+      money: 5400
       items: ["NAUTILUS_SHELL 2"]
   fish-5:
     tier: "master"
@@ -3369,7 +3369,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:item.minecraft.salmon>", nl: "Lever <lang:item.minecraft.salmon> in"}
     reward:
-      money: 11000
+      money: 17000
       items: ["DIAMOND 4"]
   breed-1:
     tier: "beginner"
@@ -3383,8 +3383,8 @@ quests:
         amount: 5
         text: {en: "Breed animals", nl: "Fok dieren"}
     reward:
-      money: 250
-      items: ["WHEAT 8"]
+      money: 350
+      items: ["WHEAT 32"]
   breed-2:
     tier: "apprentice"
     theme: "animals"
@@ -3397,8 +3397,8 @@ quests:
         amount: 25
         text: {en: "Breed animals", nl: "Fok dieren"}
     reward:
-      money: 700
-      items: ["LEAD 2"]
+      money: 950
+      items: ["LEAD 4"]
   breed-3:
     tier: "skilled"
     theme: "animals"
@@ -3411,7 +3411,7 @@ quests:
         amount: 75
         text: {en: "Breed animals", nl: "Fok dieren"}
     reward:
-      money: 1800
+      money: 1900
       items: ["SADDLE 1"]
   breed-4:
     tier: "expert"
@@ -3428,7 +3428,7 @@ quests:
         advancement: "minecraft:husbandry/complete_catalogue"
         text: {en: "Tame every cat variant", nl: "Tem elke kattensoort"}
     reward:
-      money: 7000
+      money: 8900
       items: ["NAME_TAG 4"]
   breed-5:
     tier: "master"
@@ -3445,7 +3445,7 @@ quests:
         advancement: "minecraft:husbandry/bred_all_animals"
         text: {en: "Breed every kind of animal", nl: "Fok elke diersoort"}
     reward:
-      money: 17000
+      money: 22000
       items: ["GOLDEN_CARROT 64"]
   tame-wolf:
     tier: "beginner"
@@ -3459,8 +3459,8 @@ quests:
         amount: 1
         text: {en: "Tame <lang:entity.minecraft.wolf>", nl: "Tem <lang:entity.minecraft.wolf>"}
     reward:
-      money: 250
-      items: ["LEAD 1"]
+      money: 350
+      items: ["LEAD 2"]
   tame-cat:
     tier: "beginner"
     theme: "animals"
@@ -3473,8 +3473,8 @@ quests:
         amount: 1
         text: {en: "Tame <lang:entity.minecraft.cat>", nl: "Tem <lang:entity.minecraft.cat>"}
     reward:
-      money: 250
-      items: ["LEAD 1"]
+      money: 350
+      items: ["LEAD 2"]
   tame-horse:
     tier: "apprentice"
     theme: "animals"
@@ -3486,7 +3486,9 @@ quests:
         counter: "tamed/horse"
         amount: 2
         text: {en: "Tame <lang:entity.minecraft.horse>", nl: "Tem <lang:entity.minecraft.horse>"}
-    reward: {money: 700}
+    reward:
+      money: 950
+      items: ["NAME_TAG 1"]
   tame-parrot:
     tier: "skilled"
     theme: "animals"
@@ -3499,7 +3501,7 @@ quests:
         amount: 2
         text: {en: "Tame <lang:entity.minecraft.parrot>", nl: "Tem <lang:entity.minecraft.parrot>"}
     reward:
-      money: 1800
+      money: 1900
       items: ["SADDLE 1"]
   tame-llama:
     tier: "apprentice"
@@ -3512,7 +3514,9 @@ quests:
         counter: "tamed/llama"
         amount: 3
         text: {en: "Tame <lang:entity.minecraft.llama>", nl: "Tem <lang:entity.minecraft.llama>"}
-    reward: {money: 700}
+    reward:
+      money: 950
+      items: ["NAME_TAG 1"]
   tame-donkey:
     tier: "apprentice"
     theme: "animals"
@@ -3524,7 +3528,9 @@ quests:
         counter: "tamed/donkey"
         amount: 2
         text: {en: "Tame <lang:entity.minecraft.donkey>", nl: "Tem <lang:entity.minecraft.donkey>"}
-    reward: {money: 700}
+    reward:
+      money: 950
+      items: ["NAME_TAG 1"]
   tame-mule:
     tier: "skilled"
     theme: "animals"
@@ -3537,7 +3543,7 @@ quests:
         amount: 1
         text: {en: "Tame <lang:entity.minecraft.mule>", nl: "Tem <lang:entity.minecraft.mule>"}
     reward:
-      money: 1800
+      money: 1900
       items: ["SADDLE 1"]
   whole-pack:
     tier: "expert"
@@ -3553,7 +3559,7 @@ quests:
         counter: "tamed/wolf"
         amount: 9
         text: {en: "Tame <lang:entity.minecraft.wolf>", nl: "Tem <lang:entity.minecraft.wolf>"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   travel-walk-1:
     tier: "beginner"
     theme: "exploring"
@@ -3567,8 +3573,8 @@ quests:
         text: {en: "Walk 5 km", nl: "Wandel 5 km"}
         per: 100000
     reward:
-      money: 250
-      items: ["BREAD 4"]
+      money: 350
+      items: ["BREAD 8"]
   travel-walk-2:
     tier: "apprentice"
     theme: "exploring"
@@ -3581,7 +3587,9 @@ quests:
         amount: 25
         text: {en: "Walk 25 km", nl: "Wandel 25 km"}
         per: 100000
-    reward: {money: 700}
+    reward:
+      money: 950
+      items: ["COMPASS 1"]
   travel-walk-3:
     tier: "skilled"
     theme: "exploring"
@@ -3595,7 +3603,7 @@ quests:
         text: {en: "Walk 75 km", nl: "Wandel 75 km"}
         per: 100000
     reward:
-      money: 1800
+      money: 1900
       items: ["MAP 4"]
   travel-walk-4:
     tier: "expert"
@@ -3610,7 +3618,7 @@ quests:
         text: {en: "Walk 200 km", nl: "Wandel 200 km"}
         per: 100000
     reward:
-      money: 4500
+      money: 5700
       items: ["ENDER_PEARL 8"]
   travel-walk-5:
     tier: "master"
@@ -3625,7 +3633,7 @@ quests:
         text: {en: "Walk 500 km", nl: "Wandel 500 km"}
         per: 100000
     reward:
-      money: 11000
+      money: 14000
       items: ["FIREWORK_ROCKET 64"]
   travel-boat-1:
     tier: "beginner"
@@ -3640,8 +3648,8 @@ quests:
         text: {en: "Sail by boat 2 km", nl: "Vaar met een boot 2 km"}
         per: 100000
     reward:
-      money: 250
-      items: ["BREAD 4"]
+      money: 350
+      items: ["BREAD 8"]
   travel-boat-2:
     tier: "apprentice"
     theme: "exploring"
@@ -3654,7 +3662,9 @@ quests:
         amount: 10
         text: {en: "Sail by boat 10 km", nl: "Vaar met een boot 10 km"}
         per: 100000
-    reward: {money: 700}
+    reward:
+      money: 950
+      items: ["COMPASS 1"]
   travel-boat-3:
     tier: "skilled"
     theme: "exploring"
@@ -3668,7 +3678,7 @@ quests:
         text: {en: "Sail by boat 40 km", nl: "Vaar met een boot 40 km"}
         per: 100000
     reward:
-      money: 1800
+      money: 1900
       items: ["MAP 4"]
   travel-horse-1:
     tier: "apprentice"
@@ -3682,7 +3692,9 @@ quests:
         amount: 5
         text: {en: "Ride a horse 5 km", nl: "Rijd te paard 5 km"}
         per: 100000
-    reward: {money: 700}
+    reward:
+      money: 950
+      items: ["COMPASS 1"]
   travel-horse-2:
     tier: "skilled"
     theme: "exploring"
@@ -3696,7 +3708,7 @@ quests:
         text: {en: "Ride a horse 20 km", nl: "Rijd te paard 20 km"}
         per: 100000
     reward:
-      money: 1800
+      money: 1900
       items: ["MAP 4"]
   travel-horse-3:
     tier: "expert"
@@ -3711,7 +3723,7 @@ quests:
         text: {en: "Ride a horse 60 km", nl: "Rijd te paard 60 km"}
         per: 100000
     reward:
-      money: 4500
+      money: 5700
       items: ["ENDER_PEARL 8"]
   travel-swim-1:
     tier: "beginner"
@@ -3726,8 +3738,8 @@ quests:
         text: {en: "Swim 1 km", nl: "Zwem 1 km"}
         per: 100000
     reward:
-      money: 250
-      items: ["BREAD 4"]
+      money: 350
+      items: ["BREAD 8"]
   travel-swim-2:
     tier: "apprentice"
     theme: "exploring"
@@ -3740,7 +3752,9 @@ quests:
         amount: 5
         text: {en: "Swim 5 km", nl: "Zwem 5 km"}
         per: 100000
-    reward: {money: 700}
+    reward:
+      money: 950
+      items: ["COMPASS 1"]
   travel-swim-3:
     tier: "skilled"
     theme: "exploring"
@@ -3754,7 +3768,7 @@ quests:
         text: {en: "Swim 15 km", nl: "Zwem 15 km"}
         per: 100000
     reward:
-      money: 1800
+      money: 1900
       items: ["MAP 4"]
   travel-fly-1:
     tier: "expert"
@@ -3769,7 +3783,7 @@ quests:
         text: {en: "Fly with elytra 25 km", nl: "Vlieg met elytra 25 km"}
         per: 100000
     reward:
-      money: 4500
+      money: 5700
       items: ["ENDER_PEARL 8"]
   travel-fly-2:
     tier: "master"
@@ -3784,7 +3798,7 @@ quests:
         text: {en: "Fly with elytra 100 km", nl: "Vlieg met elytra 100 km"}
         per: 100000
     reward:
-      money: 11000
+      money: 14000
       items: ["FIREWORK_ROCKET 64"]
   loot-1:
     tier: "beginner"
@@ -3798,8 +3812,8 @@ quests:
         amount: 3
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
-      money: 250
-      items: ["MAP 2"]
+      money: 350
+      items: ["MAP 1"]
   loot-2:
     tier: "apprentice"
     theme: "exploring"
@@ -3812,7 +3826,7 @@ quests:
         amount: 10
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
-      money: 700
+      money: 950
       items: ["SPYGLASS 1"]
   loot-3:
     tier: "skilled"
@@ -3826,8 +3840,8 @@ quests:
         amount: 30
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
-      money: 1800
-      items: ["GOLDEN_CARROT 8"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   loot-4:
     tier: "expert"
     theme: "exploring"
@@ -3840,8 +3854,8 @@ quests:
         amount: 75
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
-      money: 4500
-      items: ["DIAMOND 2"]
+      money: 5700
+      items: ["DIAMOND 4"]
   loot-5:
     tier: "master"
     theme: "exploring"
@@ -3854,8 +3868,8 @@ quests:
         amount: 150
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
-      money: 11000
-      items: ["GOLDEN_APPLE 1"]
+      money: 14000
+      items: ["GOLDEN_APPLE 3"]
   build-stone_bricks-1:
     tier: "beginner"
     theme: "building"
@@ -3873,7 +3887,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.stone_bricks>", nl: "Lever <lang:block.minecraft.stone_bricks> in"}
     reward:
-      money: 290
+      money: 240
       items: ["TORCH 16"]
   build-stone_bricks-2:
     tier: "apprentice"
@@ -3892,7 +3906,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.stone_bricks>", nl: "Lever <lang:block.minecraft.stone_bricks> in"}
     reward:
-      money: 1100
+      money: 800
       items: ["SCAFFOLDING 32"]
   build-stone_bricks-3:
     tier: "skilled"
@@ -3911,7 +3925,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.stone_bricks>", nl: "Lever <lang:block.minecraft.stone_bricks> in"}
     reward:
-      money: 3900
+      money: 2200
       items: ["SPYGLASS 1"]
   build-bricks-1:
     tier: "beginner"
@@ -3930,7 +3944,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.bricks>", nl: "Lever <lang:block.minecraft.bricks> in"}
     reward:
-      money: 490
+      money: 770
       items: ["TORCH 32"]
   build-bricks-2:
     tier: "apprentice"
@@ -3968,7 +3982,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.bricks>", nl: "Lever <lang:block.minecraft.bricks> in"}
     reward:
-      money: 7000
+      money: 3800
       items: ["SPYGLASS 1"]
   build-glass-1:
     tier: "beginner"
@@ -3987,7 +4001,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.glass>", nl: "Lever <lang:block.minecraft.glass> in"}
     reward:
-      money: 360
+      money: 300
       items: ["TORCH 16"]
   build-glass-2:
     tier: "apprentice"
@@ -4006,7 +4020,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.glass>", nl: "Lever <lang:block.minecraft.glass> in"}
     reward:
-      money: 1300
+      money: 1000
       items: ["SCAFFOLDING 32"]
   build-glass-3:
     tier: "skilled"
@@ -4025,7 +4039,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.glass>", nl: "Lever <lang:block.minecraft.glass> in"}
     reward:
-      money: 4900
+      money: 3000
       items: ["SPYGLASS 1"]
   build-cobblestone-1:
     tier: "beginner"
@@ -4044,8 +4058,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.cobblestone>", nl: "Lever <lang:block.minecraft.cobblestone> in"}
     reward:
-      money: 160
-      items: ["TORCH 8"]
+      money: 220
+      items: ["TORCH 16"]
   build-cobblestone-2:
     tier: "apprentice"
     theme: "building"
@@ -4063,8 +4077,8 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.cobblestone>", nl: "Lever <lang:block.minecraft.cobblestone> in"}
     reward:
-      money: 560
-      items: ["SCAFFOLDING 16"]
+      money: 740
+      items: ["SCAFFOLDING 32"]
   build-oak_planks-1:
     tier: "beginner"
     theme: "building"
@@ -4082,7 +4096,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.oak_planks>", nl: "Lever <lang:block.minecraft.oak_planks> in"}
     reward:
-      money: 230
+      money: 240
       items: ["TORCH 16"]
   build-oak_planks-2:
     tier: "apprentice"
@@ -4120,8 +4134,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.terracotta>", nl: "Lever <lang:block.minecraft.terracotta> in"}
     reward:
-      money: 560
-      items: ["SCAFFOLDING 16"]
+      money: 570
+      items: ["SCAFFOLDING 32"]
   build-terracotta-2:
     tier: "skilled"
     theme: "building"
@@ -4139,7 +4153,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.terracotta>", nl: "Lever <lang:block.minecraft.terracotta> in"}
     reward:
-      money: 1800
+      money: 1400
       items: ["SPYGLASS 1"]
   build-white_concrete-1:
     tier: "apprentice"
@@ -4158,8 +4172,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.white_concrete>", nl: "Lever <lang:block.minecraft.white_concrete> in"}
     reward:
-      money: 620
-      items: ["SCAFFOLDING 16"]
+      money: 510
+      items: ["SCAFFOLDING 32"]
   build-white_concrete-2:
     tier: "skilled"
     theme: "building"
@@ -4177,7 +4191,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.white_concrete>", nl: "Lever <lang:block.minecraft.white_concrete> in"}
     reward:
-      money: 2100
+      money: 1200
       items: ["SPYGLASS 1"]
   build-white_wool-1:
     tier: "beginner"
@@ -4196,8 +4210,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.white_wool>", nl: "Lever <lang:block.minecraft.white_wool> in"}
     reward:
-      money: 490
-      items: ["TORCH 32"]
+      money: 310
+      items: ["TORCH 16"]
   build-white_wool-2:
     tier: "apprentice"
     theme: "building"
@@ -4215,7 +4229,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.white_wool>", nl: "Lever <lang:block.minecraft.white_wool> in"}
     reward:
-      money: 1900
+      money: 1100
       items: ["SCAFFOLDING 32"]
   build-deepslate_tiles-1:
     tier: "skilled"
@@ -4234,7 +4248,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.deepslate_tiles>", nl: "Lever <lang:block.minecraft.deepslate_tiles> in"}
     reward:
-      money: 1100
+      money: 910
       items: ["SPYGLASS 1"]
   build-deepslate_tiles-2:
     tier: "expert"
@@ -4253,7 +4267,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.deepslate_tiles>", nl: "Lever <lang:block.minecraft.deepslate_tiles> in"}
     reward:
-      money: 3000
+      money: 2900
       items: ["DIAMOND 2"]
   build-quartz_block-1:
     tier: "skilled"
@@ -4272,7 +4286,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.quartz_block>", nl: "Lever <lang:block.minecraft.quartz_block> in"}
     reward:
-      money: 2500
+      money: 1900
       items: ["SPYGLASS 1"]
   build-quartz_block-2:
     tier: "expert"
@@ -4291,7 +4305,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.quartz_block>", nl: "Lever <lang:block.minecraft.quartz_block> in"}
     reward:
-      money: 8700
+      money: 7400
       items: ["DIAMOND 4"]
   build-polished_andesite-1:
     tier: "apprentice"
@@ -4310,8 +4324,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.polished_andesite>", nl: "Lever <lang:block.minecraft.polished_andesite> in"}
     reward:
-      money: 490
-      items: ["SCAFFOLDING 16"]
+      money: 500
+      items: ["SCAFFOLDING 32"]
   build-polished_andesite-2:
     tier: "skilled"
     theme: "building"
@@ -4329,7 +4343,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.polished_andesite>", nl: "Lever <lang:block.minecraft.polished_andesite> in"}
     reward:
-      money: 1600
+      money: 1200
       items: ["SPYGLASS 1"]
   build-sandstone-1:
     tier: "beginner"
@@ -4348,8 +4362,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.sandstone>", nl: "Lever <lang:block.minecraft.sandstone> in"}
     reward:
-      money: 290
-      items: ["TORCH 16"]
+      money: 550
+      items: ["TORCH 32"]
   build-sandstone-2:
     tier: "apprentice"
     theme: "building"
@@ -4367,7 +4381,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.sandstone>", nl: "Lever <lang:block.minecraft.sandstone> in"}
     reward:
-      money: 1100
+      money: 1900
       items: ["SCAFFOLDING 32"]
   build-lantern-1:
     tier: "apprentice"
@@ -4386,7 +4400,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.lantern>", nl: "Lever <lang:block.minecraft.lantern> in"}
     reward:
-      money: 1900
+      money: 980
       items: ["SCAFFOLDING 32"]
   build-lantern-2:
     tier: "skilled"
@@ -4405,7 +4419,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.lantern>", nl: "Lever <lang:block.minecraft.lantern> in"}
     reward:
-      money: 7300
+      money: 2800
       items: ["SPYGLASS 1"]
   build-bookshelf-1:
     tier: "apprentice"
@@ -4424,7 +4438,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.bookshelf>", nl: "Lever <lang:block.minecraft.bookshelf> in"}
     reward:
-      money: 2200
+      money: 1900
       items: ["SCAFFOLDING 32"]
   build-bookshelf-2:
     tier: "skilled"
@@ -4443,7 +4457,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.bookshelf>", nl: "Lever <lang:block.minecraft.bookshelf> in"}
     reward:
-      money: 8600
+      money: 3800
       items: ["SPYGLASS 1"]
   build-prismarine_bricks-1:
     tier: "expert"
@@ -4462,7 +4476,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.prismarine_bricks>", nl: "Lever <lang:block.minecraft.prismarine_bricks> in"}
     reward:
-      money: 2900
+      money: 3600
       items: ["DIAMOND 2"]
   build-prismarine_bricks-2:
     tier: "master"
@@ -4481,8 +4495,8 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.prismarine_bricks>", nl: "Lever <lang:block.minecraft.prismarine_bricks> in"}
     reward:
-      money: 8600
-      items: ["DIAMOND 4"]
+      money: 11000
+      items: ["NETHERITE_INGOT 1"]
   build-purpur_block-1:
     tier: "expert"
     theme: "building"
@@ -4500,7 +4514,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.purpur_block>", nl: "Lever <lang:block.minecraft.purpur_block> in"}
     reward:
-      money: 2800
+      money: 2900
       items: ["DIAMOND 2"]
   build-purpur_block-2:
     tier: "master"
@@ -4519,8 +4533,8 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.purpur_block>", nl: "Lever <lang:block.minecraft.purpur_block> in"}
     reward:
-      money: 8100
-      items: ["DIAMOND 4"]
+      money: 7800
+      items: ["NETHERITE_SCRAP 1"]
   build-copper_block-1:
     tier: "skilled"
     theme: "building"
@@ -4538,7 +4552,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.copper_block>", nl: "Lever <lang:block.minecraft.copper_block> in"}
     reward:
-      money: 6600
+      money: 3800
       items: ["SPYGLASS 1"]
   build-copper_block-2:
     tier: "expert"
@@ -4557,7 +4571,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.copper_block>", nl: "Lever <lang:block.minecraft.copper_block> in"}
     reward:
-      money: 25000
+      money: 14000
       items: ["DIAMOND 4"]
   build-mud_bricks-1:
     tier: "apprentice"
@@ -4576,8 +4590,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.mud_bricks>", nl: "Lever <lang:block.minecraft.mud_bricks> in"}
     reward:
-      money: 560
-      items: ["SCAFFOLDING 16"]
+      money: 770
+      items: ["SCAFFOLDING 32"]
   build-mud_bricks-2:
     tier: "skilled"
     theme: "building"
@@ -4595,7 +4609,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.mud_bricks>", nl: "Lever <lang:block.minecraft.mud_bricks> in"}
     reward:
-      money: 1800
+      money: 2100
       items: ["SPYGLASS 1"]
   craft-torch-1:
     tier: "beginner"
@@ -4610,7 +4624,7 @@ quests:
         text: {en: "Craft <lang:block.minecraft.torch>", nl: "Maak <lang:block.minecraft.torch>"}
         of: ["TORCH"]
     reward:
-      money: 160
+      money: 210
       items: ["COAL 4"]
   craft-torch-2:
     tier: "apprentice"
@@ -4625,8 +4639,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.torch>", nl: "Maak <lang:block.minecraft.torch>"}
         of: ["TORCH"]
     reward:
-      money: 530
-      items: ["IRON_INGOT 2"]
+      money: 670
+      items: ["IRON_INGOT 8"]
   craft-torch-3:
     tier: "skilled"
     theme: "crafting"
@@ -4640,8 +4654,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.torch>", nl: "Maak <lang:block.minecraft.torch>"}
         of: ["TORCH"]
     reward:
-      money: 1700
-      items: ["GOLD_INGOT 4"]
+      money: 1600
+      items: ["GOLD_INGOT 8"]
   craft-chest-1:
     tier: "beginner"
     theme: "crafting"
@@ -4655,8 +4669,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.chest>", nl: "Maak <lang:block.minecraft.chest>"}
         of: ["CHEST"]
     reward:
-      money: 120
-      items: ["COAL 2"]
+      money: 170
+      items: ["COAL 4"]
   craft-chest-2:
     tier: "apprentice"
     theme: "crafting"
@@ -4670,8 +4684,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.chest>", nl: "Maak <lang:block.minecraft.chest>"}
         of: ["CHEST"]
     reward:
-      money: 370
-      items: ["IRON_INGOT 2"]
+      money: 510
+      items: ["IRON_INGOT 8"]
   craft-furnace-1:
     tier: "beginner"
     theme: "crafting"
@@ -4685,8 +4699,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.furnace>", nl: "Maak <lang:block.minecraft.furnace>"}
         of: ["FURNACE"]
     reward:
-      money: 110
-      items: ["COAL 2"]
+      money: 150
+      items: ["COAL 4"]
   craft-furnace-2:
     tier: "apprentice"
     theme: "crafting"
@@ -4700,8 +4714,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.furnace>", nl: "Maak <lang:block.minecraft.furnace>"}
         of: ["FURNACE"]
     reward:
-      money: 340
-      items: ["IRON_INGOT 1"]
+      money: 450
+      items: ["IRON_INGOT 8"]
   craft-rail-1:
     tier: "apprentice"
     theme: "crafting"
@@ -4715,8 +4729,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.rail>", nl: "Maak <lang:block.minecraft.rail>"}
         of: ["RAIL"]
     reward:
-      money: 320
-      items: ["IRON_INGOT 1"]
+      money: 500
+      items: ["IRON_INGOT 8"]
   craft-rail-2:
     tier: "skilled"
     theme: "crafting"
@@ -4730,8 +4744,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.rail>", nl: "Maak <lang:block.minecraft.rail>"}
         of: ["RAIL"]
     reward:
-      money: 900
-      items: ["GOLD_INGOT 2"]
+      money: 1100
+      items: ["GOLD_INGOT 8"]
   craft-bread-1:
     tier: "beginner"
     theme: "crafting"
@@ -4745,8 +4759,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.bread>", nl: "Maak <lang:item.minecraft.bread>"}
         of: ["BREAD"]
     reward:
-      money: 140
-      items: ["COAL 2"]
+      money: 190
+      items: ["COAL 4"]
   craft-bread-2:
     tier: "apprentice"
     theme: "crafting"
@@ -4760,8 +4774,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.bread>", nl: "Maak <lang:item.minecraft.bread>"}
         of: ["BREAD"]
     reward:
-      money: 470
-      items: ["IRON_INGOT 2"]
+      money: 600
+      items: ["IRON_INGOT 8"]
   craft-bookshelf-1:
     tier: "apprentice"
     theme: "crafting"
@@ -4775,8 +4789,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.bookshelf>", nl: "Maak <lang:block.minecraft.bookshelf>"}
         of: ["BOOKSHELF"]
     reward:
-      money: 410
-      items: ["IRON_INGOT 2"]
+      money: 910
+      items: ["IRON_INGOT 8"]
   craft-bookshelf-2:
     tier: "skilled"
     theme: "crafting"
@@ -4790,8 +4804,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.bookshelf>", nl: "Maak <lang:block.minecraft.bookshelf>"}
         of: ["BOOKSHELF"]
     reward:
-      money: 1200
-      items: ["GOLD_INGOT 4"]
+      money: 2400
+      items: ["GOLD_INGOT 8"]
   craft-lantern-1:
     tier: "apprentice"
     theme: "crafting"
@@ -4806,7 +4820,7 @@ quests:
         of: ["LANTERN"]
     reward:
       money: 480
-      items: ["IRON_INGOT 2"]
+      items: ["IRON_INGOT 8"]
   craft-lantern-2:
     tier: "skilled"
     theme: "crafting"
@@ -4820,8 +4834,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.lantern>", nl: "Maak <lang:block.minecraft.lantern>"}
         of: ["LANTERN"]
     reward:
-      money: 1500
-      items: ["GOLD_INGOT 4"]
+      money: 1000
+      items: ["GOLD_INGOT 8"]
   craft-piston-1:
     tier: "apprentice"
     theme: "crafting"
@@ -4835,8 +4849,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.piston>", nl: "Maak <lang:block.minecraft.piston>"}
         of: ["PISTON"]
     reward:
-      money: 460
-      items: ["IRON_INGOT 2"]
+      money: 500
+      items: ["IRON_INGOT 8"]
   craft-piston-2:
     tier: "skilled"
     theme: "crafting"
@@ -4850,8 +4864,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.piston>", nl: "Maak <lang:block.minecraft.piston>"}
         of: ["PISTON"]
     reward:
-      money: 1400
-      items: ["GOLD_INGOT 4"]
+      money: 1100
+      items: ["GOLD_INGOT 8"]
   craft-hopper-1:
     tier: "skilled"
     theme: "crafting"
@@ -4865,8 +4879,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.hopper>", nl: "Maak <lang:block.minecraft.hopper>"}
         of: ["HOPPER"]
     reward:
-      money: 1400
-      items: ["GOLD_INGOT 4"]
+      money: 990
+      items: ["GOLD_INGOT 8"]
   craft-hopper-2:
     tier: "expert"
     theme: "crafting"
@@ -4880,7 +4894,7 @@ quests:
         text: {en: "Craft <lang:block.minecraft.hopper>", nl: "Maak <lang:block.minecraft.hopper>"}
         of: ["HOPPER"]
     reward:
-      money: 4400
+      money: 3400
       items: ["DIAMOND 2"]
   craft-cake-1:
     tier: "apprentice"
@@ -4895,8 +4909,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.cake>", nl: "Maak <lang:block.minecraft.cake>"}
         of: ["CAKE"]
     reward:
-      money: 350
-      items: ["IRON_INGOT 1"]
+      money: 430
+      items: ["IRON_INGOT 8"]
   craft-armor_stand-1:
     tier: "apprentice"
     theme: "crafting"
@@ -4910,8 +4924,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.armor_stand>", nl: "Maak <lang:item.minecraft.armor_stand>"}
         of: ["ARMOR_STAND"]
     reward:
-      money: 700
-      items: ["IRON_INGOT 2"]
+      money: 420
+      items: ["IRON_INGOT 8"]
   craft-campfire-1:
     tier: "beginner"
     theme: "crafting"
@@ -4925,7 +4939,7 @@ quests:
         text: {en: "Craft <lang:block.minecraft.campfire>", nl: "Maak <lang:block.minecraft.campfire>"}
         of: ["CAMPFIRE"]
     reward:
-      money: 250
+      money: 170
       items: ["COAL 4"]
   craft-composter-1:
     tier: "beginner"
@@ -4940,7 +4954,7 @@ quests:
         text: {en: "Craft <lang:block.minecraft.composter>", nl: "Maak <lang:block.minecraft.composter>"}
         of: ["COMPOSTER"]
     reward:
-      money: 250
+      money: 150
       items: ["COAL 4"]
   craft-smithing_table-1:
     tier: "skilled"
@@ -4955,8 +4969,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.smithing_table>", nl: "Maak <lang:block.minecraft.smithing_table>"}
         of: ["SMITHING_TABLE"]
     reward:
-      money: 1800
-      items: ["GOLD_INGOT 4"]
+      money: 830
+      items: ["GOLD_INGOT 8"]
   craft-enchanting_table-1:
     tier: "skilled"
     theme: "crafting"
@@ -4971,7 +4985,7 @@ quests:
         of: ["ENCHANTING_TABLE"]
     reward:
       money: 1100
-      items: ["GOLD_INGOT 4"]
+      items: ["GOLD_INGOT 8"]
   craft-anvil-1:
     tier: "skilled"
     theme: "crafting"
@@ -4985,8 +4999,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.anvil>", nl: "Maak <lang:block.minecraft.anvil>"}
         of: ["ANVIL"]
     reward:
-      money: 1200
-      items: ["GOLD_INGOT 4"]
+      money: 920
+      items: ["GOLD_INGOT 8"]
   craft-jukebox-1:
     tier: "skilled"
     theme: "crafting"
@@ -5000,8 +5014,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.jukebox>", nl: "Maak <lang:block.minecraft.jukebox>"}
         of: ["JUKEBOX"]
     reward:
-      money: 1800
-      items: ["GOLD_INGOT 4"]
+      money: 920
+      items: ["GOLD_INGOT 8"]
   craft-golden_carrot-1:
     tier: "skilled"
     theme: "crafting"
@@ -5015,8 +5029,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.golden_carrot>", nl: "Maak <lang:item.minecraft.golden_carrot>"}
         of: ["GOLDEN_CARROT"]
     reward:
-      money: 1200
-      items: ["GOLD_INGOT 4"]
+      money: 930
+      items: ["GOLD_INGOT 8"]
   craft-golden_carrot-2:
     tier: "expert"
     theme: "crafting"
@@ -5030,7 +5044,7 @@ quests:
         text: {en: "Craft <lang:item.minecraft.golden_carrot>", nl: "Maak <lang:item.minecraft.golden_carrot>"}
         of: ["GOLDEN_CARROT"]
     reward:
-      money: 3700
+      money: 3100
       items: ["DIAMOND 2"]
   craft-crafter-1:
     tier: "expert"
@@ -5045,7 +5059,7 @@ quests:
         text: {en: "Craft <lang:block.minecraft.crafter>", nl: "Maak <lang:block.minecraft.crafter>"}
         of: ["CRAFTER"]
     reward:
-      money: 4500
+      money: 2700
       items: ["DIAMOND 2"]
   craft-beacon-1:
     tier: "master"
@@ -5060,8 +5074,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.beacon>", nl: "Maak <lang:block.minecraft.beacon>"}
         of: ["BEACON"]
     reward:
-      money: 11000
-      items: ["DIAMOND 4"]
+      money: 6900
+      items: ["NETHERITE_SCRAP 1"]
   craft-diamond_pickaxe-1:
     tier: "skilled"
     theme: "crafting"
@@ -5076,7 +5090,7 @@ quests:
         of: ["DIAMOND_PICKAXE"]
     reward:
       money: 1100
-      items: ["GOLD_INGOT 4"]
+      items: ["GOLD_INGOT 8"]
   craft-diamond_pickaxe-2:
     tier: "expert"
     theme: "crafting"
@@ -5090,7 +5104,7 @@ quests:
         text: {en: "Craft <lang:item.minecraft.diamond_pickaxe>", nl: "Maak <lang:item.minecraft.diamond_pickaxe>"}
         of: ["DIAMOND_PICKAXE"]
     reward:
-      money: 3700
+      money: 4200
       items: ["DIAMOND 2"]
   craft-netherite_pickaxe-1:
     tier: "master"
@@ -5105,8 +5119,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.netherite_pickaxe>", nl: "Maak <lang:item.minecraft.netherite_pickaxe>"}
         of: ["NETHERITE_PICKAXE"]
     reward:
-      money: 11000
-      items: ["DIAMOND 4"]
+      money: 8400
+      items: ["NETHERITE_INGOT 1"]
   craft-shield-1:
     tier: "apprentice"
     theme: "crafting"
@@ -5120,8 +5134,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.shield>", nl: "Maak <lang:item.minecraft.shield>"}
         of: ["SHIELD"]
     reward:
-      money: 350
-      items: ["IRON_INGOT 1"]
+      money: 420
+      items: ["IRON_INGOT 8"]
   craft-bow-1:
     tier: "beginner"
     theme: "crafting"
@@ -5135,7 +5149,7 @@ quests:
         text: {en: "Craft <lang:item.minecraft.bow>", nl: "Maak <lang:item.minecraft.bow>"}
         of: ["BOW"]
     reward:
-      money: 130
+      money: 140
       items: ["COAL 2"]
   craft-bow-2:
     tier: "apprentice"
@@ -5150,8 +5164,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.bow>", nl: "Maak <lang:item.minecraft.bow>"}
         of: ["BOW"]
     reward:
-      money: 460
-      items: ["IRON_INGOT 2"]
+      money: 410
+      items: ["IRON_INGOT 8"]
   craft-spyglass-1:
     tier: "apprentice"
     theme: "crafting"
@@ -5165,8 +5179,8 @@ quests:
         text: {en: "Craft <lang:item.minecraft.spyglass>", nl: "Maak <lang:item.minecraft.spyglass>"}
         of: ["SPYGLASS"]
     reward:
-      money: 700
-      items: ["IRON_INGOT 2"]
+      money: 420
+      items: ["IRON_INGOT 8"]
   craft-lodestone-1:
     tier: "expert"
     theme: "crafting"
@@ -5180,7 +5194,7 @@ quests:
         text: {en: "Craft <lang:block.minecraft.lodestone>", nl: "Maak <lang:block.minecraft.lodestone>"}
         of: ["LODESTONE"]
     reward:
-      money: 4500
+      money: 2600
       items: ["DIAMOND 2"]
   craft-conduit-1:
     tier: "master"
@@ -5195,8 +5209,8 @@ quests:
         text: {en: "Craft <lang:block.minecraft.conduit>", nl: "Maak <lang:block.minecraft.conduit>"}
         of: ["CONDUIT"]
     reward:
-      money: 11000
-      items: ["DIAMOND 4"]
+      money: 8300
+      items: ["NETHERITE_INGOT 1"]
   smelt-cooked_beef-1:
     tier: "beginner"
     theme: "cooking"
@@ -5209,8 +5223,8 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_beef>", nl: "Smelt of bak <lang:item.minecraft.cooked_beef>"}
     reward:
-      money: 270
-      items: ["COAL 4"]
+      money: 420
+      items: ["COAL 8"]
   smelt-cooked_beef-2:
     tier: "apprentice"
     theme: "cooking"
@@ -5223,8 +5237,8 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_beef>", nl: "Smelt of bak <lang:item.minecraft.cooked_beef>"}
     reward:
-      money: 990
-      items: ["COAL 16"]
+      money: 1500
+      items: ["COAL 32"]
   smelt-cooked_porkchop-1:
     tier: "beginner"
     theme: "cooking"
@@ -5237,8 +5251,8 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_porkchop>", nl: "Smelt of bak <lang:item.minecraft.cooked_porkchop>"}
     reward:
-      money: 270
-      items: ["COAL 4"]
+      money: 420
+      items: ["COAL 8"]
   smelt-cooked_porkchop-2:
     tier: "apprentice"
     theme: "cooking"
@@ -5251,8 +5265,8 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_porkchop>", nl: "Smelt of bak <lang:item.minecraft.cooked_porkchop>"}
     reward:
-      money: 990
-      items: ["COAL 16"]
+      money: 1500
+      items: ["COAL 32"]
   smelt-cooked_chicken-1:
     tier: "beginner"
     theme: "cooking"
@@ -5265,7 +5279,7 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_chicken>", nl: "Smelt of bak <lang:item.minecraft.cooked_chicken>"}
     reward:
-      money: 230
+      money: 210
       items: ["COAL 4"]
   smelt-cooked_chicken-2:
     tier: "apprentice"
@@ -5279,7 +5293,7 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_chicken>", nl: "Smelt of bak <lang:item.minecraft.cooked_chicken>"}
     reward:
-      money: 820
+      money: 660
       items: ["COAL 16"]
   smelt-cooked_mutton-1:
     tier: "beginner"
@@ -5293,8 +5307,8 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_mutton>", nl: "Smelt of bak <lang:item.minecraft.cooked_mutton>"}
     reward:
-      money: 240
-      items: ["COAL 4"]
+      money: 420
+      items: ["COAL 8"]
   smelt-cooked_mutton-2:
     tier: "apprentice"
     theme: "cooking"
@@ -5307,8 +5321,8 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_mutton>", nl: "Smelt of bak <lang:item.minecraft.cooked_mutton>"}
     reward:
-      money: 880
-      items: ["COAL 16"]
+      money: 1500
+      items: ["COAL 32"]
   smelt-cooked_cod-1:
     tier: "beginner"
     theme: "cooking"
@@ -5335,7 +5349,7 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_cod>", nl: "Smelt of bak <lang:item.minecraft.cooked_cod>"}
     reward:
-      money: 760
+      money: 720
       items: ["COAL 16"]
   smelt-cooked_salmon-1:
     tier: "beginner"
@@ -5349,8 +5363,8 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_salmon>", nl: "Smelt of bak <lang:item.minecraft.cooked_salmon>"}
     reward:
-      money: 240
-      items: ["COAL 4"]
+      money: 490
+      items: ["COAL 8"]
   smelt-cooked_salmon-2:
     tier: "apprentice"
     theme: "cooking"
@@ -5363,8 +5377,8 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.cooked_salmon>", nl: "Smelt of bak <lang:item.minecraft.cooked_salmon>"}
     reward:
-      money: 880
-      items: ["COAL 16"]
+      money: 1800
+      items: ["COAL 32"]
   smelt-baked_potato-1:
     tier: "beginner"
     theme: "cooking"
@@ -5377,7 +5391,7 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.baked_potato>", nl: "Smelt of bak <lang:item.minecraft.baked_potato>"}
     reward:
-      money: 190
+      money: 180
       items: ["COAL 4"]
   smelt-baked_potato-2:
     tier: "apprentice"
@@ -5391,8 +5405,8 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.baked_potato>", nl: "Smelt of bak <lang:item.minecraft.baked_potato>"}
     reward:
-      money: 650
-      items: ["COAL 16"]
+      money: 570
+      items: ["COAL 8"]
   smelt-glass-1:
     tier: "beginner"
     theme: "cooking"
@@ -5405,7 +5419,7 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:block.minecraft.glass>", nl: "Smelt of bak <lang:block.minecraft.glass>"}
     reward:
-      money: 160
+      money: 180
       items: ["COAL 4"]
   smelt-glass-2:
     tier: "apprentice"
@@ -5419,7 +5433,7 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:block.minecraft.glass>", nl: "Smelt of bak <lang:block.minecraft.glass>"}
     reward:
-      money: 530
+      money: 570
       items: ["COAL 8"]
   smelt-glass-3:
     tier: "skilled"
@@ -5433,7 +5447,7 @@ quests:
         amount: 512
         text: {en: "Smelt or cook <lang:block.minecraft.glass>", nl: "Smelt of bak <lang:block.minecraft.glass>"}
     reward:
-      money: 1700
+      money: 1300
       items: ["BLAST_FURNACE 1"]
   smelt-stone-1:
     tier: "beginner"
@@ -5447,8 +5461,8 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:block.minecraft.stone>", nl: "Smelt of bak <lang:block.minecraft.stone>"}
     reward:
-      money: 130
-      items: ["COAL 2"]
+      money: 170
+      items: ["COAL 4"]
   smelt-stone-2:
     tier: "apprentice"
     theme: "cooking"
@@ -5461,7 +5475,7 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:block.minecraft.stone>", nl: "Smelt of bak <lang:block.minecraft.stone>"}
     reward:
-      money: 420
+      money: 510
       items: ["COAL 8"]
   smelt-stone-3:
     tier: "skilled"
@@ -5475,7 +5489,7 @@ quests:
         amount: 512
         text: {en: "Smelt or cook <lang:block.minecraft.stone>", nl: "Smelt of bak <lang:block.minecraft.stone>"}
     reward:
-      money: 1300
+      money: 1100
       items: ["BLAST_FURNACE 1"]
   smelt-smooth_stone-1:
     tier: "apprentice"
@@ -5489,7 +5503,7 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:block.minecraft.smooth_stone>", nl: "Smelt of bak <lang:block.minecraft.smooth_stone>"}
     reward:
-      money: 340
+      money: 450
       items: ["COAL 8"]
   smelt-smooth_stone-2:
     tier: "skilled"
@@ -5503,7 +5517,7 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:block.minecraft.smooth_stone>", nl: "Smelt of bak <lang:block.minecraft.smooth_stone>"}
     reward:
-      money: 970
+      money: 950
       items: ["COAL 16"]
   smelt-brick-1:
     tier: "beginner"
@@ -5517,8 +5531,8 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.brick>", nl: "Smelt of bak <lang:item.minecraft.brick>"}
     reward:
-      money: 120
-      items: ["COAL 2"]
+      money: 220
+      items: ["COAL 4"]
   smelt-brick-2:
     tier: "apprentice"
     theme: "cooking"
@@ -5531,8 +5545,8 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.brick>", nl: "Smelt of bak <lang:item.minecraft.brick>"}
     reward:
-      money: 390
-      items: ["COAL 8"]
+      money: 720
+      items: ["COAL 16"]
   smelt-charcoal-1:
     tier: "beginner"
     theme: "cooking"
@@ -5545,7 +5559,7 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.charcoal>", nl: "Smelt of bak <lang:item.minecraft.charcoal>"}
     reward:
-      money: 190
+      money: 270
       items: ["COAL 4"]
   smelt-charcoal-2:
     tier: "apprentice"
@@ -5559,7 +5573,7 @@ quests:
         amount: 128
         text: {en: "Smelt or cook <lang:item.minecraft.charcoal>", nl: "Smelt of bak <lang:item.minecraft.charcoal>"}
     reward:
-      money: 650
+      money: 900
       items: ["COAL 16"]
   smelt-dried_kelp-1:
     tier: "apprentice"
@@ -5573,7 +5587,7 @@ quests:
         amount: 32
         text: {en: "Smelt or cook <lang:item.minecraft.dried_kelp>", nl: "Smelt of bak <lang:item.minecraft.dried_kelp>"}
     reward:
-      money: 330
+      money: 440
       items: ["COAL 8"]
   smelt-dried_kelp-2:
     tier: "skilled"
@@ -5606,7 +5620,7 @@ quests:
         amount: 64
         text: {en: "Eat <lang:item.minecraft.golden_carrot>", nl: "Eet <lang:item.minecraft.golden_carrot>"}
         of: ["GOLDEN_CARROT"]
-    reward: {money: 7000}
+    reward: {money: 8900}
   balanced-diet:
     tier: "master"
     theme: "cooking"
@@ -5622,7 +5636,7 @@ quests:
         amount: 50
         text: {en: "Eat cake slices", nl: "Eet stukken taart"}
     reward:
-      money: 17000
+      money: 22000
       items: ["GOLDEN_APPLE 3"]
   enchanter-1:
     tier: "beginner"
@@ -5639,7 +5653,7 @@ quests:
         advancement: "minecraft:story/enchant_item"
         text: {en: "Enchant your first item", nl: "Betover je eerste item"}
     reward:
-      money: 400
+      money: 560
       items: ["LAPIS_LAZULI 8"]
   enchanter-2:
     tier: "apprentice"
@@ -5653,8 +5667,8 @@ quests:
         amount: 5
         text: {en: "Enchant items", nl: "Betover items"}
     reward:
-      money: 700
-      items: ["BOOKSHELF 2"]
+      money: 950
+      items: ["BOOKSHELF 1"]
   enchanter-3:
     tier: "skilled"
     theme: "enchanting"
@@ -5671,8 +5685,8 @@ quests:
         amount: 300
         text: {en: "Spend enchanting levels", nl: "Besteed betoverniveaus"}
     reward:
-      money: 2800
-      items: ["EXPERIENCE_BOTTLE 8"]
+      money: 2900
+      items: ["EXPERIENCE_BOTTLE 16"]
   enchanter-4:
     tier: "expert"
     theme: "enchanting"
@@ -5689,7 +5703,7 @@ quests:
         amount: 1200
         text: {en: "Spend enchanting levels", nl: "Besteed betoverniveaus"}
     reward:
-      money: 7000
+      money: 8900
       items: ["EXPERIENCE_BOTTLE 32"]
   enchanter-5:
     tier: "master"
@@ -5707,7 +5721,7 @@ quests:
         amount: 3500
         text: {en: "Spend enchanting levels", nl: "Besteed betoverniveaus"}
     reward:
-      money: 17000
+      money: 22000
       items: ["GOLDEN_APPLE 3"]
   enchant-efficiency-1:
     tier: "apprentice"
@@ -5724,7 +5738,7 @@ quests:
         counter: "enchanted/efficiency"
         amount: 2
         text: {en: "Enchant with efficiency", nl: "Betover met efficiency"}
-    reward: {money: 700}
+    reward: {money: 950}
   enchant-unbreaking-1:
     tier: "apprentice"
     theme: "enchanting"
@@ -5740,7 +5754,7 @@ quests:
         counter: "enchanted/unbreaking"
         amount: 2
         text: {en: "Enchant with unbreaking", nl: "Betover met unbreaking"}
-    reward: {money: 700}
+    reward: {money: 950}
   enchant-sharpness-1:
     tier: "skilled"
     theme: "enchanting"
@@ -5756,7 +5770,7 @@ quests:
         counter: "enchanted/sharpness"
         amount: 3
         text: {en: "Enchant with sharpness", nl: "Betover met sharpness"}
-    reward: {money: 1800}
+    reward: {money: 1900}
   enchant-protection-1:
     tier: "skilled"
     theme: "enchanting"
@@ -5772,7 +5786,7 @@ quests:
         counter: "enchanted/protection"
         amount: 3
         text: {en: "Enchant with protection", nl: "Betover met protection"}
-    reward: {money: 1800}
+    reward: {money: 1900}
   enchant-fortune-1:
     tier: "expert"
     theme: "enchanting"
@@ -5788,7 +5802,7 @@ quests:
         counter: "enchanted/fortune"
         amount: 5
         text: {en: "Enchant with fortune", nl: "Betover met fortune"}
-    reward: {money: 4500}
+    reward: {money: 5700}
   enchant-looting-1:
     tier: "expert"
     theme: "enchanting"
@@ -5804,7 +5818,7 @@ quests:
         counter: "enchanted/looting"
         amount: 5
         text: {en: "Enchant with looting", nl: "Betover met looting"}
-    reward: {money: 4500}
+    reward: {money: 5700}
   enchant-silk_touch-1:
     tier: "skilled"
     theme: "enchanting"
@@ -5820,7 +5834,7 @@ quests:
         counter: "enchanted/silk_touch"
         amount: 3
         text: {en: "Enchant with silk touch", nl: "Betover met silk touch"}
-    reward: {money: 1800}
+    reward: {money: 1900}
   enchant-feather_falling-1:
     tier: "skilled"
     theme: "enchanting"
@@ -5836,7 +5850,7 @@ quests:
         counter: "enchanted/feather_falling"
         amount: 3
         text: {en: "Enchant with feather falling", nl: "Betover met feather falling"}
-    reward: {money: 1800}
+    reward: {money: 1900}
   enchant-power-1:
     tier: "expert"
     theme: "enchanting"
@@ -5852,7 +5866,7 @@ quests:
         counter: "enchanted/power"
         amount: 5
         text: {en: "Enchant with power", nl: "Betover met power"}
-    reward: {money: 4500}
+    reward: {money: 5700}
   enchant-respiration-1:
     tier: "skilled"
     theme: "enchanting"
@@ -5868,7 +5882,7 @@ quests:
         counter: "enchanted/respiration"
         amount: 3
         text: {en: "Enchant with respiration", nl: "Betover met respiration"}
-    reward: {money: 1800}
+    reward: {money: 1900}
   enchant-depth_strider-1:
     tier: "expert"
     theme: "enchanting"
@@ -5884,7 +5898,7 @@ quests:
         counter: "enchanted/depth_strider"
         amount: 5
         text: {en: "Enchant with depth strider", nl: "Betover met depth strider"}
-    reward: {money: 4500}
+    reward: {money: 5700}
   enchant-mending-1:
     tier: "expert"
     theme: "enchanting"
@@ -5900,7 +5914,7 @@ quests:
         counter: "enchanted/mending"
         amount: 5
         text: {en: "Enchant with mending", nl: "Betover met mending"}
-    reward: {money: 4500}
+    reward: {money: 5700}
   enchant-sharpness-2:
     tier: "master"
     theme: "enchanting"
@@ -5916,7 +5930,7 @@ quests:
         counter: "enchanted/sharpness"
         amount: 8
         text: {en: "Enchant with sharpness", nl: "Betover met sharpness"}
-    reward: {money: 11000}
+    reward: {money: 14000}
   enchant-efficiency-2:
     tier: "master"
     theme: "enchanting"
@@ -5932,7 +5946,7 @@ quests:
         counter: "enchanted/efficiency"
         amount: 8
         text: {en: "Enchant with efficiency", nl: "Betover met efficiency"}
-    reward: {money: 11000}
+    reward: {money: 14000}
   enchant-protection-2:
     tier: "master"
     theme: "enchanting"
@@ -5948,7 +5962,7 @@ quests:
         counter: "enchanted/protection"
         amount: 8
         text: {en: "Enchant with protection", nl: "Betover met protection"}
-    reward: {money: 11000}
+    reward: {money: 14000}
   enchant-fortune-2:
     tier: "master"
     theme: "enchanting"
@@ -5964,7 +5978,7 @@ quests:
         counter: "enchanted/fortune"
         amount: 8
         text: {en: "Enchant with fortune", nl: "Betover met fortune"}
-    reward: {money: 11000}
+    reward: {money: 14000}
   brew-1:
     tier: "apprentice"
     theme: "brewing"
@@ -5984,7 +5998,7 @@ quests:
         advancement: "minecraft:nether/brew_potion"
         text: {en: "Brew your first potion", nl: "Brouw je eerste drankje"}
     reward:
-      money: 1600
+      money: 1700
       items: ["BLAZE_ROD 2"]
   brew-2:
     tier: "skilled"
@@ -6002,7 +6016,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.blaze_powder>", nl: "Lever <lang:item.minecraft.blaze_powder> in"}
     reward:
-      money: 2600
+      money: 2000
       items: ["NETHER_WART 16"]
   brew-3:
     tier: "expert"
@@ -6020,7 +6034,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:item.minecraft.glowstone_dust>", nl: "Lever <lang:item.minecraft.glowstone_dust> in"}
     reward:
-      money: 5100
+      money: 6400
       items: ["GLOWSTONE 16"]
   brew-4:
     tier: "master"
@@ -6038,7 +6052,7 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:item.minecraft.ghast_tear>", nl: "Lever <lang:item.minecraft.ghast_tear> in"}
     reward:
-      money: 13000
+      money: 15000
       items: ["DRAGON_BREATH 4"]
   all-potions:
     tier: "master"
@@ -6050,7 +6064,7 @@ quests:
       g1:
         advancement: "minecraft:nether/all_potions"
         text: {en: "Have every potion effect at once", nl: "Heb elk drankeffect tegelijk"}
-    reward: {money: 11000}
+    reward: {money: 14000}
   gear-leather-1:
     tier: "beginner"
     theme: "gear"
@@ -6063,8 +6077,8 @@ quests:
         amount: 4
         text: {en: "Wear a full leather set", nl: "Draag een volledig leather harnas"}
     reward:
-      money: 400
-      items: ["IRON_INGOT 2"]
+      money: 560
+      items: ["IRON_INGOT 4"]
   gear-iron-2:
     tier: "apprentice"
     theme: "gear"
@@ -6077,7 +6091,7 @@ quests:
         amount: 4
         text: {en: "Wear a full iron set", nl: "Draag een volledig iron harnas"}
     reward:
-      money: 1100
+      money: 1500
       items: ["SHIELD 1"]
   gear-golden-3:
     tier: "apprentice"
@@ -6091,7 +6105,7 @@ quests:
         amount: 4
         text: {en: "Wear a full golden set", nl: "Draag een volledig golden harnas"}
     reward:
-      money: 1100
+      money: 1500
       items: ["SHIELD 1"]
   gear-chainmail-4:
     tier: "skilled"
@@ -6105,7 +6119,7 @@ quests:
         amount: 4
         text: {en: "Wear a full chainmail set", nl: "Draag een volledig chainmail harnas"}
     reward:
-      money: 2800
+      money: 2900
       items: ["DIAMOND 2"]
   gear-diamond-5:
     tier: "skilled"
@@ -6119,7 +6133,7 @@ quests:
         amount: 4
         text: {en: "Wear a full diamond set", nl: "Draag een volledig diamond harnas"}
     reward:
-      money: 2800
+      money: 2900
       items: ["DIAMOND 2"]
   gear-diamond-6:
     tier: "expert"
@@ -6134,7 +6148,7 @@ quests:
         text: {en: "Wear a full diamond set, each with protection IV", nl: "Draag een volledig diamond harnas, elk stuk met protection IV"}
         with: {enchant: "protection", level: 4}
     reward:
-      money: 7000
+      money: 8900
       items: ["DIAMOND 4"]
   gear-netherite-7:
     tier: "master"
@@ -6148,7 +6162,7 @@ quests:
         amount: 4
         text: {en: "Wear a full netherite set", nl: "Draag een volledig netherite harnas"}
     reward:
-      money: 17000
+      money: 22000
       items: ["NETHERITE_SCRAP 1"]
   gear-netherite-8:
     tier: "master"
@@ -6163,7 +6177,7 @@ quests:
         text: {en: "Wear a full netherite set, each with mending I", nl: "Draag een volledig netherite harnas, elk stuk met mending I"}
         with: {enchant: "mending", level: 1}
     reward:
-      money: 17000
+      money: 22000
       items: ["NETHERITE_SCRAP 1"]
   gear-elytra:
     tier: "expert"
@@ -6180,8 +6194,8 @@ quests:
         advancement: "minecraft:end/elytra"
         text: {en: "Find elytra", nl: "Vind elytra"}
     reward:
-      money: 4500
-      items: ["FIREWORK_ROCKET 32"]
+      money: 5700
+      items: ["FIREWORK_ROCKET 64"]
   gear-turtle:
     tier: "skilled"
     theme: "gear"
@@ -6193,7 +6207,7 @@ quests:
         wear: ["TURTLE_HELMET"]
         amount: 1
         text: {en: "Wear <lang:item.minecraft.turtle_helmet>", nl: "Draag <lang:item.minecraft.turtle_helmet>"}
-    reward: {money: 800}
+    reward: {money: 820}
   gear-trim:
     tier: "skilled"
     theme: "gear"
@@ -6204,7 +6218,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/trim_with_any_armor_pattern"
         text: {en: "Trim a piece of armour", nl: "Versier een harnasstuk"}
-    reward: {money: 1800}
+    reward: {money: 1900}
   trade-1:
     tier: "apprentice"
     theme: "trading"
@@ -6221,7 +6235,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 2900
+      money: 1200
       items: ["BREAD 16"]
   trade-2:
     tier: "skilled"
@@ -6239,7 +6253,7 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 10000
+      money: 2800
       items: ["EMERALD 8"]
   trade-3:
     tier: "expert"
@@ -6257,7 +6271,7 @@ quests:
         amount: 64
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 22000
+      money: 7700
       items: ["EMERALD_BLOCK 2"]
   trade-4:
     tier: "master"
@@ -6275,7 +6289,7 @@ quests:
         amount: 128
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 46000
+      money: 18000
       items: ["EMERALD 16"]
   cure-1:
     tier: "skilled"
@@ -6289,8 +6303,8 @@ quests:
         amount: 1
         text: {en: "Cure zombie villagers", nl: "Genees zombiedorpelingen"}
     reward:
-      money: 1800
-      items: ["GOLDEN_CARROT 8"]
+      money: 1900
+      items: ["GOLDEN_APPLE 2"]
   cure-2:
     tier: "expert"
     theme: "trading"
@@ -6303,8 +6317,8 @@ quests:
         amount: 5
         text: {en: "Cure zombie villagers", nl: "Genees zombiedorpelingen"}
     reward:
-      money: 4500
-      items: ["EMERALD 8"]
+      money: 5700
+      items: ["EMERALD 32"]
   raid-1:
     tier: "expert"
     theme: "trading"
@@ -6320,7 +6334,7 @@ quests:
         advancement: "minecraft:adventure/hero_of_the_village"
         text: {en: "Become Hero of the Village", nl: "Word held van het dorp"}
     reward:
-      money: 7000
+      money: 8900
       items: ["EMERALD 16"]
   raid-2:
     tier: "master"
@@ -6334,8 +6348,8 @@ quests:
         amount: 5
         text: {en: "Win raids", nl: "Win overvallen"}
     reward:
-      money: 11000
-      items: ["DIAMOND 4"]
+      money: 14000
+      items: ["NETHERITE_INGOT 1"]
   xp-1:
     tier: "beginner"
     theme: "enchanting"
@@ -6351,8 +6365,8 @@ quests:
         amount: 500
         text: {en: "Collect experience points", nl: "Verzamel ervaringspunten"}
     reward:
-      money: 250
-      items: ["EXPERIENCE_BOTTLE 1"]
+      money: 350
+      items: ["EXPERIENCE_BOTTLE 2"]
   xp-2:
     tier: "apprentice"
     theme: "enchanting"
@@ -6368,8 +6382,8 @@ quests:
         amount: 2000
         text: {en: "Collect experience points", nl: "Verzamel ervaringspunten"}
     reward:
-      money: 700
-      items: ["EXPERIENCE_BOTTLE 2"]
+      money: 950
+      items: ["EXPERIENCE_BOTTLE 4"]
   xp-3:
     tier: "skilled"
     theme: "enchanting"
@@ -6385,7 +6399,7 @@ quests:
         amount: 8000
         text: {en: "Collect experience points", nl: "Verzamel ervaringspunten"}
     reward:
-      money: 1800
+      money: 1900
       items: ["EXPERIENCE_BOTTLE 8"]
   xp-4:
     tier: "expert"
@@ -6402,8 +6416,8 @@ quests:
         amount: 25000
         text: {en: "Collect experience points", nl: "Verzamel ervaringspunten"}
     reward:
-      money: 4500
-      items: ["EXPERIENCE_BOTTLE 16"]
+      money: 5700
+      items: ["EXPERIENCE_BOTTLE 32"]
   xp-5:
     tier: "master"
     theme: "enchanting"
@@ -6419,7 +6433,7 @@ quests:
         amount: 80000
         text: {en: "Collect experience points", nl: "Verzamel ervaringspunten"}
     reward:
-      money: 11000
+      money: 14000
       items: ["EXPERIENCE_BOTTLE 48"]
   repair-1:
     tier: "apprentice"
@@ -6432,7 +6446,7 @@ quests:
         counter: "items_repaired"
         amount: 5
         text: {en: "Use an anvil", nl: "Gebruik een aambeeld"}
-    reward: {money: 700}
+    reward: {money: 950}
   repair-2:
     tier: "skilled"
     theme: "crafting"
@@ -6444,7 +6458,7 @@ quests:
         counter: "items_repaired"
         amount: 25
         text: {en: "Use an anvil", nl: "Gebruik een aambeeld"}
-    reward: {money: 1800}
+    reward: {money: 1900}
   repair-3:
     tier: "expert"
     theme: "crafting"
@@ -6456,7 +6470,7 @@ quests:
         counter: "items_repaired"
         amount: 75
         text: {en: "Use an anvil", nl: "Gebruik een aambeeld"}
-    reward: {money: 4500}
+    reward: {money: 5700}
   milestone-sleep:
     tier: "beginner"
     theme: "adventure"
@@ -6467,7 +6481,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/sleep_in_bed"
         text: {en: "Sleep in a bed", nl: "Slaap in een bed"}
-    reward: {money: 400}
+    reward: {money: 560}
   milestone-stone-age:
     tier: "beginner"
     theme: "mining"
@@ -6478,7 +6492,7 @@ quests:
       g1:
         advancement: "minecraft:story/upgrade_tools"
         text: {en: "Make a better pickaxe", nl: "Maak een betere houweel"}
-    reward: {money: 400}
+    reward: {money: 560}
   milestone-hot-stuff:
     tier: "beginner"
     theme: "adventure"
@@ -6489,7 +6503,7 @@ quests:
       g1:
         advancement: "minecraft:story/lava_bucket"
         text: {en: "Fill a bucket with lava", nl: "Vul een emmer met lava"}
-    reward: {money: 400}
+    reward: {money: 560}
   milestone-ice-bucket:
     tier: "beginner"
     theme: "adventure"
@@ -6500,7 +6514,7 @@ quests:
       g1:
         advancement: "minecraft:story/form_obsidian"
         text: {en: "Make obsidian", nl: "Maak obsidiaan"}
-    reward: {money: 400}
+    reward: {money: 560}
   milestone-glow-sign:
     tier: "beginner"
     theme: "building"
@@ -6511,7 +6525,7 @@ quests:
       g1:
         advancement: "minecraft:husbandry/make_a_sign_glow"
         text: {en: "Make a sign glow", nl: "Laat een bord gloeien"}
-    reward: {money: 400}
+    reward: {money: 560}
   milestone-wax-on:
     tier: "beginner"
     theme: "building"
@@ -6522,7 +6536,7 @@ quests:
       g1:
         advancement: "minecraft:husbandry/wax_on"
         text: {en: "Wax a copper block", nl: "Wax een koperblok"}
-    reward: {money: 400}
+    reward: {money: 560}
   milestone-seedy-place:
     tier: "beginner"
     theme: "farming"
@@ -6533,7 +6547,7 @@ quests:
       g1:
         advancement: "minecraft:husbandry/plant_seed"
         text: {en: "Plant a seed", nl: "Plant een zaadje"}
-    reward: {money: 400}
+    reward: {money: 560}
   milestone-deflect:
     tier: "apprentice"
     theme: "combat"
@@ -6544,7 +6558,7 @@ quests:
       g1:
         advancement: "minecraft:story/deflect_arrow"
         text: {en: "Block an arrow with a shield", nl: "Blokkeer een pijl met een schild"}
-    reward: {money: 1100}
+    reward: {money: 1500}
   milestone-honey:
     tier: "apprentice"
     theme: "farming"
@@ -6555,7 +6569,7 @@ quests:
       g1:
         advancement: "minecraft:husbandry/safely_harvest_honey"
         text: {en: "Harvest honey safely", nl: "Oogst veilig honing"}
-    reward: {money: 1100}
+    reward: {money: 1500}
   milestone-axolotl:
     tier: "apprentice"
     theme: "ocean"
@@ -6566,7 +6580,7 @@ quests:
       g1:
         advancement: "minecraft:husbandry/axolotl_in_a_bucket"
         text: {en: "Catch an axolotl in a bucket", nl: "Vang een axolotl in een emmer"}
-    reward: {money: 1100}
+    reward: {money: 1500}
   milestone-golem:
     tier: "apprentice"
     theme: "adventure"
@@ -6577,7 +6591,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/summon_iron_golem"
         text: {en: "Build an iron golem", nl: "Bouw een ijzergolem"}
-    reward: {money: 1100}
+    reward: {money: 1500}
   milestone-spyglass:
     tier: "apprentice"
     theme: "exploring"
@@ -6588,7 +6602,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/spyglass_at_parrot"
         text: {en: "Look at a parrot through a spyglass", nl: "Bekijk een papegaai door een verrekijker"}
-    reward: {money: 1100}
+    reward: {money: 1500}
   milestone-sherd:
     tier: "apprentice"
     theme: "exploring"
@@ -6599,7 +6613,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/salvage_sherd"
         text: {en: "Brush a suspicious block for a sherd", nl: "Borstel een scherf uit een verdacht blok"}
-    reward: {money: 1100}
+    reward: {money: 1500}
   milestone-meadow-music:
     tier: "apprentice"
     theme: "exploring"
@@ -6610,7 +6624,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/play_jukebox_in_meadows"
         text: {en: "Play a jukebox in a meadow", nl: "Speel een jukebox in een weide"}
-    reward: {money: 1100}
+    reward: {money: 1500}
   milestone-nether-entry:
     tier: "skilled"
     theme: "nether"
@@ -6640,7 +6654,7 @@ quests:
       g1:
         advancement: "minecraft:nether/find_fortress"
         text: {en: "Find a Nether fortress", nl: "Vind een Netherfort"}
-    reward: {money: 2800}
+    reward: {money: 2900}
   milestone-strider:
     tier: "skilled"
     theme: "nether"
@@ -6651,7 +6665,7 @@ quests:
       g1:
         advancement: "minecraft:nether/ride_strider"
         text: {en: "Ride a strider", nl: "Rijd op een strider"}
-    reward: {money: 2800}
+    reward: {money: 2900}
   milestone-eye-spy:
     tier: "skilled"
     theme: "end"
@@ -6662,7 +6676,7 @@ quests:
       g1:
         advancement: "minecraft:story/follow_ender_eye"
         text: {en: "Follow an eye of ender to a stronghold", nl: "Volg een enderoog naar een stronghold"}
-    reward: {money: 2800}
+    reward: {money: 2900}
   milestone-trial:
     tier: "skilled"
     theme: "adventure"
@@ -6673,7 +6687,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/minecraft_trials_edition"
         text: {en: "Find a trial chamber", nl: "Vind een beproevingskamer"}
-    reward: {money: 2800}
+    reward: {money: 2900}
   milestone-sniffer:
     tier: "skilled"
     theme: "farming"
@@ -6684,7 +6698,7 @@ quests:
       g1:
         advancement: "minecraft:husbandry/obtain_sniffer_egg"
         text: {en: "Get a sniffer egg", nl: "Krijg een snuffelaarsei"}
-    reward: {money: 2800}
+    reward: {money: 2900}
   milestone-bastion:
     tier: "expert"
     theme: "nether"
@@ -6695,7 +6709,7 @@ quests:
       g1:
         advancement: "minecraft:nether/find_bastion"
         text: {en: "Find a bastion", nl: "Vind een bastion"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-anchor:
     tier: "expert"
     theme: "nether"
@@ -6706,7 +6720,7 @@ quests:
       g1:
         advancement: "minecraft:nether/charge_respawn_anchor"
         text: {en: "Charge a respawn anchor", nl: "Laad een respawnanker op"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-lodestone:
     tier: "expert"
     theme: "nether"
@@ -6717,7 +6731,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/use_lodestone"
         text: {en: "Use a compass on a lodestone", nl: "Gebruik een kompas op een zeilsteen"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-free-end:
     tier: "expert"
     theme: "end"
@@ -6729,7 +6743,7 @@ quests:
         advancement: "minecraft:end/kill_dragon"
         text: {en: "Defeat the Ender Dragon", nl: "Versla de enderdraak"}
     reward:
-      money: 7000
+      money: 8900
       perks:
         - {permission: "essentialsc.enderchest", name: {en: "/enderchest", nl: "/enderchest"}}
   milestone-end-city:
@@ -6742,7 +6756,7 @@ quests:
       g1:
         advancement: "minecraft:end/find_end_city"
         text: {en: "Find an End city", nl: "Vind een Endstad"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-beacon:
     tier: "expert"
     theme: "nether"
@@ -6753,7 +6767,7 @@ quests:
       g1:
         advancement: "minecraft:nether/create_beacon"
         text: {en: "Build a beacon", nl: "Bouw een baken"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-totem:
     tier: "expert"
     theme: "adventure"
@@ -6764,7 +6778,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/totem_of_undying"
         text: {en: "Cheat death with a totem", nl: "Bedrieg de dood met een totem"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-vault:
     tier: "expert"
     theme: "adventure"
@@ -6775,7 +6789,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/under_lock_and_key"
         text: {en: "Open a vault with a trial key", nl: "Open een kluis met een beproevingssleutel"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-sniper:
     tier: "expert"
     theme: "combat"
@@ -6786,7 +6800,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/sniper_duel"
         text: {en: "Shoot a skeleton from 50 blocks", nl: "Schiet een skelet neer vanaf 50 blokken"}
-    reward: {money: 7000}
+    reward: {money: 8900}
   milestone-dragon-egg:
     tier: "master"
     theme: "end"
@@ -6798,7 +6812,7 @@ quests:
         advancement: "minecraft:end/dragon_egg"
         text: {en: "Hold the dragon egg", nl: "Hou het drakenei vast"}
     reward:
-      money: 17000
+      money: 22000
       perks:
         - {permission: "essentialsc.anvil", name: {en: "/anvil", nl: "/anvil"}}
   milestone-wither:
@@ -6816,7 +6830,7 @@ quests:
         amount: 1
         text: {en: "Defeat the Wither", nl: "Versla de Wither"}
         of: ["WITHER"]
-    reward: {money: 23000}
+    reward: {money: 30000}
   milestone-full-beacon:
     tier: "master"
     theme: "nether"
@@ -6827,7 +6841,7 @@ quests:
       g1:
         advancement: "minecraft:nether/create_full_beacon"
         text: {en: "Build a full-power beacon", nl: "Bouw een baken op volle kracht"}
-    reward: {money: 17000}
+    reward: {money: 22000}
   milestone-adventuring-time:
     tier: "master"
     theme: "exploring"
@@ -6838,7 +6852,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/adventuring_time"
         text: {en: "Visit every biome", nl: "Bezoek elk bioom"}
-    reward: {money: 17000}
+    reward: {money: 22000}
   milestone-frightening:
     tier: "master"
     theme: "combat"
@@ -6849,7 +6863,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/very_very_frightening"
         text: {en: "Strike a villager with lightning", nl: "Raak een dorpeling met bliksem"}
-    reward: {money: 17000}
+    reward: {money: 22000}
   milestone-arbalistic:
     tier: "master"
     theme: "combat"
@@ -6860,7 +6874,7 @@ quests:
       g1:
         advancement: "minecraft:adventure/arbalistic"
         text: {en: "Kill five mobs with one crossbow shot", nl: "Dood vijf mobs met één kruisboogschot"}
-    reward: {money: 17000}
+    reward: {money: 22000}
   milestone-all-effects:
     tier: "master"
     theme: "brewing"
@@ -6871,7 +6885,7 @@ quests:
       g1:
         advancement: "minecraft:nether/all_effects"
         text: {en: "Have every effect at once", nl: "Heb elk effect tegelijk"}
-    reward: {money: 17000}
+    reward: {money: 22000}
   milestone-first-craft:
     tier: "apprentice"
     theme: "crafting"
@@ -6890,7 +6904,7 @@ quests:
         text: {en: "Craft <lang:block.minecraft.furnace>", nl: "Maak <lang:block.minecraft.furnace>"}
         of: ["FURNACE"]
     reward:
-      money: 1100
+      money: 1500
       perks:
         - {permission: "essentialsc.craftingtable", name: {en: "/craftingtable", nl: "/craftingtable"}}
   daily-stone-1:
@@ -8137,7 +8151,7 @@ quests:
         deliver: "IRON_INGOT"
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
-    reward: {money: 1100}
+    reward: {money: 240}
     pool: "daily"
   daily-deliver-iron-2:
     tier: "apprentice"
@@ -8150,7 +8164,7 @@ quests:
         deliver: "IRON_INGOT"
         amount: 16
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
-    reward: {money: 2300}
+    reward: {money: 630}
     pool: "daily"
   daily-deliver-iron-3:
     tier: "skilled"
@@ -8163,7 +8177,7 @@ quests:
         deliver: "IRON_INGOT"
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
-    reward: {money: 3600}
+    reward: {money: 1100}
     pool: "daily"
   daily-deliver-iron-4:
     tier: "expert"
@@ -8176,7 +8190,7 @@ quests:
         deliver: "IRON_INGOT"
         amount: 40
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
-    reward: {money: 6400}
+    reward: {money: 2200}
     pool: "daily"
   daily-deliver-iron-5:
     tier: "master"
@@ -8189,7 +8203,7 @@ quests:
         deliver: "IRON_INGOT"
         amount: 64
         text: {en: "Hand in <lang:item.minecraft.iron_ingot>", nl: "Lever <lang:item.minecraft.iron_ingot> in"}
-    reward: {money: 11000}
+    reward: {money: 4400}
     pool: "daily"
   daily-deliver-bread-1:
     tier: "beginner"
@@ -8202,7 +8216,7 @@ quests:
         deliver: "BREAD"
         amount: 12
         text: {en: "Hand in <lang:item.minecraft.bread>", nl: "Lever <lang:item.minecraft.bread> in"}
-    reward: {money: 370}
+    reward: {money: 240}
     pool: "daily"
   daily-deliver-bread-2:
     tier: "apprentice"
@@ -8215,7 +8229,7 @@ quests:
         deliver: "BREAD"
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.bread>", nl: "Lever <lang:item.minecraft.bread> in"}
-    reward: {money: 800}
+    reward: {money: 690}
     pool: "daily"
   daily-deliver-bread-3:
     tier: "skilled"
@@ -8228,7 +8242,7 @@ quests:
         deliver: "BREAD"
         amount: 36
         text: {en: "Hand in <lang:item.minecraft.bread>", nl: "Lever <lang:item.minecraft.bread> in"}
-    reward: {money: 1400}
+    reward: {money: 1200}
     pool: "daily"
   daily-deliver-bread-4:
     tier: "expert"
@@ -8241,7 +8255,7 @@ quests:
         deliver: "BREAD"
         amount: 60
         text: {en: "Hand in <lang:item.minecraft.bread>", nl: "Lever <lang:item.minecraft.bread> in"}
-    reward: {money: 2600}
+    reward: {money: 2300}
     pool: "daily"
   daily-deliver-bread-5:
     tier: "master"
@@ -8254,7 +8268,7 @@ quests:
         deliver: "BREAD"
         amount: 96
         text: {en: "Hand in <lang:item.minecraft.bread>", nl: "Lever <lang:item.minecraft.bread> in"}
-    reward: {money: 5100}
+    reward: {money: 4600}
     pool: "daily"
   daily-deliver-wool-1:
     tier: "beginner"
@@ -8267,7 +8281,7 @@ quests:
         deliver: "WHITE_WOOL"
         amount: 16
         text: {en: "Hand in <lang:block.minecraft.white_wool>", nl: "Lever <lang:block.minecraft.white_wool> in"}
-    reward: {money: 480}
+    reward: {money: 210}
     pool: "daily"
   daily-deliver-wool-2:
     tier: "apprentice"
@@ -8280,7 +8294,7 @@ quests:
         deliver: "WHITE_WOOL"
         amount: 32
         text: {en: "Hand in <lang:block.minecraft.white_wool>", nl: "Lever <lang:block.minecraft.white_wool> in"}
-    reward: {money: 1000}
+    reward: {money: 470}
     pool: "daily"
   daily-deliver-wool-3:
     tier: "skilled"
@@ -8293,7 +8307,7 @@ quests:
         deliver: "WHITE_WOOL"
         amount: 48
         text: {en: "Hand in <lang:block.minecraft.white_wool>", nl: "Lever <lang:block.minecraft.white_wool> in"}
-    reward: {money: 1700}
+    reward: {money: 880}
     pool: "daily"
   daily-deliver-wool-4:
     tier: "expert"
@@ -8306,7 +8320,7 @@ quests:
         deliver: "WHITE_WOOL"
         amount: 80
         text: {en: "Hand in <lang:block.minecraft.white_wool>", nl: "Lever <lang:block.minecraft.white_wool> in"}
-    reward: {money: 3200}
+    reward: {money: 1800}
     pool: "daily"
   daily-deliver-wool-5:
     tier: "master"
@@ -8319,7 +8333,7 @@ quests:
         deliver: "WHITE_WOOL"
         amount: 128
         text: {en: "Hand in <lang:block.minecraft.white_wool>", nl: "Lever <lang:block.minecraft.white_wool> in"}
-    reward: {money: 6000}
+    reward: {money: 3800}
     pool: "daily"
   daily-plant-1:
     tier: "beginner"
@@ -8489,7 +8503,7 @@ quests:
         of: ["IRON_ORE", "DEEPSLATE_IRON_ORE", "GOLD_ORE", "DEEPSLATE_GOLD_ORE", "DIAMOND_ORE", "DEEPSLATE_DIAMOND_ORE"]
     reward:
       money: 600
-      items: ["GOLDEN_CARROT 2"]
+      items: ["GOLDEN_APPLE 1"]
     pool: "weekly"
   weekly-miner-2:
     tier: "apprentice"
@@ -8552,7 +8566,7 @@ quests:
         of: ["IRON_ORE", "DEEPSLATE_IRON_ORE", "GOLD_ORE", "DEEPSLATE_GOLD_ORE", "DIAMOND_ORE", "DEEPSLATE_DIAMOND_ORE"]
     reward:
       money: 10000
-      items: ["DIAMOND 4"]
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-miner-5:
     tier: "master"
@@ -8572,8 +8586,8 @@ quests:
         text: {en: "Mine iron, gold or diamond ore", nl: "Mine ijzer-, goud- of diamanterts"}
         of: ["IRON_ORE", "DEEPSLATE_IRON_ORE", "GOLD_ORE", "DEEPSLATE_GOLD_ORE", "DIAMOND_ORE", "DEEPSLATE_DIAMOND_ORE"]
     reward:
-      money: 26000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-hunter-1:
     tier: "beginner"
@@ -8593,7 +8607,7 @@ quests:
         of: ["ENDERMAN"]
     reward:
       money: 600
-      items: ["GOLDEN_CARROT 2"]
+      items: ["GOLDEN_APPLE 1"]
     pool: "weekly"
   weekly-hunter-2:
     tier: "apprentice"
@@ -8653,7 +8667,7 @@ quests:
         of: ["ENDERMAN"]
     reward:
       money: 10000
-      items: ["DIAMOND 4"]
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-hunter-5:
     tier: "master"
@@ -8672,8 +8686,8 @@ quests:
         text: {en: "Defeat <lang:entity.minecraft.enderman>", nl: "Versla <lang:entity.minecraft.enderman>"}
         of: ["ENDERMAN"]
     reward:
-      money: 26000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-farmer-1:
     tier: "beginner"
@@ -8691,8 +8705,8 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 1000
-      items: ["GOLDEN_CARROT 4"]
+      money: 640
+      items: ["GOLDEN_APPLE 1"]
     pool: "weekly"
   weekly-farmer-2:
     tier: "apprentice"
@@ -8710,7 +8724,7 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 2300
+      money: 1500
       items: ["DIAMOND 1"]
     pool: "weekly"
   weekly-farmer-3:
@@ -8729,7 +8743,7 @@ quests:
         amount: 12
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 4600
+      money: 3500
       items: ["DIAMOND 2"]
     pool: "weekly"
   weekly-farmer-4:
@@ -8748,8 +8762,8 @@ quests:
         amount: 16
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 9300
-      items: ["DIAMOND 4"]
+      money: 7600
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-farmer-5:
     tier: "master"
@@ -8767,8 +8781,8 @@ quests:
         amount: 24
         text: {en: "Hand in <lang:block.minecraft.hay_block>", nl: "Lever <lang:block.minecraft.hay_block> in"}
     reward:
-      money: 20000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 21000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-angler-1:
     tier: "beginner"
@@ -8782,8 +8796,8 @@ quests:
         amount: 50
         text: {en: "Catch fish", nl: "Vang vissen"}
     reward:
-      money: 380
-      items: ["GOLDEN_CARROT 2"]
+      money: 370
+      items: ["GOLDEN_CARROT 8"]
     pool: "weekly"
   weekly-angler-2:
     tier: "apprentice"
@@ -8797,8 +8811,8 @@ quests:
         amount: 100
         text: {en: "Catch fish", nl: "Vang vissen"}
     reward:
-      money: 1000
-      items: ["IRON_INGOT 4"]
+      money: 990
+      items: ["IRON_INGOT 8"]
     pool: "weekly"
   weekly-angler-3:
     tier: "skilled"
@@ -8827,8 +8841,8 @@ quests:
         amount: 200
         text: {en: "Catch fish", nl: "Vang vissen"}
     reward:
-      money: 6800
-      items: ["DIAMOND 4"]
+      money: 6500
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-angler-5:
     tier: "master"
@@ -8842,8 +8856,8 @@ quests:
         amount: 300
         text: {en: "Catch fish", nl: "Vang vissen"}
     reward:
-      money: 16000
-      items: ["DIAMOND 4"]
+      money: 19000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-traveller-1:
     tier: "beginner"
@@ -8863,7 +8877,7 @@ quests:
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
       money: 600
-      items: ["GOLDEN_CARROT 2"]
+      items: ["GOLDEN_APPLE 1"]
     pool: "weekly"
   weekly-traveller-2:
     tier: "apprentice"
@@ -8923,7 +8937,7 @@ quests:
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
       money: 10000
-      items: ["DIAMOND 4"]
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-traveller-5:
     tier: "master"
@@ -8942,8 +8956,8 @@ quests:
         amount: 18
         text: {en: "Loot new chests", nl: "Plunder nieuwe kisten"}
     reward:
-      money: 26000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-builder-1:
     tier: "beginner"
@@ -8958,8 +8972,8 @@ quests:
         text: {en: "Place building blocks", nl: "Plaats bouwblokken"}
         of: ["STONE_BRICKS", "BRICKS", "DEEPSLATE_TILES", "QUARTZ_BLOCK", "GLASS", "OAK_PLANKS", "SPRUCE_PLANKS"]
     reward:
-      money: 380
-      items: ["GOLDEN_CARROT 2"]
+      money: 370
+      items: ["GOLDEN_CARROT 8"]
     pool: "weekly"
   weekly-builder-2:
     tier: "apprentice"
@@ -8974,8 +8988,8 @@ quests:
         text: {en: "Place building blocks", nl: "Plaats bouwblokken"}
         of: ["STONE_BRICKS", "BRICKS", "DEEPSLATE_TILES", "QUARTZ_BLOCK", "GLASS", "OAK_PLANKS", "SPRUCE_PLANKS"]
     reward:
-      money: 1000
-      items: ["IRON_INGOT 4"]
+      money: 990
+      items: ["IRON_INGOT 8"]
     pool: "weekly"
   weekly-builder-3:
     tier: "skilled"
@@ -9006,8 +9020,8 @@ quests:
         text: {en: "Place building blocks", nl: "Plaats bouwblokken"}
         of: ["STONE_BRICKS", "BRICKS", "DEEPSLATE_TILES", "QUARTZ_BLOCK", "GLASS", "OAK_PLANKS", "SPRUCE_PLANKS"]
     reward:
-      money: 6800
-      items: ["DIAMOND 4"]
+      money: 6500
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-builder-5:
     tier: "master"
@@ -9022,8 +9036,8 @@ quests:
         text: {en: "Place building blocks", nl: "Plaats bouwblokken"}
         of: ["STONE_BRICKS", "BRICKS", "DEEPSLATE_TILES", "QUARTZ_BLOCK", "GLASS", "OAK_PLANKS", "SPRUCE_PLANKS"]
     reward:
-      money: 16000
-      items: ["DIAMOND 4"]
+      money: 19000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-smith-1:
     tier: "beginner"
@@ -9041,8 +9055,8 @@ quests:
         amount: 1
         text: {en: "Hand in <lang:block.minecraft.iron_block>", nl: "Lever <lang:block.minecraft.iron_block> in"}
     reward:
-      money: 1600
-      items: ["GOLDEN_CARROT 8"]
+      money: 640
+      items: ["GOLDEN_APPLE 1"]
     pool: "weekly"
   weekly-smith-2:
     tier: "apprentice"
@@ -9060,8 +9074,8 @@ quests:
         amount: 2
         text: {en: "Hand in <lang:block.minecraft.iron_block>", nl: "Lever <lang:block.minecraft.iron_block> in"}
     reward:
-      money: 3500
-      items: ["DIAMOND 2"]
+      money: 1500
+      items: ["DIAMOND 1"]
     pool: "weekly"
   weekly-smith-3:
     tier: "skilled"
@@ -9079,8 +9093,8 @@ quests:
         amount: 3
         text: {en: "Hand in <lang:block.minecraft.iron_block>", nl: "Lever <lang:block.minecraft.iron_block> in"}
     reward:
-      money: 6300
-      items: ["DIAMOND 4"]
+      money: 3500
+      items: ["DIAMOND 2"]
     pool: "weekly"
   weekly-smith-4:
     tier: "expert"
@@ -9098,8 +9112,8 @@ quests:
         amount: 4
         text: {en: "Hand in <lang:block.minecraft.iron_block>", nl: "Lever <lang:block.minecraft.iron_block> in"}
     reward:
-      money: 12000
-      items: ["DIAMOND 4"]
+      money: 7600
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-smith-5:
     tier: "master"
@@ -9117,8 +9131,8 @@ quests:
         amount: 6
         text: {en: "Hand in <lang:block.minecraft.iron_block>", nl: "Lever <lang:block.minecraft.iron_block> in"}
     reward:
-      money: 24000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 21000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-merchant-2:
     tier: "apprentice"
@@ -9136,8 +9150,8 @@ quests:
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 7500
-      items: ["DIAMOND 2"]
+      money: 1700
+      items: ["DIAMOND 1"]
     pool: "weekly"
   weekly-merchant-3:
     tier: "skilled"
@@ -9155,8 +9169,8 @@ quests:
         amount: 36
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 12000
-      items: ["DIAMOND 4"]
+      money: 3700
+      items: ["DIAMOND 2"]
     pool: "weekly"
   weekly-merchant-4:
     tier: "expert"
@@ -9174,8 +9188,8 @@ quests:
         amount: 48
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 20000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 7900
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-merchant-5:
     tier: "master"
@@ -9193,8 +9207,8 @@ quests:
         amount: 72
         text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
     reward:
-      money: 36000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 21000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-mage-3:
     tier: "skilled"
@@ -9232,7 +9246,7 @@ quests:
         text: {en: "Brew potions", nl: "Brouw drankjes"}
     reward:
       money: 10000
-      items: ["DIAMOND 4"]
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-mage-5:
     tier: "master"
@@ -9250,8 +9264,8 @@ quests:
         amount: 90
         text: {en: "Brew potions", nl: "Brouw drankjes"}
     reward:
-      money: 26000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 30000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
   weekly-rancher-1:
     tier: "beginner"
@@ -9269,8 +9283,8 @@ quests:
         amount: 8
         text: {en: "Hand in <lang:item.minecraft.leather>", nl: "Lever <lang:item.minecraft.leather> in"}
     reward:
-      money: 810
-      items: ["GOLDEN_CARROT 4"]
+      money: 1200
+      items: ["GOLDEN_APPLE 1"]
     pool: "weekly"
   weekly-rancher-2:
     tier: "apprentice"
@@ -9288,8 +9302,8 @@ quests:
         amount: 16
         text: {en: "Hand in <lang:item.minecraft.leather>", nl: "Lever <lang:item.minecraft.leather> in"}
     reward:
-      money: 1900
-      items: ["DIAMOND 1"]
+      money: 2700
+      items: ["DIAMOND 2"]
     pool: "weekly"
   weekly-rancher-3:
     tier: "skilled"
@@ -9307,8 +9321,8 @@ quests:
         amount: 24
         text: {en: "Hand in <lang:item.minecraft.leather>", nl: "Lever <lang:item.minecraft.leather> in"}
     reward:
-      money: 4000
-      items: ["DIAMOND 2"]
+      money: 5300
+      items: ["DIAMOND 4"]
     pool: "weekly"
   weekly-rancher-4:
     tier: "expert"
@@ -9326,8 +9340,8 @@ quests:
         amount: 32
         text: {en: "Hand in <lang:item.minecraft.leather>", nl: "Lever <lang:item.minecraft.leather> in"}
     reward:
-      money: 8500
-      items: ["DIAMOND 4"]
+      money: 10000
+      items: ["NETHERITE_SCRAP 2"]
     pool: "weekly"
   weekly-rancher-5:
     tier: "master"
@@ -9345,6 +9359,6 @@ quests:
         amount: 48
         text: {en: "Hand in <lang:item.minecraft.leather>", nl: "Lever <lang:item.minecraft.leather> in"}
     reward:
-      money: 19000
-      items: ["NETHERITE_SCRAP 1"]
+      money: 25000
+      items: ["NETHERITE_INGOT 1"]
     pool: "weekly"

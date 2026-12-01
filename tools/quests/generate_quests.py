@@ -20,7 +20,7 @@ import prices  # noqa: E402
 
 TIERS = ["beginner", "apprentice", "skilled", "expert", "master"]
 ROMAN = ["I", "II", "III", "IV", "V"]
-# Money: worked out from the shop prices (tools/economy/prices.py), see reward_money().
+# Money: worked out from effort values (tools/economy/effort.py via prices.py), see reward_parts() and finalize().
 BASE = [100, 300, 800, 2000, 5000]      # per quest, by tier
 EFFORT = [150, 400, 1000, 2500, 6000]   # per goal that yields nothing to sell (travel, advancements, XP, armour)
 POOL_FACTOR = {"story": 1.0, "daily": 0.5, "weekly": 1.5}
@@ -56,22 +56,30 @@ def t(en: str, nl: str) -> dict:
 
 
 def worth(material: str, units: float, rate: float) -> float:
-    value = prices.sell(material)
+    value = prices.value(material)
     if value is None:
         UNPRICED.add(material)
         return 0.0
     return value * units * rate
 
 
-def reward_money(tier: int, goals: list[dict], pool: str) -> int:
-    """Base + what the goals are worth: gathered produce, handed-in items, or effort for goals without produce."""
+def reward_parts(tier: int, goals: list[dict], pool: str) -> tuple[float, float]:
+    """(work, hand-in): base + gathered produce + effort for goals without produce, and what hand-ins pay."""
     total = BASE[tier]
     handed_in = 0.0
     for g in goals:
         total += g.get("_worth", 0.0) + g.get("_effort", 0) * EFFORT[tier]
         handed_in += g.get("_deliver", 0.0)
-    # The pool factor scales the work part only: a hand-in always pays its full rate, or selling would beat it.
-    return prices.nice(total * POOL_FACTOR[pool] + handed_in)
+    # The pool factor scales the work part only: a hand-in always pays its full rate.
+    return total * POOL_FACTOR[pool], handed_in
+
+
+# Money levels per pool and tier: finalize() scales the work part of every quest in a group so the group's median
+# lands on this, then caps any quest at MAX_OVER_MEDIAN x the median. The medians are the ones players got before
+# the effort values (2026-12-01); the owner chose to keep them and cut the outliers.
+TARGET_MEDIAN = {"story": [385, 950, 1900, 7000, 17000], "daily": [120, 350, 900, 2200, 5500],
+                 "weekly": [600, 1600, 4200, 10000, 25000]}
+MAX_OVER_MEDIAN = 2.0
 
 
 ITEM_SHARE = 0.5  # reward items are worth at most this share of the quest's money (shop sell value)
@@ -87,12 +95,12 @@ def cap_items(items: list[str], money: int) -> list[str]:
         parsed.append([material, int(count or 1)])
 
     def value() -> float:
-        return sum((prices.sell(m) or 0) * n for m, n in parsed)
+        return sum((prices.value(m) or 0) * n for m, n in parsed)
 
     for _ in range(20):
         if value() <= money * ITEM_SHARE:
             break
-        parsed.sort(key=lambda it: -(prices.sell(it[0]) or 0) * it[1])
+        parsed.sort(key=lambda it: -(prices.value(it[0]) or 0) * it[1])
         top = parsed[0]
         if top[1] > 1:
             top[1] //= 2
@@ -112,10 +120,7 @@ def quest(qid: str, tier: int, theme: str, icon: str, name: dict, desc: dict, go
     if qid in IDS:
         raise SystemExit(f"duplicate quest id {qid}")
     IDS.add(qid)
-    reward: dict = {"money": money if money is not None else reward_money(tier, goals, pool)}
-    items = cap_items(items or [], reward["money"])
-    if items:
-        reward["items"] = items
+    reward: dict = {}
     if perk:
         permission, label = PERKS[perk]
         reward["perks"] = [{"permission": permission, "name": t(label, label)}]
@@ -124,12 +129,49 @@ def quest(qid: str, tier: int, theme: str, icon: str, name: dict, desc: dict, go
              "goals": {f"g{n + 1}": g for n, g in enumerate(clean)}, "reward": reward}
     if pool != "story":
         entry["pool"] = pool
-    QUESTS.append({"id": qid, **entry})
+    parts = (money, 0.0) if money is not None else reward_parts(tier, goals, pool)
+    QUESTS.append({"id": qid, **entry, "_parts": parts, "_fixed": money is not None, "_items": items or []})
+
+
+def _money(parts: tuple[float, float], scale: float) -> int:
+    return prices.nice(parts[0] * scale + parts[1])
+
+
+def finalize() -> None:
+    """Sets every quest's money and items: per pool and tier, scales the work part so the median meets
+    TARGET_MEDIAN, caps outliers at MAX_OVER_MEDIAN x that median, then fits the reward items to the money."""
+    for pool, medians in TARGET_MEDIAN.items():
+        for tier, target in enumerate(medians):
+            group = [q for q in QUESTS if q.get("pool", "story") == pool and q["tier"] == TIERS[tier] and not q["_fixed"]]
+            if not group:
+                continue
+            low, high = 0.01, 100.0
+            for _ in range(60):  # the median grows with the scale: bisect for the target
+                mid = (low * high) ** 0.5
+                if sorted(_money(q["_parts"], mid) for q in group)[len(group) // 2] < target:
+                    low = mid
+                else:
+                    high = mid
+            cap = prices.nice(target * MAX_OVER_MEDIAN)
+            for q in group:
+                q["_money"] = min(_money(q["_parts"], high), cap)
+    for q in QUESTS:
+        money = q.pop("_money", None)
+        if money is None:
+            money = prices.nice(q["_parts"][0]) if q["_fixed"] else _money(q["_parts"], 1.0)
+        reward = {"money": money}
+        items = cap_items(q.pop("_items"), money)
+        if items:
+            reward["items"] = items
+        reward.update(q["reward"])
+        q["reward"] = reward
+        q.pop("_parts")
+        q.pop("_fixed")
 
 
 def valued(goal: dict, amount: int, produce: tuple | None, effort: float) -> dict:
     """produce = (material, units per counted thing[, rate]): paid as gathered produce; otherwise effort."""
-    if produce and prices.sell(produce[0]) is not None:
+    if produce and prices.value(produce[0]) is not None:
         material, units, *rate = produce
         goal["_worth"] = worth(material, units * amount, rate[0] if rate else prices.GATHER_RATE)
     else:
@@ -158,8 +200,10 @@ def counter(name: str | list[str], amount: int, text: dict, per: int = 1,
 
 
 def deliver(material: str, amount: int, text: dict) -> dict:
-    return {"deliver": material, "amount": amount, "text": text,
-            "_deliver": worth(material, amount, prices.DELIVER_RATE)}
+    pay = prices.deliver_pay(material)
+    if pay is None:
+        UNPRICED.add(material)
+    return {"deliver": material, "amount": amount, "text": text, "_deliver": (pay or 0.0) * amount}
 
 
 def adv(key: str, text: dict, effort: float = 1) -> dict:
@@ -188,7 +232,7 @@ ORES = [
 # What mining one ore block yields on average (no Fortune).
 ORE_YIELD = {"coal": ("COAL", 1), "copper": ("RAW_COPPER", 3.5), "iron": ("RAW_IRON", 1), "gold": ("RAW_GOLD", 1),
              "redstone": ("REDSTONE", 4.5), "lapis": ("LAPIS_LAZULI", 6), "diamond": ("DIAMOND", 1),
-             "emerald": ("EMERALD", 1), "quartz": ("QUARTZ", 1), "debris": ("ANCIENT_DEBRIS", 1)}
+             "emerald": ("EMERALD_ORE", 1), "quartz": ("QUARTZ", 1), "debris": ("ANCIENT_DEBRIS", 1)}
 ORE_WORDS = [("Finder", "zoeker"), ("Digger", "graver"), ("Miner", "mijner"), ("Expert", "expert"), ("Legend", "legende")]
 ORE_REWARD = ["TORCH 32", "IRON_PICKAXE 1", "GOLDEN_APPLE 2", "DIAMOND 4", "NETHERITE_INGOT 1"]
 
@@ -785,6 +829,7 @@ def main() -> None:
     for family in (ores, wood, crops, mobs, fishing, animals, travel, building, crafting, cooking, enchanting,
                    brewing, gear, trading, experience, milestones, pools):
         family()
+    finalize()
     out = [
         "# DbsdwQuests: every quest. GENERATED by tools/quests/generate_quests.py: change the script, not this file",
         "# (or copy it and stop using the generator). Format: see QuestLoader.",
@@ -801,7 +846,7 @@ def main() -> None:
     args.out.write_text("\n".join(out) + "\n", encoding="utf-8")
     story = sum(1 for q in QUESTS if q.get("pool", "story") == "story")
     if UNPRICED:
-        print("no shop price (paid as effort):", ", ".join(sorted(UNPRICED)))
+        print("no effort value (paid as effort):", ", ".join(sorted(UNPRICED)))
     print(f"wrote {args.out}: {len(QUESTS)} quests ({story} story, "
           f"{sum(1 for q in QUESTS if q.get('pool') == 'daily')} daily, {sum(1 for q in QUESTS if q.get('pool') == 'weekly')} weekly)")
     for n, tier in enumerate(TIERS):
