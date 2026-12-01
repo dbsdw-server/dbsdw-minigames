@@ -229,8 +229,8 @@ def check_zip(path: Path) -> None:
         raise PackError(f"{path}: remove Finder files from the zip: {clutter[:3]}")
 
 
-def build(src: Path, out: Path) -> str:
-    """Validate src, write the zip and .sha1 to out, and return the SHA1."""
+def build(src: Path, out: Path, name: str = PACK_NAME) -> str:
+    """Validate src, write the zip (called name) and its .sha1 to out, and return the SHA1."""
     if not src.is_dir():
         raise PackError(f"{src}: not a directory")
     check_mcmeta(src)
@@ -241,8 +241,8 @@ def build(src: Path, out: Path) -> str:
     data = build_zip(src, files)
     sha1 = hashlib.sha1(data).hexdigest()
     out.mkdir(parents=True, exist_ok=True)
-    (out / PACK_NAME).write_bytes(data)
-    (out / f"{PACK_NAME}.sha1").write_text(f"{sha1}  {PACK_NAME}\n", encoding="utf-8")
+    (out / name).write_bytes(data)
+    (out / f"{name}.sha1").write_text(f"{sha1}  {name}\n", encoding="utf-8")
     return sha1
 
 
@@ -251,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--src", type=Path, default=root / "resourcepack")
     parser.add_argument("--out", type=Path, default=root / "dist")
+    parser.add_argument("--name", default=PACK_NAME, help="zip file name (the survival pack: dbsdw-survival-pack.zip)")
     parser.add_argument("--check-zip", type=Path, help="only check an existing pack zip and exit")
     args = parser.parse_args(argv)
     if args.check_zip:
@@ -262,11 +263,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{args.check_zip}: ok")
         return 0
     try:
-        sha1 = build(args.src, args.out)
+        sha1 = build(args.src, args.out, args.name)
     except PackError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    print(f"built {args.out / PACK_NAME}")
+    print(f"built {args.out / args.name}")
     print(f"sha1  {sha1}")
     return 0
 

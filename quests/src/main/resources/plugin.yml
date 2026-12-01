@@ -1,0 +1,12 @@
+name: DbsdwQuests
+version: '${version}'
+main: be.dbsdw.minigames.quests.QuestsPlugin
+api-version: '26.3'
+folia-supported: true
+depend: [DbsdwLang, DbsdwSurvival, DbsdwProgress]
+softdepend: [PlaceholderAPI]
+description: DBSDW survival quests from beginner to master.
+permissions:
+  dbsdwquests.admin:
+    description: /quests admin reload|reset
+    default: op

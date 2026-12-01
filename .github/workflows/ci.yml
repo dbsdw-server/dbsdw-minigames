@@ -67,6 +67,9 @@ jobs:
       - name: Validate and build the pack
         run: python tools/build_pack.py
 
+      - name: Validate and build the survival pack
+        run: python tools/build_pack.py --src survivalpack --name dbsdw-survival-pack.zip
+
       - name: Upload resource pack
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -74,6 +77,15 @@ jobs:
           path: |
             dist/dbsdw-minigames-pack.zip
             dist/dbsdw-minigames-pack.zip.sha1
+          if-no-files-found: error
+
+      - name: Upload survival pack
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: survival-pack
+          path: |
+            dist/dbsdw-survival-pack.zip
+            dist/dbsdw-survival-pack.zip.sha1
           if-no-files-found: error
 
   dependency-graph:

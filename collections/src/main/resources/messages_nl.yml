@@ -1,0 +1,46 @@
+# Berichten voor spelers (MiniMessage-formaat), Nederlands.
+# Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
+version: 4
+
+menu:
+  title: "Verzamelingen"
+  head: "<#D9C78F>Verzameling van <player>"
+  discovered: "<gray>Ontdekt: <white><done></white>/<white><total></white>"
+  claimable: "<#8FCB6B>Beloningen op te halen: <white><count>"
+  bonus: "<gray>Ontdek alles: <#E8B84A>$<amount>"
+  bonus-ready: "<#8FCB6B>Compleet! Rechtsklik voor <#E8B84A>$<amount>"
+  bonus-done: "<#8FCB6B>✔ Voltooid"
+  open-hint: "<#D9C78F>Klik om te openen"
+  category-title: "<category>"
+  category-claimed: "<#D9C78F>✦</#D9C78F> <gray>Je hebt <category> <gray>voltooid! Bonus: <#E8B84A>$<amount>"
+  profile: "<#D9C78F>Jouw profiel"
+  close: "<#C9A26B>Sluiten"
+  back: "<#C9A26B>Terug"
+  page-previous: "<#C9A26B>← Pagina <page>/<pages>"
+  page-next: "<#C9A26B>Pagina <page>/<pages> →"
+  unknown: "<dark_gray>???"
+  unknown-hint: "<gray>Nog niet gevonden. Raap het op, maak het of smelt het."
+  unknown-creature: "<gray>Nog niet ontmoet. Versla er een om hem toe te voegen."
+  level: "<gray>Niveau <white><level></white><dark_gray>/<max>"
+  level-none: "<gray>Niveau <white>-</white><dark_gray>/<max>"
+  collected: "<gray>Verzameld: <white><have></white><dark_gray>/</dark_gray><white><need>"
+  defeated: "<gray>Verslagen: <white><have></white><dark_gray>/</dark_gray><white><need>"
+  next-reward: "<dark_gray>Volgend niveau: <#E8B84A>$<amount>"
+  maxed: "<#8FCB6B>Hoogste niveau! <gray>(<have>)"
+  claim-hint: "<#8FCB6B>Klik om <white><count></white> niveau(s) op te halen"
+  claimed: "<#D9C78F>✦</#D9C78F> <gray>Verzameling <item> <gray>niveau <white><level></white> opgehaald!"
+category:
+  resources: "<#8FCB6B>Grondstoffen"
+  decorative: "<#E8A0C8>Decoratie"
+  rare: "<#E8B84A>Zeldzame vondsten"
+  creatures: "<#C96B6B>Wezens"
+tracker:
+  summary: "<#D9C78F>✦</#D9C78F> <gray>Er wachten <white><count></white> niveaubeloning(en) in je verzameling. <#8FCB6B>[Openen]"
+  open-hover: "<gray>Klik om je verzameling te openen"
+  discovered: "<#D9C78F>✦</#D9C78F> <gray>Nieuw in je verzameling: <white><item></white>!"
+  discovered-more: "<#D9C78F>✦</#D9C78F> <gray>... en nog <white><count></white> nieuwe vondsten."
+  levels: "<#D9C78F>✦</#D9C78F> <gray><white><count></white> verzamelniveau(s) bereikt!"
+  claim-button: "<#8FCB6B><bold>[Ophalen]"
+profile:
+  button: "<#D9C78F>Verzamelingen"
+  button-lore: "<gray>Ontdekt: <white><done></white>/<white><total>"

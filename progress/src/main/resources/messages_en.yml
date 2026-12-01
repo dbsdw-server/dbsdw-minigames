@@ -1,0 +1,32 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 3
+
+rank:
+  beginner: "Beginner"
+  apprentice: "Apprentice"
+  skilled: "Skilled"
+  expert: "Expert"
+  master: "Master"
+rank-up:
+  title: "<rank>"
+  subtitle: "<#D9C78F>New survival rank!"
+  chat: "<#D9C78F>✦</#D9C78F> <gray>You reached the rank <rank><gray>. New quests are waiting in <white>/quests</white>."
+menu:
+  close: "<#C9A26B>Close"
+profile:
+  title: "Your profile"
+  head: "<#D9C78F><player>"
+  rank: "<gray>Rank: <rank>"
+  top: "<#E8B84A>You reached the highest rank!"
+  next: "<gray>Next rank: <rank>"
+  need-time: "<dark_gray>• <gray>Played <white><have></white>/<white><need></white> hours"
+  need-advancements: "<dark_gray>• <gray>Advancements <white><have></white>/<white><need></white>"
+  stat:
+    playtime: "<#D9C78F>Hours played: <white><value>"
+    mined: "<#D9C78F>Blocks mined: <white><value>"
+    mobs: "<#D9C78F>Mobs killed: <white><value>"
+    advancements: "<#D9C78F>Advancements: <white><value>"
+    travelled: "<#D9C78F>Travelled: <white><value> km"
+    fish: "<#D9C78F>Fish caught: <white><value>"
+    bred: "<#D9C78F>Animals bred: <white><value>"
