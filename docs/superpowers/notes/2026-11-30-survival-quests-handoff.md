@@ -31,11 +31,18 @@ Deploy (server 4): CI artifact `plugin-jars` → `/root/quests-deploy/` on node1
   `plugins/DbsdwSurvival/survival-pack.zip`, URL `http://62.83.125.228:25602/<sha1>.zip` (200 from outside).
   To update: CI artifact `survival-pack` → replace the zip → restart.
 
+- **Merged into main** on 2026-12-01 (`b2be85b`; `language` was already in main).
+- **Rewards on the shop prices** (`tools/economy/shop_prices.json` from the bazaar catalog, `prices.py`): quest money =
+  tier base + 40% of the sell value of gathered produce + 1.5x sell value of hand-ins (below the buy price, so no
+  buy-and-hand-in profit) + effort per tier for goals without produce; daily 0.5x, weekly 1.5x (hand-ins always
+  full). Item rewards capped at half the money. Collection levels pay 5% of the shop value of the level's amount.
+  Money goes through Vault (`survivalcore/Money`), no console command. Perks are `essentialsc.craftingtable`,
+  `.stonecutter`, `.enderchest`, `.anvil` (default players lack them; checked in EssentialsC 4.3.6).
+
 ## Open
 
 1. **Survival pack in a real client**: not yet seen by a person (the bot declines packs): background alignment
    (ascent 13, -8/-169 like the minigames menu), bar glyph height, icons, sounds.
-2. Perk permissions in quests (`essentials.workbench`, `.hat`, `.enderchest`, `.anvil`) and `eco give` printing
-   "An admin gave you $X": check with the owner which perms EssentialsC uses and whether the money line is OK.
+2. Prices are a snapshot of the catalog defaults: when the shop changes, update `tools/economy/shop_prices.json`
+   and regenerate both yml files (then replace the server copies).
 3. Collections: a real level-up and claim in game (unit tested; the bot cannot pick up or kill).
-4. Merge `quests` into main after `language` is merged (it is based on it).
