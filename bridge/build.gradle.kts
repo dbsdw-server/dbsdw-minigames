@@ -11,6 +11,7 @@ dependencies {
     compileOnly(libs.floodgate.api)
     compileOnly(libs.discordsrv) { isTransitive = false }
     compileOnly(libs.placeholderapi) { isTransitive = false }
+    compileOnly(libs.vault.api) { isTransitive = false }
 }
 
 tasks.jar {

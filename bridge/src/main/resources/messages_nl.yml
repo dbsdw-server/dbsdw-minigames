@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 6
+version: 7
 
 not-logged-in: "<red>Log eerst in, dan kun je naar de minigames."
 bedrock: "<red>De minigames werken voorlopig alleen op Minecraft Java Edition."
@@ -20,3 +20,5 @@ leave-text-normal: "left the game"
 quit-to-minigames: "<yellow><name> is naar de minigames"
 # The same for Discord (DiscordSRV, plain text). <name> = player.
 discord-quit-to-minigames: "<name> is naar de minigames"
+# Minigame money paid on survival.
+reward-paid: "<green>Je hebt <white><amount></white> ontvangen van de minigames."

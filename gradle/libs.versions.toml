@@ -14,6 +14,8 @@ placeholderapi = "2.12.3"
 maxmind-db = "4.0.0"
 # Tests only: Paper ships its own SQLite driver at runtime.
 sqlite-jdbc = "3.50.3.0"
+# Vault on survival (bridge pays minigame money through it).
+vault = "1.7.1"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
@@ -28,3 +30,4 @@ discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" 
 placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
 maxmind-db = { module = "com.maxmind.db:maxmind-db", version.ref = "maxmind-db" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
+vault-api = { module = "com.github.MilkBowl:VaultAPI", version.ref = "vault" }

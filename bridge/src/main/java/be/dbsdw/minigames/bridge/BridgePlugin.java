@@ -35,12 +35,24 @@ public final class BridgePlugin extends JavaPlugin {
         QueueNotifier.start(this, travel, messages, getConfig().getString("queue-notify.status-url", ""),
                 getConfig().getInt("queue-notify.minutes-between", 10), getConfig().getInt("queue-notify.poll-seconds", 15));
 
+        PayoutPoller.start(this, messages, secret(), getConfig().getString("payouts.url", ""),
+                getConfig().getInt("payouts.poll-seconds", 30));
+
         MinigamesNpc npc = new MinigamesNpc(travel);
         getServer().getPluginManager().registerEvents(npc, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("minigames", "Ga naar de minigames",
                         new MinigamesCommand(travel, npc, messages)));
         getLogger().info("DbsdwBridge " + getPluginMeta().getVersion() + " enabled");
+    }
+
+    /** The shared secret, or null when it is missing or invalid (logged by {@link #loadSigner}). */
+    private byte[] secret() {
+        try {
+            return TicketSecrets.fromBase64(getConfig().getString("ticket-secret"));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** The shared ticket signer, or null (travel disabled) when the secret is missing or invalid. */

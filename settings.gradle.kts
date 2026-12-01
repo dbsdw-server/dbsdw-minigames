@@ -34,6 +34,10 @@ dependencyResolutionManagement {
             forRepository { maven("https://repo.extendedclip.com/releases/") { name = "extendedclip" } }
             filter { includeGroup("me.clip") }
         }
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") { name = "jitpack" } }
+            filter { includeGroup("com.github.MilkBowl") }
+        }
     }
 }
 
