@@ -166,7 +166,7 @@ final class MuseumMenus {
                     }
                 });
             } else {
-                menu.set(slot, Items.item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, curator.name(p, e),
+                menu.set(slot, Items.item(pane(e.wing()), curator.name(p, e),
                         List.of(text(p, own ? "menu.slot-empty-own" : "menu.slot-empty"))));
             }
             slot++;
@@ -190,11 +190,10 @@ final class MuseumMenus {
             RoomData.Stored stored = data.get(e.id());
             Component wing = text(p, "wing." + e.wing());
             if (stored != null) {
-                menu.set(i, copy(stored, List.of(wing, text(p, "menu.on-display"))));
+                menu.set(i, Items.glow(copy(stored, List.of(wing, text(p, "menu.on-display")))));
             } else {
-                String material = Accepts.firstItem(e.accepts());
-                Material icon = material == null ? Material.LIGHT_GRAY_STAINED_GLASS_PANE : Material.matchMaterial(material);
-                menu.set(i, Items.item(icon == null ? Material.LIGHT_GRAY_STAINED_GLASS_PANE : icon, curator.name(p, e),
+                // missing: a pane in the wing's colour, so it never looks like an item the player has
+                menu.set(i, Items.item(pane(e.wing()), curator.name(p, e),
                         List.of(wing, text(p, "menu.missing"), text(p, "menu.points", num("points", e.points())))));
             }
         }
@@ -203,6 +202,17 @@ final class MuseumMenus {
         menu.button(49, close(p), ev -> p.closeInventory());
         click(p);
         menu.open(p);
+    }
+
+    private static Material pane(String wing) {
+        return switch (wing) {
+            case "rarities" -> Material.PURPLE_STAINED_GLASS_PANE;
+            case "records" -> Material.MAGENTA_STAINED_GLASS_PANE;
+            case "trophies" -> Material.LIME_STAINED_GLASS_PANE;
+            case "armoury" -> Material.RED_STAINED_GLASS_PANE;
+            case "treasury" -> Material.YELLOW_STAINED_GLASS_PANE;
+            default -> Material.GRAY_STAINED_GLASS_PANE;
+        };
     }
 
     /** All museums, best first; click one to visit it. */
