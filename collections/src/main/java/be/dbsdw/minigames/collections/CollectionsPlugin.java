@@ -57,7 +57,7 @@ public final class CollectionsPlugin extends JavaPlugin {
 
             @Override
             public void click(Player viewer) {
-                menus.openMain(viewer);
+                be.dbsdw.minigames.survivalcore.Guide.gate(viewer, "collections", () -> menus.openMain(viewer));
             }
         });
         BasicCommand command = new BasicCommand() {
@@ -66,7 +66,7 @@ public final class CollectionsPlugin extends JavaPlugin {
                 if (args.length >= 2 && args[0].equalsIgnoreCase("admin") && source.getSender().hasPermission(ADMIN)) {
                     admin(source, args);
                 } else if (source.getSender() instanceof Player player) {
-                    menus.openMain(player);
+                    be.dbsdw.minigames.survivalcore.Guide.gate(player, "collections", () -> menus.openMain(player));
                 }
             }
 

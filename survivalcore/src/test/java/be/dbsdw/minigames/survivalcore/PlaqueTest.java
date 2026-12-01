@@ -10,7 +10,7 @@ class PlaqueTest {
     private static int pen(String text) {
         int px = Plaque.moved(text);
         for (char c : text.toCharArray()) {
-            if (c >= '\ue200' && c <= '\ue205') {
+            if (c >= '\ue200' && c <= '\ue206') {
                 px += 177;
             } else if (c >= '\ue230' && c <= '\ue233') {
                 px += 128;

@@ -5,6 +5,7 @@ import be.dbsdw.minigames.progress.Numbers;
 import be.dbsdw.minigames.progress.Rank;
 import be.dbsdw.minigames.survivalcore.Bars;
 import be.dbsdw.minigames.survivalcore.Decor;
+import be.dbsdw.minigames.survivalcore.Guide;
 import be.dbsdw.minigames.survivalcore.Items;
 import be.dbsdw.minigames.survivalcore.Menu;
 import be.dbsdw.minigames.survivalcore.SurvivalUi;
@@ -161,7 +162,7 @@ final class QuestMenus {
         int from = current * QUEST_SLOTS.length;
         for (int i = 0; i < QUEST_SLOTS.length && from + i < quests.size(); i++) {
             Quest quest = quests.get(from + i);
-            menu.button(QUEST_SLOTS[i], questItem(player, ui, snapshot, quest, quest.id().equals(pinned)), e -> openQuest(player, quest));
+            menu.button(QUEST_SLOTS[i], questItem(player, ui, snapshot, quest, quest.id().equals(pinned), true), e -> openQuest(player, quest));
         }
         if (current > 0) {
             menu.button(45, Items.item(Material.ARROW, messages.get(player, "menu.page.previous", count("page", current), count("pages", pages))),
@@ -241,6 +242,7 @@ final class QuestMenus {
      * progress as a wide bar beside it (drawn with the pack, glass panes without).
      */
     void openPeriodic(Player player, Quest.Pool pool) {
+        Guide.milestone(player, Guide.QUEST_PERIODIC);
         SurvivalUi ui = SurvivalUi.get();
         Snapshot snapshot = service.snapshot(player);
         String key = pool.name().toLowerCase(Locale.ROOT);
@@ -251,7 +253,7 @@ final class QuestMenus {
         for (Quest quest : shown) {
             bars.add(new SurvivalUi.GoalBar(snapshot.fraction(quest), rowColor(snapshot, quest)));
         }
-        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_DETAIL, messages.get(player, "menu.period." + key + "-title"),
+        Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_PERIODIC, messages.get(player, "menu.period." + key + "-title"),
                 quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD, bars));
         menu.set(4, periodButton(player, ui, snapshot, pool));
         String pinned = service.progress(player).pinned();
@@ -262,7 +264,7 @@ final class QuestMenus {
         for (int i = 0; i < shown.size(); i++) {
             Quest quest = shown.get(i);
             int slot = GOAL_SLOTS[i];
-            menu.button(slot, questItem(player, ui, snapshot, quest, quest.id().equals(pinned)), e -> openQuest(player, quest));
+            menu.button(slot, questItem(player, ui, snapshot, quest, quest.id().equals(pinned), false), e -> openQuest(player, quest));
             if (!pack) {
                 Snapshot.State state = snapshot.state(quest);
                 paneBar(menu, slot + 1, snapshot.fraction(quest),
@@ -292,7 +294,8 @@ final class QuestMenus {
         }
     }
 
-    private ItemStack questItem(Player player, SurvivalUi ui, Snapshot snapshot, Quest quest, boolean pinned) {
+    /** A quest's button; with {@code iconBar} its progress shows as the icon's durability bar (not where a wide bar sits beside it). */
+    private ItemStack questItem(Player player, SurvivalUi ui, Snapshot snapshot, Quest quest, boolean pinned, boolean iconBar) {
         Snapshot.State state = snapshot.state(quest);
         List<Component> lore = new ArrayList<>();
         if (!quest.description().isEmpty()) {
@@ -312,8 +315,10 @@ final class QuestMenus {
         lore.add(messages.get(player, "menu.quest.state." + state.name().toLowerCase(Locale.ROOT)));
         Material icon = Material.matchMaterial(quest.icon());
         ItemStack item = Items.item(icon == null ? Material.PAPER : icon, texts.name(player, quest), lore);
-        return state == Snapshot.State.READY || state == Snapshot.State.CLAIMED ? Items.glow(item)
-                : Items.progress(item, snapshot.fraction(quest));
+        if (state == Snapshot.State.READY || state == Snapshot.State.CLAIMED) {
+            return Items.glow(item);
+        }
+        return iconBar ? Items.progress(item, snapshot.fraction(quest)) : item;
     }
 
     private Component goalLine(Player player, SurvivalUi ui, Goal goal, long value) {
@@ -399,6 +404,9 @@ final class QuestMenus {
                     List.of(messages.get(player, "menu.quest.pin-hint"))), e -> {
                 data.pin(isPinned ? null : quest.id());
                 ui.play(player, UiSound.CLICK);
+                if (!isPinned) {
+                    Guide.milestone(player, Guide.QUEST_TRACK);
+                }
                 tracker.refresh(player);
                 openQuest(player, quest);
             });
@@ -408,6 +416,7 @@ final class QuestMenus {
             if (service.claim(player, quest)) {
                 ui.play(player, UiSound.CLAIM);
                 rewardMessage(player, quest);
+                Guide.milestone(player, Guide.QUEST_CLAIM);
                 tracker.check(player);
             } else {
                 ui.play(player, UiSound.DENY);

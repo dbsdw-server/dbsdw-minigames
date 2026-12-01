@@ -1,0 +1,198 @@
+# DbsdwTips player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 1
+
+tips:
+  line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
+  button:
+    more: "<#8FCB6B>[More]</#8FCB6B>"
+    more-hover: "<gray>Read the whole tip"
+    got-it: "<dark_gray>[Got it]</dark_gray>"
+    got-it-hover: "<gray>I know this, don't show it again"
+  got-it: "<dark_gray>✔ <gray>Tip <name> <gray>marked as done. All tips: <#D9C78F>/tips"
+  dialog:
+    title: "<#D9C78F>Tip: <name>"
+    got-it: "✔ Got it"
+    got-it-tooltip: "Mark this tip as done; it won't come back"
+    all: "All tips"
+    all-tooltip: "Open /tips"
+    close: "Close"
+    close-tooltip: "Close this window"
+    not-for-you: "<newline><newline><gray><i>This one is a student perk: see the tip 'Student perks'.</i>"
+  menu:
+    title: "Tips <dark_gray>· <done>/<total> done"
+    name: "<#D9C78F><name>"
+    name-done: "<#8FCB6B><name> <dark_gray>✔"
+    done: "<#8FCB6B>✔ Done"
+    todo: "<#D9C78F>● Not done yet"
+    not-for-you: "<dark_gray>✖ Student perk (see 'Student perks')"
+    click: "<dark_gray>Click to read more"
+    info: "<#D9C78F>Tips"
+    info-lore: "Tips come by themselves while you play,<newline>one at a time, only when they fit.<newline>Done tips never come back.<newline>Hover a tip to read it, click for more."
+    tutorial: "<#D9C78F>Explanations"
+    tutorial-lore: "Watch the Welcome, Quests or<newline>Collections explanation again.<newline><dark_gray>Also: /tutorial"
+
+intro:
+  first-time: "<dark_gray>» <gray>First time here? A short explanation first."
+  page: " <dark_gray>(<page>/<pages>)"
+  button:
+    skip: "Skip"
+    skip-tooltip: "Skip the explanation (watch it again with /tutorial)"
+    back: "◀ Back"
+    back-tooltip: "The previous page"
+    next: "Next ▶"
+    next-tooltip: "The next page"
+    done: "Let's go!"
+    done-tooltip: "Close the explanation"
+  welcome:
+    0:
+      title: "<#D9C78F>Welcome to DBSDW Survival"
+      text: "The official Minecraft server of <#D9C78F>Don Bosco Sint-Denijs-Westrem</#D9C78F>: made by students, for students. Guests are welcome too!<newline><newline>Survive, build your base, trade with others and climb from <#8FCB6B>Beginner</#8FCB6B> to <#E8B84A>Master</#E8B84A> with quests and collections."
+    1:
+      title: "<#D9C78F>The rules, in short"
+      text: "<#8FCB6B>✔</#8FCB6B> Be respectful: no bullying, hate or threats.<newline><#8FCB6B>✔</#8FCB6B> Play fair: no hacks, x-ray, auto-clickers, duping or bug abuse.<newline><#8FCB6B>✔</#8FCB6B> Leave other people's builds and items alone, no scamming.<newline><#8FCB6B>✔</#8FCB6B> Keep chat clean: no spam or advertising.<newline><newline>All rules and punishments: <click:open_url:'https://dbsdw.com/rules'><u><#D9C78F>dbsdw.com/rules</#D9C78F></u></click>"
+    2:
+      title: "<#D9C78F>The shop"
+      text: "Type <#D9C78F>/shop</#D9C78F> to open the bazaar: buy what you need and sell what you gathered. Prices move with what everyone buys and sells.<newline><newline>More tips come by themselves while you play, one at a time. Read them all with <#D9C78F>/tips</#D9C78F>, and watch this again with <#D9C78F>/tutorial</#D9C78F>. Have fun!"
+  quests:
+    0:
+      title: "<#D9C78F>Quests"
+      text: "The quest book has quests for every rank, from <#8FCB6B>Beginner</#8FCB6B> to <#E8B84A>Master</#E8B84A>. Most of them count what you already do: mining, farming, fighting, exploring.<newline><newline>Finish quests and play to rank up: a higher rank opens harder quests with better rewards."
+    1:
+      title: "<#D9C78F>Daily and weekly"
+      text: "Every day you get <#D9C78F>3 daily quests</#D9C78F> and every week <#D9C78F>3 weekly quests</#D9C78F>, picked for your rank. They count from the moment you get them.<newline><newline>Finish all daily quests several days in a row for a streak bonus."
+    2:
+      title: "<#D9C78F>Hand in, track, claim"
+      text: "Some quests ask for items: open the quest and click the goal to <#D9C78F>hand them in</#D9C78F>.<newline><newline><#D9C78F>Track</#D9C78F> a quest to see its progress on screen while you play.<newline><newline>Done? Click <#8FCB6B>Claim</#8FCB6B> for your money, items or perks."
+  collections:
+    0:
+      title: "<#D9C78F>Collections"
+      text: "Your collection has hundreds of items and creatures to <#D9C78F>discover</#D9C78F>: resources, decorative blocks, rare finds and mobs.<newline><newline>Pick an item up, craft it or smelt it and it counts. Creatures count when you defeat them."
+    1:
+      title: "<#D9C78F>Levels and bonuses"
+      text: "Every entry levels up from <#D9C78F>I to V</#D9C78F> the more you gather, and every level pays money.<newline><newline>Complete a whole category for an extra bonus: <#8FCB6B>right-click</#8FCB6B> it in the menu to claim it. Your collection is also on your <#D9C78F>/profile</#D9C78F>."
+
+tutorial:
+  title: "<#D9C78F>Explanations"
+  text: "Pick an explanation to watch again.<newline><newline><gray>All tips are in <#D9C78F>/tips</#D9C78F>."
+  button:
+    welcome: "Welcome"
+    welcome-tooltip: "What the server is, the rules and the shop"
+    quests: "Quests"
+    quests-tooltip: "Ranks, daily and weekly quests, claiming"
+    collections: "Collections"
+    collections-tooltip: "Discovering items and creatures, levels"
+    tips: "All tips"
+    tips-tooltip: "Open /tips"
+
+tip:
+  student:
+    name: "Student perks"
+    short: "Are you a Don Bosco SDW student? Verify for /tpa, /back and homes."
+    hover: "Log in on <#D9C78F>dbsdw.com/login</#D9C78F> with your school email,<newline>then type <#D9C78F>/link <i>code</i></#D9C78F> in game."
+    text: "Students of Don Bosco Sint-Denijs-Westrem get extra perks: <#D9C78F>/tpa</#D9C78F>, <#D9C78F>/back</#D9C78F>, homes and a student badge.<newline><newline>1. Go to <click:open_url:'https://dbsdw.com/login'><u><#D9C78F>dbsdw.com/login</#D9C78F></u></click> and verify with your school email (surnamefirstname@donboscosdw.be).<newline>2. On your account page, click <i>Get link code</i>.<newline>3. Type <#D9C78F>/link <i>code</i></#D9C78F> here in the chat. Your perks unlock at once."
+  sethome:
+    name: "Your home"
+    short: "Night falls: type /sethome to save this spot as your home."
+    hover: "<#D9C78F>/sethome [name]</#D9C78F> saves where you stand.<newline>Teleport back any time with <#D9C78F>/home</#D9C78F>."
+    text: "Type <#D9C78F>/sethome</#D9C78F> where you want your home, for example next to your bed or in your base. Give it a name to have several: <#D9C78F>/sethome mine</#D9C78F>.<newline><newline>Later, <#D9C78F>/home</#D9C78F> brings you back, and <#D9C78F>/delhome <i>name</i></#D9C78F> removes one."
+  home:
+    name: "Back home"
+    short: "Far from home? /home takes you straight back."
+    hover: "<#D9C78F>/home</#D9C78F> or <#D9C78F>/home <i>name</i></#D9C78F> teleports you home.<newline><#D9C78F>/homes</#D9C78F> lists them."
+    text: "You are far from your home. Type <#D9C78F>/home</#D9C78F> to teleport back, or <#D9C78F>/home <i>name</i></#D9C78F> for another one.<newline><newline>Tip: set a home at every important spot (a mine, a farm, a friend's base) with <#D9C78F>/sethome <i>name</i></#D9C78F>."
+  back:
+    name: "Back where you were"
+    short: "Died? /back takes you to where you died, to get your items."
+    hover: "<#D9C78F>/back</#D9C78F> returns you to where you died<newline>or where you teleported from."
+    text: "After a death, type <#D9C78F>/back</#D9C78F> to return to the place where you died and pick up your items before they disappear (5 minutes).<newline><newline>It also works after a teleport: <#D9C78F>/back</#D9C78F> brings you to where you were before it."
+  tpa:
+    name: "Visit a friend"
+    short: "Want to visit someone? /tpa <i>player</i> asks to teleport to them."
+    hover: "<#D9C78F>/tpa <i>player</i></#D9C78F>: you go to them.<newline><#D9C78F>/tpahere <i>player</i></#D9C78F>: they come to you.<newline>They accept with <#D9C78F>/tpaccept</#D9C78F>."
+    text: "Type <#D9C78F>/tpa <i>player</i></#D9C78F> to ask to teleport to another player, or <#D9C78F>/tpahere <i>player</i></#D9C78F> to ask them to come to you.<newline><newline>They accept with <#D9C78F>/tpaccept</#D9C78F> or say no with <#D9C78F>/tpdeny</#D9C78F>. You do the same when someone asks you."
+  shop:
+    name: "The shop"
+    short: "A full stack in your bag? Sell it in the /shop."
+    hover: "<#D9C78F>/shop</#D9C78F> opens the bazaar: buy and sell almost anything.<newline>Prices change with what everyone trades."
+    text: "<#D9C78F>/shop</#D9C78F> (or /bazaar) opens the bazaar. Buy blocks, food, tools and special items, and sell what you farmed or mined.<newline><newline>Prices move: when many people sell something its price drops for a while, so it pays to sell different things."
+  sell:
+    name: "Quick selling"
+    short: "Inventory full? /sell opens a chest: put items in, close it and get paid."
+    hover: "<#D9C78F>/sell</#D9C78F>: a sell chest, close it to sell.<newline><#D9C78F>/sell hand</#D9C78F> or <#D9C78F>/sell all</#D9C78F> also work."
+    text: "Type <#D9C78F>/sell</#D9C78F> to open a sell chest: put the items in and close it, and the money is yours at once. <#D9C78F>/sell hand</#D9C78F> sells what you hold.<newline><newline>Your past sales are in <#D9C78F>/sellhistory</#D9C78F>."
+  worth:
+    name: "What is it worth?"
+    short: "/worth shows what your items are worth in the shop."
+    hover: "<#D9C78F>/worth</#D9C78F> lists the values per category.<newline><#D9C78F>/worthtoggle</#D9C78F> shows or hides the value line on items."
+    text: "Items show a value line in your inventory: what the shop pays for them. <#D9C78F>/worth</#D9C78F> lists all values, <#D9C78F>/worth hand</#D9C78F> checks the item you hold.<newline><newline>Don't like the extra line? <#D9C78F>/worthtoggle</#D9C78F> turns it off."
+  ah:
+    name: "Auction house"
+    short: "Trade with players in the auction house: /ah."
+    hover: "<#D9C78F>/ah</#D9C78F> to browse and buy,<newline><#D9C78F>/ah sell <i>price</i></#D9C78F> to sell what you hold."
+    text: "The auction house is where players sell to each other. <#D9C78F>/ah</#D9C78F> shows everything for sale, <#D9C78F>/ah sell <i>price</i></#D9C78F> puts the item in your hand up for sale (for example <#D9C78F>/ah sell 2.5k</#D9C78F>).<newline><newline>You get paid even when you are offline. Unsold items come back in <#D9C78F>/ah collect</#D9C78F>."
+  order:
+    name: "Orders"
+    short: "Need a lot of something? Let others gather it for you with /order."
+    hover: "<#D9C78F>/order</#D9C78F>: place an order or deliver to others'.<newline>The money is reserved, so delivering always pays."
+    text: "With <#D9C78F>/order</#D9C78F> you ask other players for items, for example 640 wheat at $20 each. Your money is reserved straight away, so whoever delivers is always paid.<newline><newline>You can also deliver to other people's orders for quick money. Pick up what you ordered under <i>My orders</i>."
+  bounty:
+    name: "Bounties"
+    short: "Put a price on someone's head with /bounty."
+    hover: "<#D9C78F>/bounty</#D9C78F> shows all bounties,<newline><#D9C78F>/bounty <i>player</i></#D9C78F> places one."
+    text: "<#D9C78F>/bounty <i>player</i></#D9C78F> puts money on a player: whoever kills them gets all of it. <#D9C78F>/bounty</#D9C78F> shows everyone with a bounty.<newline><newline>Fights must stay fair: no TP-killing and no logging out during a fight (see the rules)."
+  daily:
+    name: "Daily and weekly quests"
+    short: "Your first quest is done! Try the daily and weekly quests in /quests."
+    hover: "3 daily and 3 weekly quests, picked for your rank.<newline>Finish all daily ones in a row for a streak bonus."
+    text: "In <#D9C78F>/quests</#D9C78F> you find the <#D9C78F>daily</#D9C78F> and <#D9C78F>weekly</#D9C78F> quests: 3 new ones every day and every week, picked for your rank.<newline><newline>Finish all daily quests several days in a row for a streak bonus."
+  track:
+    name: "Track a quest"
+    short: "Track a quest to see its progress on screen while you play."
+    hover: "Open a quest in <#D9C78F>/quests</#D9C78F> and click <i>Track</i>."
+    text: "Open a quest in <#D9C78F>/quests</#D9C78F> and click the ender pearl to <#D9C78F>track</#D9C78F> it. Its progress then shows at the top of your screen, so you see how far you are without opening the book."
+  profile:
+    name: "Your profile"
+    short: "You ranked up! See your rank and statistics in /profile."
+    hover: "<#D9C78F>/profile</#D9C78F>: your rank, what the next one needs,<newline>your quests and your collection."
+    text: "<#D9C78F>/profile</#D9C78F> shows your rank, what you need for the next one, and buttons to your quests and collection.<newline><newline>Ranks come from your play time and the advancements you earned, so just playing moves you up."
+  team:
+    name: "Teams"
+    short: "Play together? Make a team with /team create <i>name</i>."
+    hover: "<#D9C78F>/team create <i>name</i></#D9C78F>, <#D9C78F>/team invite <i>player</i></#D9C78F>,<newline><#D9C78F>/team join <i>team</i></#D9C78F>."
+    text: "Start a team with <#D9C78F>/team create <i>name</i></#D9C78F> and invite friends with <#D9C78F>/team invite <i>player</i></#D9C78F>. They join with <#D9C78F>/team join <i>team</i></#D9C78F>.<newline><newline>Keep team names friendly: inappropriate team names are against the rules."
+  chunkloader:
+    name: "Chunk loaders"
+    short: "Farms that keep running while you're away: /chunkloader."
+    hover: "A chunk loader keeps the area around it loaded,<newline>even when nobody is near."
+    text: "A <#D9C78F>chunk loader</#D9C78F> is a lodestone you place: the area around it (3x3 up to 10x10 chunks) stays loaded, even when you are far away or offline. Crops grow, hoppers, furnaces and redstone keep working.<newline><newline>Buy one with <#D9C78F>/chunkloader</#D9C78F> or in the shop. Mob spawners still need a player nearby."
+  stats:
+    name: "Statistics"
+    short: "How do you compare? /stats shows your statistics and the top players."
+    hover: "<#D9C78F>/stats</#D9C78F> or <#D9C78F>/stats <i>player</i></#D9C78F>:<newline>play time, kills, deaths, mobs and more."
+    text: "<#D9C78F>/stats</#D9C78F> shows your play time, kills, deaths, mobs and distance, plus the ranking. <#D9C78F>/stats <i>player</i></#D9C78F> shows someone else's."
+  voice:
+    name: "Voice chat"
+    short: "This server has proximity voice chat: install the Simple Voice Chat mod."
+    hover: "With the <#D9C78F>Simple Voice Chat</#D9C78F> mod you hear<newline>players near you. Press V for its settings."
+    text: "Talk to players near you with the <#D9C78F>Simple Voice Chat</#D9C78F> mod (Fabric, Forge or NeoForge, from Modrinth or CurseForge). The closer someone is, the louder you hear them.<newline><newline>Press <#D9C78F>V</#D9C78F> in game for its settings and groups. Without the mod you just play as usual."
+  king:
+    name: "Kill the King"
+    short: "Watch out for Kill the King: one player becomes a giant King, worth diamonds."
+    hover: "A random player becomes the King.<newline>Kill the King for diamonds and become the new King."
+    text: "Now and then <#D9C78F>Kill the King</#D9C78F> starts: a random player becomes a giant King and their coordinates are shared. Kill the King for <#D9C78F>diamonds</#D9C78F> and become the new King yourself.<newline><newline>Are you the King? Survive as long as you can!"
+  museum:
+    name: "The museum"
+    short: "Show off your best items in your own museum room; the gate is at spawn."
+    hover: "Donate items to your own museum room,<newline>take them back whenever you like."
+    text: "Through the museum gate at spawn you reach the <#D9C78F>museum</#D9C78F>: everyone gets a personal room to show off their best items. Others can visit it.<newline><newline>Your items stay yours: take them back any time. Find it in <#D9C78F>/collections</#D9C78F> too (My museum)."
+  language:
+    name: "Language"
+    short: "English or Dutch? /language switches the server's texts."
+    hover: "<#D9C78F>/language</#D9C78F> (or /taal) to choose English or Dutch."
+    text: "The server talks to you in English or Dutch. We picked one for you; type <#D9C78F>/language</#D9C78F> (or <#D9C78F>/taal</#D9C78F>) to switch.<newline><newline>In the chat, please keep to English or Dutch so everyone can follow."
+  name:
+    name: "Your name"
+    short: "Keep your Minecraft name: after a name change we cannot move your progress."
+    hover: "Name changes are not supported:<newline>your progress stays with your old name."
+    text: "Please don't change your Minecraft name while you play here. After a name change we <#D9C78F>cannot</#D9C78F> move your data (money, homes, progress) to the new name.<newline><newline>Inappropriate names and skins are against the rules."

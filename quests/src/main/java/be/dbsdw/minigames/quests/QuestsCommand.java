@@ -49,7 +49,7 @@ final class QuestsCommand implements BasicCommand {
             }
             return;
         }
-        menus.openBook(player);
+        be.dbsdw.minigames.survivalcore.Guide.gate(player, "quests", () -> menus.openBook(player));
     }
 
     private void admin(CommandSender sender, String[] args) {

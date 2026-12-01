@@ -46,7 +46,9 @@ public final class SurvivalUi {
         QUEST_TIER(""),
         QUEST_DETAIL(""),
         PROFILE(""),
-        COLLECTIONS("");
+        COLLECTIONS(""),
+        /** Daily and weekly quests: no slots in rows 1-4 (quests are drawn per row), only the top and back. */
+        QUEST_PERIODIC("");
 
         private final String glyph;
 
