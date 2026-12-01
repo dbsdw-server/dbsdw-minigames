@@ -1,6 +1,7 @@
 package be.dbsdw.minigames.paintball;
 
 import be.dbsdw.minigames.core.api.ModeSpec;
+import be.dbsdw.minigames.core.reward.RewardRules;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.MatchStarter;
@@ -99,7 +100,13 @@ public final class PaintballPlugin extends JavaPlugin {
         PaintballGame game = new PaintballGame(this, settings, messages, ModeSpec.Names.of(messages, "mode.tdm"), ModeSpec.Names.of(messages, "mode.ctf"),
                 Math.max(1, c.getInt("shop.unlock-level", 5)),
                 ModeSpec.Names.of(messages, "mode.bomb"), bomb, cash);
-        game.tdmQueueSizes(c.isList("tdm.queue-sizes") ? c.getIntegerList("tdm.queue-sizes") : List.of(1, 2, 3, 4));
+        try {
+            game.rewardRules(new RewardRules(c.getInt("reward.per-player", 25), c.getDouble("reward.loss-share", 1.0 / 3),
+                    c.getDouble("reward.draw-share", 0.5), c.getLong("reward.daily-cap", 3000),
+                    c.getInt("reward.repeat-window-minutes", 60)));
+        } catch (IllegalArgumentException e) {
+            getLogger().severe("[paintball] config.yml reward: " + e.getMessage() + " - using the default rewards");
+        }
         registry.register(this, game);
         try {
             range = practice(c, game);

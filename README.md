@@ -107,11 +107,24 @@ Admin commands need `minigames.admin` (ops have it). Positions are taken from wh
   nothing is counted. Not during a match (a queue or room is fine; a starting match takes them).
   Spawn, zone and dummies: `practice.*` in Paintball's config.yml.
 - Team sizes: a game can split a mode's public queue into one queue per team size
-  (`GameType#queueSizes`). Paintball team deathmatch has 1v1, 2v2, 3v3 and 4v4
-  (`tdm.queue-sizes` in Paintball's config.yml): clicking TDM in the menu opens a sizes menu, and
-  each size starts with exactly that many players per team. Queue keys look like
-  `paintball:tdm:2v2`; `/queue <key>` joins one. Joining a size while players wait in another size
-  of the same mode shows those, with a clickable **[Wissel]**.
+  (`GameType#queueSizes`); keys then look like `game:mode:2v2` and the menu opens a sizes menu.
+- Public queues with a wait clock (`GameType#publicQueueRules`, used by Paintball): one queue per
+  mode (`paintball:tdm`, `paintball:ctf`) that aims for 3v3. Six players start the full countdown at
+  once. After 1 minute the queue is told the match starts in about a minute with whoever is there;
+  after 2 minutes (counted from the player who has waited longest) the countdown starts with at
+  least 2 players (1v1). A lone player is told the match starts as soon as someone joins. Old keys
+  such as `paintball:tdm:2v2` (survival cookies) land in the mode's queue.
+- Hidden rating: public paintball matches split players into teams by a hidden Elo-style rating
+  (table `ratings` in stats.db, start 1000), trying every split for the fairest; uneven teams put the
+  stronger players on the smaller side. It is never shown to players; staff see it with
+  `/mg rating <player> [game]`. Rooms and `/solo` do not use or change it.
+- Survival money: after a public match that counted (60 s or longer, no bots) every player still in
+  it earns money (`reward.*` in Paintball's config.yml: winner 25 x players, so 1v1 = 50 and 3v3 =
+  150; losers a third, draws half; the 3rd match against the same opponents within an hour pays half,
+  the 4th nothing; at most 3000 a day). MinigameCore records it in table `payouts` and serves unpaid
+  ones at `<pack.public-url>/payouts` (signed with `ticket-secret`); DbsdwBridge on survival fetches
+  them every 30 s (`payouts.url`), pays through Vault and confirms at `/payouts/confirm`. Paid ids
+  wait in `plugins/DbsdwBridge/paid-payouts.txt` until confirmed, so nothing is paid twice.
 - Queue notifications in survival: MinigameCore serves the queues with players waiting at
   `<pack.public-url>/queues` (plain text, needs the pack host). DbsdwBridge reads it
   (`queue-notify.status-url`, every `poll-seconds`) and tells logged-in Java players about the

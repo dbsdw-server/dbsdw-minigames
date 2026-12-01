@@ -50,11 +50,14 @@ public final class MgCommand implements BasicCommand {
     private final GameNpc npc;
     private final Leaderboards leaderboards;
     private final ProgressService progress;
+    private final be.dbsdw.minigames.core.match.PublicPlay publicPlay;
     private final Logger log;
     private final Map<UUID, ArenaDefinition> drafts = new HashMap<>();
 
     public MgCommand(GameRegistryImpl games, ArenaPool pool, ArenaStore store, LobbyService lobby, GameNpc npc,
-                     Leaderboards leaderboards, ProgressService progress, Logger log) {
+                     Leaderboards leaderboards, ProgressService progress,
+                     be.dbsdw.minigames.core.match.PublicPlay publicPlay, Logger log) {
+        this.publicPlay = publicPlay;
         this.games = games;
         this.pool = pool;
         this.store = store;
@@ -86,8 +89,38 @@ public final class MgCommand implements BasicCommand {
             case "arena" -> arenaCommand(sender, args);
             case "leaderboard" -> leaderboardCommand(sender, args);
             case "level" -> levelCommand(sender, args);
+            case "rating" -> ratingCommand(sender, args);
             default -> usage(sender);
         }
+    }
+
+    /** {@code /mg rating <player> [game]}: the hidden rating, for staff only (never shown to players). */
+    private void ratingCommand(CommandSender sender, String[] args) {
+        if (args.length < 2 || args.length > 3) {
+            error(sender, "Usage: /mg rating <player> [game]");
+            return;
+        }
+        String game = args.length == 3 ? args[2] : "paintball";
+        org.bukkit.OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            target = Bukkit.getOfflinePlayerIfCached(args[1]);
+        }
+        if (target == null) {
+            error(sender, "No player " + args[1] + " known on this server.");
+            return;
+        }
+        UUID id = target.getUniqueId();
+        String name = target.getName() == null ? args[1] : target.getName();
+        publicPlay.rating(game, id).whenComplete((found, e) -> {
+            if (e != null) {
+                error(sender, "Could not read the rating; see the server log.");
+                log.log(java.util.logging.Level.WARNING, "[rating] /mg rating failed", e);
+                return;
+            }
+            be.dbsdw.minigames.core.rating.Rating r = found.get(id);
+            ok(sender, r == null ? name + " has no " + game + " rating yet (starts at 1000)."
+                    : name + " " + game + " rating: " + Math.round(r.value()) + " after " + r.matches() + " rated matches.");
+        });
     }
 
     /** {@code /mg level set <player> <game|account|all> <level>}: gives a player exactly the XP of that level. */
@@ -341,12 +374,13 @@ public final class MgCommand implements BasicCommand {
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         String last = args.length == 0 ? "" : args[args.length - 1];
         List<String> options = switch (args.length) {
-            case 0, 1 -> List.of("setlobby", "npc", "arena", "leaderboard", "level");
+            case 0, 1 -> List.of("setlobby", "npc", "arena", "leaderboard", "level", "rating");
             case 2 -> switch (args[0]) {
                 case "npc" -> List.of("set", "remove");
                 case "arena" -> ARENA_SUB;
                 case "leaderboard" -> List.of("add", "remove");
                 case "level" -> List.of("set");
+                case "rating" -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
                 default -> List.of();
             };
             case 3 -> switch (args[0] + " " + args[1]) {
@@ -372,6 +406,7 @@ public final class MgCommand implements BasicCommand {
         Stream.of("/mg setlobby", "/mg npc set <game> | /mg npc remove",
                 "/mg arena create <name> | modes <game:mode,…> | setspawn <team> | setflag <team>",
                 "/mg arena addpowerup | setbounds <1|2> | save | list | delete <name>",
+                "/mg rating <player> [game]",
                 "/mg leaderboard add <game> <stat> | /mg leaderboard remove",
                 "/mg level set <player> <game|account|all> <level>")
                 .forEach(line -> sender.sendMessage(Component.text(line, NamedTextColor.GRAY)));

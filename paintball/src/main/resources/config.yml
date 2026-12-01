@@ -4,15 +4,24 @@
 tdm:
   min-per-team: 2
   max-per-team: 8
-  # Public queues: one per team size, players pick 1v1, 2v2, ... in the menu. A queue starts with
-  # exactly that many per team. [] = one queue from min-per-team to max-per-team. Rooms ignore this.
-  queue-sizes: [1, 2, 3, 4]
   # First team to this many eliminations wins: this many per player on the bigger team (bots count),
   # up to win-eliminations. 1v1 plays to 10, 2v2 to 20, 3v3 and up to 30. 0 = always win-eliminations.
   win-eliminations-per-player: 10
   win-eliminations: 30
   # After this, the team with the most eliminations wins (equal = draw).
   time-limit-minutes: 10
+
+# Survival money for public queue matches (paid on survival by DbsdwBridge through Vault). A winner gets
+# per-player x the number of players in the match (1v1 = 50, 3v3 = 150); losers get loss-share of that and
+# everyone gets draw-share on a draw. Playing the same opponents a 3rd time within repeat-window-minutes
+# pays half, a 4th time nothing. A player earns at most daily-cap per day. min/max-per-team above are for
+# rooms: public queues aim for 3v3 and start with whoever is there after 2 minutes.
+reward:
+  per-player: 25
+  loss-share: 0.3333
+  draw-share: 0.5
+  daily-cap: 3000
+  repeat-window-minutes: 60
 
 ctf:
   min-per-team: 2

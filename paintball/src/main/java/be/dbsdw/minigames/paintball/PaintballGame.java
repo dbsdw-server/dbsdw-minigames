@@ -7,6 +7,8 @@ import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
 import be.dbsdw.minigames.core.api.ArenaFeature;
 import be.dbsdw.minigames.core.api.ModeSpec;
+import be.dbsdw.minigames.core.api.PublicQueueRules;
+import be.dbsdw.minigames.core.reward.RewardRules;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.bot.BotLevel;
 import be.dbsdw.minigames.paintball.match.PaintballMatch;
@@ -17,6 +19,7 @@ import be.dbsdw.minigames.paintball.tutorial.Tutorial;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -46,7 +49,7 @@ public final class PaintballGame implements GameType {
     private final Map<UUID, PaintballMatch> players = new HashMap<>();
     private final Map<UUID, PaintballMatch> balls = new HashMap<>();
     /** Team sizes of the public team deathmatch queues (1v1 to 4v4 by default); empty: one queue. */
-    private List<Integer> tdmQueueSizes = List.of();
+    private RewardRules rewardRules = RewardRules.defaults();
     private final Map<UUID, BotSetup> botSetups = new HashMap<>();
     private final Map<UUID, BotMenu.Choice> botChoices = new HashMap<>();
     /** Players whose next match is the guided match of /tutorial. */
@@ -168,15 +171,20 @@ public final class PaintballGame implements GameType {
         return isCtf(mode) ? PackItems.item(Material.PAPER, PackAssets.FLAG, PackAssets.BLUE) : iconItem();
     }
 
-    /** Sets the team sizes of the public team deathmatch queues; call before registering the game. */
-    void tdmQueueSizes(List<Integer> sizes) {
-        tdmQueueSizes = sizes.stream().filter(n -> n >= 1).distinct().sorted().toList();
+    /** Sets the survival money of public matches; call before registering the game. */
+    void rewardRules(RewardRules rules) {
+        rewardRules = rules;
     }
 
-    /** Plain team deathmatch has one public queue per team size; the other modes have one queue. */
+    /** One public queue per mode: aims for 3v3, starts with whoever is there after 2 minutes (at least 1v1). */
     @Override
-    public List<Integer> queueSizes(ModeSpec mode) {
-        return mode.id().equals("tdm") ? tdmQueueSizes : List.of();
+    public Optional<PublicQueueRules> publicQueueRules(ModeSpec mode) {
+        return Optional.of(PublicQueueRules.paintballDefaults());
+    }
+
+    @Override
+    public Optional<RewardRules> rewardRules() {
+        return Optional.of(rewardRules);
     }
 
     /** The bomb mode (it always has the shop) is played in rooms only, not in a public queue. */

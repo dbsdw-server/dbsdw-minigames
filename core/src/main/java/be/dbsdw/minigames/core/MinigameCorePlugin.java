@@ -142,7 +142,7 @@ public final class MinigameCorePlugin extends JavaPlugin {
         }
 
         CoreTravel commandTravel = travel;
-        MgCommand mg = new MgCommand(games, pool, store, lobby, npc, boards, progress, getLogger());
+        MgCommand mg = new MgCommand(games, pool, store, lobby, npc, boards, progress, manager.publicPlay(), getLogger());
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             if (commandTravel != null) {
                 event.registrar().register("survival", "Terug naar survival", new SurvivalCommand(commandTravel));
