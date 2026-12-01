@@ -500,7 +500,7 @@ exhibits:
     hits: [[46, 13, 25]]
     sign: [46, 13, 25]
     sign-facing: "south"
-    label: "Enderman"
+    label: "enderman"
   trophies.blaze_rod:
     kind: "frame"
     pos: [48, 14, 25]
@@ -511,7 +511,7 @@ exhibits:
     hits: [[48, 13, 25]]
     sign: [48, 13, 25]
     sign-facing: "south"
-    label: "Blaze"
+    label: "blaze"
   trophies.ghast_tear:
     kind: "frame"
     pos: [50, 14, 25]
@@ -522,7 +522,7 @@ exhibits:
     hits: [[50, 13, 25]]
     sign: [50, 13, 25]
     sign-facing: "south"
-    label: "Ghast"
+    label: "ghast"
   trophies.shulker_shell:
     kind: "frame"
     pos: [52, 14, 25]
@@ -533,7 +533,7 @@ exhibits:
     hits: [[52, 13, 25]]
     sign: [52, 13, 25]
     sign-facing: "south"
-    label: "Shulker"
+    label: "shulker"
   trophies.breeze_rod:
     kind: "frame"
     pos: [54, 14, 25]
@@ -544,7 +544,7 @@ exhibits:
     hits: [[54, 13, 25]]
     sign: [54, 13, 25]
     sign-facing: "south"
-    label: "Breeze"
+    label: "breeze"
   trophies.prismarine_crystals:
     kind: "frame"
     pos: [56, 14, 25]
@@ -555,7 +555,7 @@ exhibits:
     hits: [[56, 13, 25]]
     sign: [56, 13, 25]
     sign-facing: "south"
-    label: "Guardian"
+    label: "guardian"
   trophies.phantom_membrane:
     kind: "frame"
     pos: [46, 14, 35]
@@ -566,7 +566,7 @@ exhibits:
     hits: [[46, 13, 35]]
     sign: [46, 13, 35]
     sign-facing: "north"
-    label: "Phantom"
+    label: "phantom"
   trophies.magma_cream:
     kind: "frame"
     pos: [48, 14, 35]
@@ -577,7 +577,7 @@ exhibits:
     hits: [[48, 13, 35]]
     sign: [48, 13, 35]
     sign-facing: "north"
-    label: "Magma Cube"
+    label: "magma_cube"
   trophies.slime_ball:
     kind: "frame"
     pos: [50, 14, 35]
@@ -588,7 +588,7 @@ exhibits:
     hits: [[50, 13, 35]]
     sign: [50, 13, 35]
     sign-facing: "north"
-    label: "Slime"
+    label: "slime"
   trophies.glow_ink_sac:
     kind: "frame"
     pos: [52, 14, 35]
@@ -599,7 +599,7 @@ exhibits:
     hits: [[52, 13, 35]]
     sign: [52, 13, 35]
     sign-facing: "north"
-    label: "Glow Squid"
+    label: "glow_squid"
   trophies.nautilus_shell:
     kind: "frame"
     pos: [54, 14, 35]
@@ -610,7 +610,7 @@ exhibits:
     hits: [[54, 13, 35]]
     sign: [54, 13, 35]
     sign-facing: "north"
-    label: "Drowned"
+    label: "drowned"
   trophies.resin_clump:
     kind: "frame"
     pos: [56, 14, 35]
@@ -621,7 +621,7 @@ exhibits:
     hits: [[56, 13, 35]]
     sign: [56, 13, 35]
     sign-facing: "north"
-    label: "Creaking"
+    label: "creaking"
   trophies.rabbit_foot:
     kind: "frame"
     pos: [57, 15, 30]
@@ -632,7 +632,7 @@ exhibits:
     hits: [[57, 14, 30]]
     sign: [57, 14, 30]
     sign-facing: "west"
-    label: "Rabbit"
+    label: "rabbit"
   trophies.wet_sponge:
     kind: "frame"
     pos: [47, 15, 30]
@@ -643,7 +643,7 @@ exhibits:
     hits: [[47, 13, 30], [47, 14, 30], [46, 14, 30]]
     sign: [46, 14, 30]
     sign-facing: "west"
-    label: "Elder Guardian"
+    label: "elder_guardian"
   trophies.sculk_catalyst:
     kind: "frame"
     pos: [51, 15, 30]
@@ -654,7 +654,7 @@ exhibits:
     hits: [[51, 13, 30], [51, 14, 30], [50, 14, 30]]
     sign: [50, 14, 30]
     sign-facing: "west"
-    label: "Warden"
+    label: "warden"
   trophies.dragon_breath:
     kind: "frame"
     pos: [55, 15, 30]
@@ -665,7 +665,7 @@ exhibits:
     hits: [[55, 13, 30], [55, 14, 30], [54, 14, 30]]
     sign: [54, 14, 30]
     sign-facing: "west"
-    label: "Ender Dragon"
+    label: "ender_dragon"
   armoury.stand1.head:
     kind: "stand"
     pos: [6, 13, 24]

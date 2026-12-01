@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 4
+version: 5
 
 menu:
   title: "Collections"
@@ -13,6 +13,8 @@ menu:
   open-hint: "<#D9C78F>Click to open"
   category-title: "<category>"
   category-claimed: "<#D9C78F>✦</#D9C78F> <gray>You completed <category><gray>! Bonus: <#E8B84A>$<amount>"
+  museum: "<#E8B84A>My museum"
+  museum-lore: "<gray>Put your best finds on display"
   profile: "<#D9C78F>Your profile"
   close: "<#C9A26B>Close"
   back: "<#C9A26B>Back"

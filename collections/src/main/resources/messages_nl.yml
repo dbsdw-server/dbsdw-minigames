@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 4
+version: 5
 
 menu:
   title: "Verzamelingen"
@@ -13,6 +13,8 @@ menu:
   open-hint: "<#D9C78F>Klik om te openen"
   category-title: "<category>"
   category-claimed: "<#D9C78F>✦</#D9C78F> <gray>Je hebt <category> <gray>voltooid! Bonus: <#E8B84A>$<amount>"
+  museum: "<#E8B84A>Mijn museum"
+  museum-lore: "<gray>Stel je mooiste vondsten tentoon"
   profile: "<#D9C78F>Jouw profiel"
   close: "<#C9A26B>Sluiten"
   back: "<#C9A26B>Terug"

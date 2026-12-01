@@ -325,7 +325,7 @@ def hall():
 
 
 def dome():
-    """A glass dome with copper ribs over the hall; open oculus so the beacon beam goes out to the sky."""
+    """A glass dome with copper ribs over the hall; the beacon beam goes out through a clear oculus."""
     r_out, base = 11.2, F + 11
     for x in range(18, 43):
         for z in range(18, 43):
@@ -335,7 +335,9 @@ def dome():
             for y in range(base, base + 12):
                 dy = y - base
                 d = math.sqrt(d2 + (dy * 1.05) ** 2)
-                if r_out - 1.2 <= d <= r_out and math.sqrt(d2) > 1.6:
+                if r_out - 1.2 <= d <= r_out and math.sqrt(d2) <= 1.6:
+                    put(x, y, z, "glass")      # the oculus: plain glass, so the beacon beam stays white
+                elif r_out - 1.2 <= d <= r_out:
                     ang = (math.degrees(math.atan2(z - C, x - C)) + 360) % 45
                     rib = ang < 7 or ang > 38 or dy in (0, 5)
                     if dy == 0:
@@ -488,11 +490,12 @@ def records():
         put(x, F + 2, 3, "dark_oak_slab[type=bottom,waterlogged=false]")
 
 
-TROPHIES = [("ENDER_PEARL", "Enderman"), ("BLAZE_ROD", "Blaze"), ("GHAST_TEAR", "Ghast"), ("SHULKER_SHELL", "Shulker"),
-            ("BREEZE_ROD", "Breeze"), ("PRISMARINE_CRYSTALS", "Guardian"), ("PHANTOM_MEMBRANE", "Phantom"),
-            ("MAGMA_CREAM", "Magma Cube"), ("SLIME_BALL", "Slime"), ("GLOW_INK_SAC", "Glow Squid"),
-            ("NAUTILUS_SHELL", "Drowned"), ("RESIN_CLUMP", "Creaking"), ("RABBIT_FOOT", "Rabbit")]
-BOSSES = [("WET_SPONGE", "Elder Guardian"), ("SCULK_CATALYST", "Warden"), ("DRAGON_BREATH", "Ender Dragon")]
+TROPHIES = [("ENDER_PEARL", "enderman"), ("BLAZE_ROD", "blaze"), ("GHAST_TEAR", "ghast"), ("SHULKER_SHELL", "shulker"),
+            ("BREEZE_ROD", "breeze"), ("PRISMARINE_CRYSTALS", "guardian"), ("PHANTOM_MEMBRANE", "phantom"),
+            ("MAGMA_CREAM", "magma_cube"), ("SLIME_BALL", "slime"), ("GLOW_INK_SAC", "glow_squid"),
+            ("NAUTILUS_SHELL", "drowned"), ("RESIN_CLUMP", "creaking"), ("RABBIT_FOOT", "rabbit")]
+# label = the mob's entity id: the sign shows its name in the player's own language
+BOSSES = [("WET_SPONGE", "elder_guardian"), ("SCULK_CATALYST", "warden"), ("DRAGON_BREATH", "ender_dragon")]
 
 
 def trophies():

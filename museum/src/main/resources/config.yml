@@ -1,0 +1,6 @@
+# DbsdwMuseum. The rooms live in the dimension the datapack dbsdw-museum adds (world/datapacks/dbsdw-museum).
+world: "dbsdw:museum"
+# Seconds a player must stand still before /museum takes them in (not when already in the museum).
+warmup-seconds: 3
+# Seconds after a fight with another player in which /museum is refused.
+combat-seconds: 10
