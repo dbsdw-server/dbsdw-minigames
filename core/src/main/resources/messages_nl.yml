@@ -1,7 +1,7 @@
 # Player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 14
+version: 15
 
 no-ticket: "<red>Je kunt hier alleen binnenkomen via survival.<newline><gray>Typ daar <white>/minigames</white>."
 unavailable: "<red>De minigames zijn even dicht. Probeer het straks opnieuw."
@@ -67,6 +67,10 @@ queue:
   # Action bar in the lobby while waiting in a queue.
   bar: "<gray>Wachtrij <white><mode></white> <dark_gray>·</dark_gray> <white><queued></white><gray>/<white><needed></white> <gray>spelers"
   bar-countdown: "<white><mode></white> <dark_gray>·</dark_gray> <#FFB52E>start over <white><seconds></white>s"
+  # Openbare queue met wachtklok (paintball): <seconds> tot de match start met wie er is.
+  bar-waiting: "<gray>Queue <white><mode></white> <dark_gray>·</dark_gray> <white><queued></white><gray>/<white><max></white> <gray>spelers <dark_gray>·</dark_gray> <gray>start binnen <white><seconds></white>s"
+  wait-notice: "<#FFB52E><queued> speler(s) in de queue. Over ongeveer <white><seconds></white> seconden start de match met wie er is."
+  need-one-more: "<#FFB52E>We wachten op nog één speler; de match start zodra iemand erbij komt."
   countdown:
     title: "<#FFB52E><bold><seconds>"
     subtitle: "<gray>Maak je klaar..."

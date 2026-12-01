@@ -123,6 +123,17 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         if (!game.publicQueue(mode)) {
             return;
         }
+        Optional<be.dbsdw.minigames.core.api.PublicQueueRules> rules;
+        try {
+            rules = game.publicQueueRules(mode);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "[queue] publicQueueRules of " + game.id() + " failed", e);
+            rules = Optional.empty();
+        }
+        if (rules.isPresent()) {
+            queues.addQueue(mode.key(), rules.get().apply(mode), rules.get());
+            return;
+        }
         List<Integer> sizes;
         try {
             sizes = game.queueSizes(mode).stream().filter(n -> n != null && n >= 1).distinct().toList();
@@ -199,6 +210,19 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
                     barSeconds.put(id, shown);
                 }
                 Component modeName = queueName(messages.lang(player), key);
+                OptionalInt waited = queues.waitedSeconds(key);
+                if (left.isEmpty() && waited.isPresent()) {
+                    int max = queues.maxWaitSeconds(key).orElse(0);
+                    player.sendActionBar(waited.getAsInt() >= max
+                            ? messages.get("queue.bar", Placeholder.component("mode", modeName),
+                                    Placeholder.unparsed("queued", String.valueOf(queues.size(key))),
+                                    Placeholder.unparsed("needed", String.valueOf(mode.startMinimum())))
+                            : messages.get("queue.bar-waiting", Placeholder.component("mode", modeName),
+                                    Placeholder.unparsed("queued", String.valueOf(queues.size(key))),
+                                    Placeholder.unparsed("max", String.valueOf(mode.maximum())),
+                                    Placeholder.unparsed("seconds", String.valueOf(max - waited.getAsInt()))));
+                    return;
+                }
                 player.sendActionBar(left.isPresent()
                         ? messages.get("queue.bar-countdown", Placeholder.component("mode", modeName),
                                 Placeholder.unparsed("seconds", String.valueOf(left.getAsInt())))
@@ -708,6 +732,10 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
      * arriving from survival through a queue notification). False when the queue does not exist.
      */
     public boolean join(Player player, String queueKey) {
+        if (queues.mode(queueKey).isEmpty()) {
+            // An old per-size key (e.g. from a survival cookie) of a mode that now has one queue.
+            queueKey = QueueSizes.baseKey(queueKey);
+        }
         if (queues.mode(queueKey).isEmpty()) {
             player.sendMessage(messages.get(player, "queue.unknown"));
             return false;

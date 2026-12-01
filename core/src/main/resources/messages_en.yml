@@ -1,7 +1,7 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 14
+version: 15
 
 no-ticket: "<red>You can only get in through survival.<newline><gray>Type <white>/minigames</white> there."
 unavailable: "<red>The minigames are closed for a moment. Try again shortly."
@@ -67,6 +67,10 @@ queue:
   # Action bar in the lobby while waiting in a queue.
   bar: "<gray>Queue <white><mode></white> <dark_gray>·</dark_gray> <white><queued></white><gray>/<white><needed></white> <gray>players"
   bar-countdown: "<white><mode></white> <dark_gray>·</dark_gray> <#FFB52E>starting in <white><seconds></white>s"
+  # Public queue with a wait clock (paintball): <seconds> until the match starts with whoever is here.
+  bar-waiting: "<gray>Queue <white><mode></white> <dark_gray>·</dark_gray> <white><queued></white><gray>/<white><max></white> <gray>players <dark_gray>·</dark_gray> <gray>starts within <white><seconds></white>s"
+  wait-notice: "<#FFB52E><queued> player(s) in the queue. The match starts in about <white><seconds></white> seconds with whoever is here."
+  need-one-more: "<#FFB52E>Waiting for one more player; the match starts as soon as someone joins."
   countdown:
     title: "<#FFB52E><bold><seconds>"
     subtitle: "<gray>Get ready..."
