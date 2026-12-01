@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -64,6 +65,13 @@ final class CollectionMenus {
             });
         }
         menu.button(41, Items.item(Material.BOOK, messages.get(player, "menu.profile")), e -> player.performCommand("profile"));
+        if (Bukkit.getPluginManager().isPluginEnabled("DbsdwMuseum")) {
+            menu.button(39, Items.item(Material.LODESTONE, messages.get(player, "menu.museum"), List.of(messages.get(player, "menu.museum-lore"))),
+                    e -> {
+                        player.closeInventory();
+                        player.performCommand("museum");
+                    });
+        }
         menu.button(49, Items.item(Material.OAK_DOOR, messages.get(player, "menu.close")), e -> player.closeInventory());
         ui.play(player, UiSound.PAGE);
         finish(player, ui, menu);

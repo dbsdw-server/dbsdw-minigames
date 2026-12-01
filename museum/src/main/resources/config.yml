@@ -1,0 +1,12 @@
+# DbsdwMuseum. The rooms live in the dimension the datapack dbsdw-museum adds (world/datapacks/dbsdw-museum).
+world: "dbsdw:museum"
+# Seconds a player must stand still before /museum takes them in (not when already in the museum).
+warmup-seconds: 3
+# Seconds after a fight with another player in which /museum is refused.
+combat-seconds: 10
+# The museum gate at the survival spawn (Havenplein, built by v1/spawn/havenplein.py museum_gate()): walking into
+# this box takes a player straight to their own museum.
+gate:
+  enabled: true
+  world: "minecraft:overworld"
+  box: [-49, 69, 10, -48, 71, 12]

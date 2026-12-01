@@ -1,0 +1,88 @@
+# Berichten voor spelers (MiniMessage), Nederlands.
+# Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en het nieuwe bestand.
+version: 1
+
+travel:
+  warmup: "<#D9C78F>✦</#D9C78F> <gray>Naar het museum over <white><seconds></white> seconden. Blijf stilstaan."
+  moved: "<#C9A26B>Je bewoog, dus je blijft hier."
+  combat: "<#C9A26B>Je was net in een gevecht. Probeer het over een paar seconden opnieuw."
+  building: "<gray>Het museum wordt gebouwd, even geduld..."
+  failed: "<#C9A26B>Het museum kon niet open. Meld het aan een stafflid."
+  title-own: "<#E8B84A>Jouw Museum"
+  title: "<#E8B84A>Museum van <owner>"
+  subtitle: "<gray><white><filled></white>/<total> tentoongesteld · score <white><score>"
+  left: "<gray>Je hebt het museum verlaten."
+
+command:
+  usage: "<gray>/museum <dark_gray>·</dark_gray> /museum visit [speler] <dark_gray>·</dark_gray> /museum browse <dark_gray>·</dark_gray> /museum list <dark_gray>·</dark_gray> /museum leave"
+  no-museum: "<#C9A26B><player> heeft nog geen museum."
+  not-inside: "<gray>Je bent niet in een museum."
+
+exhibit:
+  hint: "<gray>Houd <white><item></white> vast en klik hier rechts om het tentoon te stellen."
+  empty: "<gray><owner> heeft nog geen <white><item></white> tentoongesteld."
+  not-owner: "<#C9A26B>Alleen de eigenaar kan iets in dit museum zetten."
+  wrong-item: "<#C9A26B>Hier hoort alleen <white><item></white>."
+  already: "<#C9A26B>Hier staat al iets tentoongesteld."
+  slot-taken: "<#C9A26B>Die plek van de standaard is bezet. Klik eerst zonder item op de standaard om het terug te nemen."
+  save-failed: "<#C9A26B>Dat lukte niet, je houdt je item. Meld het aan een stafflid."
+  donated: "<#D9C78F>✦</#D9C78F> <white><item></white> <gray>staat nu tentoongesteld. <#E8B84A>+<points> score"
+  taken: "<gray>Je hebt <white><item></white> teruggenomen."
+  nothing: "<gray>Daar staat niets tentoongesteld."
+  full: "<#C9A26B>Je inventaris is vol. Maak eerst plaats."
+
+menu:
+  donate-title: "Tentoonstellen?"
+  donate: "<#8FCB6B>Tentoonstellen"
+  donate-lore: "<gray>Je item gaat in de vitrine: <white><item>"
+  points: "<gray>Score: <#E8B84A>+<points>"
+  cancel: "<#C9A26B>Annuleren"
+  exhibit-title: "Tentoonstelling"
+  take-back: "<#D9C78F>Terugnemen"
+  take-back-lore: "<gray>Het item gaat terug naar je inventaris."
+  take-back-click: "<#D9C78F>Klik om terug te nemen"
+  play: "<#D9C78F>Plaat afspelen / stoppen"
+  shown-by: "<gray>Tentoongesteld door <white><owner>"
+  since: "<dark_gray>Tentoongesteld sinds <date>"
+  stand-title: "Harnasstandaard"
+  slot-empty: "<dark_gray>Leeg"
+  slot-empty-own: "<gray>Houd er een vast en klik rechts op de standaard."
+  list-title: "Museum van <owner> <dark_gray>(<filled>/<total>)"
+  on-display: "<#8FCB6B>✔ Tentoongesteld"
+  missing: "<dark_gray>Nog niet tentoongesteld"
+  browse: "<#D9C78F>Alle musea"
+  browse-title: "Musea"
+  browse-entry: "<#E8B84A>#<rank> <white><owner>"
+  score: "<gray>Score: <#E8B84A><score>"
+  filled: "<gray>Tentoongesteld: <white><filled></white>/<total>"
+  visit: "<#D9C78F>Klik om te bezoeken"
+  close: "<#C9A26B>Sluiten"
+  previous: "<#C9A26B>← Pagina <page>/<pages>"
+  next: "<#C9A26B>Pagina <page>/<pages> →"
+
+wing:
+  rarities: "<#B98DE0>Zaal der Zeldzaamheden"
+  records: "<#B98DE0>Platenzaal"
+  trophies: "<#8FCB6B>Trofeeënzaal"
+  armoury: "<#D96B5F>Wapenkamer"
+  treasury: "<#E8B84A>Schatkamer"
+
+name:
+  head: "Helm"
+  chest: "Borstplaat of elytra"
+  legs: "Beenstukken"
+  feet: "Laarzen"
+  hand: "Wapen of gereedschap"
+  offhand: "Schild of totem"
+  sword: "Een zwaard"
+  axe: "Een bijl"
+  pickaxe: "Een houweel"
+  spear: "Een speer"
+  bow: "Een boog"
+  crossbow: "Een kruisboog"
+  shield: "Een schild"
+
+profile:
+  button: "<#E8B84A>Mijn museum"
+  button-lore: "<gray>Tentoongesteld: <white><filled></white>/<total> <dark_gray>·</dark_gray> score <white><score>"
+  button-hint: "<#D9C78F>Klik om erheen te gaan"
