@@ -1,0 +1,148 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/welcome_server.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue400",
+        "\ue401",
+        "\ue402",
+        "\ue403",
+        "\ue404",
+        "\ue405",
+        "\ue406",
+        "\ue407"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/welcome_rules.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue410",
+        "\ue411",
+        "\ue412",
+        "\ue413",
+        "\ue414",
+        "\ue415",
+        "\ue416",
+        "\ue417"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/welcome_shop.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue420",
+        "\ue421",
+        "\ue422",
+        "\ue423",
+        "\ue424",
+        "\ue425",
+        "\ue426",
+        "\ue427"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/quests_book.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue430",
+        "\ue431",
+        "\ue432",
+        "\ue433",
+        "\ue434",
+        "\ue435",
+        "\ue436",
+        "\ue437"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/quests_daily.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue440",
+        "\ue441",
+        "\ue442",
+        "\ue443",
+        "\ue444",
+        "\ue445",
+        "\ue446",
+        "\ue447"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/quests_claim.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue450",
+        "\ue451",
+        "\ue452",
+        "\ue453",
+        "\ue454",
+        "\ue455",
+        "\ue456",
+        "\ue457"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/collections_discover.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue460",
+        "\ue461",
+        "\ue462",
+        "\ue463",
+        "\ue464",
+        "\ue465",
+        "\ue466",
+        "\ue467"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/collections_levels.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue470",
+        "\ue471",
+        "\ue472",
+        "\ue473",
+        "\ue474",
+        "\ue475",
+        "\ue476",
+        "\ue477"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/guide/tutorial_menu.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue480",
+        "\ue481",
+        "\ue482",
+        "\ue483",
+        "\ue484",
+        "\ue485",
+        "\ue486",
+        "\ue487"
+      ]
+    }
+  ]
+}
