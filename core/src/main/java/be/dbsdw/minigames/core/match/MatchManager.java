@@ -224,6 +224,11 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
                 plugin.getLogger().info("[queue] " + mode + " waiting for a free arena");
                 tell(queued, messages.get("queue.waiting"));
             }
+            case QueueEvent.WaitNotice(String mode, List<UUID> queued, int secondsLeft) ->
+                    tell(queued, messages.get("queue.wait-notice",
+                            Placeholder.unparsed("queued", String.valueOf(queued.size())),
+                            Placeholder.unparsed("seconds", String.valueOf(secondsLeft))));
+            case QueueEvent.NeedOneMore(String mode, UUID player) -> tell(List.of(player), messages.get("queue.need-one-more"));
             case QueueEvent.Start(String queue, ModeSpec mode, ArenaDefinition arena, List<UUID> players) ->
                     start(queue, mode, arena, players);
         }
