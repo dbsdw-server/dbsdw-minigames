@@ -58,6 +58,15 @@ public interface GameType {
         return true;
     }
 
+    /**
+     * Present: the mode has one public queue under its own key, played with these rules (team limits,
+     * notice and maximum wait); {@link #queueSizes} is then ignored. Empty (the default): the queue
+     * works as before.
+     */
+    default java.util.Optional<PublicQueueRules> publicQueueRules(ModeSpec mode) {
+        return java.util.Optional.empty();
+    }
+
     /** The game's own stat names (the core adds matches, wins, losses, draws), in display order. */
     default List<String> stats() {
         return List.of();
