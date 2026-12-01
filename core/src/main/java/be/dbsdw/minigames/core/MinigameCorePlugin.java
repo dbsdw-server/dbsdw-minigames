@@ -43,6 +43,8 @@ import be.dbsdw.minigames.core.travel.SurvivalCommand;
 import be.dbsdw.minigames.travel.Destination;
 import be.dbsdw.minigames.travel.NonceCache;
 import be.dbsdw.minigames.travel.TicketIssuer;
+import be.dbsdw.minigames.travel.PayoutLines;
+import be.dbsdw.minigames.travel.PayoutSignature;
 import be.dbsdw.minigames.travel.TicketSecrets;
 import be.dbsdw.minigames.travel.TicketSigner;
 import be.dbsdw.minigames.travel.TicketVerifier;
@@ -136,6 +138,7 @@ public final class MinigameCorePlugin extends JavaPlugin {
             pack.serveText("/queues", manager::statusText);
             // ...and this, so it only tells players whose level lets them join a queue.
             pack.serveQuery("/levels", progress::levelsText);
+            servePayouts(pack, stats);
         }
 
         CoreTravel commandTravel = travel;
@@ -220,6 +223,39 @@ public final class MinigameCorePlugin extends JavaPlugin {
         return VoiceRule.parse(value).orElseGet(() -> {
             getLogger().warning("[voice] voice.rule '" + value + "' is not team, all or nearby; using team");
             return VoiceRule.TEAM;
+        });
+    }
+
+    /**
+     * Survival's bridge fetches unpaid survival money at {@code /payouts} and confirms what it paid at
+     * {@code /payouts/confirm}; both need a request signed with the ticket secret.
+     */
+    private void servePayouts(PackHost pack, StatsStore stats) {
+        if (stats == null) {
+            return;
+        }
+        PayoutSignature signature;
+        try {
+            signature = new PayoutSignature(TicketSecrets.fromBase64(getConfig().getString("ticket-secret")));
+        } catch (IllegalArgumentException e) {
+            getLogger().severe("[reward] ticket-secret is invalid: survival cannot collect payouts");
+            return;
+        }
+        pack.serveSigned("/payouts", "GET", signature, body -> {
+            try {
+                return PayoutLines.encode(stats.unconfirmedPayouts(200).get(5, java.util.concurrent.TimeUnit.SECONDS)
+                        .stream().map(p -> new PayoutLines.Line(p.id(), p.player(), p.name(), p.amount())).toList());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        pack.serveSigned("/payouts/confirm", "POST", signature, body -> {
+            try {
+                return String.valueOf(stats.confirmPayouts(PayoutLines.decodeIds(body))
+                        .get(5, java.util.concurrent.TimeUnit.SECONDS));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
         });
     }
 
