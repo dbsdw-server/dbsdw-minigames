@@ -37,6 +37,8 @@ final class PayoutPoller {
     private final URI base;
     private final PaidIds paid;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    /** One poll at a time: an overlapping poll could pay a payout the running one is still paying. */
+    private final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean();
     private boolean failing;
     private boolean noEconomyLogged;
 
@@ -76,8 +78,19 @@ final class PayoutPoller {
         plugin.getLogger().info("[payouts] collecting minigame money from " + uri + " every " + every + "s");
     }
 
-    /** Async thread. */
+    /** Async thread; skipped while the previous poll still runs. */
     private void poll() {
+        if (!running.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            pollOnce();
+        } finally {
+            running.set(false);
+        }
+    }
+
+    private void pollOnce() {
         Economy economy = economy();
         if (economy == null) {
             return;
