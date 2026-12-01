@@ -6,12 +6,20 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 /** Menu items: a name and lore without the default italics, and the extras menus use (glow, hidden tooltips). */
 public final class Items {
+    /**
+     * The bazaar's "menu button" tag. BoscoWorth adds a worth line to the lore of every item a player sees, except
+     * items with this tag; menu items carry it so their lore stays ours.
+     */
+    static final NamespacedKey MENU_TAG = NamespacedKey.fromString("bazaar:act");
+
     private Items() {}
 
     public static ItemStack item(Material material, Component name, List<Component> lore) {
@@ -20,6 +28,7 @@ public final class Items {
         meta.displayName(plain(name));
         meta.lore(lore.stream().map(Items::plain).toList());
         meta.addItemFlags(ItemFlag.values());
+        meta.getPersistentDataContainer().set(MENU_TAG, PersistentDataType.STRING, "dbsdw-menu");
         item.setItemMeta(meta);
         return item;
     }
@@ -31,6 +40,7 @@ public final class Items {
     /** A filler item with no tooltip at all. */
     public static ItemStack filler(Material material) {
         ItemStack item = new ItemStack(material);
+        item.editPersistentDataContainer(pdc -> pdc.set(MENU_TAG, PersistentDataType.STRING, "dbsdw-menu"));
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY,
                 io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
         return item;

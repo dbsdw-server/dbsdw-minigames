@@ -531,7 +531,7 @@ MILESTONES = [
     ("sniffer", 2, "farming", "SNIFFER_EGG", "Smells Interesting", "Dat ruikt interessant", "minecraft:husbandry/obtain_sniffer_egg", ("Get a sniffer egg", "Krijg een snuffelaarsei"), None, None),
     ("bastion", 3, "nether", "GILDED_BLACKSTONE", "Those Were the Days", "Dat waren nog eens tijden", "minecraft:nether/find_bastion", ("Find a bastion", "Vind een bastion"), None, None),
     ("anchor", 3, "nether", "RESPAWN_ANCHOR", "Not Quite Nine Lives", "Niet helemaal negen levens", "minecraft:nether/charge_respawn_anchor", ("Charge a respawn anchor", "Laad een respawnanker op"), None, None),
-    ("lodestone", 3, "nether", "LODESTONE", "Country Lode, Take Me Home", "Zeilsteen, breng me thuis", "minecraft:nether/use_lodestone", ("Use a compass on a lodestone", "Gebruik een kompas op een zeilsteen"), None, None),
+    ("lodestone", 3, "nether", "LODESTONE", "Country Lode, Take Me Home", "Zeilsteen, breng me thuis", "minecraft:adventure/use_lodestone", ("Use a compass on a lodestone", "Gebruik een kompas op een zeilsteen"), None, None),
     ("free-end", 3, "end", "DRAGON_HEAD", "Free the End", "Bevrijd het End", "minecraft:end/kill_dragon", ("Defeat the Ender Dragon", "Versla de enderdraak"), None, "expert"),
     ("end-city", 3, "end", "PURPUR_BLOCK", "The City at the End", "De stad aan het einde", "minecraft:end/find_end_city", ("Find an End city", "Vind een Endstad"), None, None),
     ("beacon", 3, "nether", "BEACON", "Bring Home the Beacon", "Haal het baken in huis", "minecraft:nether/create_beacon", ("Build a beacon", "Bouw een baken"), None, None),
@@ -626,15 +626,20 @@ DAILY_SCALE = (1, 2, 3, 5, 8)
 WEEKLY_SCALE = (1, 2, 3, 4, 6)
 
 
+# The lowest tier that gets a daily of this kind (no Nether errands for players who have never been there).
+DAILY_MIN_TIER = {"trade": 1, "enchant": 1, "brew": 2, "nether": 2, "blaze": 2}
+WEEKLY_MIN_TIER = {"merchant": 1, "mage": 2}
+
+
 def pools() -> None:
     for key, theme, icon, en, nl, build in DAILY:
-        for tier in range(5):
+        for tier in range(DAILY_MIN_TIER.get(key, 0), 5):
             factor = DAILY_SCALE[tier]
             goal = build(lambda n, f=factor: max(1, n * f))
             quest(f"daily-{key}-{tier + 1}", tier, theme, icon, t(f"{en} {ROMAN[tier]}", f"{nl} {ROMAN[tier]}"),
                   t("Today only.", "Alleen vandaag."), [goal], money=MONEY[tier] // 2, pool="daily")
     for key, theme, icon, en, nl, build in WEEKLY:
-        for tier in range(5):
+        for tier in range(WEEKLY_MIN_TIER.get(key, 0), 5):
             factor = WEEKLY_SCALE[tier]
             goals = build(lambda n, f=factor: max(1, n * f))
             quest(f"weekly-{key}-{tier + 1}", tier, theme, icon, t(f"{en} {ROMAN[tier]}", f"{nl} {ROMAN[tier]}"),

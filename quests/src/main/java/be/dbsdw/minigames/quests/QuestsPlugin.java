@@ -51,7 +51,7 @@ public final class QuestsPlugin extends JavaPlugin {
                 return Items.item(Material.WRITABLE_BOOK, messages.get(viewer, "profile.button"),
                         List.of(messages.get(viewer, "profile.button-lore",
                                 Placeholder.unparsed("claimed", Integer.toString(service.progress(viewer).claimedCount())),
-                                Placeholder.unparsed("total", Integer.toString(service.book().all().size())))));
+                                Placeholder.unparsed("total", Integer.toString(service.book().storyCount())))));
             }
 
             @Override

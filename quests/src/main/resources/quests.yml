@@ -6729,7 +6729,7 @@ quests:
     description: {en: "A moment worth remembering.", nl: "Een moment om te onthouden."}
     goals:
       g1:
-        advancement: "minecraft:nether/use_lodestone"
+        advancement: "minecraft:adventure/use_lodestone"
         text: {en: "Use a compass on a lodestone", nl: "Gebruik een kompas op een zeilsteen"}
     reward: {money: 6000}
   milestone-free-end:
@@ -7932,19 +7932,6 @@ quests:
         of: ["STONE_BRICKS", "BRICKS", "OAK_PLANKS", "SPRUCE_PLANKS", "COBBLESTONE", "GLASS"]
     reward: {money: 4500}
     pool: "daily"
-  daily-trade-1:
-    tier: "beginner"
-    theme: "trading"
-    icon: "EMERALD"
-    name: {en: "Market Day I", nl: "Marktdag I"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        stat: "TRADED_WITH_VILLAGER"
-        amount: 3
-        text: {en: "Trade with villagers", nl: "Handel met dorpelingen"}
-    reward: {money: 75}
-    pool: "daily"
   daily-trade-2:
     tier: "apprentice"
     theme: "trading"
@@ -7997,19 +7984,6 @@ quests:
         text: {en: "Trade with villagers", nl: "Handel met dorpelingen"}
     reward: {money: 4500}
     pool: "daily"
-  daily-enchant-1:
-    tier: "beginner"
-    theme: "enchanting"
-    icon: "ENCHANTING_TABLE"
-    name: {en: "A Bit of Magic I", nl: "Een beetje magie I"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        counter: "enchanted"
-        amount: 2
-        text: {en: "Enchant items", nl: "Betover items"}
-    reward: {money: 75}
-    pool: "daily"
   daily-enchant-2:
     tier: "apprentice"
     theme: "enchanting"
@@ -8061,32 +8035,6 @@ quests:
         amount: 16
         text: {en: "Enchant items", nl: "Betover items"}
     reward: {money: 4500}
-    pool: "daily"
-  daily-brew-1:
-    tier: "beginner"
-    theme: "brewing"
-    icon: "BREWING_STAND"
-    name: {en: "Potion Hour I", nl: "Drankuurtje I"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        counter: "brewed"
-        amount: 3
-        text: {en: "Brew potions", nl: "Brouw drankjes"}
-    reward: {money: 75}
-    pool: "daily"
-  daily-brew-2:
-    tier: "apprentice"
-    theme: "brewing"
-    icon: "BREWING_STAND"
-    name: {en: "Potion Hour II", nl: "Drankuurtje II"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        counter: "brewed"
-        amount: 6
-        text: {en: "Brew potions", nl: "Brouw drankjes"}
-    reward: {money: 200}
     pool: "daily"
   daily-brew-3:
     tier: "skilled"
@@ -8452,34 +8400,6 @@ quests:
         text: {en: "Plant saplings", nl: "Plant boompjes"}
     reward: {money: 4500}
     pool: "daily"
-  daily-nether-1:
-    tier: "beginner"
-    theme: "nether"
-    icon: "NETHERRACK"
-    name: {en: "Nether Errand I", nl: "Netherklus I"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        stat: "MINE_BLOCK"
-        amount: 64
-        text: {en: "Mine Nether blocks", nl: "Mine Netherblokken"}
-        of: ["NETHERRACK", "BLACKSTONE", "BASALT"]
-    reward: {money: 75}
-    pool: "daily"
-  daily-nether-2:
-    tier: "apprentice"
-    theme: "nether"
-    icon: "NETHERRACK"
-    name: {en: "Nether Errand II", nl: "Netherklus II"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        stat: "MINE_BLOCK"
-        amount: 128
-        text: {en: "Mine Nether blocks", nl: "Mine Netherblokken"}
-        of: ["NETHERRACK", "BLACKSTONE", "BASALT"]
-    reward: {money: 200}
-    pool: "daily"
   daily-nether-3:
     tier: "skilled"
     theme: "nether"
@@ -8521,34 +8441,6 @@ quests:
         text: {en: "Mine Nether blocks", nl: "Mine Netherblokken"}
         of: ["NETHERRACK", "BLACKSTONE", "BASALT"]
     reward: {money: 4500}
-    pool: "daily"
-  daily-blaze-1:
-    tier: "beginner"
-    theme: "nether"
-    icon: "BLAZE_ROD"
-    name: {en: "Blaze Patrol I", nl: "Blazepatrouille I"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        stat: "KILL_ENTITY"
-        amount: 4
-        text: {en: "Defeat <lang:entity.minecraft.blaze>", nl: "Versla <lang:entity.minecraft.blaze>"}
-        of: ["BLAZE"]
-    reward: {money: 75}
-    pool: "daily"
-  daily-blaze-2:
-    tier: "apprentice"
-    theme: "nether"
-    icon: "BLAZE_ROD"
-    name: {en: "Blaze Patrol II", nl: "Blazepatrouille II"}
-    description: {en: "Today only.", nl: "Alleen vandaag."}
-    goals:
-      g1:
-        stat: "KILL_ENTITY"
-        amount: 8
-        text: {en: "Defeat <lang:entity.minecraft.blaze>", nl: "Versla <lang:entity.minecraft.blaze>"}
-        of: ["BLAZE"]
-    reward: {money: 200}
     pool: "daily"
   daily-blaze-3:
     tier: "skilled"
@@ -9242,25 +9134,6 @@ quests:
       money: 18000
       items: ["NETHERITE_INGOT 1"]
     pool: "weekly"
-  weekly-merchant-1:
-    tier: "beginner"
-    theme: "trading"
-    icon: "EMERALD_BLOCK"
-    name: {en: "Trade Week I", nl: "Handelsweek I"}
-    description: {en: "This week only.", nl: "Alleen deze week."}
-    goals:
-      g1:
-        stat: "TRADED_WITH_VILLAGER"
-        amount: 30
-        text: {en: "Trade with villagers", nl: "Handel met dorpelingen"}
-      g2:
-        deliver: "EMERALD"
-        amount: 32
-        text: {en: "Hand in <lang:item.minecraft.emerald>", nl: "Lever <lang:item.minecraft.emerald> in"}
-    reward:
-      money: 300
-      items: ["GOLDEN_APPLE 1"]
-    pool: "weekly"
   weekly-merchant-2:
     tier: "apprentice"
     theme: "trading"
@@ -9336,44 +9209,6 @@ quests:
     reward:
       money: 18000
       items: ["NETHERITE_INGOT 1"]
-    pool: "weekly"
-  weekly-mage-1:
-    tier: "beginner"
-    theme: "enchanting"
-    icon: "ENCHANTED_BOOK"
-    name: {en: "Magic Week I", nl: "Magieweek I"}
-    description: {en: "This week only.", nl: "Alleen deze week."}
-    goals:
-      g1:
-        counter: "enchanted"
-        amount: 15
-        text: {en: "Enchant items", nl: "Betover items"}
-      g2:
-        counter: "brewed"
-        amount: 15
-        text: {en: "Brew potions", nl: "Brouw drankjes"}
-    reward:
-      money: 300
-      items: ["GOLDEN_APPLE 1"]
-    pool: "weekly"
-  weekly-mage-2:
-    tier: "apprentice"
-    theme: "enchanting"
-    icon: "ENCHANTED_BOOK"
-    name: {en: "Magic Week II", nl: "Magieweek II"}
-    description: {en: "This week only.", nl: "Alleen deze week."}
-    goals:
-      g1:
-        counter: "enchanted"
-        amount: 30
-        text: {en: "Enchant items", nl: "Betover items"}
-      g2:
-        counter: "brewed"
-        amount: 30
-        text: {en: "Brew potions", nl: "Brouw drankjes"}
-    reward:
-      money: 800
-      items: ["DIAMOND 2"]
     pool: "weekly"
   weekly-mage-3:
     tier: "skilled"

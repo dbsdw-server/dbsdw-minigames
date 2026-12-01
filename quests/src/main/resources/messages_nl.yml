@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 3
+version: 4
 
 tier:
   beginner: "Beginner"
@@ -71,7 +71,7 @@ menu:
     locked: "<#C96B6B>Ontgrendel eerst het niveau"
     stat-hint: "<dark_gray>Telt vanzelf mee terwijl je speelt."
     advancement-hint: "<dark_gray>Een advancement: klaar zodra je hem haalt."
-    delivered: "<#8FCB6B><white><count></white> ingeleverd voor <goal>."
+    delivered: "<#8FCB6B><white><count>×</white> <item> ingeleverd."
   reward:
     title: "<#D9C78F>Beloning"
     header: "<#D9C78F>Beloning:"

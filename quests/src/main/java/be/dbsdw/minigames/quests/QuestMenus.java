@@ -50,7 +50,7 @@ final class QuestMenus {
         QuestBook book = service.book();
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUESTS, messages.get(player, "menu.book.title")));
 
-        int total = book.all().size();
+        int total = book.storyCount();
         int done = snapshot.totalComplete();
         List<Component> headLore = new ArrayList<>();
         headLore.add(messages.get(player, "menu.book.level", texts.tierTag(player, snapshot.level())));
@@ -334,8 +334,9 @@ final class QuestMenus {
                     int taken = service.deliver(player, quest, goal);
                     if (taken > 0) {
                         ui.play(player, UiSound.DELIVER);
+                        Material material = Material.matchMaterial(goal.subject());
                         player.sendMessage(messages.get(player, "menu.goal.delivered", count("count", taken),
-                                Placeholder.component("goal", texts.text(player, goal.text()))));
+                                Placeholder.component("item", material == null ? Component.text(goal.subject()) : Component.translatable(material))));
                         tracker.check(player);
                     } else {
                         ui.play(player, UiSound.DENY);

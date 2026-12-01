@@ -43,6 +43,11 @@ final class QuestBook {
         return byId.values();
     }
 
+    /** How many story quests there are (daily and weekly ones not counted). */
+    int storyCount() {
+        return byPool.get(Quest.Pool.STORY).size();
+    }
+
     /** The story quests of a tier. */
     List<Quest> tier(Rank tier) {
         return List.copyOf(byTier.get(tier));

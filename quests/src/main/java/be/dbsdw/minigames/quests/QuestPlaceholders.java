@@ -40,7 +40,7 @@ final class QuestPlaceholders extends PlaceholderExpansion {
     public String onRequest(OfflinePlayer player, String params) {
         return switch (params) {
             case "claimed" -> player == null ? "0" : Integer.toString(store.get(player.getUniqueId()).claimedCount());
-            case "total" -> Integer.toString(service.book().all().size());
+            case "total" -> Integer.toString(service.book().storyCount());
             default -> null;
         };
     }

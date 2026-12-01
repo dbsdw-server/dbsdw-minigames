@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 3
+version: 4
 
 tier:
   beginner: "Beginner"
@@ -71,7 +71,7 @@ menu:
     locked: "<#C96B6B>Unlock the tier first"
     stat-hint: "<dark_gray>Counts by itself while you play."
     advancement-hint: "<dark_gray>An advancement: done when you earn it."
-    delivered: "<#8FCB6B>Handed in <white><count></white> for <goal>."
+    delivered: "<#8FCB6B>Handed in <white><count>×</white> <item>."
   reward:
     title: "<#D9C78F>Reward"
     header: "<#D9C78F>Reward:"
