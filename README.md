@@ -9,6 +9,7 @@ Runs on Paper 26.3 (Java 25).
 | `core/` | **MinigameCore** plugin (minigame server): refuses joins without a valid ticket, `/survival`, lobby, queue menus and game NPCs, arenas, teams, match lifecycle, private rooms, voice chat groups, stats and leaderboards, the resource pack server, the game API |
 | `lang/` | **DbsdwLang** plugin (every server): which language each player speaks, `/language`, the language cookie across transfers, `%dbsdwlang_*%` placeholders, the language-aware server-list text, and the `LangMessages` text loader the other plugins use |
 | `bridge/` | **DbsdwBridge** plugin (survival server, Paper and Folia): `/minigames`, the minigames NPC, ticket login on return via AuthMe |
+| `tips/` | **DbsdwTips** plugin (survival server): progress-based tips that stop once done, first-time explanations with picture cards (Welcome, Quests, Collections), `/tips` and `/tutorial` |
 | `testgame/` | **MgTestGame**: test-only game (first team to 3 points) for the e2e checks. **Never deploy it.** |
 | `paintball/` | **Paintball** plugin: team deathmatch and capture the flag, built on MinigameCore |
 | `valvloer/` | **Valvloer** plugin: the floor drops away under your feet, last team standing wins (arena Zaagtoren) |
@@ -313,3 +314,24 @@ Belgium; otherwise English. IP addresses are never stored. Country lookup uses t
 - Survival: `tools/survival-language-config.py` points the TAB sidebar, leaderboard holograms and MOTD at
   `%dbsdwlang_msg_<key>%` texts. Add more under `texts:` in DbsdwLang's message files.
 - Tests without Gradle: `tools/javac-tests.sh <module>` (Docker JDK); CI runs the real build.
+
+## Survival tips (survival server)
+
+**DbsdwTips** (`tips/`, depends on DbsdwLang, DbsdwSurvival and DbsdwProgress) replaces the Skript tip broadcast.
+
+- 22 tips (`Tips.java`). Moment tips wait for their moment (first night or bed → `/sethome`, a death → `/back`,
+  a full stack → `/shop`, a full inventory → `/sell`, the first quest claim → daily quests and tracking, a rank-up →
+  `/profile`, ...); ladder tips come by themselves in catalog order after 10 minutes of play.
+- Gentle (`Pacer.java`): nothing in the first 3 active minutes after login, at most one tip per 15 active minutes,
+  none while AFK (3 minutes still) or within 30 s of PvP. A tip is done when the player runs its command (also before
+  ever seeing it) or clicks **[Got it]**; a shown, not done tip comes back once, after 2 hours of play.
+- Command tips only reach players who may run the command (`/tpa`, `/back`, homes are student perks); guests get the
+  "Student perks" tip (verify on dbsdw.com, then `/link <code>`), done once they are in LuckPerms group `dbsdw`.
+- Explanations in dialogs, styled like the Verfbom tutorial: Welcome (after the AuthMe login), Quests (first
+  `/quests`) and Collections (first `/collections`). Picture cards come from the survival pack (font `dbsdw:guide`,
+  drawn by `tools/survivalpack/cards.py` with vanilla sprites); without the pack the text only, Bedrock players get
+  chat. Raise a version in `Intros.java` to show one to everyone again.
+- `/tips`: every tip, hover for the explanation, click for the dialog. `/tutorial` (`/uitleg`): replay an explanation.
+  Admin: `/tips trigger <player|*> <tip>`, `/tips reset <player>` (`dbsdwtips.admin`).
+- State is one string in the player's PDC (`dbsdwtips:state`). Quests, collections and progress reach the plugin only
+  through `survivalcore/Guide.java`; without DbsdwTips their menus open directly.

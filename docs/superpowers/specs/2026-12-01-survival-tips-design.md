@@ -73,6 +73,7 @@ explanation dialogs in the style of the Verfbom tutorial. Everything in English 
 | 19 | museum | the museum at spawn | ladder | Got it |
 | 20 | language | `/language` | first join (after the Welcome) | runs `/language` or Got it |
 | 21 | name | name changes not supported | ladder | Got it |
+| 22 | student | student perks: verify on dbsdw.com, `/link <code>` | ladder, and a death (no `/back`) | in LuckPerms group `dbsdw`, or Got it |
 
 Every tip has: a short chat line, a longer hover text, a dialog text (2–4 short paragraphs), an icon item.
 Commands are matched on the typed command and its aliases (lower case, first word), so the bazaar Skript commands
@@ -134,6 +135,14 @@ minutes), intro versions. Active minutes kept as a counter in PDC.
 — survive and build, trade at the bazaar, climb from Beginner to Master with quests
 and collections, Kill the King events. Rules from `EssentialsC/rules.txt` (respect, no griefing/stealing, no
 cheats, no spam/ads, have fun) plus the name-change note.
+
+## Update during the build (2026-12-01)
+
+- The owner pointed at dbsdw.com/rules and the rest of the site. `/tpa`, `/back` and homes are **student perks**
+  (verify on dbsdw.com, then `/link <code>`, LuckPerms group `dbsdw`). Command tips therefore only reach players who
+  may run the command, and a 22nd tip, "Student perks", tells guests how to verify.
+- The Welcome rules page summarises the site's rules and links to dbsdw.com/rules. The world border does not grow.
+- Kill the King explains itself when it starts, so its tip is a ladder tip and `kingevent.sk` stays untouched.
 
 ## Removing the old broadcasts (server 4)
 
