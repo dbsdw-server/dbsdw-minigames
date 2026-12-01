@@ -1,0 +1,46 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 1
+
+menu:
+  title: "Collections"
+  head: "<#D9C78F><player>'s collection"
+  discovered: "<gray>Discovered: <white><done></white>/<white><total></white>"
+  claimable: "<#8FCB6B>Rewards to claim: <white><count>"
+  bonus: "<gray>Discover everything: <#E8B84A><amount> coins"
+  bonus-ready: "<#8FCB6B>Complete! Right-click for <#E8B84A><amount> coins"
+  bonus-done: "<#8FCB6B>✔ Completed"
+  open-hint: "<#D9C78F>Click to open"
+  category-title: "<category>"
+  category-claimed: "<#D9C78F>✦</#D9C78F> <gray>You completed <category><gray>! Bonus: <#E8B84A><amount> coins"
+  profile: "<#D9C78F>Your profile"
+  close: "<#C9A26B>Close"
+  back: "<#C9A26B>Back"
+  page-previous: "<#C9A26B>← Page <page>/<pages>"
+  page-next: "<#C9A26B>Page <page>/<pages> →"
+  unknown: "<dark_gray>???"
+  unknown-hint: "<gray>Not found yet. Pick it up, craft it or smelt it."
+  unknown-creature: "<gray>Not met yet. Defeat one to add it."
+  level: "<gray>Level <white><level></white><dark_gray>/<max>"
+  level-none: "<gray>Level <white>-</white><dark_gray>/<max>"
+  collected: "<gray>Collected: <white><have></white><dark_gray>/</dark_gray><white><need>"
+  defeated: "<gray>Defeated: <white><have></white><dark_gray>/</dark_gray><white><need>"
+  next-reward: "<dark_gray>Next level: <#E8B84A><amount> coins"
+  maxed: "<#8FCB6B>Highest level! <gray>(<have>)"
+  claim-hint: "<#8FCB6B>Click to claim <white><count></white> level(s)"
+  claimed: "<#D9C78F>✦</#D9C78F> <gray>Collection <item> <gray>level <white><level></white> claimed!"
+category:
+  resources: "<#8FCB6B>Resources"
+  decorative: "<#E8A0C8>Decorative"
+  rare: "<#E8B84A>Rare finds"
+  creatures: "<#C96B6B>Creatures"
+tracker:
+  summary: "<#D9C78F>✦</#D9C78F> <gray>Your collection has <white><count></white> level reward(s) waiting. <#8FCB6B>[Open]"
+  open-hover: "<gray>Click to open your collection"
+  discovered: "<#D9C78F>✦</#D9C78F> <gray>New in your collection: <white><item></white>!"
+  discovered-more: "<#D9C78F>✦</#D9C78F> <gray>... and <white><count></white> more new finds."
+  levels: "<#D9C78F>✦</#D9C78F> <gray><white><count></white> collection level(s) reached!"
+  claim-button: "<#8FCB6B><bold>[Claim]"
+profile:
+  button: "<#D9C78F>Collections"
+  button-lore: "<gray>Discovered: <white><done></white>/<white><total>"

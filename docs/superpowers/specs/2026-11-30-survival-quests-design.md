@@ -105,3 +105,17 @@ will all be different plugins". Answers (question tool):
 - **Collections**: later, as its own plugin on the same core.
 - **Pack content**: drawn menu backgrounds, progress bar glyphs, quest/tier icons, own sounds. Textures are
   generated with Pillow (docker image `dbsdw-pillow`; the host has no pip).
+
+## Collections (owner answers 2026-12-01)
+
+- **What counts**: discover + levels. An item counts once a player picked it up, crafted it or smelted it (vanilla
+  `PICKUP` + `CRAFT_ITEM` statistics + the Progress `smelted/<item>` counter, so it counts back in time), or had it
+  in their inventory at a check (for chest loot that is never picked up from the ground). Creatures count kills
+  (`KILL_ENTITY`). The first time is a *discovery*; then levels I–V per entry with money per level, claimed by
+  clicking the entry.
+- **Categories**: resources, decorative, rare finds, creatures (all four). Each has a one-time bonus for discovering
+  every entry. Entries come from `tools/collections/generate_collections.py` with rarity classes that set the level
+  thresholds and money.
+- Own plugin **DbsdwCollections** (`collections/`) on DbsdwSurvival + DbsdwProgress: menus with the COLLECTIONS
+  background, `/collections`, a `/profile` button, chat on discovery and level-up (at most one collections check per
+  player every 10 s, since there are ~400 entries).
