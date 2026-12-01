@@ -571,6 +571,8 @@ function connect(host, port, transferIntent) {
       }
     }
   });
+  // A real client answers every play-state ping with a pong; anti-cheats (Vulcan) kick clients that do not.
+  client.on('ping', (p) => client.write('pong', { id: p.id }));
   client.on('login', (p) => {
     selfId = p.entityId;
     emit('joined', { host, port });
