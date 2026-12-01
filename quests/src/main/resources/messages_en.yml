@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 4
+version: 5
 
 tier:
   beginner: "Beginner"
@@ -128,3 +128,10 @@ theme:
   adventure: "Adventure"
   redstone: "Redstone"
   misc: "Other"
+# The info line written on the menu itself (pixel font, upper case, about 24 characters).
+line:
+  book: "<done>/<total> quests · <ready> ready"
+  tier: "<done>/<total> done · page <page>/<pages>"
+  quest: "<done>/<total> goals done"
+  quest-claimed: "completed"
+  period: "new quests in <time>"

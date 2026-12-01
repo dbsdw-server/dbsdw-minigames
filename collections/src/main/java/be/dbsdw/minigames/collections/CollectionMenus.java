@@ -42,7 +42,8 @@ final class CollectionMenus {
         int total = book.all().size();
         int found = view.totalDiscovered();
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.COLLECTIONS, messages.get(player, "menu.title"),
-                total == 0 ? 0 : (double) found / total, GOLD));
+                total == 0 ? 0 : (double) found / total, GOLD,
+                line(player, "line.main", count("found", found), count("total", total), count("count", view.totalClaimable()))));
         ItemStack head = Items.item(Material.PLAYER_HEAD, messages.get(player, "menu.head", Placeholder.unparsed("player", player.getName())),
                 List.of(messages.get(player, "menu.discovered", count("done", found), count("total", total)),
                         ui.bar(player, total == 0 ? 0 : (double) found / total, 20, GOLD),
@@ -104,7 +105,9 @@ final class CollectionMenus {
         int current = Math.max(0, Math.min(page, pages - 1));
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.COLLECTIONS,
                 messages.get(player, "menu.category-title", categoryName(player, category)),
-                entries.isEmpty() ? 0 : (double) view.discovered(category.key()) / entries.size(), GOLD));
+                entries.isEmpty() ? 0 : (double) view.discovered(category.key()) / entries.size(), GOLD,
+                line(player, "line.category", count("found", view.discovered(category.key())), count("total", entries.size()),
+                        count("page", current + 1), count("pages", pages))));
         int from = current * ENTRY_SLOTS.length;
         for (int i = 0; i < ENTRY_SLOTS.length && from + i < entries.size(); i++) {
             Entry entry = entries.get(from + i);
@@ -162,6 +165,10 @@ final class CollectionMenus {
         ItemStack item = Items.item(Names.icon(entry), Names.name(entry).color(level >= entry.maxLevel() ? GREEN : GOLD), lore);
         Items.amount(item, Math.max(1, level));
         return claimable > 0 ? Items.glow(item) : item;
+    }
+
+    private String line(Player player, String key, TagResolver... resolvers) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(messages.get(player, key, resolvers));
     }
 
     private static TagResolver count(String name, long value) {

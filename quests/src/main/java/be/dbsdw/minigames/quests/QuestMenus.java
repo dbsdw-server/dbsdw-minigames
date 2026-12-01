@@ -15,6 +15,7 @@ import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -51,7 +52,8 @@ final class QuestMenus {
         int total = book.storyCount();
         int done = snapshot.totalComplete();
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUESTS, messages.get(player, "menu.book.title"),
-                total == 0 ? 0 : (double) done / total, GOLD));
+                total == 0 ? 0 : (double) done / total, GOLD,
+                line(player, "line.book", count("done", done), count("total", total), count("ready", snapshot.ready().size()))));
 
         List<Component> headLore = new ArrayList<>();
         headLore.add(messages.get(player, "menu.book.level", texts.tierTag(player, snapshot.level())));
@@ -151,7 +153,9 @@ final class QuestMenus {
         int current = Math.max(0, Math.min(page, pages - 1));
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER,
                 messages.get(player, "menu.tier.title", Placeholder.unparsed("tier", texts.tierName(player, tier))),
-                all.isEmpty() ? 0 : (double) snapshot.complete(tier) / all.size(), QuestTexts.color(tier)));
+                all.isEmpty() ? 0 : (double) snapshot.complete(tier) / all.size(), QuestTexts.color(tier),
+                line(player, "line.tier", count("done", snapshot.complete(tier)), count("total", all.size()),
+                        count("page", current + 1), count("pages", pages))));
         String pinned = service.progress(player).pinned();
         int from = current * QUEST_SLOTS.length;
         for (int i = 0; i < QUEST_SLOTS.length && from + i < quests.size(); i++) {
@@ -238,7 +242,8 @@ final class QuestMenus {
         List<Quest> quests = snapshot.periodic(pool);
         long claimed = quests.stream().filter(q -> snapshot.state(q) == Snapshot.State.CLAIMED).count();
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER, messages.get(player, "menu.period." + key + "-title"),
-                quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD));
+                quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD,
+                line(player, "line.period", Placeholder.unparsed("time", Periods.format(Periods.left(pool, service.now()))))));
         menu.set(4, periodButton(player, ui, snapshot, pool));
         int[] slots = quests.size() <= 3 ? new int[] {20, 22, 24} : QUEST_SLOTS;
         String pinned = service.progress(player).pinned();
@@ -313,7 +318,7 @@ final class QuestMenus {
         Snapshot.State state = snapshot.state(quest);
         PlayerProgress data = service.progress(player);
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_DETAIL, texts.text(player, quest.name()),
-                snapshot.fraction(quest), QuestTexts.color(quest.tier())));
+                snapshot.fraction(quest), QuestTexts.color(quest.tier()), questLine(player, snapshot, quest)));
 
         List<Component> summary = new ArrayList<>();
         if (!quest.description().isEmpty()) {
@@ -447,6 +452,24 @@ final class QuestMenus {
 
     // ---- shared -------------------------------------------------------------------------------------------------
 
+    private String questLine(Player player, Snapshot snapshot, Quest quest) {
+        if (snapshot.state(quest) == Snapshot.State.CLAIMED) {
+            return line(player, "line.quest-claimed");
+        }
+        int done = 0;
+        for (int i = 0; i < quest.goals().size(); i++) {
+            if (snapshot.goal(quest, i) >= quest.goals().get(i).amount()) {
+                done++;
+            }
+        }
+        return line(player, "line.quest", count("done", done), count("total", quest.goals().size()));
+    }
+
+    /** A message as plain text in the viewer's language, for the info line on the menu. */
+    private String line(Player player, String key, TagResolver... resolvers) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(messages.get(player, key, resolvers));
+    }
+
     private void rewardMessage(Player player, Quest quest) {
         player.sendMessage(messages.get(player, "menu.claim.chat", texts.questTag(player, quest)));
     }
@@ -455,7 +478,7 @@ final class QuestMenus {
         return ui.bar(player, fraction, segments, color);
     }
 
-    private static net.kyori.adventure.text.minimessage.tag.resolver.TagResolver count(String name, long value) {
+    private static TagResolver count(String name, long value) {
         return Placeholder.unparsed(name, Numbers.format(value));
     }
 

@@ -20,6 +20,8 @@ import org.bukkit.inventory.ItemStack;
  */
 public final class SurvivalUi {
     public static final Key FONT = Key.key("dbsdw", "survival");
+    /** The pixel font of the info line on a menu (between the menu and the player inventory). */
+    public static final Key LINE_FONT = Key.key("dbsdw", "menu_line");
     /** Space glyphs in {@link #FONT}: back 8 px before a background, back 169 px after it. */
     static final String BEFORE_BACKGROUND = "";
     static final String AFTER_BACKGROUND = "";
@@ -99,6 +101,15 @@ public final class SurvivalUi {
      * and the percentage. Without the pack: the title followed by the percentage.
      */
     public Component title(Player player, Background background, Component title, double fraction, TextColor color) {
+        return title(player, background, title, fraction, color, null);
+    }
+
+    /**
+     * Like {@link #title(Player, Background, Component, double, TextColor)}, plus an info line written on the menu
+     * itself in the pack's pixel font (upper case, what does not fit is cut). Without the pack the line is left out:
+     * menus show the same facts in their items.
+     */
+    public Component title(Player player, Background background, Component title, double fraction, TextColor color, String line) {
         int percent = Bars.percent(fraction);
         if (!hasPack(player)) {
             return title.append(Component.text(" · " + percent + "%", NamedTextColor.DARK_GRAY));
@@ -108,7 +119,22 @@ public final class SurvivalUi {
                 .append(Component.text(Plaque.layout(background.glyph()), NamedTextColor.WHITE).font(FONT))
                 .append(Component.text(Plaque.fill(pieces), color).font(FONT))
                 .append(Component.text(Plaque.text(pieces, percent), TITLE_COLOR).font(FONT))
+                .append(infoLine(line))
                 .append(title.colorIfAbsent(TITLE_COLOR))
+                .build();
+    }
+
+    /** The info line: to its start, the text in the pixel font, and back to the title start. Empty without text. */
+    static Component infoLine(String line) {
+        String text = InfoLine.fit(line);
+        if (text.isEmpty()) {
+            return Component.empty();
+        }
+        int width = InfoLine.width(text);
+        return Component.text()
+                .append(Component.text(Plaque.shift(InfoLine.START)).font(FONT))
+                .append(Component.text(text, TITLE_COLOR).font(LINE_FONT))
+                .append(Component.text(Plaque.shift(-(InfoLine.START + width))).font(FONT))
                 .build();
     }
 

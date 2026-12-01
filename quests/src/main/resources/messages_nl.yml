@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 4
+version: 5
 
 tier:
   beginner: "Beginner"
@@ -128,3 +128,10 @@ theme:
   adventure: "Avontuur"
   redstone: "Redstone"
   misc: "Overig"
+# The info line written on the menu itself (pixel font, upper case, about 24 characters).
+line:
+  book: "<done>/<total> quests · <ready> klaar"
+  tier: "<done>/<total> klaar · p. <page>/<pages>"
+  quest: "<done>/<total> doelen klaar"
+  quest-claimed: "voltooid"
+  period: "nieuw over <time>"

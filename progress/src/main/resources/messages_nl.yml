@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 1
+version: 2
 
 rank:
   beginner: "Beginner"
@@ -30,3 +30,7 @@ profile:
     travelled: "<#D9C78F>Afgelegd: <white><value> km"
     fish: "<#D9C78F>Vissen gevangen: <white><value>"
     bred: "<#D9C78F>Dieren gefokt: <white><value>"
+# The info line written on the menu itself (pixel font, upper case, about 24 characters).
+line:
+  next: "volgende rang: <rank>"
+  top: "hoogste rang"
