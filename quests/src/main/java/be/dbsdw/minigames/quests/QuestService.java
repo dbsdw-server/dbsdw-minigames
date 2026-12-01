@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import be.dbsdw.minigames.survivalcore.Money;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -27,7 +28,6 @@ final class QuestService {
     private final ProgressService progress;
     private volatile QuestBook book;
     private final LangMessages messages;
-    private volatile String moneyCommand;
     private volatile String perkCommand;
     private volatile ZoneId zone;
     private volatile int dailyCount;
@@ -50,13 +50,12 @@ final class QuestService {
     }
 
     private void reloadConfig() {
-        moneyCommand = plugin.getConfig().getString("money-command", "eco give <player> <amount>");
         perkCommand = plugin.getConfig().getString("perk-command", "lp user <player> permission set <permission> true");
         zone = ZoneId.of(plugin.getConfig().getString("time-zone", "Europe/Brussels"));
         dailyCount = plugin.getConfig().getInt("daily.count", 3);
         weeklyCount = plugin.getConfig().getInt("weekly.count", 3);
         streakEvery = Math.max(1, plugin.getConfig().getInt("daily.streak-every", 7));
-        streakMoney = plugin.getConfig().getLong("daily.streak-money", 2500);
+        streakMoney = plugin.getConfig().getLong("daily.streak-money", 7500);
     }
 
     ZonedDateTime now() {
@@ -214,10 +213,8 @@ final class QuestService {
                         .forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest));
             }
         }
+        Money.deposit(plugin, player, reward.money());
         List<String> commands = new ArrayList<>();
-        if (reward.money() > 0) {
-            commands.add(moneyCommand.replace("<amount>", Long.toString(reward.money())));
-        }
         for (Reward.Perk perk : reward.perks()) {
             commands.add(perkCommand.replace("<permission>", perk.permission()));
         }

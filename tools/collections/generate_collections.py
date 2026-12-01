@@ -10,7 +10,15 @@ so this file only lists material and entity names.
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "economy"))
+import prices  # noqa: E402
+
+# Money per level for an item the shop prices: this share of the shop sell value of the level's amount, at least the
+# rarity's money (so cheap bulk items still pay something).
+COLLECT_RATE = 0.05
 
 RARITIES = {
     # amounts per level, money per level
@@ -18,11 +26,11 @@ RARITIES = {
     "common": ([64, 256, 1024, 4096, 16384], [50, 150, 400, 1000, 2500]),
     "uncommon": ([16, 64, 256, 1024, 4096], [75, 200, 500, 1250, 3000]),
     "scarce": ([4, 16, 64, 256, 1024], [150, 400, 1000, 2500, 6000]),
-    "rare": ([1, 3, 8, 20, 50], [250, 600, 1500, 3500, 8000]),
-    "unique": ([1], [5000]),
-    "mob": ([10, 50, 250, 1000, 5000], [50, 150, 400, 1000, 2500]),
-    "tough": ([5, 25, 100, 400, 1500], [100, 300, 800, 2000, 5000]),
-    "boss": ([1, 3, 5, 10, 25], [1500, 3000, 6000, 12000, 25000]),
+    "rare": ([1, 3, 8, 20, 50], [500, 1200, 3000, 7000, 15000]),
+    "unique": ([1], [25000]),
+    "mob": ([10, 50, 250, 1000, 5000], [100, 300, 800, 2000, 5000]),
+    "tough": ([5, 25, 100, 400, 1500], [250, 600, 1500, 4000, 10000]),
+    "boss": ([1, 3, 5, 10, 25], [5000, 10000, 20000, 40000, 80000]),
 }
 COLOURS = ["WHITE", "ORANGE", "MAGENTA", "LIGHT_BLUE", "YELLOW", "LIME", "PINK", "GRAY", "LIGHT_GRAY", "CYAN",
            "PURPLE", "BLUE", "BROWN", "GREEN", "RED", "BLACK"]
@@ -114,11 +122,25 @@ def creatures() -> dict[str, str]:
     return mobs
 
 
+def level_money(material: str, rarity: str) -> list[int] | None:
+    """Money per level from the shop price, or None to use the rarity's money."""
+    sell = prices.sell(material)
+    if sell is None:
+        return None
+    levels, base = RARITIES[rarity]
+    money, last = [], 0
+    for amount, floor in zip(levels, base):
+        value = max(prices.nice(max(floor, amount * sell * COLLECT_RATE)), last + 10)
+        money.append(value)
+        last = value
+    return money if money != base else None
+
+
 CATEGORIES = [
-    ("resources", "IRON_INGOT", 10000, resources, "items"),
-    ("decorative", "PINK_TULIP", 15000, decorative, "items"),
-    ("rare", "MUSIC_DISC_CAT", 25000, rare, "items"),
-    ("creatures", "ZOMBIE_HEAD", 20000, creatures, "creatures"),
+    ("resources", "IRON_INGOT", 25000, resources, "items"),
+    ("decorative", "PINK_TULIP", 40000, decorative, "items"),
+    ("rare", "MUSIC_DISC_CAT", 100000, rare, "items"),
+    ("creatures", "ZOMBIE_HEAD", 60000, creatures, "creatures"),
 ]
 
 
@@ -143,7 +165,8 @@ def main() -> None:
             if ident in seen:
                 raise SystemExit(f"{subject} is in two categories")
             seen.add(ident)
-            lines.append(f"      {subject}: {rarity}")
+            money = level_money(subject, rarity) if kind == "items" else None
+            lines.append(f"      {subject}: {{rarity: {rarity}, money: {money}}}" if money else f"      {subject}: {rarity}")
         total += len(entries)
         print(f"  {key}: {len(entries)}")
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")

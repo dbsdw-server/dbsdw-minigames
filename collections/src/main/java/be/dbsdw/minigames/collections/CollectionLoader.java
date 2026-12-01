@@ -16,7 +16,7 @@ import org.bukkit.configuration.ConfigurationSection;
  *   resources:
  *     icon: IRON_INGOT
  *     complete-money: 10000
- *     items: {COBBLESTONE: common, DIAMOND: rare}
+ *     items: {COBBLESTONE: common, DIAMOND: {rarity: scarce, money: [400, 1600, 6300, 25000, 100000]}}
  *   creatures:
  *     icon: ZOMBIE_HEAD
  *     creatures: {ZOMBIE: mob, WITHER: boss}
@@ -76,12 +76,15 @@ final class CollectionLoader {
                 if (problem != null) {
                     throw new IllegalArgumentException(problem);
                 }
-                String rarity = list.getString(subject, "");
+                // "ITEM: rarity" or "ITEM: {rarity: common, money: [...]}" (money from the shop price)
+                ConfigurationSection own = list.getConfigurationSection(subject);
+                String rarity = own != null ? own.getString("rarity", "") : list.getString(subject, "");
                 ConfigurationSection r = rarities.getConfigurationSection(rarity);
                 if (r == null) {
                     throw new IllegalArgumentException("unknown rarity " + rarity);
                 }
-                entries.add(new Entry(id, category, kind, name, longs(r.getLongList("levels")), longs(r.getLongList("money"))));
+                long[] money = own != null && own.isList("money") ? longs(own.getLongList("money")) : longs(r.getLongList("money"));
+                entries.add(new Entry(id, category, kind, name, longs(r.getLongList("levels")), money));
             } catch (IllegalArgumentException e) {
                 problems.add(category + "/" + subject + ": " + e.getMessage());
             }

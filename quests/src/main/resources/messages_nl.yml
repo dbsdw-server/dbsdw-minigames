@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 6
+version: 7
 
 tier:
   beginner: "Beginner"
@@ -75,7 +75,7 @@ menu:
   reward:
     title: "<#D9C78F>Beloning"
     header: "<#D9C78F>Beloning:"
-    money: "<dark_gray>• <#E8B84A><amount> munten"
+    money: "<dark_gray>• <#E8B84A>$<amount>"
     item: "<dark_gray>• <white><amount>× <item>"
     perk: "<dark_gray>• <#B07CD8>Extraatje: <perk>"
   claim:
@@ -106,7 +106,7 @@ admin:
   usage: "<gray>/quests admin reload | reset <player>"
 streak:
   day: "<#D9C78F>✦</#D9C78F> <gray>Alle dagquests klaar! Reeks: <white><streak></white> dag(en)."
-  bonus: "<#E8B84A>✦ Reeks van <streak> dagen! Bonus: <amount> munten."
+  bonus: "<#E8B84A>✦ Reeks van <streak> dagen! Bonus: $<amount>."
 theme:
   mining: "Mijnbouw"
   farming: "Landbouw"

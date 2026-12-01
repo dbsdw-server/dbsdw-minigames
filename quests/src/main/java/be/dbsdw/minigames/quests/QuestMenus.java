@@ -242,7 +242,7 @@ final class QuestMenus {
         Menu menu = new Menu(6, ui.title(player, SurvivalUi.Background.QUEST_TIER, messages.get(player, "menu.period." + key + "-title"),
                 quests.isEmpty() ? 0 : (double) claimed / quests.size(), GOLD));
         menu.set(4, periodButton(player, ui, snapshot, pool));
-        int[] slots = quests.size() <= 3 ? new int[] {20, 22, 24} : QUEST_SLOTS;
+        int[] slots = QUEST_SLOTS;
         String pinned = service.progress(player).pinned();
         if (quests.isEmpty()) {
             menu.set(22, Items.item(Material.BARRIER, messages.get(player, "menu.period.none")));

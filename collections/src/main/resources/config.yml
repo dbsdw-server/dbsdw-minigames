@@ -1,3 +1,2 @@
 # DbsdwCollections. Entries are in collections.yml (generated; reload: /collections admin reload).
-# Console command that pays money; <player> and <amount> are filled in.
-money-command: "eco give <player> <amount>"
+# Money is paid through the server economy (Vault: EssentialsC), silently.

@@ -1,18 +1,18 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 3
+version: 4
 
 menu:
   title: "Collections"
   head: "<#D9C78F><player>'s collection"
   discovered: "<gray>Discovered: <white><done></white>/<white><total></white>"
   claimable: "<#8FCB6B>Rewards to claim: <white><count>"
-  bonus: "<gray>Discover everything: <#E8B84A><amount> coins"
-  bonus-ready: "<#8FCB6B>Complete! Right-click for <#E8B84A><amount> coins"
+  bonus: "<gray>Discover everything: <#E8B84A>$<amount>"
+  bonus-ready: "<#8FCB6B>Complete! Right-click for <#E8B84A>$<amount>"
   bonus-done: "<#8FCB6B>✔ Completed"
   open-hint: "<#D9C78F>Click to open"
   category-title: "<category>"
-  category-claimed: "<#D9C78F>✦</#D9C78F> <gray>You completed <category><gray>! Bonus: <#E8B84A><amount> coins"
+  category-claimed: "<#D9C78F>✦</#D9C78F> <gray>You completed <category><gray>! Bonus: <#E8B84A>$<amount>"
   profile: "<#D9C78F>Your profile"
   close: "<#C9A26B>Close"
   back: "<#C9A26B>Back"
@@ -25,7 +25,7 @@ menu:
   level-none: "<gray>Level <white>-</white><dark_gray>/<max>"
   collected: "<gray>Collected: <white><have></white><dark_gray>/</dark_gray><white><need>"
   defeated: "<gray>Defeated: <white><have></white><dark_gray>/</dark_gray><white><need>"
-  next-reward: "<dark_gray>Next level: <#E8B84A><amount> coins"
+  next-reward: "<dark_gray>Next level: <#E8B84A>$<amount>"
   maxed: "<#8FCB6B>Highest level! <gray>(<have>)"
   claim-hint: "<#8FCB6B>Click to claim <white><count></white> level(s)"
   claimed: "<#D9C78F>✦</#D9C78F> <gray>Collection <item> <gray>level <white><level></white> claimed!"

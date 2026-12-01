@@ -12,22 +12,31 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "economy"))
+import prices  # noqa: E402
 
 TIERS = ["beginner", "apprentice", "skilled", "expert", "master"]
 ROMAN = ["I", "II", "III", "IV", "V"]
-MONEY = [150, 400, 1000, 3000, 9000]
-# Perks for a few milestone quests; check the permission names on the server (EssentialsC + LuckPerms).
+# Money: worked out from the shop prices (tools/economy/prices.py), see reward_money().
+BASE = [100, 300, 800, 2000, 5000]      # per quest, by tier
+EFFORT = [150, 400, 1000, 2500, 6000]   # per goal that yields nothing to sell (travel, advancements, XP, armour)
+POOL_FACTOR = {"story": 1.0, "daily": 0.5, "weekly": 1.5}
+PROCESS_RATE = 0.15                     # crafting, smelting, placing: the materials go in, so a small share
+# Perks for milestone quests: EssentialsC commands that default players do not have (checked 2026-12-01).
 PERKS = {
-    "apprentice": ("essentials.workbench", "/craft"),
-    "skilled": ("essentials.hat", "/hat"),
-    "expert": ("essentials.enderchest", "/enderchest"),
-    "master": ("essentials.anvil", "/anvil"),
+    "apprentice": ("essentialsc.craftingtable", "/craftingtable"),
+    "skilled": ("essentialsc.stonecutter", "/stonecutter"),
+    "expert": ("essentialsc.enderchest", "/enderchest"),
+    "master": ("essentialsc.anvil", "/anvil"),
 }
 KM = 100_000  # statistics count centimetres
 
 QUESTS: list[dict] = []
 IDS: set[str] = set()
+UNPRICED: set[str] = set()
 
 
 def b(name: str) -> str:
@@ -46,47 +55,115 @@ def t(en: str, nl: str) -> dict:
     return {"en": en, "nl": nl}
 
 
+def worth(material: str, units: float, rate: float) -> float:
+    value = prices.sell(material)
+    if value is None:
+        UNPRICED.add(material)
+        return 0.0
+    return value * units * rate
+
+
+def reward_money(tier: int, goals: list[dict], pool: str) -> int:
+    """Base + what the goals are worth: gathered produce, handed-in items, or effort for goals without produce."""
+    total = BASE[tier]
+    handed_in = 0.0
+    for g in goals:
+        total += g.get("_worth", 0.0) + g.get("_effort", 0) * EFFORT[tier]
+        handed_in += g.get("_deliver", 0.0)
+    # The pool factor scales the work part only: a hand-in always pays its full rate, or selling would beat it.
+    return prices.nice(total * POOL_FACTOR[pool] + handed_in)
+
+
+ITEM_SHARE = 0.5  # reward items are worth at most this share of the quest's money (shop sell value)
+SWAP_DOWN = {"NETHERITE_INGOT": "NETHERITE_SCRAP 1", "NETHERITE_SCRAP": "DIAMOND 4", "DIAMOND": "IRON_INGOT 8",
+             "GOLDEN_APPLE": "GOLDEN_CARROT 8", "EMERALD": "GOLD_INGOT 4", "EXPERIENCE_BOTTLE": "LAPIS_LAZULI 16"}
+
+
+def cap_items(items: list[str], money: int) -> list[str]:
+    """Halves amounts (and swaps single expensive items for cheaper ones) until the items fit ITEM_SHARE of money."""
+    parsed = []
+    for entry in items:
+        material, _, count = entry.partition(" ")
+        parsed.append([material, int(count or 1)])
+
+    def value() -> float:
+        return sum((prices.sell(m) or 0) * n for m, n in parsed)
+
+    for _ in range(20):
+        if value() <= money * ITEM_SHARE:
+            break
+        parsed.sort(key=lambda it: -(prices.sell(it[0]) or 0) * it[1])
+        top = parsed[0]
+        if top[1] > 1:
+            top[1] //= 2
+        elif top[0] in SWAP_DOWN:
+            material, count = SWAP_DOWN[top[0]].split()
+            parsed[0] = [material, int(count)]
+        else:
+            parsed.pop(0)
+            if not parsed:
+                break
+    return [f"{m} {n}" for m, n in parsed]
+
+
 def quest(qid: str, tier: int, theme: str, icon: str, name: dict, desc: dict, goals: list[dict],
           money: int | None = None, items: list[str] | None = None, perk: str | None = None,
           pool: str = "story") -> None:
     if qid in IDS:
         raise SystemExit(f"duplicate quest id {qid}")
     IDS.add(qid)
-    reward: dict = {"money": money if money is not None else MONEY[tier]}
+    reward: dict = {"money": money if money is not None else reward_money(tier, goals, pool)}
+    items = cap_items(items or [], reward["money"])
     if items:
         reward["items"] = items
     if perk:
         permission, label = PERKS[perk]
         reward["perks"] = [{"permission": permission, "name": t(label, label)}]
+    clean = [{k: v for k, v in g.items() if not k.startswith("_")} for g in goals]
     entry = {"tier": TIERS[tier], "theme": theme, "icon": icon, "name": name, "description": desc,
-             "goals": {f"g{n + 1}": g for n, g in enumerate(goals)}, "reward": reward}
+             "goals": {f"g{n + 1}": g for n, g in enumerate(clean)}, "reward": reward}
     if pool != "story":
         entry["pool"] = pool
     QUESTS.append({"id": qid, **entry})
 
 
-def stat(stat_name: str, of: list[str] | None, amount: int, text: dict, per: int = 1) -> dict:
+def valued(goal: dict, amount: int, produce: tuple | None, effort: float) -> dict:
+    """produce = (material, units per counted thing[, rate]): paid as gathered produce; otherwise effort."""
+    if produce and prices.sell(produce[0]) is not None:
+        material, units, *rate = produce
+        goal["_worth"] = worth(material, units * amount, rate[0] if rate else prices.GATHER_RATE)
+    else:
+        if produce:
+            UNPRICED.add(produce[0])
+        goal["_effort"] = effort
+    return goal
+
+
+def stat(stat_name: str, of: list[str] | None, amount: int, text: dict, per: int = 1,
+         produce: tuple | None = None, effort: float = 1) -> dict:
     g: dict = {"stat": stat_name, "amount": amount, "text": text}
     if of:
         g["of"] = of
     if per != 1:
         g["per"] = per
-    return g
+    return valued(g, amount, produce, effort)
 
 
-def counter(name: str | list[str], amount: int, text: dict, per: int = 1) -> dict:
+def counter(name: str | list[str], amount: int, text: dict, per: int = 1,
+            produce: tuple | None = None, effort: float = 1) -> dict:
     g: dict = {"counter": name, "amount": amount, "text": text}
     if per != 1:
         g["per"] = per
-    return g
+    return valued(g, amount, produce, effort)
 
 
 def deliver(material: str, amount: int, text: dict) -> dict:
-    return {"deliver": material, "amount": amount, "text": text}
+    return {"deliver": material, "amount": amount, "text": text,
+            "_deliver": worth(material, amount, prices.DELIVER_RATE)}
 
 
-def adv(key: str, text: dict) -> dict:
-    return {"advancement": key, "text": text}
+def adv(key: str, text: dict, effort: float = 1) -> dict:
+    return {"advancement": key, "text": text, "_effort": effort}
 
 
 def scale(base: int, step: int, factors=(1, 3, 8, 20, 50)) -> int:
@@ -108,6 +185,10 @@ ORES = [
     ("quartz", ["NETHER_QUARTZ_ORE"], None, "QUARTZ", range(2, 4), 64, "Quartz", "Kwarts", "QUARTZ"),
     ("debris", ["ANCIENT_DEBRIS"], "netherite_scrap", "NETHERITE_SCRAP", range(3, 5), 4, "Netherite", "Netheriet", "NETHERITE_SCRAP"),
 ]
+# What mining one ore block yields on average (no Fortune).
+ORE_YIELD = {"coal": ("COAL", 1), "copper": ("RAW_COPPER", 3.5), "iron": ("RAW_IRON", 1), "gold": ("RAW_GOLD", 1),
+             "redstone": ("REDSTONE", 4.5), "lapis": ("LAPIS_LAZULI", 6), "diamond": ("DIAMOND", 1),
+             "emerald": ("EMERALD", 1), "quartz": ("QUARTZ", 1), "debris": ("ANCIENT_DEBRIS", 1)}
 ORE_WORDS = [("Finder", "zoeker"), ("Digger", "graver"), ("Miner", "mijner"), ("Expert", "expert"), ("Legend", "legende")]
 ORE_REWARD = ["TORCH 32", "IRON_PICKAXE 1", "GOLDEN_APPLE 2", "DIAMOND 4", "NETHERITE_INGOT 1"]
 
@@ -116,9 +197,11 @@ def ores() -> None:
     for key, blocks, smelted, drop, tiers, base, en, nl, icon in ORES:
         for step, tier in enumerate(tiers):
             mined = scale(base, step)
-            goals = [stat("MINE_BLOCK", blocks, mined, t(f"Mine {en.lower()} ore", f"Mine {nl.lower()}erts"))]
+            goals = [stat("MINE_BLOCK", blocks, mined, t(f"Mine {en.lower()} ore", f"Mine {nl.lower()}erts"),
+                          produce=ORE_YIELD[key])]
             if smelted:
-                goals.append(counter(f"smelted/{smelted}", mined // 2, t(f"Smelt {i(smelted)}", f"Smelt {i(smelted)}")))
+                goals.append(counter(f"smelted/{smelted}", mined // 2, t(f"Smelt {i(smelted)}", f"Smelt {i(smelted)}"),
+                                     produce=(smelted.upper(), 1, PROCESS_RATE)))
             goals.append(deliver(drop, max(1, mined // 4), t(f"Hand in {i(drop)}", f"Lever {i(drop)} in")))
             word_en, word_nl = ORE_WORDS[tier]
             quest(f"ore-{key}-{step + 1}", tier, "mining", icon,
@@ -142,7 +225,7 @@ def wood() -> None:
             quest(f"wood-{key}-{step + 1}", step, "woodcutting", log,
                   t(f"{en} {word_en}", f"{nl} {word_nl}" if step else f"{nl}{word_nl}"),
                   t(f"Chop {en.lower()} trees and plant new ones.", f"Hak {nl.lower()} bomen en plant nieuwe."),
-                  [stat("MINE_BLOCK", [log], [64, 256, 1024][step], t(f"Chop {b(log)}", f"Hak {b(log)}")),
+                  [stat("MINE_BLOCK", [log], [64, 256, 1024][step], t(f"Chop {b(log)}", f"Hak {b(log)}"), produce=(log, 1)),
                    counter("trees_planted", [8, 32, 128][step], t("Plant saplings", "Plant boompjes")),
                    deliver(planks, [64, 128, 256][step], t(f"Hand in {b(planks)}", f"Lever {b(planks)} in"))],
                   items=[["BREAD 16", "IRON_AXE 1", "DIAMOND_AXE 1"][step]])
@@ -171,6 +254,21 @@ def name(material: str) -> str:
     return b(material) if material in BLOCK_DROPS else i(material)
 
 
+# What one harvest yields on average.
+CROP_YIELD = {"wheat": ("WHEAT", 1), "carrots": ("CARROT", 2.5), "potatoes": ("POTATO", 2.5), "beetroots": ("BEETROOT", 1),
+              "melon": ("MELON_SLICE", 5), "pumpkin": ("PUMPKIN", 1), "sugar_cane": ("SUGAR_CANE", 1),
+              "cocoa": ("COCOA_BEANS", 2.5), "nether_wart": ("NETHER_WART", 2.5), "sweet_berries": ("SWEET_BERRIES", 2.5),
+              "bamboo": ("BAMBOO", 1), "kelp": ("KELP", 1), "cactus": ("CACTUS", 1)}
+# Delivered items that hold several harvests (a hay bale is 9 wheat).
+PER_DELIVERED = {"HAY_BLOCK": 9, "DRIED_KELP_BLOCK": 9}
+
+
+def hand_in(harvested: int, per_harvest: float, delivered: str) -> int:
+    """A quarter of what the harvests yield, in delivered items."""
+    units = PER_DELIVERED.get(delivered, 1)
+    return max(1 if units > 1 else 4, int(harvested * per_harvest * 0.25 / units))
+
+
 FARM_WORDS = [("Patch", "veldje"), ("Field", "akker"), ("Farm", "boerderij"), ("Estate", "landgoed"), ("Empire", "imperium")]
 
 
@@ -179,12 +277,14 @@ def crops() -> None:
         for step, tier in enumerate(tiers):
             amount = scale(base, step)
             text = t(f"Harvest ripe {en.lower()}", f"Oogst rijpe {nl.lower()}")
-            harvest = counter(target, amount, text) if kind == "counter" else stat("MINE_BLOCK", [target], amount, text)
+            produce = CROP_YIELD[key]
+            harvest = (counter(target, amount, text, produce=produce) if kind == "counter"
+                       else stat("MINE_BLOCK", [target], amount, text, produce=produce))
             word_en, word_nl = FARM_WORDS[tier]
             quest(f"crop-{key}-{step + 1}", tier, "farming", icon,
                   t(f"{en} {word_en}", f"{nl}{word_nl}"),
                   t(f"Grow {en.lower()} and keep the harvest coming.", f"Kweek {nl.lower()} en blijf oogsten."),
-                  [harvest, deliver(drop, max(4, amount // 4), t(f"Hand in {name(drop)}", f"Lever {name(drop)} in"))],
+                  [harvest, deliver(drop, hand_in(amount, produce[1], drop), t(f"Hand in {name(drop)}", f"Lever {name(drop)} in"))],
                   items=[["BONE_MEAL 16", "BONE_MEAL 64", "GOLDEN_CARROT 16", "DIAMOND_HOE 1", "NETHERITE_INGOT 1"][tier]])
 
 
@@ -211,7 +311,8 @@ def mobs() -> None:
     for entity, drop, tiers, base in MOBS:
         for step, tier in enumerate(tiers):
             kills = scale(base, step, (1, 3, 6, 12, 25))
-            goals = [stat("KILL_ENTITY", [entity], kills, t(f"Defeat {e(entity)}", f"Versla {e(entity)}"))]
+            goals = [stat("KILL_ENTITY", [entity], kills, t(f"Defeat {e(entity)}", f"Versla {e(entity)}"),
+                          produce=(drop, 1) if drop else None, effort=1 if tier < 4 else 2)]
             if drop:
                 goals.append(deliver(drop, max(1, kills // 2 if drop != "TOTEM_OF_UNDYING" else 1),
                                      t(f"Hand in {i(drop)}", f"Lever {i(drop)} in")))
@@ -230,7 +331,7 @@ def fishing() -> None:
     names = [t("Bobber Watcher", "Dobberkijker"), t("Patient Angler", "Geduldige visser"),
              t("Sea Harvester", "Zee-oogster"), t("Master Angler", "Meestervisser"), t("Lord of the Tides", "Heer van de getijden")]
     for tier in range(5):
-        goals = [stat("FISH_CAUGHT", None, [10, 50, 150, 400, 1000][tier], t("Catch fish", "Vang vissen")),
+        goals = [stat("FISH_CAUGHT", None, [10, 50, 150, 400, 1000][tier], t("Catch fish", "Vang vissen"), produce=("COD", 1)),
                  deliver(fish[tier], [5, 16, 16, 8, 64][tier], t(f"Hand in {i(fish[tier])}", f"Lever {i(fish[tier])} in"))]
         if tier == 0:
             goals.append(adv("minecraft:husbandry/fishy_business", t("Catch your first fish", "Vang je eerste vis")))
@@ -238,7 +339,7 @@ def fishing() -> None:
             goals.append(adv("minecraft:husbandry/tactical_fishing", t("Catch a fish with a bucket", "Vang een vis met een emmer")))
         quest(f"fish-{tier + 1}", tier, "fishing", "FISHING_ROD", names[tier],
               t("Cast your line and wait for the bite.", "Gooi je lijn uit en wacht op beet."), goals,
-              items=[["COOKED_COD 16", "FISHING_ROD 1", "NAME_TAG 2", "HEART_OF_THE_SEA 1", "TRIDENT 1"][tier]])
+              items=[["COOKED_COD 16", "FISHING_ROD 1", "NAME_TAG 2", "NAUTILUS_SHELL 2", "DIAMOND 4"][tier]])
 
 
 def animals() -> None:
@@ -288,7 +389,7 @@ def travel() -> None:
               t(f"Treasure Seeker {ROMAN[tier]}", f"Schattenzoeker {ROMAN[tier]}"),
               t("Find chests nobody opened before you.", "Vind kisten die nog niemand opende."),
               [counter("loot_chests", amount, t("Loot new chests", "Plunder nieuwe kisten"))],
-              items=[["MAP 2", "SPYGLASS 1", "GOLDEN_APPLE 2", "DIAMOND 4", "ENCHANTED_GOLDEN_APPLE 1"][tier]])
+              items=[["MAP 2", "SPYGLASS 1", "GOLDEN_APPLE 2", "DIAMOND 4", "GOLDEN_APPLE 3"][tier]])
 
 
 BUILD = [
@@ -309,7 +410,8 @@ def building() -> None:
             quest(f"build-{block.lower()}-{step + 1}", tier, "building", block,
                   t(f"{b(block)} {word_en}", f"{b(block)}-{word_nl.lower()}"),
                   t("Build something worth showing off.", "Bouw iets om mee uit te pakken."),
-                  [stat("USE_ITEM", [block], amount, t(f"Place {b(block)}", f"Plaats {b(block)}")),
+                  [stat("USE_ITEM", [block], amount, t(f"Place {b(block)}", f"Plaats {b(block)}"),
+                        produce=(block, 1, PROCESS_RATE)),
                    deliver(block, amount // 8, t(f"Hand in {b(block)}", f"Lever {b(block)} in"))],
                   items=[["TORCH 32", "SCAFFOLDING 32", "SPYGLASS 1", "DIAMOND 4", "NETHERITE_INGOT 1"][tier]])
 
@@ -341,7 +443,8 @@ def crafting() -> None:
             quest(f"craft-{item.lower()}-{step + 1}", tier, "crafting", item,
                   t(f"{name} {word_en}", f"{name}-{word_nl.lower()}"),
                   t("A good crafter never runs out of work.", "Een goede maker heeft altijd werk."),
-                  [stat("CRAFT_ITEM", [item], amounts[step], t(f"Craft {name}", f"Maak {name}"))],
+                  [stat("CRAFT_ITEM", [item], amounts[step], t(f"Craft {name}", f"Maak {name}"),
+                        produce=(item, 1, PROCESS_RATE))],
                   items=[["COAL 16", "IRON_INGOT 8", "GOLD_INGOT 8", "DIAMOND 4", "NETHERITE_INGOT 1"][tier]])
 
 
@@ -360,7 +463,8 @@ def cooking() -> None:
             quest(f"smelt-{item}-{step + 1}", tier, "cooking", "FURNACE",
                   t(f"{name} Kitchen {ROMAN[step]}", f"{name}-keuken {ROMAN[step]}"),
                   t("Keep the furnaces burning.", "Hou de ovens brandend."),
-                  [counter(f"smelted/{item}", amount, t(f"Smelt or cook {name}", f"Smelt of bak {name}"))],
+                  [counter(f"smelted/{item}", amount, t(f"Smelt or cook {name}", f"Smelt of bak {name}"),
+                           produce=(item.upper(), 1, PROCESS_RATE))],
                   items=[["COAL 16", "COAL 32", "BLAST_FURNACE 1"][step]])
     quest("eat-golden", 3, "cooking", "GOLDEN_APPLE", t("Golden Feast", "Gouden feestmaal"),
           t("Only the best on your plate.", "Alleen het beste op je bord."),
@@ -369,7 +473,7 @@ def cooking() -> None:
     quest("balanced-diet", 4, "cooking", "CAKE", t("A Balanced Diet", "Gevarieerd eten"),
           t("Taste everything this world has to offer.", "Proef alles wat deze wereld te bieden heeft."),
           [adv("minecraft:husbandry/balanced_diet", t("Eat everything that can be eaten", "Eet alles wat eetbaar is")),
-           stat("CAKE_SLICES_EATEN", None, 50, t("Eat cake slices", "Eet stukken taart"))], items=["ENCHANTED_GOLDEN_APPLE 1"])
+           stat("CAKE_SLICES_EATEN", None, 50, t("Eat cake slices", "Eet stukken taart"))], items=["GOLDEN_APPLE 3"])
 
 
 ENCHANTS = [
@@ -395,7 +499,7 @@ def enchanting() -> None:
         quest(f"enchanter-{tier + 1}", tier, "enchanting", "ENCHANTING_TABLE",
               t(f"Enchanter {ROMAN[tier]}", f"Betoveraar {ROMAN[tier]}"),
               t("Lapis, books and a little magic.", "Lapis, boeken en een beetje magie."), goals,
-              items=[["LAPIS_LAZULI 16", "BOOKSHELF 8", "EXPERIENCE_BOTTLE 16", "EXPERIENCE_BOTTLE 64", "ENCHANTED_GOLDEN_APPLE 1"][tier]])
+              items=[["LAPIS_LAZULI 16", "BOOKSHELF 8", "EXPERIENCE_BOTTLE 16", "EXPERIENCE_BOTTLE 32", "GOLDEN_APPLE 3"][tier]])
     seen: dict[str, int] = {}
     for ench, tier, level, en, nl in ENCHANTS:
         seen[ench] = seen.get(ench, 0) + 1
@@ -445,7 +549,7 @@ def gear() -> None:
             ("netherite", 4, None, "Cover Me in Debris", "Bedek me met puin"),
             ("netherite", 4, ("mending", 1), "Endless Armour", "Eeuwig harnas")]
     for n, (material, tier, ench, en, nl) in enumerate(sets):
-        goal = {"wear": ARMOUR[material], "amount": 4,
+        goal = {"wear": ARMOUR[material], "amount": 4, "_effort": 2,
                 "text": t(f"Wear a full {material} set", f"Draag een volledig {material} harnas")}
         if ench:
             goal["with"] = {"enchant": ench[0], "level": ench[1]}
@@ -453,7 +557,7 @@ def gear() -> None:
                              f"Draag een volledig {material} harnas, elk stuk met {ench[0]} {ROMAN[ench[1] - 1]}")
         quest(f"gear-{material}-{n + 1}", tier, "gear", ARMOUR[material][1], t(en, nl),
               t("Dress for the danger ahead.", "Kleed je naar het gevaar dat komt."), [goal],
-              items=[["IRON_INGOT 4", "SHIELD 1", "DIAMOND 2", "DIAMOND 8", "NETHERITE_INGOT 2"][tier]])
+              items=[["IRON_INGOT 4", "SHIELD 1", "DIAMOND 2", "DIAMOND 8", "NETHERITE_SCRAP 1"][tier]])
     quest("gear-elytra", 3, "gear", "ELYTRA", t("Wings of the End", "Vleugels van het End"),
           t("Wear wings and take off.", "Draag vleugels en stijg op."),
           [{"wear": ["ELYTRA"], "amount": 1, "text": t(f"Wear {i('elytra')}", f"Draag {i('elytra')}")},
@@ -474,7 +578,7 @@ def trading() -> None:
               t("Villagers drive a hard bargain.", "Dorpelingen zijn harde onderhandelaars."),
               [stat("TRADED_WITH_VILLAGER", None, amount, t("Trade with villagers", "Handel met dorpelingen")),
                deliver("EMERALD", [8, 32, 64, 128][step], t(f"Hand in {i('emerald')}", f"Lever {i('emerald')} in"))],
-              items=[["BREAD 16", "BELL 1", "EMERALD_BLOCK 2", "TOTEM_OF_UNDYING 1"][step]])
+              items=[["BREAD 16", "EMERALD 8", "EMERALD_BLOCK 2", "EMERALD 16"][step]])
     for step, (tier, amount) in enumerate([(2, 1), (3, 5)]):
         quest(f"cure-{step + 1}", tier, "trading", "GOLDEN_APPLE",
               t(f"Village Doctor {ROMAN[step]}", f"Dorpsdokter {ROMAN[step]}"),
@@ -488,7 +592,7 @@ def trading() -> None:
         quest(f"raid-{step + 1}", tier, "trading", "CROSSBOW",
               t(f"Village Defender {ROMAN[step]}", f"Dorpsverdediger {ROMAN[step]}"),
               t("When the pillagers come, stand your ground.", "Als de plunderaars komen, hou stand."), goals,
-              items=[["TOTEM_OF_UNDYING 1", "NETHERITE_INGOT 1"][step]])
+              items=[["EMERALD 16", "NETHERITE_INGOT 1"][step]])
 
 
 def experience() -> None:
@@ -500,7 +604,7 @@ def experience() -> None:
               t("Experience is the best teacher.", "Ervaring is de beste leraar."),
               [{"level": levels[tier], "text": t(f"Reach level {levels[tier]}", f"Haal niveau {levels[tier]}")},
                counter("xp_collected", collected[tier], t("Collect experience points", "Verzamel ervaringspunten"))],
-              items=[["EXPERIENCE_BOTTLE 8", "EXPERIENCE_BOTTLE 16", "EXPERIENCE_BOTTLE 32", "EXPERIENCE_BOTTLE 64", "EXPERIENCE_BOTTLE 128"][tier]])
+              items=[["EXPERIENCE_BOTTLE 8", "EXPERIENCE_BOTTLE 16", "EXPERIENCE_BOTTLE 32", "EXPERIENCE_BOTTLE 32", "EXPERIENCE_BOTTLE 48"][tier]])
     for tier, amount in [(1, 5), (2, 25), (3, 75)]:
         quest(f"repair-{tier}", tier, "crafting", "ANVIL", t(f"Patch It Up {ROMAN[tier - 1]}", f"Oplappen {ROMAN[tier - 1]}"),
               t("Why throw it away when you can fix it?", "Waarom weggooien als je het kunt maken?"),
@@ -550,12 +654,12 @@ MILESTONES = [
 
 def milestones() -> None:
     for qid, tier, theme, icon, en, nl, key, (a_en, a_nl), extra, perk in MILESTONES:
-        goals = [adv(key, t(a_en, a_nl))]
+        goals = [adv(key, t(a_en, a_nl), effort=2)]
         if extra:
             _, stat_name, of, amount, (x_en, x_nl) = extra
             goals.append(stat(stat_name, of, amount, t(x_en, x_nl)))
         quest(f"milestone-{qid}", tier, theme, icon, t(en, nl), t("A moment worth remembering.", "Een moment om te onthouden."),
-              goals, money=MONEY[tier] * 2, perk=perk)
+              goals, perk=perk)
     quest("milestone-first-craft", 1, "crafting", "CRAFTING_TABLE", t("Handy", "Handig"),
           t("Crafting opens every door.", "Met maken open je elke deur."),
           [stat("CRAFT_ITEM", ["CRAFTING_TABLE"], 1, t(f"Craft {b('crafting_table')}", f"Maak {b('crafting_table')}")),
@@ -601,7 +705,7 @@ WEEKLY = [
         stat("KILL_ENTITY", ["ENDERMAN"], s(10), t(f"Defeat {e('enderman')}", f"Versla {e('enderman')}"))]),
     ("farmer", "farming", "HAY_BLOCK", "Harvest Festival", "Oogstfeest", lambda s: [
         counter("harvested", s(400), t("Harvest ripe crops", "Oogst rijpe gewassen")),
-        deliver("HAY_BLOCK", s(16), t(f"Hand in {b('hay_block')}", f"Lever {b('hay_block')} in"))]),
+        deliver("HAY_BLOCK", s(4), t(f"Hand in {b('hay_block')}", f"Lever {b('hay_block')} in"))]),
     ("angler", "fishing", "FISHING_ROD", "Fishing Week", "Visweek", lambda s: [
         stat("FISH_CAUGHT", None, s(50), t("Catch fish", "Vang vissen"))]),
     ("traveller", "exploring", "COMPASS", "Travel Week", "Reisweek", lambda s: [
@@ -611,16 +715,16 @@ WEEKLY = [
         stat("USE_ITEM", ["STONE_BRICKS", "BRICKS", "DEEPSLATE_TILES", "QUARTZ_BLOCK", "GLASS", "OAK_PLANKS", "SPRUCE_PLANKS"], s(1000), t("Place building blocks", "Plaats bouwblokken"))]),
     ("smith", "cooking", "BLAST_FURNACE", "Forge Week", "Smidseweek", lambda s: [
         counter("smelted", s(300), t("Smelt or cook anything", "Smelt of bak iets")),
-        deliver("IRON_BLOCK", s(4), t(f"Hand in {b('iron_block')}", f"Lever {b('iron_block')} in"))]),
+        deliver("IRON_BLOCK", s(1), t(f"Hand in {b('iron_block')}", f"Lever {b('iron_block')} in"))]),
     ("merchant", "trading", "EMERALD_BLOCK", "Trade Week", "Handelsweek", lambda s: [
         stat("TRADED_WITH_VILLAGER", None, s(30), t("Trade with villagers", "Handel met dorpelingen")),
-        deliver("EMERALD", s(32), t(f"Hand in {i('emerald')}", f"Lever {i('emerald')} in"))]),
+        deliver("EMERALD", s(12), t(f"Hand in {i('emerald')}", f"Lever {i('emerald')} in"))]),
     ("mage", "enchanting", "ENCHANTED_BOOK", "Magic Week", "Magieweek", lambda s: [
         counter("enchanted", s(15), t("Enchant items", "Betover items")),
         counter("brewed", s(15), t("Brew potions", "Brouw drankjes"))]),
     ("rancher", "animals", "LEAD", "Ranch Week", "Ranchweek", lambda s: [
         stat("ANIMALS_BRED", None, s(40), t("Breed animals", "Fok dieren")),
-        deliver("LEATHER", s(16), t(f"Hand in {i('leather')}", f"Lever {i('leather')} in"))]),
+        deliver("LEATHER", s(8), t(f"Hand in {i('leather')}", f"Lever {i('leather')} in"))]),
 ]
 DAILY_SCALE = (1, 2, 3, 5, 8)
 WEEKLY_SCALE = (1, 2, 3, 4, 6)
@@ -637,13 +741,13 @@ def pools() -> None:
             factor = DAILY_SCALE[tier]
             goal = build(lambda n, f=factor: max(1, n * f))
             quest(f"daily-{key}-{tier + 1}", tier, theme, icon, t(f"{en} {ROMAN[tier]}", f"{nl} {ROMAN[tier]}"),
-                  t("Today only.", "Alleen vandaag."), [goal], money=MONEY[tier] // 2, pool="daily")
+                  t("Today only.", "Alleen vandaag."), [goal], pool="daily")
     for key, theme, icon, en, nl, build in WEEKLY:
         for tier in range(WEEKLY_MIN_TIER.get(key, 0), 5):
             factor = WEEKLY_SCALE[tier]
             goals = build(lambda n, f=factor: max(1, n * f))
             quest(f"weekly-{key}-{tier + 1}", tier, theme, icon, t(f"{en} {ROMAN[tier]}", f"{nl} {ROMAN[tier]}"),
-                  t("This week only.", "Alleen deze week."), goals, money=MONEY[tier] * 2,
+                  t("This week only.", "Alleen deze week."), goals,
                   items=[["GOLDEN_APPLE 1", "DIAMOND 2", "DIAMOND 4", "NETHERITE_SCRAP 2", "NETHERITE_INGOT 1"][tier]], pool="weekly")
 
 
@@ -696,6 +800,8 @@ def main() -> None:
         out.extend(dump(entry, 2))
     args.out.write_text("\n".join(out) + "\n", encoding="utf-8")
     story = sum(1 for q in QUESTS if q.get("pool", "story") == "story")
+    if UNPRICED:
+        print("no shop price (paid as effort):", ", ".join(sorted(UNPRICED)))
     print(f"wrote {args.out}: {len(QUESTS)} quests ({story} story, "
           f"{sum(1 for q in QUESTS if q.get('pool') == 'daily')} daily, {sum(1 for q in QUESTS if q.get('pool') == 'weekly')} weekly)")
     for n, tier in enumerate(TIERS):

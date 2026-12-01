@@ -1,0 +1,799 @@
+{
+ "source": "DBSDW-Folia-Transfer v1/bazaar/scripts-live/bazaar_catalog.sk (bzAdd defaults); sell = buy x sell-ratio 0.3 unless given",
+ "sell_ratio": 0.3,
+ "prices": {
+  "ACACIA_LOG": {
+   "buy": 60.0
+  },
+  "AMETHYST_BLOCK": {
+   "buy": 400.0
+  },
+  "AMETHYST_SHARD": {
+   "buy": 100.0
+  },
+  "ANCIENT_DEBRIS": {
+   "buy": 28000.0
+  },
+  "ANVIL": {
+   "buy": 9500.0
+  },
+  "APPLE": {
+   "buy": 60.0
+  },
+  "ARROW": {
+   "buy": 20.0
+  },
+  "AZALEA": {
+   "buy": 200.0
+  },
+  "BAKED_POTATO": {
+   "buy": 60.0
+  },
+  "BAMBOO": {
+   "buy": 30.0
+  },
+  "BAMBOO_BLOCK": {
+   "buy": 60.0
+  },
+  "BARREL": {
+   "buy": 100.0
+  },
+  "BASALT": {
+   "buy": 30.0
+  },
+  "BEETROOT_SEEDS": {
+   "buy": 30.0
+  },
+  "BIRCH_LOG": {
+   "buy": 60.0
+  },
+  "BIRCH_SAPLING": {
+   "buy": 120.0
+  },
+  "BLACKSTONE": {
+   "buy": 30.0
+  },
+  "BLACK_CONCRETE": {
+   "buy": 50.0
+  },
+  "BLACK_DYE": {
+   "buy": 40.0
+  },
+  "BLAST_FURNACE": {
+   "buy": 600.0
+  },
+  "BLAZE_POWDER": {
+   "buy": 220.0
+  },
+  "BLAZE_ROD": {
+   "buy": 400.0
+  },
+  "BLUE_DYE": {
+   "buy": 60.0
+  },
+  "BONE_MEAL": {
+   "buy": 30.0
+  },
+  "BOOK": {
+   "buy": 120.0
+  },
+  "BOOKSHELF": {
+   "buy": 300.0
+  },
+  "BOW": {
+   "buy": 700.0
+  },
+  "BREAD": {
+   "buy": 60.0
+  },
+  "BRICKS": {
+   "buy": 60.0
+  },
+  "BROWN_DYE": {
+   "buy": 60.0
+  },
+  "BUCKET": {
+   "buy": 950.0
+  },
+  "CACTUS": {
+   "buy": 50.0
+  },
+  "CAKE": {
+   "buy": 400.0
+  },
+  "CALCITE": {
+   "buy": 40.0
+  },
+  "CARROT": {
+   "buy": 40.0
+  },
+  "CHARCOAL": {
+   "buy": 60.0
+  },
+  "CHERRY_LOG": {
+   "buy": 80.0
+  },
+  "CHERRY_SAPLING": {
+   "buy": 200.0
+  },
+  "CHEST": {
+   "buy": 100.0
+  },
+  "CHORUS_FRUIT": {
+   "buy": 60.0
+  },
+  "CLAY": {
+   "buy": 50.0
+  },
+  "CLOCK": {
+   "buy": 1900.0
+  },
+  "COAL": {
+   "buy": 60.0
+  },
+  "COAL_BLOCK": {
+   "buy": 540.0
+  },
+  "COBBLESTONE": {
+   "buy": 10.0
+  },
+  "COCOA_BEANS": {
+   "buy": 80.0
+  },
+  "COMPARATOR": {
+   "buy": 400.0
+  },
+  "COMPASS": {
+   "buy": 1300.0
+  },
+  "COOKED_BEEF": {
+   "buy": 120.0
+  },
+  "COOKED_CHICKEN": {
+   "buy": 90.0
+  },
+  "COOKED_COD": {
+   "buy": 80.0
+  },
+  "COOKED_MUTTON": {
+   "buy": 100.0
+  },
+  "COOKED_PORKCHOP": {
+   "buy": 120.0
+  },
+  "COOKED_RABBIT": {
+   "buy": 100.0
+  },
+  "COOKED_SALMON": {
+   "buy": 100.0
+  },
+  "COOKIE": {
+   "buy": 30.0
+  },
+  "COPPER_BLOCK": {
+   "buy": 900.0
+  },
+  "COPPER_INGOT": {
+   "buy": 100.0
+  },
+  "CORNFLOWER": {
+   "buy": 40.0
+  },
+  "CRAFTING_TABLE": {
+   "buy": 60.0
+  },
+  "CRIMSON_STEM": {
+   "buy": 80.0
+  },
+  "CROSSBOW": {
+   "buy": 1100.0
+  },
+  "CRYING_OBSIDIAN": {
+   "buy": 400.0
+  },
+  "CYAN_DYE": {
+   "buy": 60.0
+  },
+  "DANDELION": {
+   "buy": 30.0
+  },
+  "DARK_OAK_LOG": {
+   "buy": 60.0
+  },
+  "DARK_OAK_SAPLING": {
+   "buy": 140.0
+  },
+  "DAYLIGHT_DETECTOR": {
+   "buy": 400.0
+  },
+  "DEEPSLATE_BRICKS": {
+   "buy": 40.0
+  },
+  "DEEPSLATE_TILES": {
+   "buy": 40.0
+  },
+  "DETECTOR_RAIL": {
+   "buy": 400.0
+  },
+  "DIAMOND": {
+   "buy": 2200.0
+  },
+  "DIAMOND_AXE": {
+   "buy": 7600.0
+  },
+  "DIAMOND_BLOCK": {
+   "buy": 19800.0
+  },
+  "DIAMOND_BOOTS": {
+   "buy": 10000.0
+  },
+  "DIAMOND_CHESTPLATE": {
+   "buy": 20000.0
+  },
+  "DIAMOND_HELMET": {
+   "buy": 12500.0
+  },
+  "DIAMOND_HOE": {
+   "buy": 5200.0
+  },
+  "DIAMOND_LEGGINGS": {
+   "buy": 17500.0
+  },
+  "DIAMOND_PICKAXE": {
+   "buy": 7600.0
+  },
+  "DIAMOND_SHOVEL": {
+   "buy": 2800.0
+  },
+  "DIAMOND_SWORD": {
+   "buy": 5200.0
+  },
+  "DIRT": {
+   "buy": 10.0
+  },
+  "DISPENSER": {
+   "buy": 300.0
+  },
+  "DRAGON_BREATH": {
+   "buy": 2200.0
+  },
+  "DRIED_KELP": {
+   "buy": 20.0
+  },
+  "DROPPER": {
+   "buy": 200.0
+  },
+  "EGG": {
+   "buy": 60.0
+  },
+  "EMERALD": {
+   "buy": 600.0
+  },
+  "EMERALD_BLOCK": {
+   "buy": 5400.0
+  },
+  "ENCHANTED_GOLDEN_APPLE": {
+   "buy": 450000.0
+  },
+  "ENCHANTING_TABLE": {
+   "buy": 7000.0
+  },
+  "ENDER_CHEST": {
+   "buy": 4200.0
+  },
+  "ENDER_EYE": {
+   "buy": 1100.0
+  },
+  "ENDER_PEARL": {
+   "buy": 450.0
+  },
+  "END_CRYSTAL": {
+   "buy": 6500.0
+  },
+  "END_ROD": {
+   "buy": 300.0
+  },
+  "END_STONE": {
+   "buy": 30.0
+  },
+  "END_STONE_BRICKS": {
+   "buy": 100.0
+  },
+  "EXPERIENCE_BOTTLE": {
+   "buy": 300.0
+  },
+  "FEATHER": {
+   "buy": 40.0
+  },
+  "FIREWORK_ROCKET": {
+   "buy": 120.0
+  },
+  "FISHING_ROD": {
+   "buy": 300.0
+  },
+  "FLINT_AND_STEEL": {
+   "buy": 350.0
+  },
+  "FURNACE": {
+   "buy": 100.0
+  },
+  "GHAST_TEAR": {
+   "buy": 1200.0
+  },
+  "GLASS": {
+   "buy": 40.0
+  },
+  "GLOWSTONE": {
+   "buy": 160.0
+  },
+  "GLOWSTONE_DUST": {
+   "buy": 40.0
+  },
+  "GLOW_BERRIES": {
+   "buy": 80.0
+  },
+  "GLOW_INK_SAC": {
+   "buy": 150.0
+  },
+  "GLOW_ITEM_FRAME": {
+   "buy": 300.0
+  },
+  "GOLDEN_APPLE": {
+   "buy": 6500.0
+  },
+  "GOLDEN_CARROT": {
+   "buy": 300.0
+  },
+  "GOLD_BLOCK": {
+   "buy": 4050.0
+  },
+  "GOLD_INGOT": {
+   "buy": 450.0
+  },
+  "GOLD_NUGGET": {
+   "buy": 50.0
+  },
+  "GRASS_BLOCK": {
+   "buy": 40.0
+  },
+  "GRAVEL": {
+   "buy": 20.0
+  },
+  "GRAY_CONCRETE": {
+   "buy": 50.0
+  },
+  "GRAY_DYE": {
+   "buy": 50.0
+  },
+  "GREEN_DYE": {
+   "buy": 40.0
+  },
+  "GUNPOWDER": {
+   "buy": 100.0
+  },
+  "HONEYCOMB": {
+   "buy": 180.0
+  },
+  "HONEY_BOTTLE": {
+   "buy": 180.0
+  },
+  "HOPPER": {
+   "buy": 1700.0
+  },
+  "INK_SAC": {
+   "buy": 60.0
+  },
+  "IRON_AXE": {
+   "buy": 1000.0
+  },
+  "IRON_BLOCK": {
+   "buy": 2700.0
+  },
+  "IRON_BOOTS": {
+   "buy": 1300.0
+  },
+  "IRON_CHESTPLATE": {
+   "buy": 2600.0
+  },
+  "IRON_HELMET": {
+   "buy": 1600.0
+  },
+  "IRON_HOE": {
+   "buy": 700.0
+  },
+  "IRON_INGOT": {
+   "buy": 300.0
+  },
+  "IRON_LEGGINGS": {
+   "buy": 2300.0
+  },
+  "IRON_NUGGET": {
+   "buy": 40.0
+  },
+  "IRON_PICKAXE": {
+   "buy": 1000.0
+  },
+  "IRON_SHOVEL": {
+   "buy": 400.0
+  },
+  "IRON_SWORD": {
+   "buy": 750.0
+  },
+  "ITEM_FRAME": {
+   "buy": 150.0
+  },
+  "JUNGLE_LOG": {
+   "buy": 60.0
+  },
+  "JUNGLE_SAPLING": {
+   "buy": 140.0
+  },
+  "KELP": {
+   "buy": 20.0
+  },
+  "LADDER": {
+   "buy": 20.0
+  },
+  "LANTERN": {
+   "buy": 250.0
+  },
+  "LAPIS_BLOCK": {
+   "buy": 720.0
+  },
+  "LAPIS_LAZULI": {
+   "buy": 80.0
+  },
+  "LAVA_BUCKET": {
+   "buy": 1300.0
+  },
+  "LEAD": {
+   "buy": 300.0
+  },
+  "LEATHER": {
+   "buy": 120.0
+  },
+  "LEVER": {
+   "buy": 30.0
+  },
+  "LIGHT_BLUE_DYE": {
+   "buy": 60.0
+  },
+  "LIGHT_GRAY_CONCRETE": {
+   "buy": 50.0
+  },
+  "LIGHT_GRAY_DYE": {
+   "buy": 50.0
+  },
+  "LILY_OF_THE_VALLEY": {
+   "buy": 40.0
+  },
+  "LILY_PAD": {
+   "buy": 60.0
+  },
+  "LIME_DYE": {
+   "buy": 50.0
+  },
+  "MAGENTA_DYE": {
+   "buy": 60.0
+  },
+  "MAGMA_BLOCK": {
+   "buy": 100.0
+  },
+  "MAGMA_CREAM": {
+   "buy": 300.0
+  },
+  "MANGROVE_LOG": {
+   "buy": 70.0
+  },
+  "MAP": {
+   "buy": 200.0
+  },
+  "MELON_SEEDS": {
+   "buy": 50.0
+  },
+  "MELON_SLICE": {
+   "buy": 20.0
+  },
+  "MINECART": {
+   "buy": 1600.0
+  },
+  "MOSSY_STONE_BRICKS": {
+   "buy": 40.0
+  },
+  "MOSS_BLOCK": {
+   "buy": 60.0
+  },
+  "MUD": {
+   "buy": 30.0
+  },
+  "MUD_BRICKS": {
+   "buy": 40.0
+  },
+  "MUSHROOM_STEW": {
+   "buy": 100.0
+  },
+  "NAME_TAG": {
+   "buy": 2500.0
+  },
+  "NETHERITE_INGOT": {
+   "buy": 125000.0
+  },
+  "NETHERITE_SCRAP": {
+   "buy": 28000.0
+  },
+  "NETHERRACK": {
+   "buy": 10.0
+  },
+  "NETHER_BRICKS": {
+   "buy": 60.0
+  },
+  "NETHER_WART": {
+   "buy": 140.0
+  },
+  "NOTE_BLOCK": {
+   "buy": 200.0
+  },
+  "OAK_LOG": {
+   "buy": 60.0
+  },
+  "OAK_PLANKS": {
+   "buy": 20.0
+  },
+  "OAK_SAPLING": {
+   "buy": 120.0
+  },
+  "OBSERVER": {
+   "buy": 500.0
+  },
+  "OBSIDIAN": {
+   "buy": 250.0
+  },
+  "OCHRE_FROGLIGHT": {
+   "buy": 400.0
+  },
+  "ORANGE_DYE": {
+   "buy": 40.0
+  },
+  "PACKED_ICE": {
+   "buy": 120.0
+  },
+  "PALE_OAK_LOG": {
+   "buy": 80.0
+  },
+  "PHANTOM_MEMBRANE": {
+   "buy": 450.0
+  },
+  "PINK_DYE": {
+   "buy": 50.0
+  },
+  "PISTON": {
+   "buy": 450.0
+  },
+  "POLISHED_ANDESITE": {
+   "buy": 30.0
+  },
+  "POLISHED_BLACKSTONE_BRICKS": {
+   "buy": 40.0
+  },
+  "POLISHED_DIORITE": {
+   "buy": 30.0
+  },
+  "POLISHED_GRANITE": {
+   "buy": 30.0
+  },
+  "POPPY": {
+   "buy": 30.0
+  },
+  "POTATO": {
+   "buy": 40.0
+  },
+  "POWERED_RAIL": {
+   "buy": 600.0
+  },
+  "PRISMARINE_BRICKS": {
+   "buy": 140.0
+  },
+  "PUMPKIN": {
+   "buy": 80.0
+  },
+  "PUMPKIN_PIE": {
+   "buy": 140.0
+  },
+  "PUMPKIN_SEEDS": {
+   "buy": 50.0
+  },
+  "PURPLE_DYE": {
+   "buy": 60.0
+  },
+  "PURPUR_BLOCK": {
+   "buy": 120.0
+  },
+  "QUARTZ": {
+   "buy": 60.0
+  },
+  "QUARTZ_BLOCK": {
+   "buy": 260.0
+  },
+  "RABBIT_STEW": {
+   "buy": 220.0
+  },
+  "RAIL": {
+   "buy": 50.0,
+   "sell": 2.5
+  },
+  "RAW_COPPER": {
+   "buy": 80.0
+  },
+  "RAW_GOLD": {
+   "buy": 380.0
+  },
+  "RAW_IRON": {
+   "buy": 240.0
+  },
+  "REDSTONE": {
+   "buy": 60.0
+  },
+  "REDSTONE_BLOCK": {
+   "buy": 540.0
+  },
+  "REDSTONE_LAMP": {
+   "buy": 300.0
+  },
+  "REDSTONE_TORCH": {
+   "buy": 80.0
+  },
+  "RED_DYE": {
+   "buy": 40.0
+  },
+  "RED_SAND": {
+   "buy": 30.0
+  },
+  "RED_SANDSTONE": {
+   "buy": 40.0
+  },
+  "REPEATER": {
+   "buy": 200.0
+  },
+  "SADDLE": {
+   "buy": 1500.0
+  },
+  "SAND": {
+   "buy": 20.0
+  },
+  "SANDSTONE": {
+   "buy": 30.0
+  },
+  "SCAFFOLDING": {
+   "buy": 40.0
+  },
+  "SEA_LANTERN": {
+   "buy": 280.0
+  },
+  "SHEARS": {
+   "buy": 650.0
+  },
+  "SHIELD": {
+   "buy": 600.0
+  },
+  "SHROOMLIGHT": {
+   "buy": 200.0
+  },
+  "SHULKER_BOX": {
+   "buy": 19000.0
+  },
+  "SHULKER_SHELL": {
+   "buy": 9000.0
+  },
+  "SLIME_BALL": {
+   "buy": 250.0
+  },
+  "SMOKER": {
+   "buy": 200.0
+  },
+  "SMOOTH_SANDSTONE": {
+   "buy": 40.0
+  },
+  "SMOOTH_STONE": {
+   "buy": 30.0
+  },
+  "SNOW_BLOCK": {
+   "buy": 40.0
+  },
+  "SOUL_LANTERN": {
+   "buy": 250.0
+  },
+  "SOUL_SAND": {
+   "buy": 40.0
+  },
+  "SOUL_SOIL": {
+   "buy": 40.0
+  },
+  "SPECTRAL_ARROW": {
+   "buy": 80.0
+  },
+  "SPRUCE_LOG": {
+   "buy": 60.0
+  },
+  "SPRUCE_PLANKS": {
+   "buy": 20.0
+  },
+  "SPRUCE_SAPLING": {
+   "buy": 120.0
+  },
+  "STICKY_PISTON": {
+   "buy": 700.0
+  },
+  "STONE": {
+   "buy": 20.0
+  },
+  "STONE_BRICKS": {
+   "buy": 30.0
+  },
+  "STONE_BUTTON": {
+   "buy": 20.0
+  },
+  "STRING": {
+   "buy": 40.0
+  },
+  "SUGAR_CANE": {
+   "buy": 60.0
+  },
+  "SUNFLOWER": {
+   "buy": 60.0
+  },
+  "SWEET_BERRIES": {
+   "buy": 40.0
+  },
+  "TARGET": {
+   "buy": 200.0
+  },
+  "TERRACOTTA": {
+   "buy": 40.0
+  },
+  "TINTED_GLASS": {
+   "buy": 400.0
+  },
+  "TORCH": {
+   "buy": 20.0
+  },
+  "TOTEM_OF_UNDYING": {
+   "buy": 75000.0
+  },
+  "TRIDENT": {
+   "buy": 65000.0
+  },
+  "TUFF_BRICKS": {
+   "buy": 40.0
+  },
+  "VINE": {
+   "buy": 40.0
+  },
+  "WARPED_STEM": {
+   "buy": 80.0
+  },
+  "WATER_BUCKET": {
+   "buy": 1000.0
+  },
+  "WHEAT": {
+   "buy": 40.0
+  },
+  "WHEAT_SEEDS": {
+   "buy": 20.0
+  },
+  "WHITE_CONCRETE": {
+   "buy": 50.0
+  },
+  "WHITE_DYE": {
+   "buy": 40.0
+  },
+  "WHITE_WOOL": {
+   "buy": 60.0
+  },
+  "WIND_CHARGE": {
+   "buy": 250.0
+  },
+  "YELLOW_DYE": {
+   "buy": 40.0
+  }
+ }
+}

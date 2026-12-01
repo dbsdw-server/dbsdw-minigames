@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 6
+version: 7
 
 tier:
   beginner: "Beginner"
@@ -75,7 +75,7 @@ menu:
   reward:
     title: "<#D9C78F>Reward"
     header: "<#D9C78F>Reward:"
-    money: "<dark_gray>• <#E8B84A><amount> coins"
+    money: "<dark_gray>• <#E8B84A>$<amount>"
     item: "<dark_gray>• <white><amount>× <item>"
     perk: "<dark_gray>• <#B07CD8>Perk: <perk>"
   claim:
@@ -106,7 +106,7 @@ admin:
   usage: "<gray>/quests admin reload | reset <player>"
 streak:
   day: "<#D9C78F>✦</#D9C78F> <gray>All daily quests done! Streak: <white><streak></white> day(s)."
-  bonus: "<#E8B84A>✦ <streak>-day streak! Bonus: <amount> coins."
+  bonus: "<#E8B84A>✦ <streak>-day streak! Bonus: $<amount>."
 theme:
   mining: "Mining"
   farming: "Farming"

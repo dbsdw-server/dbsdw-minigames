@@ -3,7 +3,7 @@ package be.dbsdw.minigames.collections;
 import be.dbsdw.minigames.progress.ProgressService;
 import java.util.ArrayList;
 import java.util.List;
-import org.bukkit.Bukkit;
+import be.dbsdw.minigames.survivalcore.Money;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -83,11 +83,6 @@ final class CollectionService {
     }
 
     private void pay(Player player, long money) {
-        if (money <= 0) {
-            return;
-        }
-        String command = plugin.getConfig().getString("money-command", "eco give <player> <amount>")
-                .replace("<player>", player.getName()).replace("<amount>", Long.toString(money));
-        Bukkit.getGlobalRegionScheduler().execute(plugin, () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
+        Money.deposit(plugin, player, money);
     }
 }
