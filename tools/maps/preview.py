@@ -77,6 +77,28 @@ FALLBACK = [
     ("concrete", (150, 150, 150)), ("copper", (160, 110, 80)), ("brick", (140, 100, 80)),
 ]
 
+# Museum (tools/maps/museum.py): deepslate, tuff, copper, glass and the odd blocks of the exhibits.
+COLORS.update({
+    "deepslate": (80, 80, 82), "cobbled_deepslate": (77, 77, 80), "polished_deepslate": (72, 72, 73),
+    "deepslate_tiles": (54, 54, 55), "cracked_deepslate_tiles": (52, 52, 52), "deepslate_tile": (54, 54, 55),
+    "deepslate_bricks": (70, 70, 71), "cracked_deepslate_bricks": (65, 65, 65), "chiseled_deepslate": (54, 54, 54),
+    "tuff_bricks": (98, 102, 95), "polished_tuff": (97, 104, 99), "chiseled_tuff_bricks": (95, 100, 93),
+    "tuff_brick": (98, 102, 95),
+    "polished_blackstone": (53, 48, 56), "polished_blackstone_bricks": (48, 43, 50), "polished_blackstone_brick": (48, 43, 50),
+    "chiseled_polished_blackstone": (53, 48, 56), "gilded_blackstone": (78, 56, 40), "blackstone": (42, 36, 41),
+    "cut_copper": (191, 107, 80), "weathered_cut_copper": (108, 153, 110), "oxidized_cut_copper": (82, 162, 132),
+    "copper_bulb": (200, 120, 70), "copper_block": (192, 107, 79),
+    "light_blue_stained_glass": (102, 153, 216), "cyan_stained_glass": (76, 127, 153), "white_stained_glass": (230, 230, 230),
+    "light_blue_stained_glass_pane": (102, 153, 216), "white_stained_glass_pane": (230, 230, 230), "glass_pane": (200, 220, 225),
+    "obsidian": (20, 18, 30), "crying_obsidian": (40, 10, 70), "nether_portal": (110, 30, 200), "beacon": (120, 220, 215),
+    "jukebox": (95, 64, 47), "note_block": (88, 58, 40), "lectern": (170, 135, 85), "iron_block": (220, 220, 220),
+    "dark_oak_wall_sign": (66, 43, 20), "spruce_wall_sign": (114, 84, 48), "player_wall_head": (200, 160, 130),
+    "candle": (230, 220, 180), "calcite": (223, 224, 220), "red_terracotta": (143, 61, 46),
+    "purple_wool": (122, 42, 173), "purple_carpet": (122, 42, 173), "yellow_carpet": (249, 198, 39),
+    "red_carpet": (160, 39, 34), "green_carpet": (84, 109, 27), "moss_block": (89, 109, 45),
+    "smooth_stone": (158, 158, 158), "anvil": (68, 68, 68), "grindstone": (140, 140, 140), "lantern": (230, 170, 80),
+})
+
 DECOR = ("short_grass", "dry_grass", "banner", "sugar_cane", "lily_pad", "tall_grass", "fern", "flower", "dandelion", "poppy", "tulip", "daisy",
          "bush", "torch", "petals", "sapling", "leaf_litter", "button", "lever", "allium", "cornflower",
          "bluet", "orchid", "candle", "lily")
