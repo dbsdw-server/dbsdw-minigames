@@ -1,0 +1,87 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 1
+
+tier:
+  beginner: "Beginner"
+  apprentice: "Apprentice"
+  skilled: "Skilled"
+  expert: "Expert"
+  master: "Master"
+menu:
+  close: "<#C9A26B>Close"
+  back: "<#C9A26B>Back"
+  book:
+    title: "Quest Book"
+    head: "<#D9C78F><player>'s quests"
+    level: "<gray>Quest level: <tier>"
+    done: "<gray>Quests done: <white><done></white>/<white><total></white>"
+    none-ready: "<gray>Nothing to claim yet"
+    claim-all: "<#8FCB6B>Claim all rewards <white>(<count>)"
+    claim-all-hint: "<gray>Click to collect every finished quest."
+    pinned: "<#D9C78F>Tracking: <quest>"
+    no-pin: "<gray>No quest tracked"
+    no-pin-hint: "<dark_gray>Open a quest and click <gray>Track</gray> to follow it on screen."
+    profile: "<#D9C78F>Your profile"
+  tier:
+    title: "<tier> quests"
+    done: "<gray>Done: <white><done></white>/<white><total></white>"
+    ready: "<#8FCB6B>✔ <count> ready to claim"
+    open-hint: "<#D9C78F>Click to open"
+    locked: "<#C96B6B>🔒 Locked"
+    unlock-rank: "<dark_gray>• <gray>Reach the rank <tier> <dark_gray>(/profile)"
+    unlock-quests: "<dark_gray>• <gray>or finish <white><count></white> more <tier> <gray>quests"
+  quest:
+    tier: "<gray>Tier: <tier>"
+    pinned: "<#D9C78F>⌖ Tracked on screen"
+    state:
+      locked: "<#C96B6B>🔒 Tier locked"
+      active: "<#D9C78F>Click for details"
+      ready: "<#8FCB6B><bold>Finished!</bold> Click to claim"
+      claimed: "<#8FCB6B>✔ Completed"
+    pin: "<#D9C78F>Track this quest"
+    unpin: "<#D9C78F>Stop tracking"
+    pin-hint: "<gray>Shows its progress in a bar at the top of your screen."
+  goal:
+    line: "<dark_gray>• <gray><goal></gray> <bar> <white><have></white><dark_gray>/</dark_gray><white><need>"
+    line-done: "<#8FCB6B>✔ <gray><st><goal></st></gray> <bar>"
+    count: "<white><have></white><dark_gray>/</dark_gray><white><need>"
+    done: "<#8FCB6B>✔ Done"
+    carrying: "<gray>You carry: <white><count>"
+    deliver-hint: "<#D9C78F>Click to hand in <gray>(plain items only)"
+    locked: "<#C96B6B>Unlock the tier first"
+    stat-hint: "<dark_gray>Counts by itself while you play."
+    advancement-hint: "<dark_gray>An advancement: done when you earn it."
+    delivered: "<#8FCB6B>Handed in <white><count></white> for <goal>."
+  reward:
+    title: "<#D9C78F>Reward"
+    header: "<#D9C78F>Reward:"
+    money: "<dark_gray>• <#E8B84A><amount> coins"
+    item: "<dark_gray>• <white><amount>× <item>"
+    perk: "<dark_gray>• <#B07CD8>Perk: <perk>"
+  claim:
+    ready: "<#8FCB6B><bold>Claim reward"
+    ready-hint: "<gray>Click to collect it."
+    claimed: "<#8FCB6B>✔ Reward collected"
+    not-yet: "<gray>Finish every goal first"
+    chat: "<#D9C78F>✦</#D9C78F> <gray>Reward collected for <quest><gray>!"
+tracker:
+  ready-summary: "<#D9C78F>✦</#D9C78F> <gray>You have <white><count></white> finished quest(s) waiting. <#8FCB6B>[Open quests]"
+  open-hover: "<gray>Click to open your quests"
+  tier-open: "<#D9C78F>✦</#D9C78F> <gray>New quests unlocked: <tier><gray>! <#8FCB6B>[Open]"
+  complete-title: "<#8FCB6B>Quest complete!"
+  complete-chat: "<#D9C78F>✦</#D9C78F> <gray>Quest complete: <quest><gray>."
+  claim-button: "<#8FCB6B><bold>[Claim]"
+  claim-hover: "<gray>Open the quest and collect your reward"
+  broadcast: "<#D9C78F>✦</#D9C78F> <white><player></white> <gray>finished the quest <quest><gray>!"
+  bar: "<quest> <gray>· <white><percent>%"
+  bar-ready: "<quest> <gray>· <#8FCB6B>finished! /quests"
+  action: "<gray><goal>: <white><have></white><dark_gray>/</dark_gray><white><need>"
+profile:
+  button: "<#D9C78F>Quests"
+  button-lore: "<gray>Completed: <white><claimed></white>/<white><total>"
+admin:
+  reloaded: "<green>Quests reloaded: <count> quests, <problems> problem(s)."
+  no-player: "<red>That player is not online."
+  reset: "<green>Quest progress of <player> reset."
+  usage: "<gray>/quests admin reload | reset <player>"

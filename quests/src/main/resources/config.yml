@@ -1,0 +1,5 @@
+# DbsdwQuests. Quests themselves are in quests.yml (reload: /quests admin reload).
+# Console command that pays money; <player> and <amount> are filled in.
+money-command: "eco give <player> <amount>"
+# Console command that grants a perk for good; <player> and <permission> are filled in.
+perk-command: "lp user <player> permission set <permission> true"
