@@ -3,8 +3,8 @@ pack:
   enabled: true
   # The pack zip in plugins/DbsdwSurvival/ (CI artifact dbsdw-survival-pack.zip).
   file: survival-pack.zip
-  # The HTTP server that serves it; the port must be open (extra allocation on the panel).
+  # The HTTP server that serves it; the port must be open (server 4 has allocation 25602 since 2026-12-01).
   bind: 0.0.0.0
-  port: 25601
+  port: 25602
   # The address players download it from (no trailing slash); the SHA-1 is appended.
-  public-url: "http://node1.dbsdw.com:25601"
+  public-url: "http://62.83.125.228:25602"

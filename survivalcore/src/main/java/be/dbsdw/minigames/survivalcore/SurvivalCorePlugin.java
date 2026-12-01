@@ -18,7 +18,7 @@ public final class SurvivalCorePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         if (getConfig().getBoolean("pack.enabled", true)) {
             pack = SurvivalPack.start(getDataFolder().toPath().resolve(getConfig().getString("pack.file", "survival-pack.zip")),
-                    getConfig().getString("pack.bind", "0.0.0.0"), getConfig().getInt("pack.port", 25601),
+                    getConfig().getString("pack.bind", "0.0.0.0"), getConfig().getInt("pack.port", 25602),
                     getConfig().getString("pack.public-url", ""), messages, ui, getLogger());
             if (pack != null) {
                 getServer().getPluginManager().registerEvents(pack, this);
