@@ -1,0 +1,36 @@
+# Survival tips — results (2026-12-01)
+
+Branch `tips` (pushed, CI green), worktree `../dbsdw-minigames-tips`. Design:
+`docs/superpowers/specs/2026-12-01-survival-tips-design.md`, plan: `docs/superpowers/plans/2026-12-01-survival-tips.md`.
+
+## Deployed on server 4 (Folia, 9c30a937) at 20:40
+
+- Jars built on node1 (`/root/tips-build`, Docker Gradle, tests run there too) from a **local** branch `tips-deploy`
+  = `tips` + the unpushed `museum` branch, so the server keeps the museum's "My museum" button in DbsdwCollections.
+  The `museum` branch itself was not pushed or changed. Only conflict: the module list in `settings.gradle.kts`.
+- Installed: DbsdwSurvival (Guide hook), DbsdwProgress, DbsdwQuests, DbsdwCollections, DbsdwMuseum (rebuilt, no
+  changes), DbsdwTips (new), survival pack zip with the guide cards (sha1 bd49919a…).
+- Skript: `tips.sk` renamed to `-tips.sk` (Skript skips it); the `every 10 minutes:` leaderboard broadcast in
+  `leaderboards.sk` is commented out (`/forcelb` still works). 23 scripts load without errors.
+- Backups: `/root/tips-backup/` on node1 (old jars, pack, `tips.sk`, `leaderboards.sk`).
+
+## Bot check (Swarm23 through dbsdw-bot-viaproxy, pack declined)
+
+- Welcome dialog ~10 s after the AuthMe login; not again on the next login.
+- `/tips` → "Tips · 0/22 done"; a click opens the tip dialog (Got it / All tips / Close).
+- `/tutorial` → the menu dialog (Welcome, Quests, Collections, All tips).
+- First `/quests` → "First time here?" + the Quests explanation; second `/quests` → the quest book.
+  `/collections` the same.
+- `/sethome` → the tip is done (1/22) and the home spot is stored.
+- Pacing: a queued moment tip (`/tips trigger Swarm23 shop`) came at 240 active seconds (the first tick after the
+  180 s login delay). Saved state: `1|done=sethome|shown=shop:1:240|intro=welcome:1,quests:1,collections:1|active=320|last=240|home=-47:11:world`.
+- `hop.js` gets kicked by Vulcan after ~40 s idle; for longer checks use `swarm.js` (count 1) and turn the bot
+  with `minecraft:tp Swarm23 <x y z> <yaw> 0` (absolute coordinates, never `~` from the console).
+  `/opt/dbsdw-bot/bot/hop-tips.js` is a copy of hop.js that logs dialog text.
+
+## Open
+
+1. Picture cards not yet seen in a real client (the bot declines the pack). Check alignment of the 8 strips.
+2. Merge: `tips` should go into main; the `museum` session must merge `tips` (or main) before its own deploy, or a
+   museum-only build would drop the Guide hook from DbsdwCollections.
+3. Live cutover (2026-12-15): same jars + pack, and the same two Skript edits on the live server.
