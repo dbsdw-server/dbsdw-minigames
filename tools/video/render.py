@@ -17,6 +17,10 @@ from look import finish
 
 
 def one(t, w, h, sub, shutter=.5, seed=0):
+    if t > TL.b(26) + .85:          # the end card covers everything
+        img = np.zeros((h, w, 3), np.float32)
+        TL.overlay(img, t)
+        return np.clip(img, 0, 255).astype(np.uint8)
     acc = np.zeros((h, w, 3), np.float32)
     out, zb = np.zeros_like(acc), np.zeros((h, w), np.float32)
     post = None
