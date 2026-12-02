@@ -5,8 +5,7 @@ A cave complex, 240 x 180, fully closed. Built on the west half (team 0) and tur
   bridge from gallery to gallery past the spire (overpass) and low bridges over the river;
 - north the lush cave (root tree, pond, ledge), in the middle the old mine (headframe, timber deck), south the amethyst
   cave (geode, ledge), all linked by tunnels with niches and ribs;
-- two hidden highways far below: one from the spawn cavern under the mine and the river to the other side,
-  one from the lush cave to the amethyst cave.
+- no hidden ways: every tunnel is lit and runs from one cave to another, with glow blocks at both ends in the colour of where it leads.
 Teams start spread out over one wide cavern along the whole west (east) side.
 
 The rock is only a shell around the open space (a solid block would be 2.6 million blocks).
@@ -14,9 +13,10 @@ The rock is only a shell around the open space (a solid block would be 2.6 milli
 from __future__ import annotations
 
 import math
+from collections import deque
 
 import parts as P
-from mcbuild import Canvas, Pal, fbm, h3, is_full, resolve, vnoise
+from mcbuild import Canvas, Pal, fbm, h3, is_full, parse, resolve, vnoise
 from woudfront import seg_dist
 
 WORLD = "world"
@@ -54,9 +54,6 @@ TUNNELS = [
     ("mine", 2.3, 5, [(104, 27, W), (108, 38, 11), (112, 54, G)]),          # from the outer lanes to the river
     ("mine", 2.3, 5, [(102, 153, W), (104, 140, 11), (106, 125, G)]),
     ("mine", 2.0, 4, [(60, 80, W), (68, 72, 17), (78, 70, LEDGE), (84, 73, LEDGE)]),        # up to the gallery
-    ("deep", 1.8, 4, [(30, 110, W), (36, 106, 8), (44, 103, DEEP), (70, 97, DEEP), (100, 89.5, DEEP), (119.5, 89.5, DEEP)]),
-    ("deep", 1.8, 4, [(96, 90.5, DEEP), (92, 100, 6), (86, 106, G)]),        # a way out in the cavern
-    ("deep", 1.8, 4, [(50, 46, W), (42, 54, 7), (38, 64, DEEP), (38, 112, DEEP), (40, 124, 7), (48, 132, W)]),
 ]
 
 SPAWNS = {0: [(14.5 + 6 * (i % 3), W + 1, 21.5 + 8 * i) for i in range(18)]}
@@ -65,7 +62,9 @@ FLAGS = {}
 YAW = {0: -90.0, 1: 90.0}
 POWERUPS = []
 CLOSEUPS = {}
-VIEWS = {"lane_middle": (108.5, W + 2.6, 24.5, 128, W + 3, 24), "lane": (90.5, W + 2.6, 31, 104, W + 2, 25.5),
+VIEWS = {"river": (103, G + 2.6, 72, 112, G, 64), "tunnel_mouth": (70, W + 3.6, 47, 84, W + 2, 56), "spawn_exit": (26, W + 2.6, 90, 40, W + 3, 89.5),
+         "hole": (84, G + 5.6, 96, 90, G, 104), "lane_south": (84, W + 2.6, 147, 100, W + 2, 154),
+         "lane_middle": (108.5, W + 2.6, 24.5, 128, W + 3, 24), "lane": (90.5, W + 2.6, 31, 104, W + 2, 25.5),
          "lush": (46.5, W + 2.6, 41, 66, W + 5, 39), "lush_ledge": (50.5, LV + 2.6, 29.5, 68, W + 5, 42),
          "lush_east": (81.5, W + 3.6, 35, 64, W + 6, 38),
          "mine": (42, W + 2.6, 90, 56, W + 5, 92), "mine_deck": (44.5, LV + 2.6, 98, 57, W + 4, 88),
@@ -77,7 +76,6 @@ CHECKS = {"lush cave": (64, 40, W + 1, 8), "mine": (54, 90, W + 1, 8), "amethyst
           "central west bank": (96, 89, G + 1, 8), "central east bank": (143, 89, G + 1, 8),
           "gallery north": (112, 56, LEDGE + 1, 6), "gallery south": (112, 123, LEDGE + 1, 6),
           "high bridge": (100, 89, LEDGE + 1, 5), "spire platform": (114, 89, LEDGE + 1, 4),
-          "highway under the river": (115, 89, DEEP + 1, 4), "flank highway": (38, 90, DEEP + 1, 4),
           "lush ledge": (62, 24, LV + 1, 8), "root platform": (66, 46, LV + 1, 5), "mine deck": (54, 102, LV + 1, 6),
           "headframe": (54, 92, LV + 1, 4), "crystal ledge": (62, 156, LV + 1, 8), "geode shelf": (62, 144, LV + 1, 5),
           "north lane middle": (118, 24, W + 1, 3), "south lane middle": (118, 155, W + 1, 3)}
@@ -236,11 +234,11 @@ def carve():
     for theme, w, h, x, z, f, nx, nz, n in stations():        # niches, on alternating sides
         if n % 2:
             side = 1 if n % 4 == 1 else -1
-            a, b = x + nx * side * (w + 1.2), z + nz * side * (w + 1.2)
+            a, b = x + nx * side * (w + 0.3), z + nz * side * (w + 0.3)
             for i in range(int(a) - 3, int(a) + 5):
                 for k in range(int(b) - 3, int(b) + 5):
                     d = math.hypot(i - a, k - b)
-                    if d <= 2.5:
+                    if d <= 2.1:
                         span(i, k, f, f + (4 if d < 1.7 else 3), theme)
     for z0, theme in ((24, "lush"), (155, "crystal")):         # a chamber where the two halves of an outer lane meet
         for x in range(111, HALF):
@@ -248,10 +246,6 @@ def carve():
                 d = math.hypot((x - CX) / 8.0, (z - z0) / 6.0) + (fbm(x, z, 6, 97) - 0.5) * 0.25 * min(1, (CX - x) / 4)
                 if d < 1:
                     span(x, z, W, round(W + 4 + 5 * math.sqrt(1 - d * d)), theme)
-    for x in range(40, 48):                                   # the collapsed drift of the mine
-        for z in range(76, 86):
-            if seg_dist(x, z, (47, 83), (43, 79)) < 1.9:
-                span(x, z, W, W + 4, "mine")
     return air
 
 
@@ -330,9 +324,9 @@ def river(c: Canvas):
                 continue
             d = abs(x - river_x(z))
             if d < 3.6:
-                c.set(x, G - 2, z, bed)
-                c.set(x, G - 1, z, "water")
-                c.set(x, G, z, "air")
+                c.set(x, G - 2, z, ROCK["main"])
+                c.set(x, G - 1, z, bed)
+                c.set(x, G, z, "water")                       # level with the banks, so everyone can walk out
             elif d < 5:
                 c.set(x, G, z, Pal(("gravel", 2), ("mossy_cobblestone", 2), ("moss_block", 2), seed=26))
                 c.set(x, G - 1, z, ROCK["main"])
@@ -667,10 +661,6 @@ def mine_cave(c: Canvas, air):
         y = floor_at(c, x, z)
         if y is not None and not keep_free(x, z):
             P.crate_stack(c, x, y + 1, z, w=2, d=2, h=2, seed=x + z)
-    for x, z, h in ((43, 79, 4), (44, 80, 3), (43, 80, 3), (44, 79, 4), (45, 80, 2), (45, 81, 1), (42, 79, 4), (43, 78, 4)):
-        for y in range(W + 1, W + 1 + h):                           # rubble closes the drift
-            if c.empty(x, y, z):
-                c.set(x, y, z, Pal(("cobblestone", 3), ("gravel", 1), ("andesite", 2), seed=87))
 
 
 def big_crystal(c: Canvas, x, y, z, dx, dy, dz, length, r):
@@ -753,7 +743,7 @@ def tunnel_dressing(c: Canvas, air):
                 if top - f > 4:
                     c.set(a, top - 1, b, "lantern[hanging=true]")
             continue
-        a, b = round(x + nx * side * (w + 2.2)), round(z + nz * side * (w + 2.2))
+        a, b = round(x + nx * side * (w + 1.3)), round(z + nz * side * (w + 1.3))
         y = floor_at(c, a, b, f - 1, f + 1)
         if y is None:
             continue
@@ -769,6 +759,45 @@ def tunnel_dressing(c: Canvas, air):
         else:
             c.set(a, y + 1, b, "barrel[facing=up]")
             c.set(a, y + 2, b, "lantern[hanging=false]")
+
+
+WAY = {"lush": "verdant_froglight[axis=y]", "crystal": "pearlescent_froglight[axis=y]", "mine": "shroomlight",
+       "spawn": "ochre_froglight[axis=y]", "centre": "sea_lantern"}
+
+
+def place_of(x, z):
+    if ell(x, z) < 1.06:
+        return "centre"
+    i = min(range(3), key=lambda k: cave_d(x, z, k))
+    if cave_d(x, z, i) < 1.15:
+        return CAVES[i][5]
+    return "spawn" if seg_dist(x, z, *SPAWN_AXIS) < 19 else None
+
+
+def way_marks(c: Canvas, air):
+    """Glow blocks in both walls at the ends of every tunnel, in the colour of the cave at its other end."""
+    for theme, w, h, pts in TUNNELS:
+        ends = (pts[0], pts[-1])
+        for (a, b), (near, nxt) in (((ends[0], ends[1]), (pts[0], pts[1])), ((ends[1], ends[0]), (pts[-1], pts[-2]))):
+            to = place_of(b[0], b[1])
+            if b[0] > HALF - 2:                               # an outer lane leads to the other team's cave of the other kind
+                to = "crystal" if theme == "lush" else "lush"
+            if to is None or a[0] > HALF - 2:
+                continue
+            length = math.hypot(nxt[0] - near[0], nxt[1] - near[1])
+            ux, uz = (nxt[0] - near[0]) / length, (nxt[1] - near[1]) / length
+            for s in range(0, int(length)):                   # the first place inside the tunnel proper
+                x, z = near[0] + ux * s, near[1] + uz * s
+                if place_of(x, z) is None or s > length - 3:
+                    break
+            f = round(near[2] + (nxt[2] - near[2]) * s / length)
+            for side in (1, -1):
+                for o in range(1, 8):
+                    i, k = round(x - uz * side * o), round(z + ux * side * o)
+                    if is_full(c.get(i, f + 3, k)):
+                        for y in (f + 2, f + 3):
+                            c.set(i, y, k, WAY[to])
+                        break
 
 
 def lane_chambers(c: Canvas):
@@ -859,17 +888,6 @@ def formations(c: Canvas):
                     c.disc(x + 1, top - 1 - k, z, max(0.5, 2.0 * (1 - k / h)), drip[theme], cond=lambda a, b, d: c.empty(a, b, d))
 
 
-def curtains(c: Canvas, air):
-    """Moss and roots hang over the mouths of the hidden highways (players walk through them)."""
-    for (mx, mz) in ((31, 109), (49, 47), (47, 131), (87, 105)):
-        for x in range(mx - 2, mx + 3):
-            for z in range(mz - 2, mz + 3):
-                for y in range(W + 8, G, -1):
-                    if c.empty(x, y, z) and is_full(c.get(x, y + 1, z)) and h3(x, y, z, 42) < 0.7:
-                        c.set(x, y, z, "hanging_roots")
-                        break
-
-
 def ground_cover(c: Canvas, air):
     lush = Pal(("moss_carpet", 4), ("short_grass", 4), ("fern", 3), ("azalea", 1), ("flowering_azalea", 1), seed=43)
     for (x, y, z), theme in air.items():
@@ -888,14 +906,43 @@ def ground_cover(c: Canvas, air):
             c.set(x, y, z, "amethyst_cluster[facing=up]")
 
 
+LIT = 11                     # block light every walking place has at least
+EMIT = {"shroomlight": 15, "sea_lantern": 15, "lantern": 15, "ochre_froglight": 15, "pearlescent_froglight": 15,
+        "verdant_froglight": 15, "cave_vines": 14, "cave_vines_plant": 14, "amethyst_cluster": 5, "large_amethyst_bud": 4}
+
+
 def lights(c: Canvas, air):
-    """Invisible light blocks on a grid in the open space, so opponents can be seen everywhere."""
-    for (x, y, z), theme in air.items():
-        if theme in ("lush", "mine", "crystal"):
-            if x % 5 == 2 and z % 5 == 2 and y % 5 == 4 and c.empty(x, y, z):
-                c.set(x, y, z, "light[level=15]")
-        elif x % 6 == 2 and z % 6 == 2 and y % 6 == (3 if theme == "deep" else 1) and c.empty(x, y, z):
-            c.set(x, y, z, f"light[level={9 if theme == 'deep' else 12}]")
+    """Invisible light blocks on a grid, then one more wherever a floor is still darker than LIT. Both halves at once."""
+    lv = {}
+
+    def spread(p, n):
+        lv[p] = max(n, lv.get(p, 0))
+        q = deque([p])
+        while q:
+            x, y, z = a = q.popleft()
+            v = lv[a] - 1
+            for i, j, k in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                b = (x + i, y + j, z + k)
+                if v > lv.get(b, 0) and not is_full(c.b.get(b)) and "sea_lantern" not in c.get(*b):
+                    lv[b] = v
+                    q.append(b)
+
+    def put(p):
+        for a in (p, (SX - 1 - p[0], p[1], SZ - 1 - p[2])):
+            if c.empty(*a):
+                c.set(*a, "light[level=15]")
+                spread(a, 15)
+
+    for p, s in list(c.b.items()):
+        name, props = parse(s)
+        if name in EMIT and not (name.startswith("cave_vines") and props.get("berries") != "true"):
+            spread(p, EMIT[name])
+    for x, y, z in sorted(air):
+        if x % 6 == 2 and z % 6 == 2 and y % 5 == 4:
+            put((x, y, z))
+    for x, y, z in sorted(air):
+        if c.empty(x, y, z) and c.empty(x, y + 1, z) and not c.empty(x, y - 1, z) and lv.get((x, y + 1, z), 0) < LIT:
+            put((x, y + 1, z))
 
 
 def spawn_marks(c: Canvas):
@@ -935,17 +982,12 @@ def build():
     timber_frames(c, air)
     tunnel_dressing(c, air)
     lane_chambers(c)
+    way_marks(c, air)
     spawn_marks(c)
-    curtains(c, air)
     ground_cover(c, air)
     wall_clusters(c, air)
     glow_berries(c, air)
     c.rotate_west_half()
     c.drop_floating()
     c.fix_connections()
-    west = {p: t for p, t in air.items()}
-    lights(c, west)
-    for (x, y, z), s in [(p, s) for p, s in c.b.items() if s.startswith("light[")]:
-        q = (SX - 1 - x, y, SZ - 1 - z)
-        if c.empty(*q):
-            c.set(*q, s)
+    lights(c, air)

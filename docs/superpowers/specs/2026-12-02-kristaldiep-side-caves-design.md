@@ -21,3 +21,7 @@ the mode, and the 180 degree rotation symmetry.
 (`eye.py`). The owner approves the look before it goes to server 5.
 
 **Builder's calls.** Exact positions and materials, higher ceilings in the side caves, the first-person renderer.
+
+**Change after the owner's first walk (2026-12-02).** "Too many of these paths exist, people will get lost", and too dark.
+So the hidden highways and the collapsed drift are removed (they were in "stays the same" and in the goals above), the river
+is level with the banks, light is 10 or more everywhere, and tunnel ends are marked by colour.
