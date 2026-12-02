@@ -1,6 +1,6 @@
 # Paintball Opening Event (15 December 2026): Queue, Gate, Big Matches and Two Maps
 
-Date: 2026-12-02. Status: design, waiting for the owner's approval.
+Date: 2026-12-02. Status: approved by the owner on 2026-12-02 (Tuesday 14:00 kept: exams end on Monday 14 December).
 Branch `paintball-event`, based on `queue-rework`. All times are Europe/Brussels.
 
 ## Why
