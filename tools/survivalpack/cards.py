@@ -37,8 +37,6 @@ LEAF_LIGHT = (127, 176, 79, 255)
 INK = (63, 42, 20, 255)
 GREEN = (143, 203, 107, 255)
 GOLD = (232, 184, 74, 255)
-SKY_TOP = (126, 178, 232, 255)
-SKY_LOW = (190, 222, 246, 255)
 TIERS = [(143, 203, 107, 255), (95, 179, 161, 255), (108, 155, 210, 255), (176, 124, 216, 255), (232, 184, 74, 255)]
 
 # 3x5 pixel glyphs for the few letters the cards write.
@@ -60,17 +58,6 @@ def sprite(name: str, scale: int = 1) -> Image.Image:
             img = img.crop((0, 0, img.width, img.width))
             return img.resize((img.width * scale, img.height * scale), Image.NEAREST) if scale != 1 else img
     raise FileNotFoundError(name)
-
-
-def tinted(name: str, colour) -> Image.Image:
-    """A grey texture (leaves, grass) tinted like the game does."""
-    img = sprite(name)
-    px = img.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            r, g, b, a = px[x, y]
-            px[x, y] = (r * colour[0] // 255, g * colour[1] // 255, b * colour[2] // 255, a)
-    return img
 
 
 def silhouette(img: Image.Image, colour) -> Image.Image:
@@ -150,50 +137,11 @@ def frame(card: Image.Image, inside=None) -> ImageDraw.ImageDraw:
 # ---- the cards ------------------------------------------------------------------------------------------------------
 
 def welcome_server() -> Image.Image:
-    """A little survival landscape: sky, sun, hills of grass, oak trees, a house, a path."""
-    scene = Image.new("RGBA", (W, H))
-    d = ImageDraw.Draw(scene)
-    for y in range(H):
-        t = y / 40
-        c = tuple(int(SKY_TOP[i] + (SKY_LOW[i] - SKY_TOP[i]) * min(1, t)) for i in range(3)) + (255,)
-        d.line([0, y, W, y], fill=c)
-    d.rectangle([140, 10, 151, 21], fill=(255, 236, 120, 255))
-    d.rectangle([142, 12, 149, 19], fill=(255, 250, 190, 255))
-    for cx, cy in ((26, 14), (34, 12), (96, 20), (104, 18), (112, 20)):
-        d.rectangle([cx, cy, cx + 12, cy + 4], fill=(255, 255, 255, 230))
-    grass_top = tinted("grass_block_top", (124, 189, 107))
-    side = sprite("grass_block_side")
-    overlay = tinted("grass_block_side_overlay", (124, 189, 107))
-    dirt = sprite("dirt")
-    heights = [54, 54, 52, 52, 50, 50, 52, 54, 54, 54, 52]
-    for i, top in enumerate(heights):
-        x = i * 16
-        scene.alpha_composite(side, (x, top))
-        scene.alpha_composite(overlay, (x, top))
-        for y in range(top + 16, H, 16):
-            scene.alpha_composite(dirt, (x, y))
-        scene.alpha_composite(grass_top.crop((0, 0, 16, 2)), (x, top - 2))
-    log = sprite("oak_log")
-    leaves = tinted("oak_leaves", (89, 174, 48))
-    for tx, base in ((8, 54), (150, 54)):
-        for y in range(base - 16, base - 33, -16):
-            scene.alpha_composite(log, (tx, y))
-        for lx in (-16, 0, 16):
-            scene.alpha_composite(leaves, (tx + lx, base - 48))
-        scene.alpha_composite(leaves, (tx, base - 64))
-    planks = sprite("oak_planks")
-    for x in (64, 80, 96):
-        for y in (34, 18):
-            scene.alpha_composite(planks, (x, y))
-    d.polygon([(58, 18), (88, 4), (118, 18)], fill=(120, 72, 44, 255))
-    d.line([(58, 18), (88, 4), (118, 18)], fill=WOOD_DARK)
-    door = sprite("oak_door_bottom")
-    scene.alpha_composite(door, (80, 34))
-    for wx in (67, 100):
-        d.rectangle([wx, 24, wx + 7, 31], fill=(160, 200, 230, 255))
-        d.rectangle([wx, 24, wx + 7, 31], outline=WOOD_DARK)
+    """The school's logo, horizontal: logo.png (4x, transparent), made from the parts of logo_dbsdw.svg on donboscosdw.be."""
+    logo = Image.open(Path(__file__).with_name("logo.png")).convert("RGBA")
     card = Image.new("RGBA", (W, H))
-    frame(card, scene)
+    frame(card)
+    card.alpha_composite(logo.resize((W, H), Image.LANCZOS))
     return card
 
 
