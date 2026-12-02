@@ -18,6 +18,10 @@ times:
 
 # Players a big match needs (also the minimum for a next round).
 needed: 16
+# Still waiting for the first match this many minutes after the start: then lower-needed players are enough for the big
+# match (12 is 6v6). At the deadline with fewer than that, small matches start. Later rounds need the full number.
+lower-after-minutes: 15
+lower-needed: 12
 # Most players of one team (a match has two teams). The paintball event mode may be smaller; the smaller number wins.
 max-per-team: 16
 # The countdown between "enough players" and the start of a waiting match, in minutes.

@@ -18,6 +18,10 @@ public sealed interface EventAction {
     record Extended(Instant deadline) implements EventAction {
     }
 
+    /** Still waiting for the first match: from now on {@code needed} players are enough, until the deadline. */
+    record Lowered(int needed, Instant deadline) implements EventAction {
+    }
+
     /**
      * Start one match per group, with these players (queue order for a big match, random order for small
      * ones). Splitting a group into teams is the plugin's job. Then call {@code EventMachine#started}.

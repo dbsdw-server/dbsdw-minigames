@@ -1,7 +1,7 @@
 # Paintball opening event texts (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 1
+version: 2
 
 join:
   joined: "<#9CC05A>You're in the paintball queue, place <#FFB52E><place></#FFB52E>. <gray>Your place stays if you go to survival or log out."
@@ -17,6 +17,7 @@ broadcast:
   queue-opened: "<newline><#D9C78F><bold>PAINTBALL OPENING EVENT</bold></#D9C78F><newline><white>The queue is open. First match at <#FFB52E><time></#FFB52E>.<newline><gray>Type <white>/event</white> to join.<newline>"
   reminder: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Next match in <#FFB52E><minutes> min</#FFB52E>, <#FFB52E><ready>/<needed></#FFB52E> ready."
   extended: "<#FFB52E>Not enough players yet. <white>The queue stays open until <#FFB52E><time></#FFB52E>. <gray>Then small matches start with everyone in the queue. Bring your friends!"
+  lowered: "<#FFB52E><needed> players are enough now for the big match! <white>You have until <#FFB52E><time></#FFB52E>. <gray>With fewer, small matches start then. Bring your friends!"
   survival-open: "<newline><#9CC05A><bold>SURVIVAL IS OPEN!</bold></#9CC05A><newline><white>Type <#9CC05A>/survival</#9CC05A> to go there. <gray>Your place in the paintball queue stays.<newline>"
   break: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Round over. Next round at <#FFB52E><time></#FFB52E> if <#FFB52E><needed></#FFB52E> players are ready."
   ended: "<#D9C78F>The paintball event is over. <white>Thanks for playing!"

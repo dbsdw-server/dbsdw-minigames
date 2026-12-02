@@ -3,6 +3,7 @@ package be.dbsdw.minigames.event.rules;
 import be.dbsdw.minigames.event.rules.EventAction.BreakStarted;
 import be.dbsdw.minigames.event.rules.EventAction.Ended;
 import be.dbsdw.minigames.event.rules.EventAction.Extended;
+import be.dbsdw.minigames.event.rules.EventAction.Lowered;
 import be.dbsdw.minigames.event.rules.EventAction.OpenSurvival;
 import be.dbsdw.minigames.event.rules.EventAction.QueueOpened;
 import be.dbsdw.minigames.event.rules.EventAction.Reminder;
@@ -38,6 +39,8 @@ public final class EventMachine {
     /** Matches of the round that are over, also those that ended while the others were still starting. */
     private int over;
     private List<UUID> endedQueue = List.of();
+    /** Whether {@link Lowered} was given; after a restart it is told again, which does no harm. */
+    private boolean loweredTold;
 
     public EventMachine(EventTimes times, EventState state, RandomGenerator rnd) {
         this.times = times;
@@ -47,6 +50,15 @@ public final class EventMachine {
 
     public EventMachine(EventTimes times, EventState state) {
         this(times, state, RandomGenerator.getDefault());
+    }
+
+    /**
+     * How many players a big match needs at this moment: the lowered number while WAITING for the first match, from
+     * its time on; else the full number.
+     */
+    public int needed(Instant at) {
+        boolean first = state.phase() == Phase.WAITING && !state.opened();
+        return first && times.lowered(at) ? times.lowerNeeded() : times.needed();
     }
 
     /**
@@ -94,13 +106,17 @@ public final class EventMachine {
                 remind(now, actions);
                 return;
             }
-            if (counting.size() >= times.needed()) {
+            if (counting.size() >= needed(now)) {
                 actions.add(start(counting, true, now));
                 return;
             }
             state.setNextStart(null, now);
         }
-        if (counting.size() >= times.needed()) {
+        if (!loweredTold && needed(now) < times.needed() && now.isBefore(times.deadline())) {
+            loweredTold = true;
+            actions.add(new Lowered(needed(now), times.deadline()));
+        }
+        if (counting.size() >= needed(now)) {
             // Also at or after the deadline: a running warning may pass it, and so may a new one.
             state.setNextStart(now.plus(times.warning()), now);
             remind(now, actions);
@@ -200,15 +216,15 @@ public final class EventMachine {
     }
 
     /**
-     * Staff start: a match with whoever counts (at least 2) now, in any phase but PLAYING; big with {@code needed}
-     * or more.
+     * Staff start: a match with whoever counts (at least 2) now, in any phase but PLAYING; big with
+     * {@link #needed} or more.
      */
     public List<EventAction> forceStart(Instant now, List<UUID> counting) {
         List<EventAction> actions = new ArrayList<>();
         if (state.phase() == Phase.PLAYING || counting.size() < MIN_PLAYERS) {
             return actions;
         }
-        actions.add(start(counting, counting.size() >= times.needed(), now));
+        actions.add(start(counting, counting.size() >= needed(now), now));
         return actions;
     }
 
@@ -265,7 +281,9 @@ public final class EventMachine {
      * queue order, small matches a random draw of whoever counts.
      */
     private Start start(List<UUID> counting, boolean big, Instant now) {
-        List<Integer> sizes = MatchPlan.sizes(counting.size(), times.needed(), times.maxPerTeam());
+        // A big match below the full number (the lowered one) is planned as if its size were the full number.
+        int needed = big ? Math.min(counting.size(), times.needed()) : times.needed();
+        List<Integer> sizes = MatchPlan.sizes(counting.size(), needed, times.maxPerTeam());
         List<UUID> pool = new ArrayList<>(counting);
         if (!big) {
             Collections.shuffle(pool, rnd);

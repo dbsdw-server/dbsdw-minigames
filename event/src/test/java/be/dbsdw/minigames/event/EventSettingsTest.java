@@ -44,6 +44,8 @@ class EventSettingsTest {
         assertEquals(Duration.ofMinutes(5), s.times().breakTime());
         assertEquals(16, s.times().needed());
         assertEquals(16, s.times().maxPerTeam());
+        assertEquals(Duration.ofMinutes(15), s.times().lowerAfter());
+        assertEquals(12, s.times().lowerNeeded());
         assertEquals(new EventMoney(1000, 400, 700), s.money());
         assertEquals(Instant.parse("2026-12-15T14:00:00Z"), s.latestOpening());
     }

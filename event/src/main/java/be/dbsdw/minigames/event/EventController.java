@@ -9,6 +9,7 @@ import be.dbsdw.minigames.event.rules.EventAction;
 import be.dbsdw.minigames.event.rules.EventAction.BreakStarted;
 import be.dbsdw.minigames.event.rules.EventAction.Ended;
 import be.dbsdw.minigames.event.rules.EventAction.Extended;
+import be.dbsdw.minigames.event.rules.EventAction.Lowered;
 import be.dbsdw.minigames.event.rules.EventAction.OpenSurvival;
 import be.dbsdw.minigames.event.rules.EventAction.QueueOpened;
 import be.dbsdw.minigames.event.rules.EventAction.Reminder;
@@ -228,10 +229,12 @@ final class EventController implements EventDialogs.Actions {
                             || Duration.ofMinutes(r.minutes()).compareTo(settings.times().breakTime()) < 0) {
                         broadcast("broadcast.reminder", Placeholder.unparsed("minutes", String.valueOf(r.minutes())),
                                 Placeholder.unparsed("ready", String.valueOf(counting(now).size())),
-                                Placeholder.unparsed("needed", String.valueOf(settings.times().needed())));
+                                Placeholder.unparsed("needed", String.valueOf(machine.needed(now))));
                     }
                 }
                 case Extended e -> broadcast("broadcast.extended", time(e.deadline()));
+                case Lowered l -> broadcast("broadcast.lowered", time(l.deadline()),
+                        Placeholder.unparsed("needed", String.valueOf(l.needed())));
                 case Start s -> finish(round.begin(now, s.groups(), s.big()), now);
                 case OpenSurvival o -> broadcast("broadcast.survival-open");
                 case BreakStarted b -> broadcast("broadcast.break", time(b.nextStart()),
@@ -352,11 +355,13 @@ final class EventController implements EventDialogs.Actions {
     private void refresh(Instant now) {
         List<UUID> counting = counting(now);
         Phase phase = state.phase();
-        StatusPlan plan = StatusPlan.of(phase, state.nextStart(), settings.times().deadline(),
-                settings.times().needed(), counting.size(), now);
+        // A planned start is judged by the number that holds at that moment.
+        Instant next = state.nextStart();
+        StatusPlan plan = StatusPlan.of(phase, next, settings.times().deadline(),
+                machine.needed(next == null ? now : next), counting.size(), now);
         boolean window = PlayLock.window(phase, plan.nextStart(), round.active(), now);
         statusText = new EventStatus(phase.name(), plan.nextStart(), plan.willStart(), state.opened(),
-                counting.size(), settings.times().needed(), state.queue()).encode();
+                counting.size(), machine.needed(now), state.queue()).encode();
         view = new View(phase, plan, counting.size(), window, now);
         updateBar(now);
     }
@@ -383,7 +388,7 @@ final class EventController implements EventDialogs.Actions {
 
     private double progress(View v, Instant now) {
         Instant next = state.nextStart();
-        int needed = settings.times().needed();
+        int needed = machine.needed(now);
         return switch (v.phase()) {
             case WAITING -> next == null ? ratio(v.counting(), needed)
                     : 1 - ratio(Duration.between(now, next).toMillis(), settings.times().warning().toMillis());
@@ -402,7 +407,7 @@ final class EventController implements EventDialogs.Actions {
     private Line line(String prefix, View v, Instant now) {
         List<TagResolver> r = new ArrayList<>();
         r.add(Placeholder.unparsed("ready", String.valueOf(v.counting())));
-        r.add(Placeholder.unparsed("needed", String.valueOf(settings.times().needed())));
+        r.add(Placeholder.unparsed("needed", String.valueOf(machine.needed(now))));
         Instant next = state.nextStart();
         switch (v.phase()) {
             case WAITING -> {
@@ -556,7 +561,7 @@ final class EventController implements EventDialogs.Actions {
                 Placeholder.unparsed("will", String.valueOf(view.plan().willStart())),
                 Placeholder.unparsed("queued", String.valueOf(state.queue().size())),
                 Placeholder.unparsed("counting", String.valueOf(counting(now).size())),
-                Placeholder.unparsed("needed", String.valueOf(settings.times().needed())),
+                Placeholder.unparsed("needed", String.valueOf(machine.needed(now))),
                 Placeholder.unparsed("starting", String.valueOf(round.active())),
                 Placeholder.unparsed("trusted", String.valueOf(grace.over(now))));
     }

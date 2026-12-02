@@ -47,7 +47,8 @@ minigames restart while the queue fills, Bedrock and old clients at spawn, the d
    on minigames on the day (owner's decision).
 2. **Welcome dialog.** DbsdwTips opens it on login, about a second before the transfer, and marks it as seen. The owner
    wants it after the paintball event. The bridge has `%dbsdwbridge_gate%` (`closed`, `event`, `open`) for that; the
-   change in DbsdwTips is asked of the tips session, not made yet.
+   change in DbsdwTips is commit `bf24cba` on branch `tips` (CI green), on server 4 since 2026-12-02 13:16, not tested with
+   the gate closed.
 3. A few bots were kicked for flying while held at spawn. They do not simulate gravity; check with a real client.
 4. 19 swarm bots got 700 survival money each on server 4. Reset their balances before the launch.
 5. The big match ran on Moerasdorp with `paintball:event` added to its modes; that was removed again. The event needs the

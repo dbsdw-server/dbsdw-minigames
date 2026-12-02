@@ -46,10 +46,14 @@ public record EventSettings(ZoneId zone, EventTimes times, EventMoney money, Ins
         int maxPerTeam = config.getInt("max-per-team", 16);
         Duration warning = minutes(config, "warning-minutes");
         Duration breakTime = minutes(config, "break-minutes");
+        Duration lowerAfter = minutes(config, "lower-after-minutes");
+        // Never above needed, so a test config with a small needed still works.
+        int lowerNeeded = Math.min(needed, config.getInt("lower-needed", needed));
         EventMoney money;
         EventTimes times;
         try {
-            times = new EventTimes(signup, start, deadline, warning, breakTime, needed, maxPerTeam);
+            times = new EventTimes(signup, start, deadline, warning, breakTime, needed, maxPerTeam,
+                    lowerAfter, lowerNeeded);
             money = new EventMoney(amount(config, "money.win"), amount(config, "money.loss"),
                     amount(config, "money.draw"));
         } catch (IllegalArgumentException e) {

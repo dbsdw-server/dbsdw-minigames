@@ -435,4 +435,91 @@ class EventMachineTest {
         assertTrue(state.opened());
         assertEquals(List.of(), machine.openSurvival());
     }
+
+    /** 16 at 14:00, 12 from 14:15 while nobody has played yet. */
+    private static final EventTimes LOWERED = new EventTimes(at(13, 0, 0), at(14, 0, 0), at(14, 30, 0),
+            Duration.ofMinutes(2), Duration.ofMinutes(5), 16, 16, Duration.ofMinutes(15), 12);
+
+    private final EventMachine lowered = new EventMachine(LOWERED, state, new Random(1));
+
+    private void loweredWaiting(int players) {
+        lowered.tick(at(13, 0, 0), List.of());
+        lowered.tick(at(14, 0, 0), ids(players));
+        assertEquals(Phase.WAITING, state.phase());
+    }
+
+    @Test
+    void twelveAreNotEnoughBeforeAQuarterPast() {
+        loweredWaiting(12);
+        assertEquals(List.of(), lowered.tick(at(14, 14, 59), ids(12)));
+        assertEquals(null, state.nextStart());
+        assertEquals(16, lowered.needed(at(14, 14, 59)));
+    }
+
+    @Test
+    void fromAQuarterPastTwelveStartOneBigMatchAfterTheWarning() {
+        loweredWaiting(12);
+        assertEquals(List.of(new EventAction.Lowered(12, at(14, 30, 0)), new EventAction.Reminder(2)),
+                lowered.tick(at(14, 15, 0), ids(12)));
+        assertEquals(at(14, 17, 0), state.nextStart());
+        Start start = start(lowered.tick(at(14, 17, 0), ids(12)));
+        assertTrue(start.big());
+        assertEquals(List.of(12), sizes(start));
+    }
+
+    @Test
+    void theLoweringIsToldOnceAndLaterPlayersStillStartTheBigMatch() {
+        loweredWaiting(8);
+        assertEquals(List.of(new EventAction.Lowered(12, at(14, 30, 0))), lowered.tick(at(14, 15, 0), ids(8)));
+        assertEquals(List.of(), lowered.tick(at(14, 15, 1), ids(8)));
+        lowered.tick(at(14, 25, 0), ids(13));
+        assertEquals(at(14, 27, 0), state.nextStart());
+        assertEquals(List.of(13), sizes(start(lowered.tick(at(14, 27, 0), ids(13)))));
+    }
+
+    @Test
+    void underTwelveAtTheDeadlineIsSmallMatches() {
+        loweredWaiting(6);
+        lowered.tick(at(14, 15, 0), ids(6));
+        Start start = start(lowered.tick(at(14, 30, 0), ids(6)));
+        assertEquals(false, start.big());
+        assertEquals(List.of(6), sizes(start));
+    }
+
+    @Test
+    void elevenAtTheDeadlineIsSmallAndTwelveIsBig() {
+        loweredWaiting(11);
+        lowered.tick(at(14, 15, 0), ids(11));
+        lowered.tick(at(14, 29, 59), ids(11));
+        assertEquals(List.of(new EventAction.Reminder(2)), lowered.tick(at(14, 30, 0), ids(12)));
+        assertEquals(false, start(lowered.tick(at(14, 32, 0), ids(11))).big());
+    }
+
+    @Test
+    void manyPlayersAfterTheLoweringStayInOneMatchAsBefore() {
+        loweredWaiting(8);
+        lowered.tick(at(14, 16, 0), ids(24));
+        assertEquals(List.of(24), sizes(start(lowered.tick(at(14, 18, 0), ids(24)))));
+    }
+
+    @Test
+    void laterRoundsNeedTheFullNumberAgain() {
+        loweredWaiting(12);
+        lowered.tick(at(14, 15, 0), ids(12));
+        lowered.tick(at(14, 17, 0), ids(12));
+        lowered.started(at(14, 17, 1), 1);
+        lowered.matchOver(at(14, 32, 0));
+        assertEquals(16, lowered.needed(at(14, 37, 0)));
+        assertTrue(lowered.tick(at(14, 37, 0), ids(12)).contains(new Ended()));
+    }
+
+    @Test
+    void theLoweredNumberMustFit() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> new EventTimes(at(13, 0, 0),
+                at(14, 0, 0), at(14, 30, 0), Duration.ofMinutes(2), Duration.ofMinutes(5), 16, 16,
+                Duration.ofMinutes(15), 17));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> new EventTimes(at(13, 0, 0),
+                at(14, 0, 0), at(14, 30, 0), Duration.ofMinutes(2), Duration.ofMinutes(5), 16, 16,
+                Duration.ofMinutes(15), 1));
+    }
 }

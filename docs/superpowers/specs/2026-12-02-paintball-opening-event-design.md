@@ -13,8 +13,9 @@ keep playing as long as enough people stay in the queue.
 
 1. At 13:00 the doors open. Whoever joins survival and logs in is sent straight to the minigame server.
 2. The event queue opens at 13:00. The match starts at 14:00 with at least 16 players.
-3. Not 16 at 14:00: the queue gets until 14:30. At 16 the match starts after a 2 minute warning. At 14:30 everyone in
-   the queue is spread over small matches of about 3v3.
+3. Not 16 at 14:00: the queue gets until 14:30. At 16 the match starts after a 2 minute warning. From 14:15 on 12 players
+   (6v6) are enough for that first match. At 14:30 with fewer than 12, everyone in the queue is spread over small
+   matches of about 3v3. (The 12 from 14:15: owner, 2026-12-02, after the approval.)
 4. More than 16: the teams grow and everyone plays (21 players is 11v10), up to 16 per team.
 5. Survival opens when the first match ends.
 6. After that, rounds continue while 16 or more players are in the queue.
@@ -73,7 +74,8 @@ keep playing as long as enough people stay in the queue.
 | before 13:00 | joining shows "opens at 13:00 with paintball" | not reachable (needs a ticket) |
 | 13:00 | gate EVENT: login, then transfer | queue open, join dialog |
 | 14:00 | | 16 or more: big match. Fewer: wait |
-| 14:30 | | small matches with whoever is there |
+| 14:15 | | 12 are enough for the first big match, broadcast |
+| 14:30 | | fewer than 12: small matches with whoever is there |
 | first match ends | gate OPEN, broadcast | way back opens, broadcast |
 | 15:00 | gate OPEN at the latest | |
 
@@ -100,7 +102,8 @@ Phases: `BEFORE` → `SIGNUP` (13:00) → `WAITING` (14:00 without 16) → `PLAY
 
 - **Who counts**: a queued player *counts* when online on minigames or on survival. Offline players keep their place.
 - **Start at 14:00**: 16 or more count: start. Otherwise `WAITING`.
-- **WAITING**: 16 count: 2 minute countdown, then start; below 16 at the end: back to waiting. At 14:30: small
+- **WAITING**: 16 count (12 from 14:15, only before the first match): 2 minute countdown, then start; below it at the
+  end: back to waiting. At 14:30 with fewer than 12: small
   matches with everyone who counts. Fewer than 2 players: no match, survival opens, `ENDED`.
 - **First match over** (the first to end, if several run): the event is *opened*, survival is told.
 - **BREAK**: 5 minutes. Players of the last match are still queued. 16 or more count: next round on the other map.
@@ -225,8 +228,8 @@ They lie far from the other arenas (from x 4000). Previews go to the owner befor
 - `event.enabled: true` on both servers only for the event; `event.enabled: false` in every other deploy.
 - A short test with a fresh AuthMe registration and with a returning ticket login: both must end up in the line.
 - AuthMe on survival, launch week only (owner, 2026-12-02): `maxRegPerIp` from 10 to 50, back to 10 after the week.
-  `maxLoginPerIp` and `maxJoinPerIp` are 20: with more than 20 players on one IP the next one is refused. Proposed: also
-  50 for that week (waiting for the owner).
+  `maxLoginPerIp` and `maxJoinPerIp` stay 20 (owner, 2026-12-02): with more than 20 players on one IP the next one is
+  refused.
 - Done on 2026-12-02: `connection-throttle` is 1000 on both servers (was 4000), `max-players` on minigames is 60 (was 40).
 - No separate rehearsal date: the owner tests it with bots. Still not seen by a real client before that: dialogs, boss bars,
   Bedrock at spawn, cave brightness.

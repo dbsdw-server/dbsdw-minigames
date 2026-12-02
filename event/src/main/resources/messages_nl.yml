@@ -1,7 +1,7 @@
 # Teksten van het paintball-openingsevenement (MiniMessage-opmaak), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en een vervanging.
 # Kleuren: kaki #D9C78F (titels), veldgroen #9CC05A (goed nieuws), amber #FFB52E (meldingen, cijfers).
-version: 1
+version: 2
 
 join:
   joined: "<#9CC05A>Je staat in de paintball-wachtrij, plaats <#FFB52E><place></#FFB52E>. <gray>Je plaats blijft als je naar survival gaat of uitlogt."
@@ -17,6 +17,7 @@ broadcast:
   queue-opened: "<newline><#D9C78F><bold>PAINTBALL-OPENINGSEVENEMENT</bold></#D9C78F><newline><white>De wachtrij is open. Eerste wedstrijd om <#FFB52E><time></#FFB52E>.<newline><gray>Typ <white>/event</white> om mee te doen.<newline>"
   reminder: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Volgende wedstrijd over <#FFB52E><minutes> min</#FFB52E>, <#FFB52E><ready>/<needed></#FFB52E> klaar."
   extended: "<#FFB52E>Nog niet genoeg spelers. <white>De wachtrij blijft open tot <#FFB52E><time></#FFB52E>. <gray>Daarna starten kleine wedstrijden met iedereen in de wachtrij. Haal je vrienden erbij!"
+  lowered: "<#FFB52E><needed> spelers zijn nu genoeg voor de grote wedstrijd! <white>Jullie hebben tot <#FFB52E><time></#FFB52E>. <gray>Met minder starten dan kleine wedstrijden. Haal je vrienden erbij!"
   survival-open: "<newline><#9CC05A><bold>SURVIVAL IS OPEN!</bold></#9CC05A><newline><white>Typ <#9CC05A>/survival</#9CC05A> om erheen te gaan. <gray>Je plaats in de paintball-wachtrij blijft.<newline>"
   break: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Ronde voorbij. Volgende ronde om <#FFB52E><time></#FFB52E> als er <#FFB52E><needed></#FFB52E> spelers klaar zijn."
   ended: "<#D9C78F>Het paintball-evenement is afgelopen. <white>Bedankt voor het meespelen!"
