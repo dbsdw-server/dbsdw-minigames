@@ -220,6 +220,10 @@ They lie far from the other arenas (from x 4000). Previews go to the owner befor
   network (an earlier test found 10 registrations per IP); AdvancedAntiVPN does not block that network.
 - `survival.host` and `port` in MinigameCore's config match survival's address after the swap.
 - The announcement says: Java 1.21.9 or newer, Bedrock waits at spawn, survival opens after the first match.
+- Delete rehearsal data before 15 December, on both servers: the event plugin's `event.yml` on minigames and
+  `plugins/DbsdwBridge/event-gate.yml` on survival. Otherwise an old "opened" opens survival at 13:00.
+- `event.enabled: true` on both servers only for the event; `event.enabled: false` in every other deploy.
+- A short test with a fresh AuthMe registration and with a returning ticket login: both must end up in the line.
 
 ## Decided by the owner
 

@@ -129,7 +129,7 @@ public interface MatchEnd {
   - `record EventTimes(Instant signup, Instant start, Instant deadline, Duration warning, Duration breakTime, int needed, int maxPerTeam)`;
   - `enum Phase { BEFORE, SIGNUP, WAITING, PLAYING, BREAK, ENDED }`;
   - `final class EventState`: `phase`, `nextStart` (nullable), `round`, `opened`, queue in order (`boolean join(UUID, String name)`, `boolean leave(UUID)`, `List<UUID> queue()`), `Map<String, Object> save()`, `static EventState load(Map<String, Object>)`;
-  - `final class EventMachine(EventTimes, EventState)`: `List<EventAction> tick(Instant now, List<UUID> counting)`, `List<EventAction> matchOver(Instant now)` (per match), `List<EventAction> restored(Instant now)`, `List<EventAction> forceStart(Instant now, List<UUID> counting)`, `List<EventAction> stop()`;
+  - `final class EventMachine(EventTimes, EventState)`: `List<EventAction> tick(Instant now, List<UUID> counting)`, `List<EventAction> matchOver(Instant now)` (per match), `List<EventAction> started(Instant now, int matches)` (after the starts; a failed start does not count), `List<EventAction> restored(Instant now)`, `List<EventAction> forceStart(Instant now, List<UUID> counting)`, `List<EventAction> stop()`;
   - `sealed interface EventAction` with `QueueOpened()`, `Reminder(int minutes)`, `Extended(Instant deadline)`, `Start(List<List<UUID>> groups, boolean big)`, `OpenSurvival()`, `BreakStarted(Instant nextStart)`, `Ended()`;
   - `MatchPlan.sizes(int players, int needed, int maxPerTeam)` returns `List<Integer>`.
 
