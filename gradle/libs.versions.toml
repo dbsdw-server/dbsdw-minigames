@@ -10,6 +10,8 @@ voicechat-api = "2.6.25"
 discordsrv = "1.30.5"
 # The version PlaceholderAPI runs on survival.
 placeholderapi = "2.12.3"
+# The version packetevents runs on survival.
+packetevents = "2.14.0"
 # Reads the DB-IP Lite country database; no dependencies of its own, bundled into DbsdwLang.
 maxmind-db = "4.0.0"
 
@@ -24,4 +26,6 @@ floodgate-api = { module = "org.geysermc.floodgate:api", version.ref = "floodgat
 voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "voicechat-api" }
 discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" }
 placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
+packetevents-api = { module = "com.github.retrooper:packetevents-api", version.ref = "packetevents" }
+packetevents-spigot = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packetevents" }
 maxmind-db = { module = "com.maxmind.db:maxmind-db", version.ref = "maxmind-db" }

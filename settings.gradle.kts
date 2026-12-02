@@ -12,7 +12,10 @@ dependencyResolutionManagement {
         }
         exclusiveContent {
             forRepository { maven("https://repo.codemc.io/repository/maven-public/") { name = "codemc" } }
-            filter { includeGroup("fr.xephi") }
+            filter {
+                includeGroup("fr.xephi")
+                includeGroup("com.github.retrooper")
+            }
         }
         exclusiveContent {
             forRepository { maven("https://repo.viaversion.com/") { name = "viaversion" } }

@@ -39,6 +39,7 @@ import be.dbsdw.minigames.core.lobby.LobbyService;
 import be.dbsdw.minigames.core.match.GameRegistryImpl;
 import be.dbsdw.minigames.core.travel.ArrivalListener;
 import be.dbsdw.minigames.core.travel.CoreTravel;
+import be.dbsdw.minigames.core.travel.OnlinePlayers;
 import be.dbsdw.minigames.core.travel.SurvivalCommand;
 import be.dbsdw.minigames.travel.Destination;
 import be.dbsdw.minigames.travel.NonceCache;
@@ -135,6 +136,11 @@ public final class MinigameCorePlugin extends JavaPlugin {
             pack.serveText("/queues", manager::statusText);
             // ...and this, so it only tells players whose level lets them join a queue.
             pack.serveQuery("/levels", progress::levelsText);
+            if (signer != null) {
+                // ...and this, to show who is here in survival's TAB list (signed requests only).
+                pack.serveQuery("/players", new OnlinePlayers(signer, Clock.systemUTC(),
+                        getConfig().getStringList("tab-list.hidden-names"))::text);
+            }
         }
 
         CoreTravel commandTravel = travel;

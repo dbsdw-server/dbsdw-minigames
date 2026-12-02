@@ -35,6 +35,15 @@ public final class BridgePlugin extends JavaPlugin {
         QueueNotifier.start(this, travel, messages, getConfig().getString("queue-notify.status-url", ""),
                 getConfig().getInt("queue-notify.minutes-between", 10), getConfig().getInt("queue-notify.poll-seconds", 15));
 
+        if (getConfig().getBoolean("tab-list.enabled", true)) {
+            if (signer == null || !getServer().getPluginManager().isPluginEnabled("packetevents")) {
+                getLogger().info("[tab-list] needs the ticket-secret and packetevents - minigame players are not shown");
+            } else {
+                MinigamesTab.start(this, signer, clock, getConfig().getString("queue-notify.status-url", ""),
+                        getConfig().getInt("tab-list.poll-seconds", 5));
+            }
+        }
+
         MinigamesNpc npc = new MinigamesNpc(travel);
         getServer().getPluginManager().registerEvents(npc, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
