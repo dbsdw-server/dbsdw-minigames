@@ -24,6 +24,14 @@ class PlanAndLockTest {
     }
 
     @Test
+    void aReplayedStartAfterTheDeadlineIsSmallButStillHappens() {
+        Instant next = DEADLINE.plusSeconds(60);
+        assertEquals(new StatusPlan(next, true), StatusPlan.of(Phase.WAITING, next, DEADLINE, 16, 8, NOW));
+        assertEquals(new StatusPlan(next, false), StatusPlan.of(Phase.WAITING, next, DEADLINE, 16, 1, NOW));
+        assertEquals(new StatusPlan(next, false), StatusPlan.of(Phase.BREAK, next, DEADLINE, 16, 8, NOW));
+    }
+
+    @Test
     void waitingWithoutACountdownLooksAtTheDeadlineForSmallMatches() {
         assertEquals(new StatusPlan(DEADLINE, true), StatusPlan.of(Phase.WAITING, null, DEADLINE, 16, 2, NOW));
         assertEquals(new StatusPlan(DEADLINE, false), StatusPlan.of(Phase.WAITING, null, DEADLINE, 16, 1, NOW));

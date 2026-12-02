@@ -21,7 +21,9 @@ public record StatusPlan(Instant nextStart, boolean willStart) {
             case BEFORE, PLAYING, ENDED -> new StatusPlan(nextStart, false);
             case SIGNUP, WAITING, BREAK -> {
                 if (nextStart != null) {
-                    yield new StatusPlan(nextStart, counting >= needed);
+                    // A start after the deadline is small when too few count (a round replayed after a restart).
+                    boolean small = phase == Phase.WAITING && !nextStart.isBefore(deadline) && counting >= 2;
+                    yield new StatusPlan(nextStart, counting >= needed || small);
                 }
                 // Waiting for enough players: at the deadline small matches start for two or more.
                 if (phase == Phase.WAITING && now.isBefore(deadline)) {
