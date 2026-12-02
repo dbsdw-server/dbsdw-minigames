@@ -11,6 +11,16 @@ tdm:
   # After this, the team with the most eliminations wins (equal = draw).
   time-limit-minutes: 10
 
+# The opening event's big match (mode paintball:event, started by the event plugin only; not in rooms,
+# /solo or public queues). Every team size from min to max; the win score is win-eliminations-per-player
+# per player on the bigger team, up to win-eliminations. More players, more power-ups on the field.
+event:
+  min-per-team: 1
+  max-per-team: 16
+  win-eliminations-per-player: 8
+  win-eliminations: 128
+  time-limit-minutes: 15
+
 # Survival money for public queue matches (paid on survival by DbsdwBridge through Vault). A winner gets
 # per-player x the number of players in the match (1v1 = 50, 3v3 = 150); losers get loss-share of that and
 # everyone gets draw-share on a draw. Playing the same opponents a 3rd time within repeat-window-minutes

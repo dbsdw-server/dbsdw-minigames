@@ -302,7 +302,7 @@ public final class ProgressMenu implements InventoryHolder {
 
     /** How many of the game's modes the viewer can play. */
     private Component modesLine(GameType game) {
-        List<Entry> ladder = UnlockLadder.build(game.modes(), game::requiredLevel, progress.curve(), xp(game));
+        List<Entry> ladder = UnlockLadder.build(GameType.roomModes(game), game::requiredLevel, progress.curve(), xp(game));
         long open = UnlockLadder.playable(ladder);
         return text(open == ladder.size() ? "progress.menu.all-open" : "progress.menu.modes-open",
                 Placeholder.unparsed("open", String.valueOf(open)),

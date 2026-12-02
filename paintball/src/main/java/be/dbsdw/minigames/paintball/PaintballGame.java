@@ -43,6 +43,8 @@ public final class PaintballGame implements GameType {
     private final ModeSpec tdm;
     private final ModeSpec ctf;
     private final ModeSpec bomb;
+    /** The opening event's big match: plays as team deathmatch, started by the event plugin only. */
+    private final ModeSpec event;
     private final int shopLevel;
     private final BombSettings bombSettings;
     private final ShopCash shopCash;
@@ -82,7 +84,7 @@ public final class PaintballGame implements GameType {
      * unlocks at {@code bomb.unlockLevel()}.
      */
     PaintballGame(Plugin plugin, Settings settings, LangMessages messages, ModeSpec.Names tdmDisplayName, ModeSpec.Names ctfDisplayName,
-                  int shopLevel, ModeSpec.Names bombDisplayName,
+                  int shopLevel, ModeSpec.Names bombDisplayName, ModeSpec.Names eventDisplayName,
                   BombSettings bomb, ShopCash shopCash) {
         this.shopLevel = shopLevel;
         this.bombSettings = bomb;
@@ -98,6 +100,8 @@ public final class PaintballGame implements GameType {
         // B on a bomb map (see BombSites); so the mode cannot ask for the two team flags.
         this.bomb = new ModeSpec("paintball", "bomb", bombDisplayName, 2, bomb.minPerTeam(), bomb.maxPerTeam(),
                 Set.of());
+        this.event = new ModeSpec("paintball", "event", eventDisplayName, 2, settings.event().minPerTeam(),
+                settings.event().maxPerTeam(), Set.of());
     }
 
     /** Whether the match has a shop: the bomb mode always, the other modes when the room's host switched it on. */
@@ -107,6 +111,11 @@ public final class PaintballGame implements GameType {
 
     public static boolean isBomb(ModeSpec mode) {
         return mode.id().equals("bomb");
+    }
+
+    /** Whether the mode is the opening event's big match (it plays as team deathmatch with its own rules). */
+    public static boolean isEvent(ModeSpec mode) {
+        return mode.id().equals("event");
     }
 
     /** Whether the mode is capture the flag. */
@@ -130,7 +139,7 @@ public final class PaintballGame implements GameType {
     /** Team deathmatch and capture the flag: the room's host can switch the shop on (bomb always has it). */
     @Override
     public List<RoomOption> roomOptions(ModeSpec mode) {
-        if (isBomb(mode)) {
+        if (isBomb(mode) || isEvent(mode)) {
             return List.of();
         }
         return List.of(new RoomOption(SHOP_OPTION, messages.get("room-option.shop"),
@@ -179,7 +188,7 @@ public final class PaintballGame implements GameType {
     /** One public queue per mode: aims for 3v3, starts with whoever is there after 2 minutes (at least 1v1). */
     @Override
     public Optional<PublicQueueRules> publicQueueRules(ModeSpec mode) {
-        return Optional.of(PublicQueueRules.paintballDefaults());
+        return isEvent(mode) ? Optional.empty() : Optional.of(PublicQueueRules.paintballDefaults());
     }
 
     @Override
@@ -187,15 +196,24 @@ public final class PaintballGame implements GameType {
         return Optional.of(rewardRules);
     }
 
-    /** The bomb mode (it always has the shop) is played in rooms only, not in a public queue. */
+    /**
+     * The bomb mode (it always has the shop) is played in rooms only, not in a public queue; the event mode
+     * has neither.
+     */
     @Override
     public boolean publicQueue(ModeSpec mode) {
-        return !isBomb(mode);
+        return !isBomb(mode) && !isEvent(mode);
+    }
+
+    /** The event mode is not offered in rooms, {@code /solo} or the modes menu; the event plugin starts it. */
+    @Override
+    public boolean roomMode(ModeSpec mode) {
+        return !isEvent(mode);
     }
 
     @Override
     public List<ModeSpec> modes() {
-        return List.of(tdm, ctf, bomb);
+        return List.of(tdm, ctf, bomb, event);
     }
 
     @Override

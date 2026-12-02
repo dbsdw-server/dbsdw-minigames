@@ -180,7 +180,7 @@ public final class PaintballMatch implements MatchHandler {
         this.bombRules = coach != null ? game.guidedSettings() : game.bombSettings();
         this.rules = switch (mode) {
             case CTF -> settings.ctf();
-            case TDM -> settings.tdm();
+            case TDM -> PaintballGame.isEvent(ctx.mode()) ? settings.event() : settings.tdm();
             case BOMB -> new ModeRules("bomb", bombRules.minPerTeam(), bombRules.maxPerTeam(), bombRules.winRounds(), 0,
                     bombRules.longestMatchTicks());
         };
@@ -260,8 +260,10 @@ public final class PaintballMatch implements MatchHandler {
         if (!ps.enabled().isEmpty()) {
             powerupDirector = PowerupPlaces.director(ctx.arena(), ps.catchUp());
             if (powerupDirector.hasSpots()) {
-                powerupSpawns = new PowerupSpawns(ps.maxActive(), ps.respawnTicks());
-                powerups = new PowerupView(ps.maxActive());
+                // The event's big matches scale the number with the players; spawns and view get the same one.
+                int active = PaintballGame.isEvent(ctx.mode()) ? ps.activeFor(size[0] + size[1]) : ps.maxActive();
+                powerupSpawns = new PowerupSpawns(active, ps.respawnTicks());
+                powerups = new PowerupView(active);
             }
         }
         hud.refresh(0, score, flagStatus());

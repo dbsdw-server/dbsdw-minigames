@@ -41,6 +41,20 @@ public interface GameType {
     List<ModeSpec> modes();
 
     /**
+     * Whether rooms, {@code /solo} and the modes menu offer the mode. False: only a plugin starts it, through
+     * {@link MatchStarter} or {@code EventHooks}. True by default. The mode stays known to the registry, so arenas
+     * can still list it.
+     */
+    default boolean roomMode(ModeSpec mode) {
+        return true;
+    }
+
+    /** The modes of the game that rooms, {@code /solo} and the modes menu offer. */
+    static List<ModeSpec> roomModes(GameType game) {
+        return game.modes().stream().filter(game::roomMode).toList();
+    }
+
+    /**
      * Team sizes (players per team) this mode's public queue is split into, e.g. {@code [1, 2, 3, 4]}
      * for 1v1 to 4v4: each size gets its own queue that starts with exactly that many per team, and
      * the modes menu lets players pick one. Empty (the default): one queue from the mode's minimum

@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 16
+version: 17
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -11,6 +11,7 @@ mode:
   tdm: "<#D9C78F>Teamgevecht"
   ctf: "<#D9C78F>Vlagroof"
   bomb: "<#D9C78F>Verfbom <#FFB52E>· rondes"
+  event: "<#D9C78F>Eventwedstrijd"
 
 # The shop a room's host can switch on for team deathmatch and capture the flag (room menu button).
 room-option:

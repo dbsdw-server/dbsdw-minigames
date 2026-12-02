@@ -22,6 +22,18 @@ public record PowerupSettings(List<PowerupType> enabled, long respawnTicks, long
         return new PowerupSettings(List.of(PowerupType.values()), 30 * 20, 10 * 20, 8 * 20, 10 * 20, 4.0, 3, 1.0);
     }
 
+    /** Most power-ups lying on the field at once in the event's big matches. */
+    private static final int EVENT_CAP = 10;
+
+    /**
+     * How many lie on the field with this many players in the match: {@code maxActive} per 8 players (multiplied
+     * first, then divided, so 30 players give 3 * 30 / 8 = 11), at most 10 and never below {@code maxActive}.
+     */
+    public int activeFor(int players) {
+        int scaled = Math.min(EVENT_CAP, maxActive * Math.max(0, players) / 8);
+        return Math.max(maxActive, scaled);
+    }
+
     public long duration(PowerupType type) {
         return switch (type) {
             case RAPID_FIRE -> rapidFireTicks;

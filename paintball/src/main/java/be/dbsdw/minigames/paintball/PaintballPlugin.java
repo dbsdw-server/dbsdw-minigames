@@ -99,7 +99,7 @@ public final class PaintballPlugin extends JavaPlugin {
         LangMessages messages = LangMessages.load(this);
         PaintballGame game = new PaintballGame(this, settings, messages, ModeSpec.Names.of(messages, "mode.tdm"), ModeSpec.Names.of(messages, "mode.ctf"),
                 Math.max(1, c.getInt("shop.unlock-level", 5)),
-                ModeSpec.Names.of(messages, "mode.bomb"), bomb, cash);
+                ModeSpec.Names.of(messages, "mode.bomb"), ModeSpec.Names.of(messages, "mode.event"), bomb, cash);
         try {
             game.rewardRules(new RewardRules(c.getInt("reward.per-player", 25), c.getDouble("reward.loss-share", 1.0 / 3),
                     c.getDouble("reward.draw-share", 0.5), c.getLong("reward.daily-cap", 3000),
@@ -141,7 +141,7 @@ public final class PaintballPlugin extends JavaPlugin {
                         new TutorialCommand(tutorialCommand));
             }
         });
-        getLogger().info("[paintball] enabled: tdm " + describe(settings.tdm()) + "; ctf " + describe(settings.ctf())
+        getLogger().info("[paintball] enabled: tdm " + describe(settings.tdm()) + "; ctf " + describe(settings.ctf()) + "; event " + describe(settings.event())
                 + "; power-ups " + settings.powerups().enabled().size() + "; bomb " + bomb.minPerTeam() + "-"
                 + bomb.maxPerTeam() + " per team, first to " + bomb.winRounds() + " of " + bomb.maxRounds()
                 + " rounds, level " + bomb.unlockLevel());
@@ -159,6 +159,7 @@ public final class PaintballPlugin extends JavaPlugin {
         return new Settings(
                 mode(c, "tdm", "win-eliminations"),
                 mode(c, "ctf", "win-captures"),
+                event(c),
                 c.getInt("player.hits-to-out"),
                 seconds(c, "player.respawn-seconds"),
                 seconds(c, "player.spawn-protection-seconds"),
@@ -203,6 +204,18 @@ public final class PaintballPlugin extends JavaPlugin {
                 c.getInt("shop.cash.capture"), c.getInt("shop.cash.return"), c.getInt("shop.cash.round-win"),
                 c.getInt("shop.cash.round-loss"), c.getInt("shop.cash.loss-step"), c.getInt("shop.cash.loss-max"),
                 c.getInt("shop.cash.objective"));
+    }
+
+    /**
+     * The event match's rules. The defaults are in the code too (config.yml also has them, which copyDefaults
+     * writes into an older file): a server whose config.yml lacks the block still plays the event.
+     */
+    private static ModeRules event(FileConfiguration c) {
+        ModeRules d = Settings.eventDefaults();
+        return new ModeRules("event", c.getInt("event.min-per-team", d.minPerTeam()),
+                c.getInt("event.max-per-team", d.maxPerTeam()), c.getInt("event.win-eliminations", d.winScore()),
+                c.getInt("event.win-eliminations-per-player", d.winScorePerPlayer()),
+                Math.round(c.getDouble("event.time-limit-minutes", d.timeLimitTicks() / 20.0 / 60) * 60 * 20));
     }
 
     private static ModeRules mode(FileConfiguration c, String key, String winKey) {

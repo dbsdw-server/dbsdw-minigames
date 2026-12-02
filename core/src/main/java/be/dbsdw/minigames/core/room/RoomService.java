@@ -119,7 +119,7 @@ public final class RoomService {
      */
     public void startSolo(Player player, ModeSpec mode) {
         UUID id = player.getUniqueId();
-        if (hooks.inMatch(id) || blocked(player)) {
+        if (hooks.inMatch(id) || blocked(player) || !hooks.modes().contains(mode)) {
             return;
         }
         // Refuse before a room is made or changed: a locked mode must not leave the player stuck in a room.
@@ -690,6 +690,9 @@ public final class RoomService {
 
     /** The host picks a game or mode in the room menu; the game may then explain the mode to the members. */
     private void chooseMode(Player host, ModeSpec mode) {
+        if (!hooks.modes().contains(mode)) {
+            return; // a mode that only a plugin starts (an old menu or setting may still name it)
+        }
         boolean changed = book.roomOf(host.getUniqueId()).map(r -> !r.mode().key().equals(mode.key())).orElse(false);
         Outcome out = book.setMode(host.getUniqueId(), mode);
         act(host, out);

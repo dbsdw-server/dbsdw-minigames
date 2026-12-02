@@ -179,7 +179,8 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
 
     /** The modes of the games that can be played alone against a bot, for {@code /solo}. */
     private List<ModeSpec> soloModes() {
-        return registry.games().stream().filter(GameType::supportsSolo).flatMap(g -> g.modes().stream()).toList();
+        return registry.games().stream().filter(GameType::supportsSolo).flatMap(g -> GameType.roomModes(g).stream())
+                .toList();
     }
 
     public void tick() {
@@ -556,7 +557,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
 
     @Override
     public List<ModeSpec> modes() {
-        return registry.games().stream().flatMap(g -> g.modes().stream()).toList();
+        return registry.games().stream().flatMap(g -> GameType.roomModes(g).stream()).toList();
     }
 
     @Override
