@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 7
+version: 8
 
 not-logged-in: "<red>Log in first, then you can go to the minigames."
 bedrock: "<red>The minigames only work on Minecraft Java Edition for now."
@@ -22,3 +22,33 @@ quit-to-minigames: "<yellow><name> went to the minigames"
 discord-quit-to-minigames: "<name> went to the minigames"
 # Minigame money paid on survival.
 reward-paid: "<green>You received <white><amount></white> from the minigames."
+
+# The opening event (paintball). Texts for the survival side of the gate.
+# Shown to a player who connects while survival is closed (before the event). <time> = opening time.
+gate-closed: "<red>Survival is closed until the paintball opening event. It opens at <time>."
+# A player who cannot travel (Bedrock, old client) waits at spawn.
+gate-held: "<yellow>The paintball opening event is on. You cannot travel to the minigames, so you wait here. Survival opens after the first match."
+gate-line: "<yellow>You will be sent to the paintball opening event in a moment."
+gate-loop: "<yellow>You were sent to the minigames several times already. Click when you are ready to go again. <click>"
+gate-loop-click: "<#9CC05A><bold>[Go to paintball]"
+gate-bar-line: "Paintball opening event: you are number <place> of <total> in line"
+gate-bar-status: "Paintball opening event: survival opens after the first match (<ready> of <needed> ready)"
+gate-bar-held: "Paintball opening event: you cannot travel. Survival opens after the first match"
+gate-bar-nostatus: "Paintball opening event: waiting for the minigames. Survival opens at <time> at the latest"
+gate-open: "<green>Survival is open. Welcome!"
+gate-queue-open: "<yellow>The paintball opening event queue is open."
+# Players who are in the paintball queue. <time> = start, <minutes> = minutes to go, <click> = the leave button.
+queue-still: "<yellow>You are still in the paintball queue. The next match starts at <time>. <click>"
+queue-still-notime: "<yellow>You are still in the paintball queue. <click>"
+queue-reminder: "<yellow>Paintball: the next match starts at <time>, in <minutes> minutes. You are sent to the minigames shortly before. <click>"
+queue-leave-click: "<red>[Leave queue]"
+queue-leave-hover: "<gray>Click to give up your place in the paintball queue"
+queue-left: "<yellow>You left the paintball queue."
+queue-leave-none: "<yellow>You were not in the paintball queue."
+queue-leave-failed: "<red>The minigames did not answer. Try again in a moment."
+queue-over: "<yellow>The paintball event is over. The queue is empty now."
+# /eventgate
+eventgate-no-permission: "<red>You may not do that."
+eventgate-usage: "<yellow>Use /eventgate closed, event, open or status."
+eventgate-set: "<green>The gate is now <state>."
+eventgate-same: "<yellow>The gate is <state> already."

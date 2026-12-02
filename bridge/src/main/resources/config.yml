@@ -26,3 +26,38 @@ payouts:
   url: ""
   # How often unpaid money is fetched.
   poll-seconds: 30
+
+# The opening event (paintball): survival stays closed until the opening time, then sends everyone who logs in to
+# the minigame server and holds them at spawn until the first match is over. With "enabled: false" none of this is
+# active: nothing is registered or scheduled and the bridge behaves as before. Every key has a default in code, so
+# this block may be missing from an older config.yml. If the times are wrong or ticket-secret is missing, the event
+# is switched off (SEVERE in the log) and survival is open: a mistake never closes survival.
+event:
+  enabled: false
+  # Base address of the minigame server's pack host, like payouts.url (no path). Empty: payouts.url is used.
+  # Without any address there is no status, and survival opens at latest-opening.
+  url: ""
+  # The zone of the two times below.
+  zone: Europe/Brussels
+  # CLOSED turns into EVENT at this time. Write times in quotes: "yyyy-MM-dd HH:mm".
+  opens-at: "2026-12-15 13:00"
+  # OPEN at the latest at this time, on survival's own clock, also when the minigame server is down.
+  latest-opening: "2026-12-15 15:00"
+  # Console commands that run once when survival opens (for example a broadcast or a spawn change).
+  open-commands: []
+  # While CLOSED, players are refused when they connect. Permissions are not known yet at that moment, so staff are
+  # the server's ops plus the names or UUIDs here. A player who only has minigames.admin and is on neither list is
+  # refused too; they can use /eventgate from the console only.
+  staff: []
+  # Where held players must stay (EVENT only): the spawn area. There is no default world. When the world is missing
+  # or unknown this is logged as SEVERE and everything within 20 blocks of the world's spawn is used instead.
+  spawn-box:
+    world: ""
+    min:
+      x: 0
+      y: 0
+      z: 0
+    max:
+      x: 0
+      y: 0
+      z: 0

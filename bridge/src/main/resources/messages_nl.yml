@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 7
+version: 8
 
 not-logged-in: "<red>Log eerst in, dan kun je naar de minigames."
 bedrock: "<red>De minigames werken voorlopig alleen op Minecraft Java Edition."
@@ -22,3 +22,33 @@ quit-to-minigames: "<yellow><name> is naar de minigames"
 discord-quit-to-minigames: "<name> is naar de minigames"
 # Minigame money paid on survival.
 reward-paid: "<green>Je hebt <white><amount></white> ontvangen van de minigames."
+
+# Het openingsevenement (paintball). Teksten voor de survival-kant van de poort.
+# Voor een speler die verbindt terwijl survival dicht is (voor het evenement). <time> = openingstijd.
+gate-closed: "<red>Survival is dicht tot het paintball-openingsevenement. Het opent om <time>."
+# Een speler die niet kan reizen (Bedrock, oude client) wacht op de spawn.
+gate-held: "<yellow>Het paintball-openingsevenement is bezig. Je kunt niet naar de minigames reizen, dus je wacht hier. Survival gaat open na de eerste wedstrijd."
+gate-line: "<yellow>Je wordt zo naar het paintball-openingsevenement gestuurd."
+gate-loop: "<yellow>Je bent al een paar keer naar de minigames gestuurd. Klik als je er weer heen wilt. <click>"
+gate-loop-click: "<#9CC05A><bold>[Naar paintball]"
+gate-bar-line: "Paintball-openingsevenement: je bent nummer <place> van <total> in de rij"
+gate-bar-status: "Paintball-openingsevenement: survival gaat open na de eerste wedstrijd (<ready> van <needed> klaar)"
+gate-bar-held: "Paintball-openingsevenement: je kunt niet reizen. Survival gaat open na de eerste wedstrijd"
+gate-bar-nostatus: "Paintball-openingsevenement: wachten op de minigames. Survival opent uiterlijk om <time>"
+gate-open: "<green>Survival is open. Welkom!"
+gate-queue-open: "<yellow>De wachtrij van het paintball-openingsevenement is open."
+# Spelers die in de paintball-wachtrij staan. <time> = start, <minutes> = minuten te gaan, <click> = de knop om te verlaten.
+queue-still: "<yellow>Je staat nog in de paintball-wachtrij. De volgende wedstrijd begint om <time>. <click>"
+queue-still-notime: "<yellow>Je staat nog in de paintball-wachtrij. <click>"
+queue-reminder: "<yellow>Paintball: de volgende wedstrijd begint om <time>, over <minutes> minuten. Je wordt kort ervoor naar de minigames gestuurd. <click>"
+queue-leave-click: "<red>[Wachtrij verlaten]"
+queue-leave-hover: "<gray>Klik om je plaats in de paintball-wachtrij op te geven"
+queue-left: "<yellow>Je hebt de paintball-wachtrij verlaten."
+queue-leave-none: "<yellow>Je stond niet in de paintball-wachtrij."
+queue-leave-failed: "<red>De minigames antwoorden niet. Probeer het zo opnieuw."
+queue-over: "<yellow>Het paintball-evenement is afgelopen. De wachtrij is nu leeg."
+# /eventgate
+eventgate-no-permission: "<red>Dat mag je niet."
+eventgate-usage: "<yellow>Gebruik /eventgate closed, event, open of status."
+eventgate-set: "<green>De poort staat nu op <state>."
+eventgate-same: "<yellow>De poort staat al op <state>."

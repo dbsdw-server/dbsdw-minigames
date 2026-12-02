@@ -7,12 +7,22 @@ import be.dbsdw.minigames.travel.TicketIssuer;
 import be.dbsdw.minigames.travel.TicketSecrets;
 import be.dbsdw.minigames.travel.TicketSigner;
 import be.dbsdw.minigames.travel.TicketVerifier;
+import be.dbsdw.minigames.bridge.gate.EventGate;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.security.SecureRandom;
 import java.time.Clock;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class BridgePlugin extends JavaPlugin {
+    private EventGate gate;
+
+    @Override
+    public void onDisable() {
+        if (gate != null) {
+            gate.shutdown();
+        }
+    }
+
     @Override
     public void onEnable() {
         saveDefaultConfig();
@@ -37,6 +47,12 @@ public final class BridgePlugin extends JavaPlugin {
 
         PayoutPoller.start(this, messages, secret(), getConfig().getString("payouts.url", ""),
                 getConfig().getInt("payouts.poll-seconds", 30));
+
+        // The opening event's gate. Null (and nothing registered or scheduled) when event.enabled is false, or when
+        // its times or the secret are wrong: then survival is simply open. Config keys have defaults in code, so an
+        // older config.yml without the event block works as before.
+        gate = EventGate.start(this, travel, messages, secret(), getConfig().getConfigurationSection("event"),
+                getConfig().getString("payouts.url", ""));
 
         MinigamesNpc npc = new MinigamesNpc(travel);
         getServer().getPluginManager().registerEvents(npc, this);
