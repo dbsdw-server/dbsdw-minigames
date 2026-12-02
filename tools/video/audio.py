@@ -353,7 +353,7 @@ q = int(TL.TOTAL * SR)
 mix = mix[:q]
 f = int(.6 * SR)
 mix[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.5
-wavfile.write(sys.argv[1], SR, (np.clip(mix / max(1, np.abs(mix).max()) * .97, -1, 1) * 32767).astype(np.int16))
+wavfile.write(sys.argv[1], SR, (np.clip(mix / max(1, np.abs(mix).max()) * .84, -1, 1) * 32767).astype(np.int16))
 for i in range(0, 31, 2):
     s = mix[int(b(i) * SR):int(b(i + 2) * SR)]
     if len(s):

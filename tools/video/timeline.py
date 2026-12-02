@@ -14,6 +14,7 @@ from look import CAVE, DUSK, ease, lerp, look, out3, rot, spline
 from space import Space, along
 
 FPS, BAR, BEAT = 30, 1.6, 0.4
+TALL = False          # set by render.py --tall: reframes the shots that need width
 GOLDL, PURPL, WHT = (1.0, .55, .08), (.45, .08, 1.0), (1, 1, 1)
 MOON = rt.moon_texture()
 _, WM = rt.load_cached("maanwoud", True)
@@ -381,7 +382,7 @@ def firstperson(t):
     f, r, u = rt.basis(e, a)
     k = t % (BEAT / 4) if int(t / (BEAT / 4)) % 8 not in (6, 7) else .2
     kick = math.exp(-k * 30)
-    pos = e + f * (1.10 - .08 * kick) + r * .66 - u * (.74 - .012 * math.sin(t * 8))
+    pos = e + f * (1.10 - .08 * kick) + r * (.30 if TALL else .66) - u * (.74 - .012 * math.sin(t * 8))
     Rg = np.stack([r, u, -f], 1) @ ry(.06)
     c.gun(pos, Rg, .78, 0)
     d, sp = FPV.at(t)
@@ -417,7 +418,7 @@ def crossfire(t):
     d, sp = CFV.at(t)
     k = t / (2 * BAR)
     e = _cv + _cs * (2.4 * k - 1.2) * min(1, M.clear(_cv) / 2)
-    return S(M, DUSK, e + shake(t, .06), lerp((118.5, 11.3, 33), (120.5, 11.3, 33), k), 86, .05 - .1 * k, c, splats=sp, dots=d)
+    return S(M, DUSK, e + shake(t, .06), lerp((111.5, 11.3, 33), (128, 11.3, 33), ease(k)) if TALL else lerp((118.5, 11.3, 33), (120.5, 11.3, 33), k), 86, .05 - .1 * k, c, splats=sp, dots=d)
 
 
 MOOND = DUSK[22:25]
@@ -433,7 +434,7 @@ def standoff(t):
     g = DUSK.copy()
     g[25] = .20
     g[9:12] *= .3; g[16:19] *= .5; g[0:3] *= .6; g[3:6] *= .45; g[13:16] *= .4; g[27] = 1.6
-    e = SKY - MOOND * lerp(8.5, 5.2, ease(k)) + AXIS * lerp(1.2, 0, ease(k))
+    e = SKY - MOOND * lerp(8.5, 5.2, ease(k)) * (1.75 if TALL else 1) + AXIS * lerp(1.2, 0, ease(k))
     p, q = SKY - AXIS * gap, SKY + AXIS * gap
     d = ball(p, 0, .24, .35) + ball(q, 1, .24, .35)
     for i in range(1, 60):
@@ -451,7 +452,7 @@ def finale(t):
     g[25] = .20
     g[9:12] *= .3; g[16:19] *= .5; g[0:3] *= .6; g[3:6] *= .45; g[13:16] *= .4
     d = burst(SKY, t * .9 + .02, 900, [RED, BLUE], 21, 15, 1.6, .045, 5, 1)
-    s = S(M, g, SKY - MOOND * 5.2 + shake(t, .25 * math.exp(-t * 5)), SKY, 48, 0, dots=d)
+    s = S(M, g, SKY - MOOND * 5.2 * (1.75 if TALL else 1) + shake(t, .25 * math.exp(-t * 5)), SKY, 48, 0, dots=d)
     s.post = dict(flash=.9 * math.exp(-t * 9), ca=12 * math.exp(-t * 4))
     return s
 
@@ -479,7 +480,7 @@ def overlay(img, t):
     h, w = img.shape[:2]
     tall = h > w
     D = lambda *a, **k: drawn(img, *a, **k)
-    up, low = (.16, .80) if tall else (.15, .82)
+    up, low = (.17, .66) if tall else (.15, .82)
 
     show(t, .25, 1.98, lambda q, l: (D("EXAMS", up, 20, q, l), D("EXAMENS", up + (.06 if tall else .11), 7, q - .12, l, T.WHITE, outline=False)))
     # the hit: paint on the lens, then it runs off
@@ -494,8 +495,8 @@ def overlay(img, t):
             D("OVER!", .46, 46, q - .10, max(.001, b(2.75) - t), T.WHITE, np.array((120, 12, 16)), stagger=.02, shake=.25 * math.exp(-q * 6))
             D("VOORBIJ!", .46 + (.12 if tall else .26), 10, q - .25, max(.001, b(2.75) - t), T.WHITE, np.array((120, 12, 16)), outline=False)
     show(t, 3.25, 4.2, lambda q, l: D("SEASON 2", .44, 24, q, l))
-    show(t, 4.2, 5.95, lambda q, l: (D("STARTS WITH", .27 if not tall else .40, 15, q, l),
-                                     D("PAINT", .55 if not tall else .50, 40, q - .16, l, T.WHITE, T.RED8 * .8, shake=.1 * math.exp(-q * 4))))
+    show(t, 4.2, 5.95, lambda q, l: (D("STARTS WITH", .27 if not tall else .34, 13 if tall else 15, q, l),
+                                     D("PAINT", .55 if not tall else .45, 40, q - .16, l, T.WHITE, T.RED8 * .8, shake=.1 * math.exp(-q * 4))))
     show(t, 6.25, 7.9, lambda q, l: (D("MAANWOUD", low, 22, q, l, T.WHITE, np.array((150, 60, 150))), D("THE MOON FOREST", low + (.05 if tall else .105), 7, q - .25, l, outline=False)))
     show(t, 12.98, 13.98, lambda q, l: (D("KRISTALDIEP", low, 22, q, l, T.WHITE, T.PURPLE * .75), D("THE CRYSTAL CAVES", low + (.05 if tall else .105), 7, q - .25, l, outline=False)))
     show(t, 18.05, 18.95, lambda q, l: D("16+ PLAYERS", up, 20, q, l, T.WHITE, T.RED8 * .8))
@@ -540,14 +541,13 @@ def endcard(img, q, D, tall):
     L = max(.001, END - q - .05)
     a = BAR * .5
     if tall:
-        D("PAINT", .20, 34, q - a, L, shake=.12 * math.exp(-max(0, q - a) * 5)); D("FIRST.", .31, 34, q - a - .2, L)
-        D("DBSDW SEASON 2", .085, 9, q - a - .4, L, outline=True)
-        D("15 DECEMBER", .46, 15, q - BAR, L, T.GOLD, np.array((110, 60, 10)))
-        D("13:00 JOIN SURVIVAL", .565, 9, q - 1.5 * BAR, L)
-        D("14:00 BIG BATTLE", .615, 9, q - 1.75 * BAR, L)
-        D("THEN SURVIVAL OPENS", .665, 9, q - 2 * BAR, L)
-        D("16 NODIG - 16 NEEDED", .76, 7, q - 2.4 * BAR, L)
-        D("JAVA 1.21.9 OR NEWER", .80, 7, q - 2.5 * BAR, L)
+        D("DBSDW SEASON 2", .13, 10, q - a - .4, L)
+        D("PAINT", .24, 30, q - a, L, fit=.80, shake=.12 * math.exp(-max(0, q - a) * 5)); D("FIRST.", .375, 30, q - a - .2, L, fit=.80)
+        D("15 DECEMBER", .50, 15, q - BAR, L, T.GOLD, np.array((110, 60, 10)), fit=.80)
+        D("13:00 JOIN SURVIVAL", .575, 8, q - 1.5 * BAR, L, fit=.80)
+        D("14:00 BIG BATTLE", .62, 8, q - 1.75 * BAR, L, fit=.80)
+        D("THEN SURVIVAL OPENS", .665, 8, q - 2 * BAR, L, fit=.80)
+        D("JAVA 1.21.9 OR NEWER - CET", .72, 6, q - 2.5 * BAR, L, fit=.80)
     else:
         D("DBSDW SEASON 2", .095, 10, q - a - .4, L)
         D("PAINT FIRST.", .29, 27, q - a, L, shake=.12 * math.exp(-max(0, q - a) * 5))

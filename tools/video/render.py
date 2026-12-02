@@ -63,6 +63,7 @@ def main():
     p.add_argument("--to", dest="b", type=float, default=TL.TOTAL)
     p.add_argument("--cols", type=int, default=4)
     o = p.parse_args()
+    TL.TALL = o.tall
     w, h = (1080, 1920) if o.tall else (1920, 1080)
     w, h = int(w * o.scale) // 2 * 2, int(h * o.scale) // 2 * 2
     if o.mode == "sheet":
