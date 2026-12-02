@@ -14,13 +14,18 @@ import java.time.Clock;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class BridgePlugin extends JavaPlugin {
-    private EventGate gate;
+    private volatile EventGate gate;
 
     @Override
     public void onDisable() {
         if (gate != null) {
             gate.shutdown();
         }
+    }
+
+    /** For {@code %dbsdwbridge_gate%}; without an event gate survival is simply open. */
+    private String gateState() {
+        return gate == null ? "open" : gate.state().name().toLowerCase(java.util.Locale.ROOT);
     }
 
     @Override
@@ -37,7 +42,7 @@ public final class BridgePlugin extends JavaPlugin {
         MinigamesLeave leave = new MinigamesLeave(this, messages);
         getServer().getPluginManager().registerEvents(leave, this);
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            new BridgePlaceholders(this, leave, messages).register();
+            new BridgePlaceholders(this, leave, messages, this::gateState).register();
         }
         BridgeTravel travel = new BridgeTravel(this, issuer,
                 getConfig().getString("minigames.host"), getConfig().getInt("minigames.port"), messages, leave);
