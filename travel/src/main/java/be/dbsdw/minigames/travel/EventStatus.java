@@ -39,7 +39,7 @@ public record EventStatus(String phase, Instant nextStart, boolean willStart, bo
 
     /** The status in {@code text}, or nothing when the header does not parse; bad queue lines are skipped. */
     public static Optional<EventStatus> decode(String text) {
-        String[] lines = text.split("\n");
+        String[] lines = text.split("\n", -1); // -1: "\n" alone still has a (blank) header
         String[] f = lines[0].split("\t", -1);
         if (f.length != 6) {
             return Optional.empty();

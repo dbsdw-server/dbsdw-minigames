@@ -24,4 +24,9 @@ class EventPresenceTest {
         UUID id = new UUID(1, 2);
         assertEquals(new EventPresence(List.of(id)), EventPresence.decode("rubbish\n" + id + "\n\nnot-a-uuid\n"));
     }
+
+    @Test
+    void aBlankLineIsNobody() {
+        assertEquals(new EventPresence(List.of()), EventPresence.decode("\n"));
+    }
 }

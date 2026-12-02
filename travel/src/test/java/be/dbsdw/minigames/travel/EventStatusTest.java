@@ -42,6 +42,8 @@ class EventStatusTest {
     void rubbishIsNotAStatus() {
         assertEquals(Optional.empty(), EventStatus.decode("rubbish"));
         assertEquals(Optional.empty(), EventStatus.decode(""));
+        assertEquals(Optional.empty(), EventStatus.decode("\n"));
+        assertEquals(Optional.empty(), EventStatus.decode("\n\n"));
         assertEquals(Optional.empty(), EventStatus.decode("SIGNUP\tnot-a-time\ttrue\tfalse\t1\t16\n"));
         assertEquals(Optional.empty(), EventStatus.decode("SIGNUP\t\tmaybe\tfalse\t1\t16\n"));
         assertEquals(Optional.empty(), EventStatus.decode("SIGNUP\t\ttrue\tfalse\tx\t16\n"));
