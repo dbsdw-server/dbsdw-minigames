@@ -69,6 +69,7 @@ final class TipService implements Guide.Handler {
         volatile long lastActivity = System.currentTimeMillis();
         volatile long combatUntil;
         long dialogUntil;
+        final WelcomeHold welcome = new WelcomeHold();
         String lastSpot = "";
         ScheduledTask task;
 
@@ -193,6 +194,12 @@ final class TipService implements Guide.Handler {
         moments(player, session, at);
         if (!session.state.done("student") && isStudent(player)) {
             session.state.markDone("student");
+        }
+        if (session.welcome.waiting()) {
+            boolean ready = !player.isDead() && now >= session.dialogUntil && now >= session.combatUntil;
+            if (session.welcome.check(welcomeSeen(session), ready, SurvivalGate.value(player))) {
+                showWelcome(player);
+            }
         }
         if (!afk && !player.isDead() && now >= session.dialogUntil) {
             Pacer.Now state = new Pacer.Now(session.sessionActive, false, now < session.combatUntil);
@@ -450,14 +457,24 @@ final class TipService implements Guide.Handler {
         showIntro(player, intro, 0, p -> open.run());
     }
 
-    /** The Welcome, once per version, a little after login. */
+    private static boolean welcomeSeen(Session session) {
+        return session.state.intro(Intros.WELCOME.id()) >= Intros.WELCOME.version();
+    }
+
+    private void showWelcome(Player player) {
+        showIntro(player, Intros.WELCOME, 0, p -> queue(p, "language"));
+    }
+
+    /**
+     * The Welcome, once per version, a little after login. While survival is not open (the opening event) it waits,
+     * not marked as seen; {@link #tick} shows it to who is still online when survival opens.
+     */
     void welcome(Player player) {
         player.getScheduler().runDelayed(plugin, task -> {
             Session session = session(player);
-            if (session == null || session.state.intro(Intros.WELCOME.id()) >= Intros.WELCOME.version()) {
-                return;
+            if (session != null && session.welcome.login(welcomeSeen(session), SurvivalGate.value(player))) {
+                showWelcome(player);
             }
-            showIntro(player, Intros.WELCOME, 0, p -> queue(p, "language"));
         }, null, WELCOME_DELAY_TICKS);
     }
 

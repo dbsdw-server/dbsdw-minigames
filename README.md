@@ -331,6 +331,9 @@ Belgium; otherwise English. IP addresses are never stored. Country lookup uses t
   `/quests`) and Collections (first `/collections`). Picture cards come from the survival pack (font `dbsdw:guide`,
   drawn by `tools/survivalpack/cards.py` with vanilla sprites); without the pack the text only, Bedrock players get
   chat. Raise a version in `Intros.java` to show one to everyone again.
+- The Welcome waits while DbsdwBridge's `%dbsdwbridge_gate%` is `closed` or `event` (opening event): not shown, not
+  marked as seen. Who is online when it turns `open` gets it within 20 s. Without the bridge or PlaceholderAPI it
+  never waits.
 - `/tips`: every tip, hover for the explanation, click for the dialog. `/tutorial` (`/uitleg`): replay an explanation.
   Admin: `/tips trigger <player|*> <tip>`, `/tips reset <player>` (`dbsdwtips.admin`).
 - State is one string in the player's PDC (`dbsdwtips:state`). Quests, collections and progress reach the plugin only
