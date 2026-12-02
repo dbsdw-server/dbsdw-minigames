@@ -45,6 +45,16 @@ class EventSettingsTest {
         assertEquals(16, s.times().needed());
         assertEquals(16, s.times().maxPerTeam());
         assertEquals(new EventMoney(1000, 400, 700), s.money());
+        assertEquals(Instant.parse("2026-12-15T14:00:00Z"), s.latestOpening());
+    }
+
+    @Test
+    void theLatestOpeningDefaultsToHalfAnHourAfterTheDeadlineAndIsNeverBeforeIt() throws Exception {
+        YamlConfiguration yaml = bundled();
+        yaml.set("times.latest-opening", null);
+        assertEquals(Instant.parse("2026-12-15T14:00:00Z"), EventSettings.parse(yaml).latestOpening());
+        yaml.set("times.latest-opening", "2026-12-15 14:10");
+        assertThrows(IllegalArgumentException.class, () -> EventSettings.parse(yaml));
     }
 
     @Test

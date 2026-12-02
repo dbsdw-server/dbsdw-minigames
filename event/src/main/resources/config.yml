@@ -12,6 +12,9 @@ times:
   start: "2026-12-15 14:00"
   # After this, whoever is in the queue is spread over small matches (a running warning may still pass it).
   deadline: "2026-12-15 14:30"
+  # Survival opens at this time at the latest, also when no match is over. Use the same time as event.latest-opening in
+  # the bridge's config on survival, so players on both servers are free at once.
+  latest-opening: "2026-12-15 15:00"
 
 # Players a big match needs (also the minimum for a next round).
 needed: 16

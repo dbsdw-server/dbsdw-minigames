@@ -10,8 +10,15 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import org.bukkit.configuration.ConfigurationSection;
 
-/** The event's numbers and times from {@code config.yml}. */
-public record EventSettings(ZoneId zone, EventTimes times, EventMoney money) {
+/**
+ * The event's numbers and times from {@code config.yml}.
+ *
+ * @param latestOpening survival opens at this moment at the latest, also when no match has ended; the bridge on
+ *                      survival has the same time, so players on both servers are free at once
+ */
+public record EventSettings(ZoneId zone, EventTimes times, EventMoney money, Instant latestOpening) {
+    /** Without {@code times.latest-opening}: this long after the deadline. */
+    private static final Duration DEFAULT_LATEST = Duration.ofMinutes(30);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm[:ss]");
 
     /** Whether the event is on. Everything else is only read when it is. */
@@ -30,6 +37,11 @@ public record EventSettings(ZoneId zone, EventTimes times, EventMoney money) {
         Instant signup = time(config, "times.signup", zone);
         Instant start = time(config, "times.start", zone);
         Instant deadline = time(config, "times.deadline", zone);
+        Instant latest = config.isSet("times.latest-opening") ? time(config, "times.latest-opening", zone)
+                : deadline.plus(DEFAULT_LATEST);
+        if (latest.isBefore(deadline)) {
+            throw new IllegalArgumentException("times.latest-opening must not be before the deadline");
+        }
         int needed = config.getInt("needed", 16);
         int maxPerTeam = config.getInt("max-per-team", 16);
         Duration warning = minutes(config, "warning-minutes");
@@ -43,7 +55,7 @@ public record EventSettings(ZoneId zone, EventTimes times, EventMoney money) {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        return new EventSettings(zone, times, money);
+        return new EventSettings(zone, times, money, latest);
     }
 
     private static String text(ConfigurationSection config, String path) {

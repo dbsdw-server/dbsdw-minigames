@@ -221,6 +221,13 @@ public final class EventMachine {
         return actions;
     }
 
+    /** Survival opens now whatever the event is doing (its latest opening time has come); nothing when it is open. */
+    public List<EventAction> openSurvival() {
+        List<EventAction> actions = new ArrayList<>();
+        open(actions);
+        return actions;
+    }
+
     /** Who was in the queue when the event last ended, for the plugin to tell them. */
     public List<UUID> endedQueue() {
         return endedQueue;

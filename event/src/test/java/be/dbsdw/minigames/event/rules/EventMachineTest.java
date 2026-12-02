@@ -426,4 +426,13 @@ class EventMachineTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> new EventTimes(at(13, 0, 0),
                 at(14, 0, 0), at(14, 30, 0), Duration.ofMinutes(2), Duration.ofMinutes(5), 1, 16));
     }
+
+    @Test
+    void survivalOpensByTheClockOnceAndNotAgainAfterTheMatch() {
+        EventState state = new EventState();
+        EventMachine machine = new EventMachine(TIMES, state);
+        assertEquals(List.of(new EventAction.OpenSurvival()), machine.openSurvival());
+        assertTrue(state.opened());
+        assertEquals(List.of(), machine.openSurvival());
+    }
 }

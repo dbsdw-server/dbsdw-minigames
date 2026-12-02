@@ -187,6 +187,10 @@ final class EventController implements EventDialogs.Actions {
     }
 
     private void step(Instant now) {
+        if (!state.opened() && !now.isBefore(settings.latestOpening())) {
+            log.warning("[event] the latest opening time has come and no match is over: survival opens");
+            perform(machine.openSurvival(), now);
+        }
         if (round.active()) {
             finish(round.tick(now), now);
             return;

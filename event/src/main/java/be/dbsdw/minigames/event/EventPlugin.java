@@ -114,7 +114,7 @@ public final class EventPlugin extends JavaPlugin {
         getLogger().warning("[event] max-per-team " + t.maxPerTeam() + " is more than " + mode.key() + " takes ("
                 + mode.maxPerTeam() + "); using " + mode.maxPerTeam());
         return new EventSettings(settings.zone(), new EventTimes(t.signup(), t.start(), t.deadline(), t.warning(),
-                t.breakTime(), t.needed(), mode.maxPerTeam()), settings.money());
+                t.breakTime(), t.needed(), mode.maxPerTeam()), settings.money(), settings.latestOpening());
     }
 
     private void registerCommand(EventController forCommand) {
