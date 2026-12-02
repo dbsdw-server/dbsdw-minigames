@@ -155,18 +155,13 @@ def welcome_server() -> Image.Image:
 def welcome_rules() -> Image.Image:
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("writable_book", 3), 14, 12)
-    rows = [("poppy", 0.0), ("diamond_pickaxe", 0.0), ("bricks", 0.0), ("paper", 0.0)]
-    for i, (name, _) in enumerate(rows):
-        y = 10 + i * 14
-        check(d, 70, y + 5)
-        try:
-            icon = sprite(name)
-        except FileNotFoundError:
-            icon = sprite("paper")
-        paste(card, icon, 82, y)
-        d.rectangle([102, y + 6, 102 + 50 - i * 6, y + 8], fill=SLOT_SHADOW)
-        d.rectangle([102, y + 6, 102 + 50 - i * 6, y + 7], fill=INK)
+    paste(card, sprite("writable_book", 2), 14, 20)
+    for i, icon in enumerate(("poppy", "diamond_pickaxe", "bricks", "paper")):
+        x, y = 60 + (i % 2) * 54, 14 + (i // 2) * 28
+        check(d, x, y + 6)
+        paste(card, sprite(icon), x + 11, y)
+        d.rectangle([x + 31, y + 5, x + 48, y + 6], fill=INK)
+        d.rectangle([x + 31, y + 10, x + 42, y + 11], fill=SLOT_SHADOW)
     return card
 
 
@@ -185,53 +180,51 @@ def welcome_shop() -> Image.Image:
     for x in range(18, 158, 16):
         card.alpha_composite(planks.crop((0, 0, min(16, 158 - x), 14)), (x, 50))
     d.line([18, 50, 157, 50], fill=WOOD_DARK)
-    for i, name in enumerate(("emerald", "gold_ingot", "bread", "diamond", "iron_ingot", "apple", "coal")):
-        paste(card, sprite(name), 30 + i * 17, 32)
-    for i in range(4):
-        paste(card, sprite("gold_nugget"), 140 - i * 2, 40 - i * 3, shadow=i == 0)
+    for i, name in enumerate(("emerald", "gold_ingot", "bread", "diamond", "iron_ingot", "apple")):
+        paste(card, sprite(name), 30 + i * 20, 31)
     return card
 
 
 def quests_book() -> Image.Image:
+    """The book on top, the five ranks in a row under it."""
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("writable_book", 3), 64, 6)
+    paste(card, sprite("writable_book", 2), 72, 6)
+    d.rectangle([24, 53, 151, 54], fill=SLOT_SHADOW)
     icons = ("oak_sapling", "stone_pickaxe", "iron_pickaxe", "diamond_pickaxe", "netherite_pickaxe")
     for i, (colour, icon) in enumerate(zip(TIERS, icons)):
-        x = 12 + i * 32
-        y = 54 - i * 2 if i < 3 else 54 - (4 - i) * 2
-        d.ellipse([x, y - 3, x + 21, y + 14], fill=colour, outline=WOOD_DARK)
-        paste(card, sprite(icon), x + 3, y - 1, shadow=False)
-    d.line([20, 40, 156, 40], fill=PARCHMENT_DARK)
+        x = 13 + i * 32
+        d.ellipse([x, 43, x + 21, 64], fill=colour, outline=WOOD_DARK)
+        paste(card, sprite(icon), x + 3, 46, shadow=False)
     return card
 
 
 def quests_daily() -> Image.Image:
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("clock_08", 3), 10, 12)
+    paste(card, sprite("clock_08", 3), 11, 12)
     for i, (icon, frac) in enumerate((("wheat", 1.0), ("iron_pickaxe", 0.6), ("bow", 0.25))):
-        y = 10 + i * 18
-        slot(d, 66, y)
-        paste(card, sprite(icon), 67, y + 1, shadow=False)
-        bar(d, 88, y + 6, 70, frac, GREEN if frac >= 1 else GOLD)
+        y = 7 + i * 20
+        slot(d, 68, y)
+        paste(card, sprite(icon), 69, y + 1, shadow=False)
+        bar(d, 91, y + 6, 62, frac, GREEN if frac >= 1 else GOLD)
         if frac >= 1:
-            check(d, 150, y - 2)
+            check(d, 157, y + 6)
     return card
 
 
 def quests_claim() -> Image.Image:
+    """Hand in, track, claim: three slots with arrows between them and the progress under them."""
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("ender_pearl", 2), 14, 22)
-    slot(d, 60, 14, 44)
-    paste(card, sprite("emerald", 2), 66, 20)
-    paste(card, sprite("gold_ingot"), 84, 38)
-    paste(card, sprite("experience_bottle"), 70, 40)
-    d.rectangle([118, 22, 160, 46], fill=GREEN, outline=(40, 70, 30, 255))
-    d.rectangle([119, 23, 159, 24], fill=(180, 230, 150, 255))
-    for k in range(3):
-        check(d, 126 + k * 10, 32)
+    for i, (icon, frac) in enumerate((("wheat", 0.35), ("ender_pearl", 0.7), ("emerald", 1.0))):
+        x = 14 + i * 54
+        slot(d, x, 9, 40)
+        paste(card, sprite(icon, 2), x + 4, 13)
+        bar(d, x, 55, 40, frac, GREEN if frac >= 1 else GOLD)
+        if i < 2:
+            d.rectangle([x + 43, 28, x + 47, 30], fill=INK)
+            d.polygon([(x + 47, 25), (x + 51, 29), (x + 47, 33)], fill=INK)
     return card
 
 
@@ -244,35 +237,31 @@ def collections_discover() -> Image.Image:
     hidden = {2, 6, 9, 13, 15}
     for i, name in enumerate(found):
         col, row = i % 8, i // 8
-        x, y = 14 + col * 19, 12 + row * 22
+        x, y = 12 + col * 19, 10 + row * 22
         slot(d, x, y)
         icon = sprite(name)
         if i in hidden:
-            card.alpha_composite(silhouette(icon, (120, 100, 70, 200)), (x + 1, y + 1))
             glyph(d, x + 6, y + 4, "?", INK, 2)
         else:
             card.alpha_composite(icon, (x + 1, y + 1))
-    bar(d, 14, 58, 150, 11 / 16, GREEN)
+    bar(d, 12, 56, 151, 11 / 16, GREEN)
     return card
 
 
 def collections_levels() -> Image.Image:
+    """Five rising levels on the left, the rewards on the right."""
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    labels = ("I", "II", "III", "IV", "V")
-    for i, label in enumerate(labels):
-        x = 14 + i * 22
-        top = 50 - i * 8
-        colour = TIERS[i]
+    for i, label in enumerate(("I", "II", "III", "IV", "V")):
+        x, top, colour = 12 + i * 20, 48 - i * 9, TIERS[i]
         d.rectangle([x, top, x + 15, 62], fill=colour, outline=WOOD_DARK)
         d.line([x + 1, top + 1, x + 14, top + 1], fill=tuple(min(255, c + 50) for c in colour[:3]) + (255,))
         tx = x + 8 - (len(label) * 4 - 1) // 2
         for ch in label:
-            tx = glyph(d, tx, top + 4, ch, INK)
-    paste(card, sprite("nether_star", 2), 120, 8)
-    paste(card, sprite("gold_ingot"), 128, 46)
-    paste(card, sprite("gold_nugget"), 146, 50)
-    paste(card, sprite("emerald"), 112, 50)
+            tx = glyph(d, tx, top + 5, ch, INK)
+    paste(card, sprite("nether_star", 2), 124, 8)
+    paste(card, sprite("emerald"), 121, 46)
+    paste(card, sprite("gold_ingot"), 143, 46)
     return card
 
 
