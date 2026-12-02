@@ -359,6 +359,9 @@ one block lower, so players could climb out at a few places only), every walking
 and glow blocks at both ends of each tunnel show where it leads: green lush, pink-white amethyst, orange mine, yellow spawn,
 sea lantern centre.
 
+*Dark roof (2026-12-02, owner's wish).* The walls of the central cavern fade into deepslate and blackstone from about y 28
+(local), and there are no light sources above the gallery. Floor, gallery and high bridge stay at light 10 or more.
+
 **Walk the whole map in code.** `tools/maps/check_walk.py <map>` uses collision heights, jumps, falls and swimming, and lists
 traps (in but not out), stuck spots, dead ends, blocked or one-way tunnels and dark places. `build.py`'s walkable floor only
 tells that players can get somewhere, not that they can get back. Run it before every deploy of a closed map.

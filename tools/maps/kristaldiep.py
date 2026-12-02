@@ -62,7 +62,8 @@ FLAGS = {}
 YAW = {0: -90.0, 1: 90.0}
 POWERUPS = []
 CLOSEUPS = {}
-VIEWS = {"river": (103, G + 2.6, 72, 112, G, 64), "tunnel_mouth": (70, W + 3.6, 47, 84, W + 2, 56), "spawn_exit": (26, W + 2.6, 90, 40, W + 3, 89.5),
+VIEWS = {"roof": (90, G + 2.6, 80, 112, G + 20, 92), "roof_gallery": (84, LEDGE + 2.6, 68, 116, LEDGE + 9, 92), 
+         "river": (103, G + 2.6, 72, 112, G, 64), "tunnel_mouth": (70, W + 3.6, 47, 84, W + 2, 56), "spawn_exit": (26, W + 2.6, 90, 40, W + 3, 89.5),
          "hole": (84, G + 5.6, 96, 90, G, 104), "lane_south": (84, W + 2.6, 147, 100, W + 2, 154),
          "lane_middle": (108.5, W + 2.6, 24.5, 128, W + 3, 24), "lane": (90.5, W + 2.6, 31, 104, W + 2, 25.5),
          "lush": (46.5, W + 2.6, 41, 66, W + 5, 39), "lush_ledge": (50.5, LV + 2.6, 29.5, 68, W + 5, 42),
@@ -137,7 +138,17 @@ def mine_rock(x, y, z):
     return STRATA[int((y + fbm(x, z, 14, 68) * 5) / 2.5) % 4](x, y, z)
 
 
-ROCK.update(crystal=crystal_rock, lush=lush_rock, mine=mine_rock)
+MAIN_ROCK = ROCK["main"]
+NIGHT = Pal(("deepslate", 4), ("blackstone", 4), ("smooth_basalt", 2), ("cobbled_deepslate", 1), seed=103, scale=5)
+ROOF = LEDGE + 8             # from about here up the central cavern is dark: dark rock and no light sources
+
+
+def main_rock(x, y, z):
+    """The walls of the central cavern fade into a dark roof."""
+    return NIGHT(x, y, z) if y + (noise3(x, y, z, 6, 104) - 0.5) * 8 > ROOF - 2 else MAIN_ROCK(x, y, z)
+
+
+ROCK.update(main=main_rock, crystal=crystal_rock, lush=lush_rock, mine=mine_rock)
 
 
 def crystal_floor(x, y, z):
@@ -277,7 +288,7 @@ def rock(c: Canvas, air):
     for (x, y, z), theme in air.items():
         if (x, y - 1, z) not in air:
             c.set(x, y - 1, z, mat(FLOOR, theme))
-        elif (x, y + 1, z) not in air and y > 5 and h3(x, y, z, 22) < 0.012:
+        elif (x, y + 1, z) not in air and theme != "main" and h3(x, y, z, 22) < 0.012:
             c.set(x, y + 1, z, GLOW[theme])
 
 
@@ -361,7 +372,7 @@ def spire(c: Canvas):
             for y in range(G - 2, SY - 8):
                 r = 6.5 - (y - G) * 0.17 + (h3(x // 2, y // 4, z // 2, 28) - 0.5) * 1.2
                 if d <= max(1.4, r):
-                    c.set(x, y, z, gem)
+                    c.set(x, y, z, gem if y < ROOF - 4 or "froglight" not in gem(x, y, z) else "amethyst_block")
                 elif LEDGE - 4 <= y < LEDGE and d <= 4.6 + (y - LEDGE + 5):
                     c.set(x, y, z, ROCK["main"])
             if 3.2 < d <= 9.4:
@@ -855,7 +866,8 @@ def glow_berries(c: Canvas, air):
 def formations(c: Canvas):
     """Pillars, stalagmites and stalactites on a jittered grid: the cover of the open caves."""
     step = 6
-    drip = {"main": Pal(("dripstone_block", 5), ("tuff", 2), ("stone", 1), seed=31),
+    stalk = Pal(("dripstone_block", 5), ("tuff", 2), ("stone", 1), seed=31)
+    drip = {"main": lambda a, b, d: NIGHT(a, b, d) if b > ROOF - 3 + h3(a, b, d, 105) * 4 else stalk(a, b, d),
             "lush": Pal(("moss_block", 3), ("mossy_cobblestone", 3), ("stone", 2), seed=32),
             "crystal": Pal(("amethyst_block", 5), ("calcite", 3), seed=33),
             "stone": Pal(("dripstone_block", 3), ("stone", 3), ("andesite", 2), seed=34), "mine": ROCK["mine"]}
@@ -938,9 +950,11 @@ def lights(c: Canvas, air):
         if name in EMIT and not (name.startswith("cave_vines") and props.get("berries") != "true"):
             spread(p, EMIT[name])
     for x, y, z in sorted(air):
-        if x % 6 == 2 and z % 6 == 2 and y % 5 == 4:
+        if x % 6 == 2 and z % 6 == 2 and y % 5 == 4 and (air[x, y, z] != "main" or y < LEDGE - 2):
             put((x, y, z))
     for x, y, z in sorted(air):
+        if air[x, y, z] == "main" and y > LEDGE + 2:          # the roof of the central cavern stays dark
+            continue
         if c.empty(x, y, z) and c.empty(x, y + 1, z) and not c.empty(x, y - 1, z) and lv.get((x, y + 1, z), 0) < LIT:
             put((x, y + 1, z))
 
