@@ -57,6 +57,8 @@ public final class EventGate {
     private static final long RETRY_NOT_READY_TICKS = 100;
     /** A status older than this is as good as none: the minigame server may be down. */
     private static final Duration STATUS_MAX_AGE = Duration.ofSeconds(30);
+    /** A player handed to the transfer counts as on their way for this long. */
+    private static final Duration SENT_WINDOW = Duration.ofSeconds(30);
 
     private final Plugin plugin;
     private final BridgeTravel travel;
@@ -81,6 +83,11 @@ public final class EventGate {
     private final Map<UUID, Instant> notAfter = new ConcurrentHashMap<>();
     /** Players whose transfer failed once because the minigame server was down: the next tries are quiet. */
     private final Set<UUID> retrying = ConcurrentHashMap.newKeySet();
+    /** Players waiting for a retry to fire (the delayed enter); cleared when it fires, on quit and on leaving EVENT. */
+    private final Set<UUID> retryPending = ConcurrentHashMap.newKeySet();
+    /** When each player was handed to the transfer: they are on their way (and not entered again) for a while. */
+    private final Map<UUID, Instant> sent = new ConcurrentHashMap<>();
+    private final EnterSweep sweep = new EnterSweep();
     private final Map<UUID, BossBar> bars = new ConcurrentHashMap<>();
     private final Set<UUID> ownTeleports = ConcurrentHashMap.newKeySet();
 
@@ -155,6 +162,7 @@ public final class EventGate {
         Bukkit.getAsyncScheduler().runAtFixedRate(plugin, task -> evaluate(Instant.now()), 1, 1, TimeUnit.SECONDS);
         Bukkit.getAsyncScheduler().runAtFixedRate(plugin, task -> work(), 1, 250, TimeUnit.MILLISECONDS);
         Bukkit.getAsyncScheduler().runAtFixedRate(plugin, task -> refreshBars(), 1, 1, TimeUnit.SECONDS);
+        Bukkit.getAsyncScheduler().runAtFixedRate(plugin, task -> sweepOnce(), 10, 10, TimeUnit.SECONDS);
         if (client != null) {
             new EventPoller(plugin, this, client).start();
         }
@@ -162,9 +170,12 @@ public final class EventGate {
                 + config.latestOpening() + ", " + (area.isBox() ? "hold box in " + area.world() : "hold radius"));
     }
 
-    /** Hides every bar; the gate stops when the server does. */
+    /**
+     * Nothing to do on disable: player schedulers no longer run then, and touching a player from this thread is not
+     * safe on Folia. The plugin only stops when the server does, and then the clients are disconnected with their bars.
+     */
     public void shutdown() {
-        hideAllBars();
+        bars.clear();
     }
 
     // State
@@ -256,8 +267,7 @@ public final class EventGate {
             case EVENT -> forEachPlayer(this::scheduleEnter);
             case OPEN -> {
                 line = newLine();
-                notAfter.clear();
-                retrying.clear();
+                leftEvent();
                 hideAllBars();
                 forEachPlayer(p -> p.sendMessage(messages.get(p, "gate-open")));
                 if (runCommands) {
@@ -266,9 +276,19 @@ public final class EventGate {
             }
             case CLOSED -> {
                 line = newLine();
+                leftEvent();
                 hideAllBars();
             }
         }
+    }
+
+    /** The gate is no longer EVENT: nothing is pending any more. */
+    private void leftEvent() {
+        notAfter.clear();
+        retrying.clear();
+        retryPending.clear();
+        sent.clear();
+        sweep.forgetAll();
     }
 
     /** Called with the lock held (when the commands were not marked yet, they are now). */
@@ -419,6 +439,9 @@ public final class EventGate {
         plan.again(id);
         notAfter.remove(id);
         retrying.remove(id);
+        retryPending.remove(id);
+        sent.remove(id);
+        sweep.forget(id);
         combat.forget(id);
         ownTeleports.remove(id);
         BossBar bar = bars.remove(id);
@@ -511,7 +534,11 @@ public final class EventGate {
             retry(player, RETRY_NOT_READY_TICKS);
             return;
         }
+        sent.put(id, now);
         travel.sendToMinigames(player, null, outcome -> {
+            if (outcome != BridgeTravel.Outcome.STARTED) {
+                sent.remove(id);
+            }
             switch (outcome) {
                 case STARTED -> {
                     history.record(id, Instant.now());
@@ -533,7 +560,43 @@ public final class EventGate {
         if (limit != null && !Instant.now().plus(Duration.ofMillis(ticks * 50)).isBefore(limit)) {
             return;
         }
-        player.getScheduler().runDelayed(plugin, task -> enter(player), null, ticks);
+        UUID id = player.getUniqueId();
+        retryPending.add(id);
+        player.getScheduler().runDelayed(plugin, task -> {
+            retryPending.remove(id);
+            enter(player);
+        }, null, ticks);
+    }
+
+    // The safety net for a login event that did not fire
+
+    /** Async, every 10 s while EVENT: every player is looked at on their own thread. */
+    private void sweepOnce() {
+        if (state != GateState.EVENT) {
+            return;
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            player.getScheduler().run(plugin, task -> sweepPlayer(player), null);
+        }
+    }
+
+    private void sweepPlayer(Player player) {
+        UUID id = player.getUniqueId();
+        Instant now = Instant.now();
+        if (state != GateState.EVENT || !player.isOnline()) {
+            return;
+        }
+        boolean authenticated = AuthMeApi.getInstance().isAuthenticated(player);
+        Instant handed = sent.get(id);
+        boolean beingSent = handed != null && Duration.between(handed, now).compareTo(SENT_WINDOW) < 0;
+        EnterSweep.Candidate candidate = new EnterSweep.Candidate(authenticated, exempt(player),
+                authenticated && travel.eligible(player), line.position(id) > 0 || beingSent,
+                retryPending.contains(id), !history.allowed(id, now));
+        if (sweep.due(id, candidate, now)) {
+            plugin.getLogger().info("[gate] " + player.getName() + " was not in the line (no login event?): entering");
+            bringToSpawn(player);
+            enter(player);
+        }
     }
 
     /** OPEN: queued players here are put in the line before the next round. */
@@ -624,6 +687,6 @@ public final class EventGate {
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.getScheduler().run(plugin, task -> removeBar(player), null);
         }
-        bars.clear();
+        // Entries go only in removeBar (on the player's thread); a quitting player is dealt with in left().
     }
 }
