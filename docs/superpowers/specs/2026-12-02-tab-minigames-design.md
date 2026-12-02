@@ -11,7 +11,7 @@ skin and a `[Minigames]` tag. Bots (`PaintBot`, `PaintBot2`) and vanished player
 **How**
 - MinigameCore serves `<pack.public-url>/players`. The pack port is public, so a request needs a timestamp and
   an HMAC made with the shared `ticket-secret`; anything else gets 403.
-- DbsdwBridge polls it every 5 s (address derived from `queue-notify.status-url`) and sends player-info packets
+- DbsdwBridge polls it every 5 s (`tab-list.url`; server 4 has no `queue-notify.status-url`) and sends player-info packets
   through packetevents. Three failed polls in a row clear the entries.
 - The entries carry the player's real UUID, so an entry is removed as soon as that player logs in on survival,
   and is never removed while they are online there (that would drop their real entry).

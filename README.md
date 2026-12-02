@@ -125,8 +125,8 @@ Admin commands need `minigames.admin` (ops have it). Positions are taken from wh
   (the status lines got two fields; the bridge still reads the old ones).
 - Minigames players in survival's TAB list: MinigameCore serves who is online at `<pack.public-url>/players`,
   only to requests signed with the `ticket-secret` (403 otherwise), without vanished players and the bots in
-  `tab-list.hidden-names`. DbsdwBridge reads it every `tab-list.poll-seconds` (5) from next to
-  `queue-notify.status-url` and shows them below the survival players with `[Minigames]`, using packetevents.
+  `tab-list.hidden-names`. DbsdwBridge reads it every `tab-list.poll-seconds` (5) from
+  `tab-list.url` (the pack address without a path; empty = off) and shows them below the survival players with `[Minigames]`, using packetevents.
   Both servers' clocks must be within 30 s of each other. Three failed reads in a row empty the entries.
 - Private rooms (`/room` or the **Speel met vrienden** lobby item, slot 6): the host invites friends
   (menu button or `/room invite <speler>`, clickable **[Meedoen]**, valid 60 s), picks the game (top row), its mode (second row), map and

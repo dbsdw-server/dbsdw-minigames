@@ -69,19 +69,19 @@ final class MinigamesTab implements Listener {
         this.players = players;
     }
 
-    /** Starts polling /players next to {@code statusUrl}, unless that is empty or invalid (then logs why). */
-    static void start(Plugin plugin, TicketSigner signer, Clock clock, String statusUrl, int pollSeconds) {
+    /** Starts polling {@code url}/players, unless the url is empty or invalid (then logs why). */
+    static void start(Plugin plugin, TicketSigner signer, Clock clock, String url, int pollSeconds) {
         URI uri;
         try {
-            uri = URI.create(statusUrl == null ? "" : statusUrl.trim());
+            uri = URI.create((url == null ? "" : url.trim()).replaceAll("/+$", "") + "/players");
             if (!"http".equals(uri.getScheme()) && !"https".equals(uri.getScheme())) {
                 throw new IllegalArgumentException("not http(s)");
             }
         } catch (IllegalArgumentException e) {
-            plugin.getLogger().info("[tab-list] no usable queue-notify.status-url - minigame players are not shown");
+            plugin.getLogger().info("[tab-list] no usable tab-list.url - minigame players are not shown");
             return;
         }
-        MinigamesTab tab = new MinigamesTab(plugin, signer, clock, uri.resolve("players"));
+        MinigamesTab tab = new MinigamesTab(plugin, signer, clock, uri);
         Bukkit.getPluginManager().registerEvents(tab, plugin);
         long every = Math.max(2, pollSeconds);
         Bukkit.getAsyncScheduler().runAtFixedRate(plugin, task -> tab.poll(), every, every, TimeUnit.SECONDS);

@@ -39,7 +39,7 @@ public final class BridgePlugin extends JavaPlugin {
             if (signer == null || !getServer().getPluginManager().isPluginEnabled("packetevents")) {
                 getLogger().info("[tab-list] needs the ticket-secret and packetevents - minigame players are not shown");
             } else {
-                MinigamesTab.start(this, signer, clock, getConfig().getString("queue-notify.status-url", ""),
+                MinigamesTab.start(this, signer, clock, getConfig().getString("tab-list.url", ""),
                         getConfig().getInt("tab-list.poll-seconds", 5));
             }
         }

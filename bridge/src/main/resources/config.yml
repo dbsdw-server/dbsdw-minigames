@@ -19,8 +19,10 @@ queue-notify:
   # How often the status is read.
   poll-seconds: 15
 
-# Shows the players on the minigame server in survival's TAB list, below the players here. Needs packetevents,
-# the ticket-secret and queue-notify.status-url (the players are read from /players next to it).
+# Shows the players on the minigame server in survival's TAB list, below the players here. Needs packetevents
+# and the ticket-secret.
 tab-list:
   enabled: true
+  # MinigameCore's pack address without a path, e.g. "http://62.83.125.228:25600". Empty = off.
+  url: ""
   poll-seconds: 5
