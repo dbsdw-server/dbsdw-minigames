@@ -138,7 +138,7 @@ function dialogInfo(root) {
     const label = field(n, 'label'); const action = field(n, 'action');
     if (label && action && action.type === 'compound') {
       const id = field(action, 'id');
-      buttons.push({ label: textOf(label), id: id && id.type === 'string' ? id.value : undefined, payload: field(action, 'payload'), kind: textOf(field(action, 'type')) });
+      buttons.push({ label: textOf(label), id: id && id.type === 'string' ? id.value : undefined, payload: field(action, 'payload') || field(action, 'additions'), kind: textOf(field(action, 'type')) });
     }
   });
   return { title: textOf(field(root, 'title')), text: all.join(' '), buttons };

@@ -515,6 +515,8 @@ public final class EventGate {
         next.ifPresent(id -> {
             Player player = Bukkit.getPlayer(id);
             if (player != null) {
+                // On the way from here, so the sweep does not see a player between the line and the transfer.
+                sent.put(id, Instant.now());
                 player.getScheduler().run(plugin, task -> transfer(player), null);
             }
         });
@@ -528,9 +530,11 @@ public final class EventGate {
         UUID id = player.getUniqueId();
         Instant now = Instant.now();
         if (state == GateState.CLOSED) {
+            sent.remove(id);
             return;
         }
         if (!ready(player, now)) {
+            sent.remove(id);
             retry(player, RETRY_NOT_READY_TICKS);
             return;
         }
