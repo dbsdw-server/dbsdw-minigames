@@ -6,14 +6,14 @@
       "ascent": 7,
       "height": 9,
       "chars": [
-        "\ue400",
-        "\ue401",
-        "\ue402",
-        "\ue403",
-        "\ue404",
-        "\ue405",
-        "\ue406",
-        "\ue407"
+        "\ue500\ue501\ue502\ue503",
+        "\ue504\ue505\ue506\ue507",
+        "\ue508\ue509\ue50a\ue50b",
+        "\ue50c\ue50d\ue50e\ue50f",
+        "\ue510\ue511\ue512\ue513",
+        "\ue514\ue515\ue516\ue517",
+        "\ue518\ue519\ue51a\ue51b",
+        "\ue51c\ue51d\ue51e\ue51f"
       ]
     },
     {
@@ -143,6 +143,12 @@
         "\ue486",
         "\ue487"
       ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\uf810": -1
+      }
     }
   ]
 }

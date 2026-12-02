@@ -8,6 +8,9 @@ Needs Pillow and the vanilla textures of the client jar (assets/minecraft/textur
 Each card is 176 x 72 in the survival look (parchment in an oak frame, leaf corners) with real item and block
 sprites. A dialog shows text only, so a card is a font: cut into 8 strips of 9 px, one glyph per strip, written on
 8 lines by the plugin (Cards.java). Card k uses U+E400 + 16 k ... + 7, top strip first. Same seed, same PNGs.
+
+Card 0 (the logo) is drawn 4 times as sharp, 704 x 288. The game allows glyphs of at most 256 px, so every strip is 4
+glyphs of 176 x 36 (shown 44 x 9): U+E500 + 4 row + column, with U+F810 (-1 px) between them to close the 1 px gap.
 """
 
 from __future__ import annotations
@@ -23,6 +26,9 @@ ROOT = Path(__file__).resolve().parents[2] / "survivalpack"
 ASSETS = ROOT / "assets" / "dbsdw"
 W, H, STRIP = 176, 72, 9
 BASE = 0xE400
+SHARP_BASE = 0xE500
+SHARP = 4  # scale and number of columns of the sharp card
+BACK = 0xF810
 
 WOOD_DARK = (74, 50, 32, 255)
 WOOD = (122, 86, 52, 255)
@@ -141,7 +147,8 @@ def welcome_server() -> Image.Image:
     logo = Image.open(Path(__file__).with_name("logo.png")).convert("RGBA")
     card = Image.new("RGBA", (W, H))
     frame(card)
-    card.alpha_composite(logo.resize((W, H), Image.LANCZOS))
+    card = card.resize((W * SHARP, H * SHARP), Image.NEAREST)
+    card.alpha_composite(logo)
     return card
 
 
@@ -293,11 +300,18 @@ def main() -> None:
     for k, draw in enumerate(CARDS):
         name = draw.__name__
         img = draw()
-        assert img.size == (W, H), name
         img.save(out / f"{name}.png", optimize=True)
+        if k == 0:
+            assert img.size == (W * SHARP, H * SHARP), name
+            providers.append({"type": "bitmap", "file": f"dbsdw:font/guide/{name}.png", "ascent": 7, "height": STRIP,
+                              "chars": ["".join(chr(SHARP_BASE + SHARP * row + col) for col in range(SHARP))
+                                        for row in range(H // STRIP)]})
+            continue
+        assert img.size == (W, H), name
         first = BASE + 16 * k
         providers.append({"type": "bitmap", "file": f"dbsdw:font/guide/{name}.png", "ascent": 7, "height": STRIP,
                           "chars": [chr(first + row) for row in range(H // STRIP)]})
+    providers.append({"type": "space", "advances": {chr(BACK): -1}})
     font = ASSETS / "font" / "guide.json"
     font.parent.mkdir(parents=True, exist_ok=True)
     font.write_text(json.dumps({"providers": providers}, indent=2) + "\n", encoding="utf-8")
