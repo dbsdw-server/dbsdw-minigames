@@ -1,76 +1,80 @@
 # Teksten van het paintball-openingsevenement (MiniMessage-opmaak), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en een vervanging.
+# Kleuren: kaki #D9C78F (titels), veldgroen #9CC05A (goed nieuws), amber #FFB52E (meldingen, cijfers).
 version: 1
 
 join:
-  joined: "<yellow>Je staat in de paintball-wachtrij, plaats <place>. Je plaats blijft als je naar survival gaat of uitlogt."
-  already: "<yellow>Je staat al in de paintball-wachtrij."
-  not-open: "<yellow>De paintball-wachtrij opent om <time>."
-  ended: "<yellow>Het paintball-evenement is afgelopen."
+  joined: "<#9CC05A>Je staat in de paintball-wachtrij, plaats <#FFB52E><place></#FFB52E>. <gray>Je plaats blijft als je naar survival gaat of uitlogt."
+  already: "<gray>Je staat al in de paintball-wachtrij."
+  not-open: "<#D9C78F>De paintball-wachtrij opent om <#FFB52E><time></#FFB52E>."
+  ended: "<gray>Het paintball-evenement is afgelopen."
 
 leave:
-  left: "<yellow>Je hebt de paintball-wachtrij verlaten."
-  not-queued: "<yellow>Je staat niet in de paintball-wachtrij."
+  left: "<gray>Je hebt de paintball-wachtrij verlaten."
+  not-queued: "<gray>Je staat niet in de paintball-wachtrij."
 
 broadcast:
-  queue-opened: "<yellow>De wachtrij van het paintball-openingsevenement is open. Typ /event om mee te doen. De eerste wedstrijd is om <time>."
-  reminder: "<yellow>Paintball-evenement: de volgende wedstrijd begint over <minutes> minuten. <ready> van de <needed> spelers zijn klaar."
-  extended: "<yellow>Nog niet genoeg spelers. De wachtrij blijft open tot <time>. Daarna starten kleine wedstrijden met iedereen in de wachtrij."
-  survival-open: "<green>Survival is open. Je kunt terug met /survival."
-  break: "<yellow>De ronde is voorbij. De volgende ronde begint om <time> als er <needed> spelers klaar zijn."
-  ended: "<yellow>Het paintball-evenement is afgelopen. De wachtrij is nu leeg. Bedankt voor het meespelen."
+  queue-opened: "<newline><#D9C78F><bold>PAINTBALL-OPENINGSEVENEMENT</bold></#D9C78F><newline><white>De wachtrij is open. Eerste wedstrijd om <#FFB52E><time></#FFB52E>.<newline><gray>Typ <white>/event</white> om mee te doen.<newline>"
+  reminder: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Volgende wedstrijd over <#FFB52E><minutes> min</#FFB52E>, <#FFB52E><ready>/<needed></#FFB52E> klaar."
+  extended: "<#FFB52E>Nog niet genoeg spelers. <white>De wachtrij blijft open tot <#FFB52E><time></#FFB52E>. <gray>Daarna starten kleine wedstrijden met iedereen in de wachtrij. Haal je vrienden erbij!"
+  survival-open: "<newline><#9CC05A><bold>SURVIVAL IS OPEN!</bold></#9CC05A><newline><white>Typ <#9CC05A>/survival</#9CC05A> om erheen te gaan. <gray>Je plaats in de paintball-wachtrij blijft.<newline>"
+  break: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Ronde voorbij. Volgende ronde om <#FFB52E><time></#FFB52E> als er <#FFB52E><needed></#FFB52E> spelers klaar zijn."
+  ended: "<#D9C78F>Het paintball-evenement is afgelopen. <white>Bedankt voor het meespelen!"
 
 result:
-  win: "<green>Je hebt gewonnen. Je krijgt <money> survival-geld."
-  loss: "<yellow>Je hebt verloren. Je krijgt <money> survival-geld."
-  draw: "<yellow>Gelijkspel. Je krijgt <money> survival-geld."
+  win: "<#9CC05A><bold>Gewonnen!</bold></#9CC05A> <white>+<#FFB52E><money></#FFB52E> survival-geld."
+  loss: "<#D9C78F>Goed gespeeld. <white>+<#FFB52E><money></#FFB52E> survival-geld."
+  draw: "<#D9C78F>Gelijkspel. <white>+<#FFB52E><money></#FFB52E> survival-geld."
 
 gate:
-  survival-closed: "<red>Survival gaat open na de eerste paintball-wedstrijd."
-  play-locked: "<red>Er begint zo een paintball-wedstrijd. Je kunt nu niet in een wachtrij of kamer."
+  survival-closed: "<#FFB52E>Survival gaat open na de eerste paintball-wedstrijd. <gray>Doe mee met <white>/event</white>."
+  play-locked: "<#FFB52E>Er begint zo een paintball-wedstrijd. <gray>Wachtrijen en kamers zijn even dicht."
 
+# Eén regel in de vensters.
 status:
-  signup: "Eerste wedstrijd om <time>: <ready> van de <needed> spelers klaar."
-  waiting: "Wachten op <needed> spelers, <ready> zijn klaar. Om <time> starten kleine wedstrijden met iedereen in de wachtrij."
-  countdown: "Wedstrijd begint over <countdown>: <ready> spelers klaar."
-  playing: "Er wordt een ronde gespeeld."
-  break: "Volgende ronde om <time> als er <needed> spelers klaar zijn (nu <ready>)."
+  signup: "<white>Eerste wedstrijd om <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> van <#FFB52E><needed></#FFB52E> spelers klaar"
+  waiting: "<white>Wachten op spelers: <#FFB52E><ready></#FFB52E> van <#FFB52E><needed></#FFB52E> klaar<newline><gray>Om <time> starten kleine wedstrijden met iedereen in de wachtrij."
+  countdown: "<white>Wedstrijd over <#FFB52E><countdown></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> spelers klaar"
+  playing: "<white>Er wordt nu een ronde gespeeld."
+  break: "<white>Volgende ronde om <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> van <#FFB52E><needed></#FFB52E> klaar"
 
 dialog:
   join:
-    title: "<gold>Paintball-openingsevenement"
-    text: "<status><newline>Survival gaat open na de eerste wedstrijd."
-    button-join: "Doe mee"
-    button-join-tooltip: "Neem een plaats in de wachtrij. Je plaats blijft als je naar survival gaat of uitlogt."
+    title: "<#D9C78F><bold>PAINTBALL-OPENINGSEVENEMENT"
+    # Voor en na de opening van survival.
+    text: "<status><newline><newline><gray>Survival gaat open na de eerste wedstrijd."
+    text-open: "<status><newline><newline><gray>Winnaars krijgen het meeste survival-geld."
+    button-join: "<#9CC05A>Doe mee"
+    button-join-tooltip: "Je plaats blijft als je naar survival gaat of uitlogt."
     button-look: "Rondkijken"
-    button-look-tooltip: "Sluit dit venster."
+    button-look-tooltip: "Doe later mee met /event."
   queue:
-    title: "<gold>Je staat in de wachtrij"
-    text: "<status><newline>Jouw plaats: <place> van <total>."
-    button-leave: "Wachtrij verlaten"
-    button-leave-tooltip: "Geef je plaats in de wachtrij op."
-    button-survival: "Terug naar survival"
-    button-survival-tooltip: "Ga naar survival. Je plaats in de wachtrij blijft."
+    title: "<#9CC05A><bold>JE STAAT IN DE WACHTRIJ"
+    text: "<status><newline><newline><gray>Jouw plaats: <#FFB52E><place></#FFB52E> van <total>"
+    button-leave: "<red>Wachtrij verlaten"
+    button-leave-tooltip: "Je geeft je plaats op."
+    button-survival: "<#9CC05A>Terug naar survival"
+    button-survival-tooltip: "Je plaats in de wachtrij blijft."
 
 bar:
-  signup: "Paintball-evenement: eerste wedstrijd om <time>, <ready> van <needed> klaar"
-  waiting: "Paintball-evenement: <ready> van <needed> klaar, kleine wedstrijden om <time>"
-  countdown: "Paintball-wedstrijd over <countdown>, <ready> klaar"
-  playing: "Paintball-evenement: er wordt een ronde gespeeld"
-  break: "Paintball-evenement: volgende ronde om <time>, <ready> klaar"
+  signup: "<#D9C78F>Paintball-evenement <gray>·</gray> <white>Eerste wedstrijd <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready>/<needed></#FFB52E> klaar"
+  waiting: "<#D9C78F>Paintball-evenement <gray>·</gray> <#FFB52E><ready>/<needed></#FFB52E> <white>klaar <gray>·</gray> kleine wedstrijden om <time>"
+  countdown: "<#D9C78F>Paintball <gray>·</gray> <white>Wedstrijd over <#FFB52E><countdown></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> klaar"
+  playing: "<#D9C78F>Paintball-evenement <gray>·</gray> <white>Ronde bezig"
+  break: "<#D9C78F>Paintball-evenement <gray>·</gray> <white>Volgende ronde <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> klaar"
 
 command:
-  usage: "<yellow>Gebruik /event, of als staf /event start, stop, status, add NAAM of remove NAAM."
-  disabled: "<yellow>Het evenement staat uit (enabled is false in de config van de event-plugin)."
-  disabled-player: "<yellow>Er is nu geen evenement."
+  usage: "<gray>Gebruik <white>/event</white>. Staff: <white>/event start, stop, status, add NAAM, remove NAAM</white>."
+  disabled: "<#FFB52E>Het evenement staat uit: <white>enabled</white> is false in de config van de event-plugin."
+  disabled-player: "<gray>Er is nu geen evenement."
   not-online: "<red><player> is hier niet online."
   not-queued: "<red><player> staat niet in de wachtrij."
-  added: "<green><player> staat in de wachtrij, plaats <place>."
-  add-failed: "<red><player> kon niet worden toegevoegd: de wachtrij is niet open of die speler staat er al in."
-  removed: "<green><player> staat niet meer in de wachtrij."
-  started: "<green>Er begint een ronde."
-  start-failed: "<red>Er kan nu geen ronde beginnen: er wordt er al een gespeeld, of er tellen minder dan 2 spelers mee."
-  stop-confirm: "<yellow>Dit beëindigt het evenement voorgoed en maakt de wachtrij leeg. Typ /event stop confirm om het te doen."
-  stopped: "<green>Het evenement is gestopt. Survival is open."
-  stop-failed: "<yellow>Het evenement is al afgelopen."
-  status: "<yellow>Evenement: <phase>, ronde <round>, survival open: <opened><newline>Volgende start: <next>, gaat door: <will><newline>In de wachtrij: <queued>, tellen mee: <counting> van <needed><newline>Ronde wordt gestart: <starting>, telling betrouwbaar: <trusted>"
+  added: "<#9CC05A><player> staat in de wachtrij, plaats <place>."
+  add-failed: "<red><player> kon niet worden toegevoegd: de wachtrij is dicht, of die speler staat er al in."
+  removed: "<#9CC05A><player> is uit de wachtrij."
+  started: "<#9CC05A>Er begint een ronde."
+  start-failed: "<red>Er kan nu geen ronde starten: er wordt gespeeld, of er tellen minder dan 2 spelers mee."
+  stop-confirm: "<#FFB52E>Dit beëindigt het evenement definitief en maakt de wachtrij leeg. <gray>Typ <white>/event stop confirm</white> om het te doen."
+  stopped: "<#9CC05A>Het evenement is gestopt. Survival is open."
+  stop-failed: "<gray>Het evenement is al afgelopen."
+  status: "<#D9C78F>Evenement: <white><phase></white>, ronde <white><round></white>, survival open: <white><opened></white><newline>Volgende start: <white><next></white>, gaat door: <white><will></white><newline>In de wachtrij: <white><queued></white>, tellen mee: <white><counting></white> van <white><needed></white><newline>Ronde wordt gestart: <white><starting></white>, telling betrouwbaar: <white><trusted></white>"

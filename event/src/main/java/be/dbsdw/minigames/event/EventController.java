@@ -218,10 +218,15 @@ final class EventController implements EventDialogs.Actions {
                     + (s.big() ? " big" : " small") : action.toString()));
             switch (action) {
                 case QueueOpened q -> broadcast("broadcast.queue-opened", time(settings.times().start()));
-                case Reminder r -> broadcast("broadcast.reminder",
-                        Placeholder.unparsed("minutes", String.valueOf(r.minutes())),
-                        Placeholder.unparsed("ready", String.valueOf(counting(now).size())),
-                        Placeholder.unparsed("needed", String.valueOf(settings.times().needed())));
+                case Reminder r -> {
+                    // The break's own broadcast already said when the next round is.
+                    if (state.phase() != Phase.BREAK
+                            || Duration.ofMinutes(r.minutes()).compareTo(settings.times().breakTime()) < 0) {
+                        broadcast("broadcast.reminder", Placeholder.unparsed("minutes", String.valueOf(r.minutes())),
+                                Placeholder.unparsed("ready", String.valueOf(counting(now).size())),
+                                Placeholder.unparsed("needed", String.valueOf(settings.times().needed())));
+                    }
+                }
                 case Extended e -> broadcast("broadcast.extended", time(e.deadline()));
                 case Start s -> finish(round.begin(now, s.groups(), s.big()), now);
                 case OpenSurvival o -> broadcast("broadcast.survival-open");
@@ -433,7 +438,7 @@ final class EventController implements EventDialogs.Actions {
                     dialogs.showQueue(player, queue.indexOf(player.getUniqueId()) + 1, queue.size(),
                             state.opened(), line.key(), line.resolverArray());
                 } else {
-                    dialogs.showJoin(player, line.key(), line.resolverArray());
+                    dialogs.showJoin(player, state.opened(), line.key(), line.resolverArray());
                 }
             }
         }

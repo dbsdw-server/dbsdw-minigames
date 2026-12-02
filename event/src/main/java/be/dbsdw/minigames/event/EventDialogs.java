@@ -52,9 +52,12 @@ final class EventDialogs {
         this.actions = actions;
     }
 
-    /** For a player who is not in the queue; {@code status} is one line about where the event stands. */
-    void showJoin(Player player, String statusKey, TagResolver... statusResolvers) {
-        Component text = messages.get(player, "dialog.join.text",
+    /**
+     * For a player who is not in the queue; {@code status} is one line about where the event stands. The text under
+     * it depends on whether survival is open already.
+     */
+    void showJoin(Player player, boolean survivalOpen, String statusKey, TagResolver... statusResolvers) {
+        Component text = messages.get(player, survivalOpen ? "dialog.join.text-open" : "dialog.join.text",
                 Placeholder.component("status", messages.get(player, statusKey, statusResolvers)));
         show(player, messages.get(player, "dialog.join.title"), text, List.of(
                 new Button("dialog.join.button-join", actions::join),
