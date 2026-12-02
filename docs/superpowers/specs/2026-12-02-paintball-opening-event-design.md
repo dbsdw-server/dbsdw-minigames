@@ -224,6 +224,12 @@ They lie far from the other arenas (from x 4000). Previews go to the owner befor
   `plugins/DbsdwBridge/event-gate.yml` on survival. Otherwise an old "opened" opens survival at 13:00.
 - `event.enabled: true` on both servers only for the event; `event.enabled: false` in every other deploy.
 - A short test with a fresh AuthMe registration and with a returning ticket login: both must end up in the line.
+- AuthMe on survival, launch week only (owner, 2026-12-02): `maxRegPerIp` from 10 to 50, back to 10 after the week.
+  `maxLoginPerIp` and `maxJoinPerIp` are 20: with more than 20 players on one IP the next one is refused. Proposed: also
+  50 for that week (waiting for the owner).
+- Done on 2026-12-02: `connection-throttle` is 1000 on both servers (was 4000), `max-players` on minigames is 60 (was 40).
+- No separate rehearsal date: the owner tests it with bots. Still not seen by a real client before that: dialogs, boss bars,
+  Bedrock at spawn, cave brightness.
 
 ## Decided by the owner
 
