@@ -72,3 +72,24 @@ the proxy rewrites the transfer target, and the tool then counts the sides by to
 - The event is off again and its test state removed. Backup: node1 `/root/event-maps-backup-0212/`.
 - Open item 5 above is done.
 
+
+## 12 players from 14:15 (2026-12-02, 13:45 CET)
+
+- DbsdwEvent on server 5 is CI run 46882788469 (commit `ed053a5`), event still off. The log has no errors; the config got
+  `lower-after-minutes: 15` and `lower-needed: 12`, the texts went from version 1 to 2.
+- Only unit tests so far: the rule has not run on a server with players or bots.
+- Backup: node1 `/root/event-backup-0212b/`.
+
+## The way back from minigames to server 4 does not work now (found 2026-12-02 14:20 CET)
+
+`/survival` and the lobby bed answer "Survival can't be reached" (Swarm02, 14:08). MinigameCore first tries a connection
+from server 5's container to `62.83.125.228:27111`. That traffic enters the host's INPUT chain, where ufw drops it: there
+are rules for 27110 (live survival) and 25599/25600, none for 27111. From the same container 27110 and 25599 answer. The
+bot checks did not show it, because the shutdown path sends players without this test. Options: the swapped survival
+takes port 27110 (then `survival.port` in MinigameCore's config must follow), or a ufw rule for 27111.
+Owner, 2026-12-02: both. The new survival takes 27110 at the cutover (set `survival.port` in MinigameCore's config to
+27110 then), and `ufw allow 27111/tcp` on node1 until then. The ufw rule is not set yet.
+
+The TAB list feature (branch `tab-minigames`, deployed from `tab-minigames-event` at `c550f25` on servers 4 and 5) must be
+merged before the next deploy from `paintball-event`. Merging `tab-minigames` conflicts in five files; `tab-minigames-event`
+has them solved and contains `ed053a5`.

@@ -221,7 +221,8 @@ They lie far from the other arenas (from x 4000). Previews go to the owner befor
 
 - Server 4's whitelist off once the gate is CLOSED; AuthMe's registrations and logins per IP high enough for a shared
   network (an earlier test found 10 registrations per IP); AdvancedAntiVPN does not block that network.
-- `survival.host` and `port` in MinigameCore's config match survival's address after the swap.
+- `survival.host` and `port` in MinigameCore's config match survival's address after the swap: the new survival takes
+  port 27110 (owner, 2026-12-02). Check with `/survival` from minigames.
 - The announcement says: Java 1.21.9 or newer, Bedrock waits at spawn, survival opens after the first match.
 - Delete rehearsal data before 15 December, on both servers: the event plugin's `event.yml` on minigames and
   `plugins/DbsdwBridge/event-gate.yml` on survival. Otherwise an old "opened" opens survival at 13:00.
