@@ -66,4 +66,18 @@ class StatsStoreLedgerTest {
         assertEquals(0, store.confirmPayouts(List.of(open.get(0).id())).get());
         assertEquals(1, store.unconfirmedPayouts(200).get().size());
     }
+
+    @Test
+    void eventPayoutIsOwedButOutsideTheDailyCapAndTheSameOpponentsRule() throws Exception {
+        store.recordPayout(A, "a", "paintball", 70, "b", 5_000).get();
+        store.recordPayout(A, "a", "paintball", 1000, "event", 6_000).get();
+        store.recordPayout(B, "b", "paintball", 1000, "event", 6_000).get();
+        List<Payout> open = store.unconfirmedPayouts(200).get();
+        assertEquals(List.of(70L, 1000L, 1000L), open.stream().map(Payout::amount).toList());
+        StatsStore.History withBoth = store.payoutHistory(A, "b", 2_000, 4_000).get();
+        assertEquals(70, withBoth.earnedToday());
+        assertEquals(1, withBoth.sameOpponents());
+        assertEquals(0, store.payoutHistory(B, "a", 2_000, 4_000).get().earnedToday());
+        assertEquals(0, store.payoutHistory(B, "event", 2_000, 4_000).get().earnedToday());
+    }
 }

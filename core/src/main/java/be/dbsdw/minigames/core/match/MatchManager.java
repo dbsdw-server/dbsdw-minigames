@@ -3,6 +3,7 @@ package be.dbsdw.minigames.core.match;
 import be.dbsdw.minigames.lang.Lang;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameType;
+import be.dbsdw.minigames.core.api.MatchEnd;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import be.dbsdw.minigames.core.api.ModeSpec;
 import be.dbsdw.minigames.core.arena.ArenaChunks;
@@ -12,6 +13,7 @@ import be.dbsdw.minigames.core.arena.ArenaPool;
 import be.dbsdw.minigames.core.pack.PackAssets;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.core.arena.BukkitArenaView;
+import be.dbsdw.minigames.core.event.EventGates;
 import be.dbsdw.minigames.core.lobby.LobbyService;
 import be.dbsdw.minigames.core.menu.GamesMenu;
 import be.dbsdw.minigames.core.menu.MenuListener;
@@ -85,6 +87,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     private final RoomService rooms;
     private final PublicPlay publicPlay;
     private final SoloMenu solo;
+    private final EventGates gates;
     /** Room id of each running room match. */
     private final Map<RunningMatch, Integer> roomOfMatch = new HashMap<>();
     /** Countdown second last shown in each queued player's action bar. */
@@ -100,8 +103,10 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
 
     public MatchManager(Plugin plugin, GameRegistryImpl registry, ArenaPool pool, QueueBook queues,
                         LobbyService lobby, LangMessages messages, int resultsTicks, RandomGenerator rnd,
-                        StatsStore stats, ProgressService progress, MatchVoice voice, VoiceRule defaultVoice) {
+                        StatsStore stats, ProgressService progress, MatchVoice voice, VoiceRule defaultVoice,
+                        EventGates gates) {
         this.plugin = plugin;
+        this.gates = gates;
         this.voice = voice;
         this.defaultVoice = defaultVoice;
         this.registry = registry;
@@ -295,7 +300,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         }
         boolean rated = mode.teams() == 2 && game.get().publicQueueRules(mode).isPresent();
         List<List<UUID>> teams = rated ? publicPlay.teams(mode.gameId(), online) : TeamSplit.split(online, mode.teams(), rnd);
-        open(game.get(), mode, arena, world, teams, null, defaultVoice, java.util.Set.of(), rated ? publicPlay : null);
+        open(game.get(), mode, arena, world, teams, null, defaultVoice, java.util.Set.of(), rated ? publicPlay : null, null);
     }
 
     /**
@@ -304,12 +309,16 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
      */
     private boolean open(GameType game, ModeSpec mode, ArenaDefinition arena, World world, List<List<UUID>> teams,
                          Integer roomId, VoiceRule voiceRule, java.util.Set<String> options) {
-        return open(game, mode, arena, world, teams, roomId, voiceRule, options, null);
+        return open(game, mode, arena, world, teams, roomId, voiceRule, options, null, null);
     }
 
-    /** {@code publicPlay}: only for public queue matches with rating and money, null otherwise. */
+    /**
+     * {@code publicPlay}: only for public queue matches with rating and money, null otherwise. {@code end} is
+     * told when the match closes, only for matches started through {@link #start(ModeSpec, List, MatchEnd)}.
+     */
     private boolean open(GameType game, ModeSpec mode, ArenaDefinition arena, World world, List<List<UUID>> teams,
-                         Integer roomId, VoiceRule voiceRule, java.util.Set<String> options, PublicPlay publicPlay) {
+                         Integer roomId, VoiceRule voiceRule, java.util.Set<String> options, PublicPlay publicPlay,
+                         MatchEnd end) {
         Optional<ArenaDefinition> template = pool.templateOf(arena.name());
         if (template.isPresent()) {
             try {
@@ -328,7 +337,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
                 teams, resultsTicks, messages, plugin.getLogger(), stats, progress, id -> {
                     queues.remove(id);
                     matchByPlayer.put(id, self[0]);
-                }, voice, voiceRule, "dbsdw-" + (++matchCount), options, publicPlay);
+                }, voice, voiceRule, "dbsdw-" + (++matchCount), options, publicPlay, end);
         self[0] = match;
         matchesByArena.put(arena.name(), match);
         if (roomId != null) {
@@ -481,6 +490,14 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
 
     @Override
     public MatchStarter.Result start(ModeSpec mode, List<List<UUID>> teams) {
+        return start(mode, teams, null);
+    }
+
+    /**
+     * {@link #start(ModeSpec, List)} with an {@link MatchEnd} that is told once when the match is closed, however
+     * it ends; never when the result is not {@code STARTED}. Such a match has no rating change and no reward.
+     */
+    public MatchStarter.Result start(ModeSpec mode, List<List<UUID>> teams, MatchEnd end) {
         Optional<GameType> game = registry.game(mode.gameId());
         if (game.isEmpty() || registry.mode(mode.key()).isEmpty()) {
             return MatchStarter.Result.UNKNOWN_MODE;
@@ -501,7 +518,7 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         }
         everyone.forEach(queues::remove);
         plugin.getLogger().info("[match] " + mode.key() + " started directly by the game on " + arena.get().name());
-        return open(game.get(), mode, arena.get(), world, teams, null, defaultVoice, java.util.Set.of())
+        return open(game.get(), mode, arena.get(), world, teams, null, defaultVoice, java.util.Set.of(), null, end)
                 ? MatchStarter.Result.STARTED : MatchStarter.Result.NO_ARENA;
     }
 
@@ -556,7 +573,10 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         return registry.game(mode.gameId()).map(g -> g.modeIcon(mode)).orElseGet(() -> ItemStack.of(Material.PAPER));
     }
 
-    /** Ends a match's bookkeeping: players back to the lobby (unless shutting down), arena free. */
+    /**
+     * Ends a match's bookkeeping: players back to the lobby (unless shutting down), arena free. Only when
+     * players go back to the lobby the match's {@link MatchEnd} is told, as the last step.
+     */
     private void close(RunningMatch match, boolean toLobby) {
         String arena = match.arena().name();
         ArenaDefinition held = heldChunks.remove(arena);
@@ -576,14 +596,18 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         pool.release(arena);
         Integer roomId = roomOfMatch.remove(match);
         if (toLobby) {
-            for (Player player : players(match.players())) {
-                lobby.send(player);
-                if (match.failed()) {
-                    player.sendMessage(messages.get(player, "match.error"));
+            try {
+                for (Player player : players(match.players())) {
+                    lobby.send(player);
+                    if (match.failed()) {
+                        player.sendMessage(messages.get(player, "match.error"));
+                    }
                 }
-            }
-            if (roomId != null) {
-                rooms.matchEnded(roomId);
+                if (roomId != null) {
+                    rooms.matchEnded(roomId);
+                }
+            } finally {
+                match.tellEnd();
             }
         }
     }
@@ -790,6 +814,11 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     }
 
     @Override
+    public Component playBlock(Player player) {
+        return gates.playBlock(player);
+    }
+
+    @Override
     public void toggle(Player player, String modeKey) {
         if (inMatch(player.getUniqueId())) {
             return;
@@ -804,6 +833,12 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         }
         Component name = queueName(messages.lang(player), modeKey);
         if (!isQueued(player.getUniqueId(), modeKey)) {
+            // Leaving a queue always works; only joining or moving to one can be gated by an event.
+            Component eventBlock = gates.playBlock(player);
+            if (eventBlock != null) {
+                player.sendMessage(eventBlock);
+                return;
+            }
             // Joining the public queue needs the level; guests of a room do not (only its host is checked).
             Component block = registry.game(mode.get().gameId()).map(g -> {
                 Component locked = progress.lockReason(player, g, mode.get());

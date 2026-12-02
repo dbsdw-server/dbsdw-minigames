@@ -96,6 +96,9 @@ public final class RoomService {
             return;
         }
         if (!book.inRoom(player.getUniqueId())) {
+            if (blocked(player)) {
+                return;
+            }
             List<ModeSpec> modes = hooks.modes();
             if (modes.isEmpty()) {
                 player.sendMessage(messages.get(player, "unavailable"));
@@ -116,7 +119,7 @@ public final class RoomService {
      */
     public void startSolo(Player player, ModeSpec mode) {
         UUID id = player.getUniqueId();
-        if (hooks.inMatch(id)) {
+        if (hooks.inMatch(id) || blocked(player)) {
             return;
         }
         // Refuse before a room is made or changed: a locked mode must not leave the player stuck in a room.
@@ -146,6 +149,16 @@ public final class RoomService {
         start(player, true);
     }
 
+    /** Tells the player why they may not make or join a room now (an event gate) and returns true, or returns false. */
+    private boolean blocked(Player player) {
+        Component reason = hooks.playBlock(player);
+        if (reason == null) {
+            return false;
+        }
+        player.sendMessage(reason);
+        return true;
+    }
+
     public void invite(Player host, Player target) {
         Outcome out = book.invite(host.getUniqueId(), target.getUniqueId());
         if (out != Outcome.OK) {
@@ -162,7 +175,7 @@ public final class RoomService {
 
     /** Joins the room that {@code member} (usually the host who invited) is in. */
     public void join(Player player, Player member) {
-        if (hooks.inMatch(player.getUniqueId())) {
+        if (hooks.inMatch(player.getUniqueId()) || blocked(player)) {
             return;
         }
         Outcome out = book.join(player.getUniqueId(), member.getUniqueId());

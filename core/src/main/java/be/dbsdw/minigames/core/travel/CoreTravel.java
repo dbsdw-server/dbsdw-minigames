@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.core.travel;
 
+import be.dbsdw.minigames.core.event.EventGates;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.travel.Destination;
 import be.dbsdw.minigames.travel.Reachability;
@@ -7,6 +8,7 @@ import be.dbsdw.minigames.travel.TicketIssuer;
 import be.dbsdw.minigames.travel.TravelConstants;
 import java.util.List;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -21,16 +23,25 @@ public final class CoreTravel {
     private final String host;
     private final int port;
     private final LangMessages messages;
+    private final EventGates gates;
 
-    public CoreTravel(Plugin plugin, TicketIssuer issuer, String host, int port, LangMessages messages) {
+    public CoreTravel(Plugin plugin, TicketIssuer issuer, String host, int port, LangMessages messages,
+                      EventGates gates) {
         this.plugin = plugin;
         this.issuer = issuer;
         this.host = host;
         this.port = port;
         this.messages = messages;
+        this.gates = gates;
     }
 
+    /** The voluntary way back; an event gate may refuse it (the shutdown path never asks). */
     public void sendToSurvival(Player player) {
+        Component blocked = gates.travelBlock(player);
+        if (blocked != null) {
+            player.sendMessage(blocked);
+            return;
+        }
         UUID id = player.getUniqueId();
         String name = player.getName();
         Bukkit.getAsyncScheduler().runNow(plugin, probe -> {

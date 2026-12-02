@@ -29,6 +29,9 @@ import java.util.logging.Logger;
  * schema change. Every query runs on one background thread; results come back as futures.
  */
 public final class StatsStore {
+    /** The opponents key of event payouts in the ledger: they count for nothing in the reward rules. */
+    public static final String EVENT_OPPONENTS = "event";
+
     /** One player's stats: game -> stat -> value. */
     public record Profile(UUID id, String name, Map<String, Map<String, Long>> games) {
     }
@@ -304,19 +307,24 @@ public final class StatsStore {
         }, db);
     }
 
-    /** Matches against exactly these opponents since {@code windowStartMillis}, and money since {@code dayStartMillis}. */
+    /**
+     * Matches against exactly these opponents since {@code windowStartMillis}, and money since
+     * {@code dayStartMillis}. Event payouts ({@link #EVENT_OPPONENTS}) stay out of the money sum, so they do not
+     * eat the daily cap of normal matches.
+     */
     public CompletableFuture<History> payoutHistory(UUID id, String opponentsKey, long windowStartMillis,
                                                     long dayStartMillis) {
         return CompletableFuture.supplyAsync(() -> {
             try (PreparedStatement same = connection.prepareStatement(
                     "SELECT COUNT(*) FROM payouts WHERE uuid = ? AND opponents = ? AND created >= ?");
                  PreparedStatement today = connection.prepareStatement(
-                    "SELECT COALESCE(SUM(amount), 0) FROM payouts WHERE uuid = ? AND created >= ?")) {
+                    "SELECT COALESCE(SUM(amount), 0) FROM payouts WHERE uuid = ? AND created >= ? AND opponents <> ?")) {
                 same.setString(1, id.toString());
                 same.setString(2, opponentsKey);
                 same.setLong(3, windowStartMillis);
                 today.setString(1, id.toString());
                 today.setLong(2, dayStartMillis);
+                today.setString(3, EVENT_OPPONENTS);
                 try (ResultSet a = same.executeQuery(); ResultSet b = today.executeQuery()) {
                     a.next();
                     b.next();
