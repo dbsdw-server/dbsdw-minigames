@@ -84,7 +84,8 @@ COLORS = {
     "cave_vines": (225, 160, 60), "cave_vines_plant": (150, 140, 50), "spore_blossom": (207, 97, 159),
     "gold_ore": (145, 133, 106), "raw_iron_block": (166, 135, 107), "raw_copper_block": (154, 105, 79),
     "raw_gold_block": (221, 169, 46), "waxed_copper_grate": (192, 107, 79), "medium_amethyst_bud": (158, 120, 201),
-    "hanging_roots": (161, 115, 92), "coal_ore": (106, 106, 105), "iron_ore": (136, 129, 123),
+    "crying_obsidian": (50, 15, 90), "end_rod": (245, 235, 230), "cracked_deepslate_tiles": (52, 52, 53),
+    "polished_deepslate": (72, 73, 73), "hanging_roots": (161, 115, 92), "coal_ore": (106, 106, 105), "iron_ore": (136, 129, 123),
     "copper_ore": (125, 126, 120), "rail": (126, 112, 89), "light": (255, 255, 200),
 }
 
