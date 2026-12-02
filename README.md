@@ -13,6 +13,7 @@ Runs on Paper 26.3 (Java 25).
 | `paintball/` | **Paintball** plugin: team deathmatch and capture the flag, built on MinigameCore |
 | `valvloer/` | **Valvloer** plugin: the floor drops away under your feet, last team standing wins (arena Zaagtoren) |
 | `verstoppertje/` | **Verstoppertje** plugin: hide and seek, hiders disguise as blocks (arena Houtkamp) |
+| `event/` | **DbsdwEvent** plugin (minigame server): the paintball opening event, with its queue, clock, big and small matches, dialogs and money. Off by default (`enabled: false`) |
 | `chess/` | **Chess** plugin: chess on a giant board, saved games you can continue, built on MinigameCore |
 | `resourcepack/` | The required resource pack (models, textures, sounds, HUD) |
 | `tools/` | Resource pack validation and build script; `tools/e2e/` throwaway test servers and bots; `tools/maps/` arena builder (see `docs/building-method.md`) |
@@ -28,7 +29,7 @@ Requires JDK 25.
 ```
 
 Each plugin's jar lands in its module's `build/libs/` (`core/`, `bridge/`, `paintball/`, `valvloer/`,
-`verstoppertje/`, `chess/`; `testgame/` is for the e2e checks only).
+`verstoppertje/`, `chess/`, `event/`; `testgame/` is for the e2e checks only).
 
 ## Resource pack
 
@@ -59,6 +60,14 @@ build. Jars and the pack are uploaded as workflow artifacts.
 4. Admins place the survival NPC with `/minigames npc set` (`/minigames npc remove` within 5 blocks).
 
 End-to-end checks: `tools/e2e/README.md`.
+
+## Paintball opening event
+
+`event/` holds the queue and the clock on the minigame server; the gate on survival (CLOSED, EVENT, OPEN) is part of
+DbsdwBridge. Both are off until `enabled: true` in `plugins/DbsdwEvent/config.yml` and `event.enabled: true` in
+`plugins/DbsdwBridge/config.yml`, with the same opening and latest-opening times. Staff commands: `/event status`,
+`/event start`, `/event stop`, and `/eventgate` on survival. Design: `docs/superpowers/specs/2026-12-02-paintball-opening-event-design.md`,
+checks and open points: `docs/superpowers/notes/2026-12-02-paintball-opening-event-results.md`.
 
 ## Lobby and arenas (minigame server)
 
