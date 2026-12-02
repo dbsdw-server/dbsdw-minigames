@@ -26,4 +26,4 @@ def cut(name,y,box=None,scale=None):
     return k
 k=cut('cut_iso',17)
 preview.topdown(k,out+'cut_top.png',marks=[(p[0],p[2],(230,40,40) if t==0 else (40,80,230)) for t,l in m.SPAWNS.items() for p in l])
-cut('cut_centre',27,(70,48,170,132)); cut('cut_lush',19,(36,16,104,70)); cut('cut_crystal',19,(34,114,104,168)); cut('cut_mine',17,(0,64,80,116)); cut('cut_deep',5)
+cut('cut_centre',27,(70,48,170,132)); cut('cut_lush',19,(36,16,104,70)); cut('cut_crystal',19,(34,114,104,168)); cut('cut_mine',17,(0,64,80,116))
