@@ -48,6 +48,7 @@ const splitHostPort = (s) => { const i = s.lastIndexOf(':'); return { host: s.sl
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a === '--join') { opts.join = true; continue; }
+  if (a === '--command') { opts.command = process.argv[++i]; continue; }
   if (a === '--fight') { opts.fight = true; continue; }
   const v = process.argv[++i];
   if (a === '--host') opts.host = v;
@@ -210,7 +211,14 @@ function startBot(b, host, port, transferIntent) {
   client.on('chunk_batch_finished', () => client.write('chunk_batch_received', { chunksPerTick: 20 }));
   // A real client answers every play-state ping with a pong; anti-cheats kick clients that do not.
   client.on('ping', (p) => client.write('pong', { id: p.id }));
-  client.on('login', () => { b.slots.clear(); b.inMatch = false; say('login', { server: b.server }); });
+  client.on('login', () => {
+    b.slots.clear(); b.inMatch = false; say('login', { server: b.server });
+    // --command "/minigames": sent once on survival, for an event without the survival gate.
+    if (opts.command && b.server === 'survival' && !b.commandSent) {
+      b.commandSent = true;
+      setTimeout(() => { if (b.conn && b.conn.live()) { b.conn.client.write('chat_command', { command: opts.command.replace(/^\//, '') }); emit('command_sent', { bot: b.name, command: opts.command }); } }, 8000);
+    }
+  });
 
   // Inventory, only to tell a lobby from a match (hop.js: slot 0 and 8 filled = lobby, slot 0 only = match).
   const held = (slot, item) => b.slots.set(slot, Boolean(item && item.itemCount));

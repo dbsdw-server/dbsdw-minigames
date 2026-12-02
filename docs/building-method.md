@@ -333,7 +333,7 @@ a ladder, a platform 12 blocks up) joined to each other, the temple gallery and 
 lane a meadow with a druid circle, south lane a hollow with giant glowing mushrooms and a hollow log; a brook with three
 stone bridges. Checks: cover 70 %, 13.6 % of the pairs 30 to 70 blocks apart see each other (the standard check says
 4 % because on a map this size random pairs are mostly much further apart), no spawn-to-spawn sight, fully symmetric,
-every landmark reachable on foot (`CHECKS` in the module). Not placed on a server yet.
+every landmark reachable on foot (`CHECKS` in the module). On server 5 since 2026-12-02.
 
 **Kristaldiep** (Crystal Deep, 2026-12-02, 240 x 180 at x 4000..4239, z 400..579). The opening event's second map, mode
 `paintball:event`, 18 spawn points per team spread over one wide cavern. Carved instead of built: features (caves,
@@ -343,4 +343,4 @@ and the amethyst cave; two outer lanes; two highways at the bottom (under the mi
 flank) behind hanging roots. Invisible `light` blocks on a grid keep it lit. Checks: cover 80 %, 5.2 % of the pairs 30 to
 70 blocks apart see each other, no spawn-to-spawn sight, symmetric, every area reachable on foot
 (`tools/maps/check_big.py`), and sealed (`tools/maps/cutaway.py`, which also renders the cutaway previews).
-Not placed on a server yet.
+On server 5 since 2026-12-02.

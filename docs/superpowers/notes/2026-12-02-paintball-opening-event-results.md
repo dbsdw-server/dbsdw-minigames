@@ -58,3 +58,16 @@ minigames restart while the queue fills, Bedrock and old clients at spawn, the d
 
 `tools/e2e/bot/event-swarm.js` (see `tools/e2e/README.md`). With one ViaProxy for both servers, leave out `--minigames`:
 the proxy rewrites the transfer target, and the tool then counts the sides by toggling.
+
+## Maps on server 5 (2026-12-02, 11:41 to 11:57 CET)
+
+- Maanwoud (x 4000..4239, z 0..179) and Kristaldiep (x 4000..4239, z 400..579) are placed with `deploy.sh <map> --arena`.
+  150 random blocks of each were checked on the server: none wrong. The area had never been generated before.
+- DbsdwEvent is now CI run 46862925442 (commit `0c9e473`, with `edb66ad`). `connection-throttle` on server 5 is 1000
+  from now on (owner's decision). Survival (server 4) still has 4000.
+- Bot check: a 3v3 on Kristaldiep, then a second round with 10 players and `needed: 4`: two big matches at once, one on
+  each map. The positions were read once in each round: every bot stood on a spawn point. TPS 19.
+- Three of ten bots got "Connection throttled" from **survival** (4000 ms), where players also join from one IP.
+- The event is off again and its test state removed. Backup: node1 `/root/event-maps-backup-0212/`.
+- Open item 5 above is done.
+
