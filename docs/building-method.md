@@ -344,3 +344,15 @@ flank) behind hanging roots. Invisible `light` blocks on a grid keep it lit. Che
 70 blocks apart see each other, no spawn-to-spawn sight, symmetric, every area reachable on foot
 (`tools/maps/check_big.py`), and sealed (`tools/maps/cutaway.py`, which also renders the cutaway previews).
 On server 5 since 2026-12-02.
+
+*Side caves redone (2026-12-02, branch `kristaldiep-caves`, not on the server yet).* The owner found them very boring: flat
+bowls, bare tunnels, one hard line between moss and amethyst. Same footprint and routes, but each side cave now has a
+landmark and a second level: the lush cave a root tree with a platform, pond, waterfall and ledge; the mine a headframe, a
+timber deck, ore in lumps and a closed drift; the amethyst cave a broken geode to walk through and a ledge. Walls have veins
+or bands instead of block noise, tunnels have niches and ribs, and the outer lanes meet in a chamber where the two themes
+blend. Checks: cover 83 %, 4.2 % of the pairs 30 to 70 blocks apart see each other, symmetric, sealed, every level reachable
+on foot. Design: `docs/superpowers/specs/2026-12-02-kristaldiep-side-caves-design.md`.
+
+**Look from inside.** A cutaway hides what a player sees. `tools/maps/eye.py` renders first-person views with the game's
+textures and block light (`VIEWS` in the module). Its first run showed the dark walls, the geode that looked like a black
+lump and the bare lane middle that the cutaways did not.

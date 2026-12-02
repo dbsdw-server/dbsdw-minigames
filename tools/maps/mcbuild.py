@@ -157,7 +157,7 @@ _NOT_FULL = ("slab", "stairs", "fence", "pane", "wall", "door", "carpet", "ladde
              "barrier", "water", "lever", "plate", "candle", "head", "skull", "pot", "anvil",
              "dandelion", "poppy", "tulip", "daisy", "allium", "orchid", "bluet", "cornflower",
              "lily", "petals", "scaffolding", "dripleaf", "campfire", "bell", "hopper", "grindstone",
-             "cauldron", "composter", "lectern", "snow", "path", "farmland", "kelp", "seagrass",
+             "cauldron", "composter", "cluster", "amethyst_bud", "blossom", "lectern", "snow", "path", "farmland", "kelp", "seagrass",
              "pickle", "moss_carpet", "leaf_litter", "cactus", "sugar_cane", "roots", "grate")
 
 
@@ -180,7 +180,7 @@ def is_solid(state: str | None) -> bool:
             "sign", "banner", "vine", "water", "lever", "plate", "button", "carpet", "dandelion",
             "poppy", "tulip", "daisy", "allium", "orchid", "bluet", "cornflower", "petals",
             "leaf_litter", "lily", "candle", "snow", "kelp", "seagrass", "roots", "sugar_cane",
-            "propagule", "hanging_moss")
+            "propagule", "hanging_moss", "cluster", "amethyst_bud", "blossom")
     if name == "barrier":
         return True
     if name == "light":
