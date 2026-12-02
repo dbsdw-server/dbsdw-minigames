@@ -59,6 +59,15 @@ public final class BridgePlugin extends JavaPlugin {
         gate = EventGate.start(this, travel, messages, secret(), getConfig().getConfigurationSection("event"),
                 getConfig().getString("payouts.url", ""));
 
+        if (getConfig().getBoolean("tab-list.enabled", true)) {
+            if (signer == null || !getServer().getPluginManager().isPluginEnabled("packetevents")) {
+                getLogger().info("[tab-list] needs the ticket-secret and packetevents - minigame players are not shown");
+            } else {
+                MinigamesTab.start(this, signer, clock, getConfig().getString("tab-list.url", ""),
+                        getConfig().getInt("tab-list.poll-seconds", 5));
+            }
+        }
+
         MinigamesNpc npc = new MinigamesNpc(travel);
         getServer().getPluginManager().registerEvents(npc, this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->

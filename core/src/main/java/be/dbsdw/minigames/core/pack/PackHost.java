@@ -131,7 +131,7 @@ public final class PackHost {
 
     /**
      * Like {@link #serveText}, with the request's raw query string (null when there is none) passed to
-     * {@code text}, which is called on an HTTP thread and may block for a moment.
+     * {@code text}, which is called on an HTTP thread and may block for a moment. Null answers 403.
      */
     public void serveQuery(String path, Function<String, String> text) {
         server.createContext(path, exchange -> {
@@ -140,7 +140,12 @@ public final class PackHost {
                     exchange.sendResponseHeaders(404, -1);
                     return;
                 }
-                byte[] body = text.apply(exchange.getRequestURI().getRawQuery()).getBytes(StandardCharsets.UTF_8);
+                String answer = text.apply(exchange.getRequestURI().getRawQuery());
+                if (answer == null) {
+                    exchange.sendResponseHeaders(403, -1);
+                    return;
+                }
+                byte[] body = answer.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
                 exchange.getResponseHeaders().set("Cache-Control", "no-store");
                 exchange.sendResponseHeaders(200, body.length == 0 ? -1 : body.length);
