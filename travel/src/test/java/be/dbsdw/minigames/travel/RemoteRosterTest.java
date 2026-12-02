@@ -54,9 +54,10 @@ class RemoteRosterTest {
     }
 
     @Test
-    void aShorterHoldDoesNotCutALongerOneShort() {
+    void whoLeavesSoonAfterLoggingInIsShownAfterTheShortHold() {
         roster.hold(A.id(), START.plusSeconds(60));
         roster.hold(A.id(), START.plusSeconds(5));
-        assertEquals(List.of(), update(List.of(A), Set.of(), 30).added());
+        assertEquals(List.of(), update(List.of(A), Set.of(), 4).added());
+        assertEquals(List.of(A), update(List.of(A), Set.of(), 5).added());
     }
 }
