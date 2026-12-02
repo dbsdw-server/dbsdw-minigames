@@ -47,9 +47,12 @@ public final class RemoteRoster {
         return new Change(added, removed);
     }
 
-    /** Keeps {@code id} out of the list until then; true when their entry was shown and must be removed now. */
+    /**
+     * Keeps {@code id} out of the list until then (replacing an earlier hold, so a quit ends the long one of
+     * the login); true when their entry was shown and must be removed now.
+     */
     public boolean hold(UUID id, Instant until) {
-        holds.merge(id, until, (a, b) -> a.isAfter(b) ? a : b);
+        holds.put(id, until);
         return shown.remove(id) != null;
     }
 
