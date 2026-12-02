@@ -166,7 +166,7 @@ def is_full(state: str | None) -> bool:
     if not state or state == "air":
         return False
     name = parse(state)[0]
-    if name.endswith("trapdoor"):
+    if name.endswith("trapdoor") or name == "light":
         return False
     return not any(k in name for k in _NOT_FULL)
 
@@ -183,6 +183,8 @@ def is_solid(state: str | None) -> bool:
             "propagule", "hanging_moss")
     if name == "barrier":
         return True
+    if name == "light":
+        return False
     return not any(k in name for k in soft)
 
 

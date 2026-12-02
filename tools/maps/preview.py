@@ -78,6 +78,11 @@ COLORS = {
     "deepslate_bricks": (70, 70, 71), "cracked_deepslate_bricks": (64, 64, 65), "deepslate_tiles": (54, 54, 55),
     "cauldron": (73, 72, 74), "chiseled_stone_bricks": (119, 118, 119), "polished_diorite": (192, 193, 194),
     "allium": (158, 137, 183), "lily_of_the_valley": (123, 174, 95), "fern": (90, 130, 60),
+    "deepslate": (80, 80, 83), "cobbled_deepslate": (77, 77, 81), "dripstone_block": (134, 108, 93),
+    "smooth_basalt": (72, 72, 78), "polished_tuff": (98, 104, 100), "tuff_bricks": (98, 103, 95),
+    "tuff_brick": (98, 103, 95), "azalea": (101, 125, 47), "flowering_azalea": (112, 122, 64),
+    "hanging_roots": (161, 115, 92), "coal_ore": (106, 106, 105), "iron_ore": (136, 129, 123),
+    "copper_ore": (125, 126, 120), "rail": (126, 112, 89), "light": (255, 255, 200),
 }
 
 FALLBACK = [
