@@ -25,7 +25,8 @@ from mcbuild import is_full, parse  # noqa: E402
 TEX = os.path.expanduser("~/.cache/mcassets/assets/minecraft/textures/block")
 EMIT = {"shroomlight": 15, "sea_lantern": 15, "lantern": 15, "cave_vines": 14, "cave_vines_plant": 14, "glowstone": 15,
         "ochre_froglight": 15, "pearlescent_froglight": 15, "verdant_froglight": 15, "amethyst_cluster": 5,
-        "large_amethyst_bud": 4, "medium_amethyst_bud": 2, "soul_lantern": 10, "campfire": 15, "glow_lichen": 7}
+        "large_amethyst_bud": 4, "medium_amethyst_bud": 2, "soul_lantern": 10, "campfire": 15, "glow_lichen": 7,
+        "end_rod": 14, "crying_obsidian": 10}
 CROSS = ("cluster", "_bud", "vines", "fern", "short_grass", "blossom", "hanging_roots", "torch", "flower", "orchid", "bush",
          "dandelion", "poppy", "allium", "bluet", "sapling", "warped_roots")
 GREEN = ("short_grass", "fern", "lily_pad", "oak_leaves", "jungle_leaves")
@@ -123,6 +124,9 @@ def material(state, tx):
                0.0 if props.get("north", "false") not in ("false", "none") else 0.36,
                1.0 if props.get("east", "false") not in ("false", "none") else 0.64, 1.0,
                1.0 if props.get("south", "false") not in ("false", "none") else 0.64)
+    elif name == "end_rod":
+        side = top = tx.add("end_rod_box", np.full((16, 16, 4), (250, 240, 235, 255), dtype=np.float32))
+        box = (0.42, 0, 0.42, 0.58, 1, 0.58)
     elif "chain" in name:
         box = (0.42, 0, 0.42, 0.58, 1, 0.58)
     elif "banner" in name:

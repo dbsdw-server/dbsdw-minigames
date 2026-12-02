@@ -359,8 +359,11 @@ one block lower, so players could climb out at a few places only), every walking
 and glow blocks at both ends of each tunnel show where it leads: green lush, pink-white amethyst, orange mine, yellow spawn,
 sea lantern centre.
 
-*Dark roof (2026-12-02, owner's wish).* The walls of the central cavern fade into deepslate and blackstone from about y 28
-(local), and there are no light sources above the gallery. Floor, gallery and high bridge stay at light 10 or more.
+*Roof and spawn cavern (2026-12-02, owner's wishes).* The roof of the central cavern is a night sky: deepslate tiles, veins of
+crying obsidian and amethyst, end rods as small stars and a dim glow (light level 7) so the tiles show. A fully dark roof was
+tried first and rejected ("not fully dark, magical"). The spawn caverns were one flat grey floor; now floor, walls and rocks follow the
+cave next door (moss, mine, amethyst), with worn trails to the three tunnels, a stream level with its banks along the outer wall
+and low rises. Spawn points did not move.
 
 **Walk the whole map in code.** `tools/maps/check_walk.py <map>` uses collision heights, jumps, falls and swimming, and lists
 traps (in but not out), stuck spots, dead ends, blocked or one-way tunnels and dark places. `build.py`'s walkable floor only

@@ -62,7 +62,9 @@ FLAGS = {}
 YAW = {0: -90.0, 1: 90.0}
 POWERUPS = []
 CLOSEUPS = {}
-VIEWS = {"roof": (90, G + 2.6, 80, 112, G + 20, 92), "roof_gallery": (84, LEDGE + 2.6, 68, 116, LEDGE + 9, 92), 
+VIEWS = {"spawn_owner": (26.5, W + 8.6, 136.5, 21, W - 1, 108), "spawn_north": (24, W + 6.6, 64, 20, W, 36), "spawn_mine": (16, W + 5.6, 72, 28, W, 96),
+         "spawn_eye": (21, W + 2.6, 118, 25, W + 1.5, 150), "spawn_stream": (14, W + 4.6, 50, 8, W, 66),
+         "roof": (90, G + 2.6, 80, 112, G + 20, 92), "roof_gallery": (84, LEDGE + 2.6, 68, 116, LEDGE + 9, 92), 
          "river": (103, G + 2.6, 72, 112, G, 64), "tunnel_mouth": (70, W + 3.6, 47, 84, W + 2, 56), "spawn_exit": (26, W + 2.6, 90, 40, W + 3, 89.5),
          "hole": (84, G + 5.6, 96, 90, G, 104), "lane_south": (84, W + 2.6, 147, 100, W + 2, 154),
          "lane_middle": (108.5, W + 2.6, 24.5, 128, W + 3, 24), "lane": (90.5, W + 2.6, 31, 104, W + 2, 25.5),
@@ -139,8 +141,18 @@ def mine_rock(x, y, z):
 
 
 MAIN_ROCK = ROCK["main"]
-NIGHT = Pal(("deepslate", 4), ("blackstone", 4), ("smooth_basalt", 2), ("cobbled_deepslate", 1), seed=103, scale=5)
-ROOF = LEDGE + 8             # from about here up the central cavern is dark: dark rock and no light sources
+TILES = Pal(("deepslate_tiles", 6), ("cracked_deepslate_tiles", 1), ("polished_deepslate", 3), ("deepslate_bricks", 2), seed=103, scale=3)
+
+
+def NIGHT(x, y, z):
+    """The magical roof: dark tiles with a glowing vein of crying obsidian and amethyst running through them."""
+    v = abs(fbm(x, z, 22, 116, 2) - 0.5) + (h3(x, y, z, 117) - 0.5) * 0.02
+    if v < 0.016:
+        return "crying_obsidian"
+    return "amethyst_block" if v < 0.036 else TILES(x, y, z)
+
+
+ROOF = LEDGE + 8             # from about here up the central cavern is a night sky of dark tiles, with small stars
 
 
 def main_rock(x, y, z):
@@ -158,6 +170,47 @@ def crystal_floor(x, y, z):
 
 
 FLOOR["crystal"] = crystal_floor
+
+
+# the spawn cavern: trails to the three tunnels, a stream along the outer wall, and a floor that follows the cave next door
+TRAILS = [((29, 16), (30, 44)), ((30, 44), (29, 66)), ((29, 66), (32, 89.5)), ((32, 89.5), (29, 112)), ((29, 112), (30, 136)),
+          ((30, 136), (29, 164)), ((12, 46), (30, 44)), ((12, 88), (32, 89.5)), ((12, 134), (30, 136))]
+TRAIL = Pal(("packed_mud", 4), ("coarse_dirt", 4), ("gravel", 2), seed=106, scale=2)
+MOSS_FLOOR = Pal(("moss_block", 6), ("mossy_cobblestone", 2), ("stone", 3), ("rooted_dirt", 1), ("clay", 0.6), seed=107, scale=4)
+MINE_FLOOR = Pal(("coarse_dirt", 4), ("gravel", 3), ("granite", 2), ("cobblestone", 2), ("packed_mud", 1), ("stone", 2), seed=108, scale=3)
+
+
+def trail_d(x, z):
+    return min(seg_dist(x, z, *t) for t in TRAILS) + (fbm(x, z, 7, 109) - 0.5) * 1.6
+
+
+def stream_d(x, z):
+    """Below 1 in the stream; it widens into small pools."""
+    return abs(x - 9 - 1.6 * math.sin(z / 10)) / (1.1 + 2.2 * max(0, fbm(x, z, 16, 110) - 0.42) * 2)
+
+
+def zone(x, z):
+    """The theme of the spawn cavern here, with ragged borders."""
+    v = z + (fbm(x, z, 12, 111) - 0.5) * 26 + (h3(x, 0, z, 112) - 0.5) * 7
+    return "lush" if v < 64 else "mine" if v < 116 else "crystal"
+
+
+def spawn_floor(x, y, z):
+    d = trail_d(x, z)
+    if d < 1.5 or d < 2.4 and h3(x, 1, z, 113) < 0.45:
+        return TRAIL(x, y, z)
+    return {"lush": MOSS_FLOOR, "mine": MINE_FLOOR, "crystal": crystal_floor}[zone(x, z)](x, y, z)
+
+
+def spawn_bump(x, z):
+    """Low rises and dips, level around spawn points, trails and the stream."""
+    near = min(math.hypot(x - s[0], z - s[2]) - 3.2 for s in SPAWNS[0])
+    free = max(0.0, min(1.0, near / 2, (trail_d(x, z) - 2.6) / 2, (stream_d(x, z) - 2.2) / 2))
+    return round((fbm(x, z, 8, 114) - 0.42) * 6 * free)
+
+
+FLOOR["stone"] = spawn_floor
+ROCK["stone"] = lambda x, y, z: {"lush": lush_rock, "mine": mine_rock, "crystal": crystal_rock}[zone(x, z)](x, y, z)
 
 
 def mat(table, theme):
@@ -229,7 +282,7 @@ def carve():
                     span(x, z, W + bump, round(W + 4 + (h - 4) * math.sqrt(1 - d * d)), theme)
             d = (seg_dist(x, z, *SPAWN_AXIS) + (fbm(x, z, 13, SEED + 4) - 0.5) * 7) / 15.0
             if d < 1 and x > 5:
-                span(x, z, W, round(W + 5 + 9 * math.sqrt(1 - d * d)), "stone")
+                span(x, z, W + max(-1, min(2, spawn_bump(x, z))), round(W + 5 + 9 * math.sqrt(1 - d * d)), "stone")
     for theme, w, h, pts in TUNNELS:
         for (x1, z1, f1), (x2, z2, f2) in zip(pts, pts[1:]):
             dx, dz = x2 - x1, z2 - z1
@@ -372,7 +425,7 @@ def spire(c: Canvas):
             for y in range(G - 2, SY - 8):
                 r = 6.5 - (y - G) * 0.17 + (h3(x // 2, y // 4, z // 2, 28) - 0.5) * 1.2
                 if d <= max(1.4, r):
-                    c.set(x, y, z, gem if y < ROOF - 4 or "froglight" not in gem(x, y, z) else "amethyst_block")
+                    c.set(x, y, z, gem)
                 elif LEDGE - 4 <= y < LEDGE and d <= 4.6 + (y - LEDGE + 5):
                     c.set(x, y, z, ROCK["main"])
             if 3.2 < d <= 9.4:
@@ -870,7 +923,9 @@ def formations(c: Canvas):
     drip = {"main": lambda a, b, d: NIGHT(a, b, d) if b > ROOF - 3 + h3(a, b, d, 105) * 4 else stalk(a, b, d),
             "lush": Pal(("moss_block", 3), ("mossy_cobblestone", 3), ("stone", 2), seed=32),
             "crystal": Pal(("amethyst_block", 5), ("calcite", 3), seed=33),
-            "stone": Pal(("dripstone_block", 3), ("stone", 3), ("andesite", 2), seed=34), "mine": ROCK["mine"]}
+            "mine": ROCK["mine"]}
+    drip["stone"] = lambda a, b, d: {"lush": drip["lush"], "crystal": crystal_rock,
+                                     "mine": Pal(("dripstone_block", 3), ("stone", 3), ("granite", 2), seed=34)}[zone(a, d)](a, b, d)
     for gx in range(4, HALF, step):
         for gz in range(4, SZ, step):
             x, z = gx + int(h3(gx, 5, gz, 35) * step), gz + int(h3(gz, 6, gx, 36) * step)
@@ -906,6 +961,13 @@ def ground_cover(c: Canvas, air):
         if not c.empty(x, y, z) or not is_full(c.get(x, y - 1, z)):
             continue
         r, below = h3(x, y, z, 44), c.get(x, y - 1, z)
+        if theme == "stone":                                  # the spawn cavern
+            spot = trail_d(x, z) > 2 and not keep_free(x, z)
+            if below.startswith("moss") and r < 0.30 and trail_d(x, z) > 1.6:
+                c.set(x, y, z, Pal(("moss_carpet", 4), ("short_grass", 4), ("fern", 3), seed=47))
+            elif spot and r < 0.10 and below.startswith(("amethyst", "calcite")):
+                c.set(x, y, z, "amethyst_cluster[facing=up]")
+            continue
         if keep_free(x, z):                                   # soft plants only, nothing to trip over
             if theme == "lush" and r < 0.22 and below.startswith(("moss", "grass")):
                 c.set(x, y, z, Pal(("moss_carpet", 5), ("short_grass", 3), ("fern", 2), seed=46))
@@ -920,7 +982,20 @@ def ground_cover(c: Canvas, air):
 
 LIT = 11                     # block light every walking place has at least
 EMIT = {"shroomlight": 15, "sea_lantern": 15, "lantern": 15, "ochre_froglight": 15, "pearlescent_froglight": 15,
-        "verdant_froglight": 15, "cave_vines": 14, "cave_vines_plant": 14, "amethyst_cluster": 5, "large_amethyst_bud": 4}
+        "verdant_froglight": 15, "cave_vines": 14, "cave_vines_plant": 14, "amethyst_cluster": 5, "large_amethyst_bud": 4,
+        "end_rod": 14, "crying_obsidian": 10}
+
+
+def stars(c: Canvas, air):
+    """End rods of all sizes of sky: small white stars under the roof of the central cavern, clusters on the vein."""
+    for (x, y, z), theme in sorted(air.items()):
+        if theme != "main" or y < ROOF or not c.empty(x, y, z) or not is_full(c.get(x, y + 1, z)):
+            continue
+        r, above = h3(x, y, z, 118), c.get(x, y + 1, z)
+        if above == "amethyst_block" and r < 0.22:
+            c.set(x, y, z, "amethyst_cluster[facing=down]")
+        elif r > 1 - 0.005 - 0.022 * max(0, fbm(x, z, 14, 119) - 0.45) * 4:
+            c.set(x, y, z, "end_rod[facing=down]")
 
 
 def lights(c: Canvas, air):
@@ -952,11 +1027,40 @@ def lights(c: Canvas, air):
     for x, y, z in sorted(air):
         if x % 6 == 2 and z % 6 == 2 and y % 5 == 4 and (air[x, y, z] != "main" or y < LEDGE - 2):
             put((x, y, z))
+    for x, y, z in sorted(air):                               # a dim glow under the roof, so the tiles can be seen
+        if air[x, y, z] == "main" and y > ROOF and x % 5 == 2 and z % 5 == 2 and (x, y + 3, z) not in air and (x, y + 2, z) in air:
+            for a in ((x, y, z), (SX - 1 - x, y, SZ - 1 - z)):
+                if c.empty(*a):
+                    c.set(*a, "light[level=7]")
+                    spread(a, 7)
     for x, y, z in sorted(air):
-        if air[x, y, z] == "main" and y > LEDGE + 2:          # the roof of the central cavern stays dark
+        if air[x, y, z] == "main" and y > LEDGE + 2:          # the sky of the central cavern keeps its own light
             continue
         if c.empty(x, y, z) and c.empty(x, y + 1, z) and not c.empty(x, y - 1, z) and lv.get((x, y + 1, z), 0) < LIT:
             put((x, y + 1, z))
+
+
+def spawn_cavern(c: Canvas, air):
+    """The stream, and stores of the miners in the middle part."""
+    bed = Pal(("gravel", 4), ("clay", 2), ("sea_lantern", 0.5), seed=115)
+    for x in range(5, 18):
+        for z in range(8, SZ - 8):
+            if air.get((x, W + 1, z)) == "stone" and (x, W, z) not in air and stream_d(x, z) < 1 and c.empty(x, W + 1, z):
+                if all(is_full(c.get(x + a, W, z + b)) or c.get(x + a, W, z + b) == "water" for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    c.set(x, W - 1, z, bed)
+                    c.set(x, W, z, "water")
+    for x, z, kind in ((33, 78, "crates"), (34, 99, "logs"), (25, 98, "crates"), (17, 80, "logs"), (33, 104, "crates"), (33, 73, "logs")):
+        y = floor_at(c, x, z)
+        if y is None or keep_free(x, z):
+            continue
+        if kind == "crates":
+            P.crate_stack(c, x, y + 1, z, w=2, d=2, h=2, seed=x + z)
+            continue
+        for k, n in ((0, 3), (1, 2)):                         # a pile of pit props
+            for i in range(n):
+                for j in range(4):
+                    if c.empty(x + i - 1, y + 1 + k, z + j) and is_full(c.get(x + i - 1, y + k, z + j)):
+                        c.set(x + i - 1, y + 1 + k, z + j, "spruce_log[axis=z]")
 
 
 def spawn_marks(c: Canvas):
@@ -997,10 +1101,12 @@ def build():
     tunnel_dressing(c, air)
     lane_chambers(c)
     way_marks(c, air)
+    spawn_cavern(c, air)
     spawn_marks(c)
     ground_cover(c, air)
     wall_clusters(c, air)
     glow_berries(c, air)
+    stars(c, air)
     c.rotate_west_half()
     c.drop_floating()
     c.fix_connections()
