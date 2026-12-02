@@ -40,8 +40,12 @@ def one(t, w, h, sub, shutter=.5, seed=0):
         # R2 sequence: even subpixel coverage
         jx, jy = (.5 + i * .7548776662) % 1, (.5 + i * .5698402910) % 1
         rt.frame(out, zb, s.space.W, s.K, TL.MOON, G, B, F, ATLAS, s.splats, s.waves, s.e, f, r, u, kx, ky, jx, jy, True, True)
-        rt.dots(out, zb, s.dots, s.e, f, r, u, kx, ky)
-        acc += np.minimum(out, 12) / sub
+        for j in range(3):          # paint is cheap to draw: three steps per sample, so fast balls blur into a streak
+            o, p = out.copy() if j < 2 else out, TL.state(q + j / (3 * sub) * shutter / TL.FPS) if j else s
+            if j:
+                f, r, u = rt.basis(p.e, p.t, p.roll)
+            rt.dots(o, zb, p.dots, p.e, f, r, u, kx, ky)
+            acc += np.minimum(o, 12) / (3 * sub)
     img = finish(acc, seed=seed, **post).astype(np.float32)
     TL.overlay(img, t)
     return np.clip(img, 0, 255).astype(np.uint8)

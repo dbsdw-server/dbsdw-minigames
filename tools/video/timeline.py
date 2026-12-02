@@ -207,6 +207,8 @@ def chase(space, path, lookk, dur, v0=0.0, v1=1.0, lag=5.5, fov=92, power=5.0, r
         d = []
         for i, c in ((0, RED), (1, BLUE)):
             d += ball(b(i)(t), i, .17, 1.2) + trail(b(i), t, c, 40, .010, .11)
+        # drops right in front of the lens shrink away instead of blocking the view
+        d = [(*x[:3], x[3] * (1 if x[8] else min(1, max(0, (math.dist(x[:3], e) - 2.2) / 2.2))), *x[4:]) for x in d]
         st = S(space, lookk, e, l, fov, roll, dots=d)
         st.lamp(0, b(0)(t), RED, power).lamp(1, b(1)(t), BLUE, power)
         return st
@@ -495,7 +497,7 @@ def overlay(img, t):
     show(t, 4.2, 5.95, lambda q, l: (D("STARTS WITH", .27 if not tall else .40, 15, q, l),
                                      D("PAINT", .55 if not tall else .50, 40, q - .16, l, T.WHITE, T.RED8 * .8, shake=.1 * math.exp(-q * 4))))
     show(t, 6.25, 7.9, lambda q, l: (D("MAANWOUD", low, 22, q, l, T.WHITE, np.array((150, 60, 150))), D("THE MOON FOREST", low + (.05 if tall else .105), 7, q - .25, l, outline=False)))
-    show(t, 12.9, 14.4, lambda q, l: (D("KRISTALDIEP", low, 22, q, l, T.WHITE, T.PURPLE * .75), D("THE CRYSTAL CAVES", low + (.05 if tall else .105), 7, q - .25, l, outline=False)))
+    show(t, 12.98, 13.98, lambda q, l: (D("KRISTALDIEP", low, 22, q, l, T.WHITE, T.PURPLE * .75), D("THE CRYSTAL CAVES", low + (.05 if tall else .105), 7, q - .25, l, outline=False)))
     show(t, 18.05, 18.95, lambda q, l: D("16+ PLAYERS", up, 20, q, l, T.WHITE, T.RED8 * .8))
     show(t, 19.05, 19.95, lambda q, l: D("BIGGER TEAMS", up, 20, q, l, T.WHITE, T.BLUE8 * .8))
     show(t, 22.1, 23.95, lambda q, l: (D("WIN 1000", up, 22, q, l, T.GOLD, np.array((130, 70, 10))), D("SURVIVAL MONEY PER MATCH", up + (.055 if tall else .115), 7, q - .3, l, outline=False)))
@@ -550,8 +552,8 @@ def endcard(img, q, D, tall):
         D("DBSDW SEASON 2", .095, 10, q - a - .4, L)
         D("PAINT FIRST.", .29, 27, q - a, L, shake=.12 * math.exp(-max(0, q - a) * 5))
         D("15 DECEMBER", .50, 17, q - BAR, L, T.GOLD, np.array((110, 60, 10)))
-        D("13:00 JOIN SURVIVAL", .655, 8, q - 1.5 * BAR, L, cx=.27, fit=.46)
-        D("14:00 BIG BATTLE", .655, 8, q - 1.75 * BAR, L, cx=.73, fit=.46)
+        T.row(img, [("13:00 JOIN SURVIVAL", q - 1.5 * BAR, {}), ("14:00 BIG BATTLE", q - 1.75 * BAR, {})], .655, 8, 14,
+              lambda s, y, p, t, cx, **k: D(s, y, p, t, L, cx=cx, fit=1.0, **k))
         D("SURVIVAL OPENS AFTER THE FIRST MATCH", .76, 8, q - 2 * BAR, L)
         D("JAVA 1.21.9 OR NEWER - TIMES IN CET", .90, 5, q - 2.5 * BAR, L, outline=False)
 

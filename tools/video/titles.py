@@ -20,7 +20,7 @@ def glyph(ch):
     if ch == " ":
         return np.zeros((n, 3), bool)
     xs = np.where(g.any(0))[0]
-    return g[:, :xs.max() + 1]
+    return g[:, xs.min():xs.max() + 1]
 
 
 def width(text):
@@ -54,8 +54,10 @@ def text(img, s, cy, px, t, colour=WHITE, side=INK, depth=None, stagger=.035, cx
     px = min(px, w * fit / tw)
     px = max(1, int(px))
     depth = max(1, int(px * .75)) if depth is None else depth
-    x = (w if cx is None else 2 * cx * w) / 2 - tw * px / 2
+    x = (w if cx is None else 2 * cx * w) / 2 - tw * px / 2 - depth * .25          # the extruded side counts as width
+    mid, st = (len(s) - 1) / 2, min(stagger, .22 / max(1, len(s) / 2))             # letters pop in from the middle: always centred
     y = cy * h - 4 * px
+    x = round(x)
     if shake:
         x += math.sin(t * 91) * shake * px
         y += math.cos(t * 77) * shake * px
@@ -63,7 +65,7 @@ def text(img, s, cy, px, t, colour=WHITE, side=INK, depth=None, stagger=.035, cx
         q = x
         for i, ch in enumerate(s):
             g = glyph(ch)
-            k = (t - i * stagger) / pop
+            k = (t - abs(i - mid) * st) / pop
             if k > 0 and ch != " ":
                 z = max(.05, back(k))
                 p = max(1, int(round(px * z)))
@@ -163,3 +165,16 @@ def fill_down(img, t, seed):
     n = noise(4, gw, 7, seed)[0] * .7 + noise(4, gw, 3, seed + 1)[0] * .3
     b = t * gh * 1.25 * (.35 + .95 * n + t * .5)
     return np.arange(gh)[:, None] < b[None, :]
+
+
+def row(img, parts, cy, px, gap, draw):
+    """Several texts on one line, centred together. parts: (text, time, kwargs); gap in font pixels; draw(text, cy, px, t, cx, **k)."""
+    w = img.shape[1]
+    tot = sum(width(p[0]) for p in parts) + gap * (len(parts) - 1)
+    u = min(img.shape[0] / 1080, w / 1920) if w > img.shape[0] else w / 1080
+    p = max(1, int(min(px * u, w * .90 / tot)))
+    x = w / 2 - tot * p / 2
+    for s, t, k in parts:
+        n = width(s) * p
+        draw(s, cy, p / u + 1e-6, t, (x + n / 2) / w, **k)
+        x += n + gap * p

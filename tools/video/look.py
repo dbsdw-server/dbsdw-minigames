@@ -43,7 +43,7 @@ def tone(x):
 _vig = {}
 
 
-def finish(acc, bloom=.16, exposure=1.0, vignette=.28, sat=1.12, flash=0.0, ca=0.0, grain=.010, seed=0):
+def finish(acc, bloom=.16, exposure=1.0, vignette=.28, sat=1.12, flash=0.0, ca=0.0, grain=.006, seed=0):
     """Linear HDR frame to 8 bit."""
     h, w = acc.shape[:2]
     x = np.nan_to_num(acc) * exposure

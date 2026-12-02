@@ -28,7 +28,7 @@ MC = os.path.expanduser("~/.cache/dbsdw-video/mc/assets/minecraft/textures/")
 GLOW = {"shroomlight": (1.0, .50, .20), "sea_lantern": (.55, .95, 1.0), "soul_lantern": (.25, .85, 1.0), "lantern": (1.0, .60, .25),
         "cave_vines": (1.0, .62, .22), "cave_vines_plant": (1.0, .62, .22), "glowstone": (1.0, .75, .40),
         "ochre_froglight": (1.0, .78, .40), "pearlescent_froglight": (1.0, .55, .95), "verdant_froglight": (.60, 1.0, .65),
-        "amethyst_cluster": (.70, .35, 1.0), "large_amethyst_bud": (.70, .35, 1.0), "medium_amethyst_bud": (.70, .35, 1.0),
+        "end_rod": (1.0, .92, 1.0), "crying_obsidian": (.50, .20, 1.0), "amethyst_cluster": (.70, .35, 1.0), "large_amethyst_bud": (.70, .35, 1.0), "medium_amethyst_bud": (.70, .35, 1.0),
         "campfire": (1.0, .55, .20), "glow_lichen": (.50, .80, .65), "light": (.95, .88, .80)}
 
 Vox = namedtuple("Vox", "v full shape nbox box top side emit ecol tex bl sl hd")
@@ -193,7 +193,7 @@ def _slab(o0, o1, o2, d0, d1, d2, b0, b1, b2, b3, b4, b5):
 
 @njit(cache=True)
 def cast(W, e0, e1, e2, d0, d1, d2, tmax, steps, stopwater):
-    """Nearest block along a ray: (t, material, axis or 3 for plants, u, v, water length, water t)."""
+    """Nearest block along a ray: (t, material, axis or 3 for plants, u, v, water length, water t, water axis)."""
     if abs(d0) < 1e-9: d0 = 1e-9
     if abs(d1) < 1e-9: d1 = 1e-9
     if abs(d2) < 1e-9: d2 = 1e-9
@@ -203,7 +203,7 @@ def cast(W, e0, e1, e2, d0, d1, d2, tmax, steps, stopwater):
     if not (0 <= e0 < sx and 0 <= e1 < sy and 0 <= e2 < sz):
         te, _ = _slab(e0, e1, e2, d0, d1, d2, 0.0, 0.0, 0.0, float(sx), float(sy), float(sz))
         if te < 0 or te > tmax:
-            return tmax, 0, 0, 0.0, 0.0, 0.0, -1.0
+            return tmax, 0, 0, 0.0, 0.0, 0.0, -1.0, 0
         t0 = te + 1e-4
     p0, p1, p2 = math.floor(e0 + d0 * t0), math.floor(e1 + d1 * t0), math.floor(e2 + d2 * t0)
     s0, s1, s2 = (1 if d0 > 0 else -1), (1 if d1 > 0 else -1), (1 if d2 > 0 else -1)
@@ -211,7 +211,7 @@ def cast(W, e0, e1, e2, d0, d1, d2, tmax, steps, stopwater):
     m0 = (p0 + (1 if d0 > 0 else 0) - e0) / d0
     m1 = (p1 + (1 if d1 > 0 else 0) - e1) / d1
     m2 = (p2 + (1 if d2 > 0 else 0) - e2) / d2
-    t, wlen, wt, prev = t0, 0.0, -1.0, 0
+    t, wlen, wt, wa, last = t0, 0.0, -1.0, 1, 1
     for _ in range(steps):
         if p0 < 0 or p1 < 0 or p2 < 0 or p0 >= sx or p1 >= sy or p2 >= sz or t > tmax:
             break
@@ -220,10 +220,20 @@ def cast(W, e0, e1, e2, d0, d1, d2, tmax, steps, stopwater):
         if m > 0 and W.shape[m] != 3:
             sh = W.shape[m]
             if sh == 2:
+                top = 1.0
+                if p1 + 1 < sy:
+                    q = W.v[p0, p1 + 1, p2]
+                    if q == 0 or W.shape[q] != 2: top = .875
+                if top < 1.0 and wt < 0:
+                    ta, xa = _slab(e0 - p0, e1 - p1, e2 - p2, d0, d1, d2, 0.0, 0.0, 0.0, 1.0, top, 1.0)
+                    if ta > 0:
+                        wt, wa = ta, xa
+                    elif e1 + d1 * t < p1 + top:
+                        wt, wa = t, last
+                elif wt < 0:
+                    wt, wa = t, last
                 if wt < 0:
-                    wt = t
-                    if stopwater:
-                        return t, m, 1, 0.0, 0.0, 0.0, t
+                    tn = t
                 wlen += tn - t
             else:
                 o0, o1, o2 = e0 - p0, e1 - p1, e2 - p2
@@ -254,15 +264,15 @@ def cast(W, e0, e1, e2, d0, d1, d2, tmax, steps, stopwater):
                 if 0 < th < tmax:
                     uu, vv = min(max(uu, 0.0), .999), min(max(vv, 0.0), .999)
                     if W.tex[im, int(vv * 16), int(uu * 16), 3] > 100:
-                        return th, m, ax, uu, vv, wlen, wt
-        t = tn
+                        return th, m, ax, uu, vv, wlen, wt, wa
+        t = min(m0, m1, m2)
         if m0 <= m1 and m0 <= m2:
-            m0 += l0; p0 += s0
+            m0 += l0; p0 += s0; last = 0
         elif m1 <= m2:
-            m1 += l1; p1 += s1
+            m1 += l1; p1 += s1; last = 1
         else:
-            m2 += l2; p2 += s2
-    return tmax, 0, 0, 0.0, 0.0, wlen, wt
+            m2 += l2; p2 += s2; last = 2
+    return tmax, 0, 0, 0.0, 0.0, wlen, wt, wa
 
 
 @njit(cache=True)
@@ -389,7 +399,7 @@ def sky(K, M, d0, d1, d2):
 def _shade(W, K, M, G, B, F, A, S, V, e0, e1, e2, d0, d1, d2, shadows, refl):
     """Colour and distance for one ray."""
     te, bi, bax, bs, cr, cg, cb = ents(G, B, F, A, e0, e1, e2, d0, d1, d2, 400.0)
-    t, m, ax, u, v, wlen, wt = cast(W, e0, e1, e2, d0, d1, d2, te, 700, False)
+    t, m, ax, u, v, wlen, wt, wa = cast(W, e0, e1, e2, d0, d1, d2, te, 700, False)
     hit = m > 0 or bi >= 0
     r = g = b = 0.0
     if not hit:
@@ -455,7 +465,7 @@ def _shade(W, K, M, G, B, F, A, S, V, e0, e1, e2, d0, d1, d2, shadows, refl):
             sh = 1.0
             if shadows:
                 ox, oy, oz = x + n0 * .01, y + n1 * .01, z + n2 * .01
-                ts, ms, _a, _b, _c, _d, _e = cast(W, ox, oy, oz, K[6], K[7], K[8], 90.0, 110, False)
+                ts, ms, _a, _b, _c, _d, _e, _g = cast(W, ox, oy, oz, K[6], K[7], K[8], 90.0, 110, False)
                 if ms > 0:
                     sh = 0.0
                 elif G.shape[0] > 0:
@@ -492,19 +502,32 @@ def _shade(W, K, M, G, B, F, A, S, V, e0, e1, e2, d0, d1, d2, shadows, refl):
         r += rr * rim * 2.2; g += rg * rim * 2.2; b += rb * rim * 2.2
     # water
     if wt >= 0 and wt < t:
+        wx, wy, wz, tt = e0 + d0 * wt, e1 + d1 * wt, e2 + d2 * wt, K[29]
+        lr, lg, lb, ls = _lit(W, wx - d0 * .3, wy - d1 * .3 + .2, wz - d2 * .3)
+        lr, lg, lb = lr * K[26] + K[16] * ls + K[19], lg * K[26] + K[17] * ls + K[20], lb * K[26] + K[18] * ls + K[21]
         a = 1 - math.exp(-(wlen + .25) * .42)
-        wy = e1 + d1 * wt
-        wr, wg, wb = .012, .10, .13
-        r, g, b = r * (1 - a) * .85 + wr * a * 1.2, g * (1 - a) + wg * a * 1.2, b * (1 - a) + wb * a * 1.2
-        if refl and d1 < -.01:
-            wx, wz = e0 + d0 * wt, e2 + d2 * wt
-            tt = K[29]
+        r, g, b = r * (1 - a) * .85 + (.008 + .03 * lr) * a, g * (1 - a) + (.05 + .13 * lg) * a, b * (1 - a) + (.07 + .20 * lb) * a
+        if wa != 1:          # falling water: pixel streaks running down, foam where they are thick
+            pu = math.floor((wz if wa == 0 else wx) * 16)
+            pv = math.floor(wy * 16 + tt * 92)
+            n = .62 * _noise(pu * .42, pv * .075, 3.0) + .38 * _noise(pu * .9, pv * .16 + tt * 3, 9.0)
+            n = math.floor(n * 7) / 7
+            al = min(.96, .58 + .5 * n)
+            c0, c1, c2 = .05 + .16 * n, .22 + .30 * n, .40 + .42 * n
+            if n > .55:
+                c0, c1, c2 = .62, .80, .92
+            r = r * (1 - al) + c0 * (lr + .03) * al; g = g * (1 - al) + c1 * (lg + .03) * al; b = b * (1 - al) + c2 * (lb + .04) * al
+        else:
+            n = _noise(math.floor(wx * 16) * .16 + tt * .5, math.floor(wz * 16) * .16, tt * .9)
+            if n > .70:
+                r += .05 * lr + .01; g += .09 * lg + .012; b += .11 * lb + .015
+        if refl and d1 < -.01 and wa == 1:
             n0 = (_noise(wx * 1.7 + tt, wz * 1.7, tt) - .5) * .10
             n2 = (_noise(wx * 1.7 + 31, wz * 1.7 + tt, tt) - .5) * .10
             r0, r1, r2 = d0 + 2 * n0 * -d1, -d1, d2 + 2 * n2 * -d1
             l = math.sqrt(r0 * r0 + r1 * r1 + r2 * r2)
             r0, r1, r2 = r0 / l, r1 / l, r2 / l
-            tr, mr, ar, ur, vr, _w, _x = cast(W, wx, wy + .02, wz, r0, r1, r2, 120.0, 160, False)
+            tr, mr, ar, ur, vr, _w, _x, _y = cast(W, wx, wy + .02, wz, r0, r1, r2, 120.0, 160, False)
             if mr > 0:
                 im = W.top[mr] if ar == 1 else W.side[mr]
                 c = W.tex[im, int(vr * 16), int(ur * 16)]
@@ -602,4 +625,5 @@ def moon_texture():
     im = np.asarray(Image.open(MC + "environment/celestial/moon/full_moon.png").convert("RGBA"), np.float32) / 255
     t = lin(im[..., :3]) * im[..., 3:]
     ys, xs = np.where(t.sum(2) > .15)         # the disc, without the glow around it
+    t = (t / t.max()) ** .42 * .85
     return np.ascontiguousarray(t[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).astype(np.float32)
