@@ -66,6 +66,18 @@ COLORS = {
     "carved_pumpkin": (198, 118, 24), "bookshelf": (117, 94, 60), "smoker": (90, 85, 80),
     "chest": (160, 110, 40), "oak_fence": (162, 130, 78), "campfire": (90, 60, 40),
     "farmland": (110, 75, 45), "poppy": (200, 40, 30), "oxeye_daisy": (230, 230, 210),
+    "dark_oak_wood": (60, 46, 26), "cherry_log": (54, 33, 44), "cherry_leaves": (229, 173, 194),
+    "pale_oak_log": (88, 77, 75), "pale_oak_leaves": (116, 124, 114), "flowering_azalea_leaves": (110, 115, 70),
+    "shroomlight": (240, 146, 70), "sea_lantern": (172, 199, 190), "pearlescent_froglight": (245, 240, 240),
+    "verdant_froglight": (229, 244, 228), "ochre_froglight": (250, 245, 206), "quartz_bricks": (234, 229, 221),
+    "prismarine": (99, 156, 151), "prismarine_bricks": (99, 171, 158), "dark_prismarine": (51, 91, 75),
+    "warped_planks": (43, 104, 99), "warped_wart_block": (22, 119, 121), "warped_roots": (20, 138, 124),
+    "mycelium": (111, 98, 101), "mushroom_stem": (203, 196, 185), "red_mushroom_block": (200, 46, 45),
+    "brown_mushroom_block": (149, 111, 81), "red_mushroom": (216, 75, 67), "brown_mushroom": (153, 116, 92),
+    "soul_lantern": (90, 190, 200), "amethyst_block": (133, 97, 191), "amethyst_cluster": (163, 126, 207),
+    "deepslate_bricks": (70, 70, 71), "cracked_deepslate_bricks": (64, 64, 65), "deepslate_tiles": (54, 54, 55),
+    "cauldron": (73, 72, 74), "chiseled_stone_bricks": (119, 118, 119), "polished_diorite": (192, 193, 194),
+    "allium": (158, 137, 183), "lily_of_the_valley": (123, 174, 95), "fern": (90, 130, 60),
 }
 
 FALLBACK = [

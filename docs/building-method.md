@@ -325,3 +325,12 @@ reaches the edge.
 - [Game Developer: deathmatch map design, the architecture of flow](https://www.gamedeveloper.com/design/deathmatch-map-design-the-architecture-of-flow)
 - [BuiltByBit: Desert Town minigame map (reference layout)](https://builtbybit.com/resources/desert-town-minigame-map-100-x-200.88129/)
 - [Wikipedia: Woodsball](https://en.wikipedia.org/wiki/Woodsball)
+
+**Maanwoud** (Moon Forest, 2026-12-02, 240 x 180 at x 4000..4239, z 0..179, ground at y -54). The opening event's
+first map, mode `paintball:event`, 18 spawn points per team spread over the whole side (no base). A moon temple on
+terraces with a gallery, a moon gate in a well and a crypt tunnel under it; four hollow giant trees per half (doorways,
+a ladder, a platform 12 blocks up) joined to each other, the temple gallery and the witch's tower by sky bridges; north
+lane a meadow with a druid circle, south lane a hollow with giant glowing mushrooms and a hollow log; a brook with three
+stone bridges. Checks: cover 70 %, 13.6 % of the pairs 30 to 70 blocks apart see each other (the standard check says
+4 % because on a map this size random pairs are mostly much further apart), no spawn-to-spawn sight, fully symmetric,
+every landmark reachable on foot (`CHECKS` in the module). Not placed on a server yet.
