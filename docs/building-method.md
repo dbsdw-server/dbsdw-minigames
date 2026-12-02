@@ -345,7 +345,7 @@ flank) behind hanging roots. Invisible `light` blocks on a grid keep it lit. Che
 (`tools/maps/check_big.py`), and sealed (`tools/maps/cutaway.py`, which also renders the cutaway previews).
 On server 5 since 2026-12-02.
 
-*Side caves redone (2026-12-02, branch `kristaldiep-caves`, not on the server yet).* The owner found them very boring: flat
+*Side caves redone (2026-12-02, branch `kristaldiep-caves`, on server 5 since that day, every block verified).* The owner found them very boring: flat
 bowls, bare tunnels, one hard line between moss and amethyst. Same footprint and routes, but each side cave now has a
 landmark and a second level: the lush cave a root tree with a platform, pond, waterfall and ledge; the mine a headframe, a
 timber deck, ore in lumps and a closed drift; the amethyst cave a broken geode to walk through and a ledge. Walls have veins
