@@ -1,0 +1,29 @@
+# The paintball opening event. Off until the owner turns it on: with "enabled: false" this plugin only answers
+# /event status for staff and does nothing else (no gates, no queue, no HTTP routes).
+# Changes need a restart of the minigame server.
+enabled: false
+
+times:
+  # The zone of the three times below.
+  zone: Europe/Brussels
+  # The queue opens. Write times in quotes: "yyyy-MM-dd HH:mm".
+  signup: "2026-12-15 13:00"
+  # The first match starts with enough players.
+  start: "2026-12-15 14:00"
+  # After this, whoever is in the queue is spread over small matches (a running warning may still pass it).
+  deadline: "2026-12-15 14:30"
+
+# Players a big match needs (also the minimum for a next round).
+needed: 16
+# Most players of one team (a match has two teams). The paintball event mode may be smaller; the smaller number wins.
+max-per-team: 16
+# The countdown between "enough players" and the start of a waiting match, in minutes.
+warning-minutes: 2
+# The pause after a round, in minutes; the next round only starts with enough players.
+break-minutes: 5
+
+# Survival money for a match of 60 seconds or longer, for players who are still in it at the end.
+money:
+  win: 1000
+  loss: 400
+  draw: 700

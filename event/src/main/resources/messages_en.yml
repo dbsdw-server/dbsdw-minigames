@@ -1,0 +1,76 @@
+# Paintball opening event texts (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 1
+
+join:
+  joined: "<yellow>You are in the paintball queue, place <place>. Your place stays when you go to survival or log out."
+  already: "<yellow>You are already in the paintball queue."
+  not-open: "<yellow>The paintball queue opens at <time>."
+  ended: "<yellow>The paintball event is over."
+
+leave:
+  left: "<yellow>You left the paintball queue."
+  not-queued: "<yellow>You are not in the paintball queue."
+
+broadcast:
+  queue-opened: "<yellow>The paintball opening event queue is open. Type /event to join. The first match is at <time>."
+  reminder: "<yellow>Paintball event: the next match starts in <minutes> minutes. <ready> of <needed> players are ready."
+  extended: "<yellow>Not enough players yet. The queue stays open until <time>. After that, small matches start with everyone in the queue."
+  survival-open: "<green>Survival is open. You can go back with /survival."
+  break: "<yellow>The round is over. The next round starts at <time> if <needed> players are ready."
+  ended: "<yellow>The paintball event is over. The queue is empty now. Thanks for playing."
+
+result:
+  win: "<green>You won. You get <money> survival money."
+  loss: "<yellow>You lost. You get <money> survival money."
+  draw: "<yellow>It is a draw. You get <money> survival money."
+
+gate:
+  survival-closed: "<red>Survival opens after the first paintball match."
+  play-locked: "<red>A paintball match starts soon. You cannot join a queue or room right now."
+
+status:
+  signup: "First match at <time>: <ready> of <needed> players ready."
+  waiting: "Waiting for <needed> players, <ready> are ready. At <time>, small matches start with everyone in the queue."
+  countdown: "Match starts in <countdown>: <ready> players ready."
+  playing: "A round is playing."
+  break: "Next round at <time> if <needed> players are ready (<ready> now)."
+
+dialog:
+  join:
+    title: "<gold>Paintball opening event"
+    text: "<status><newline>Survival opens after the first match."
+    button-join: "Join the queue"
+    button-join-tooltip: "Take a place in the queue. It stays when you go to survival or log out."
+    button-look: "Look around"
+    button-look-tooltip: "Close this window."
+  queue:
+    title: "<gold>You are in the queue"
+    text: "<status><newline>Your place: <place> of <total>."
+    button-leave: "Leave queue"
+    button-leave-tooltip: "Give up your place in the queue."
+    button-survival: "Back to survival"
+    button-survival-tooltip: "Go to survival. Your place in the queue stays."
+
+bar:
+  signup: "Paintball event: first match at <time>, <ready> of <needed> ready"
+  waiting: "Paintball event: <ready> of <needed> ready, small matches at <time>"
+  countdown: "Paintball match in <countdown>, <ready> ready"
+  playing: "Paintball event: a round is playing"
+  break: "Paintball event: next round at <time>, <ready> ready"
+
+command:
+  usage: "<yellow>Use /event, or as staff /event start, stop, status, add NAME or remove NAME."
+  disabled: "<yellow>The event is switched off (enabled is false in the event plugin's config)."
+  disabled-player: "<yellow>There is no event right now."
+  not-online: "<red><player> is not online here."
+  not-queued: "<red><player> is not in the queue."
+  added: "<green><player> is in the queue, place <place>."
+  add-failed: "<red><player> could not be added: the queue is not open or they are in it already."
+  removed: "<green><player> is out of the queue."
+  started: "<green>A round is starting."
+  start-failed: "<red>No round can start now: one is playing, or fewer than 2 players count."
+  stop-confirm: "<yellow>This ends the event for good and empties the queue. Type /event stop confirm to do it."
+  stopped: "<green>The event is stopped. Survival is open."
+  stop-failed: "<yellow>The event is over already."
+  status: "<yellow>Event: <phase>, round <round>, survival open: <opened><newline>Next start: <next>, will start: <will><newline>Queued: <queued>, counting: <counting> of <needed><newline>Starting a round: <starting>, count trusted: <trusted>"

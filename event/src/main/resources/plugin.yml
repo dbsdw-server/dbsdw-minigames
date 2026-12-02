@@ -1,0 +1,6 @@
+name: DbsdwEvent
+version: '${version}'
+main: be.dbsdw.minigames.event.EventPlugin
+api-version: '26.3'
+depend: [MinigameCore, DbsdwLang, Paintball]
+description: The paintball opening event: queue, big matches, survival opening and money.

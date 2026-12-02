@@ -1,0 +1,81 @@
+package be.dbsdw.minigames.event;
+
+import be.dbsdw.minigames.event.rules.EventTimes;
+import java.time.DateTimeException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import org.bukkit.configuration.ConfigurationSection;
+
+/** The event's numbers and times from {@code config.yml}. */
+public record EventSettings(ZoneId zone, EventTimes times, EventMoney money) {
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm[:ss]");
+
+    /** Whether the event is on. Everything else is only read when it is. */
+    public static boolean enabled(ConfigurationSection config) {
+        return config.getBoolean("enabled", false);
+    }
+
+    /** @throws IllegalArgumentException with a readable reason when a value is missing or wrong */
+    public static EventSettings parse(ConfigurationSection config) {
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(text(config, "times.zone"));
+        } catch (DateTimeException e) {
+            throw new IllegalArgumentException("times.zone: " + e.getMessage(), e);
+        }
+        Instant signup = time(config, "times.signup", zone);
+        Instant start = time(config, "times.start", zone);
+        Instant deadline = time(config, "times.deadline", zone);
+        int needed = config.getInt("needed", 16);
+        int maxPerTeam = config.getInt("max-per-team", 16);
+        Duration warning = minutes(config, "warning-minutes");
+        Duration breakTime = minutes(config, "break-minutes");
+        EventMoney money;
+        EventTimes times;
+        try {
+            times = new EventTimes(signup, start, deadline, warning, breakTime, needed, maxPerTeam);
+            money = new EventMoney(amount(config, "money.win"), amount(config, "money.loss"),
+                    amount(config, "money.draw"));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
+        }
+        return new EventSettings(zone, times, money);
+    }
+
+    private static String text(ConfigurationSection config, String path) {
+        String value = config.getString(path);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(path + " is missing");
+        }
+        return value.strip();
+    }
+
+    private static Instant time(ConfigurationSection config, String path, ZoneId zone) {
+        String value = text(config, path);
+        try {
+            return LocalDateTime.parse(value, TIME).atZone(zone).toInstant();
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(path + ": \"" + value
+                    + "\" is not a time like \"2026-12-15 14:00\" (write it in quotes)", e);
+        }
+    }
+
+    private static long amount(ConfigurationSection config, String path) {
+        if (!config.isSet(path)) {
+            throw new IllegalArgumentException(path + " is missing");
+        }
+        return config.getLong(path);
+    }
+
+    private static Duration minutes(ConfigurationSection config, String path) {
+        double value = config.getDouble(path, Double.NaN);
+        if (Double.isNaN(value) || value <= 0) {
+            throw new IllegalArgumentException(path + " must be above 0");
+        }
+        return Duration.ofMillis(Math.round(value * 60_000));
+    }
+}
