@@ -1,6 +1,7 @@
 package be.dbsdw.minigames.core.api;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -29,4 +30,17 @@ public interface MatchStarter {
      * index = position in the list). The players leave any queue they were in.
      */
     Result start(ModeSpec mode, List<List<UUID>> teams);
+
+    /**
+     * Holds an arena by name outside any match (e.g. the event's warm-up): no match gets it until it is released.
+     * Empty when the arena is unknown, in use or its world is not loaded. For a template, a free copy is held; its
+     * {@link ArenaView#name()} is what to release.
+     */
+    default Optional<ArenaView> hold(String arena) {
+        return Optional.empty();
+    }
+
+    /** Gives back an arena from {@link #hold}. */
+    default void release(String arena) {
+    }
 }

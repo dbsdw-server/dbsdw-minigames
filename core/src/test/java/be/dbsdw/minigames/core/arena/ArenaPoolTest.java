@@ -38,6 +38,17 @@ class ArenaPoolTest {
     }
 
     @Test
+    void holdingByNameIgnoresModesAndKeepsMatchesOut() {
+        ArenaPool pool = new ArenaPool(List.of(ArenaFixtures.tdmArena("a")));
+        assertEquals("a", pool.reserve("a").orElseThrow().name());
+        assertTrue(pool.reserve(TDM, new Random(1)).isEmpty());
+        assertTrue(pool.reserve("a").isEmpty());
+        assertTrue(pool.reserve("missing").isEmpty());
+        pool.release("a");
+        assertTrue(pool.reserve(TDM, new Random(1)).isPresent());
+    }
+
+    @Test
     void anyFitsIgnoresBusy() {
         ArenaPool pool = new ArenaPool(List.of(ArenaFixtures.tdmArena("a")));
         pool.reserve(TDM, new Random(1));

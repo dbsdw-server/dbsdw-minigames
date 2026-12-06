@@ -45,6 +45,7 @@ public final class PaintballGame implements GameType {
     private final ModeSpec bomb;
     /** The opening event's big match: plays as team deathmatch, started by the event plugin only. */
     private final ModeSpec event;
+    private final ModeSpec ctfEvent;
     private final int shopLevel;
     private final BombSettings bombSettings;
     private final ShopCash shopCash;
@@ -85,7 +86,7 @@ public final class PaintballGame implements GameType {
      */
     PaintballGame(Plugin plugin, Settings settings, LangMessages messages, ModeSpec.Names tdmDisplayName, ModeSpec.Names ctfDisplayName,
                   int shopLevel, ModeSpec.Names bombDisplayName, ModeSpec.Names eventDisplayName,
-                  BombSettings bomb, ShopCash shopCash) {
+                  ModeSpec.Names ctfEventDisplayName, BombSettings bomb, ShopCash shopCash) {
         this.shopLevel = shopLevel;
         this.bombSettings = bomb;
         this.shopCash = shopCash;
@@ -102,6 +103,8 @@ public final class PaintballGame implements GameType {
                 Set.of());
         this.event = new ModeSpec("paintball", "event", eventDisplayName, 2, settings.event().minPerTeam(),
                 settings.event().maxPerTeam(), Set.of());
+        this.ctfEvent = new ModeSpec("paintball", "ctf-event", ctfEventDisplayName, 2, settings.eventCtf().minPerTeam(),
+                settings.eventCtf().maxPerTeam(), Set.of(ArenaFeature.FLAGS));
     }
 
     /** Whether the match has a shop: the bomb mode always, the other modes when the room's host switched it on. */
@@ -113,9 +116,12 @@ public final class PaintballGame implements GameType {
         return mode.id().equals("bomb");
     }
 
-    /** Whether the mode is the opening event's big match (it plays as team deathmatch with its own rules). */
+    /**
+     * Whether the mode is one of the opening event's big matches: {@code event} (team deathmatch with its own rules)
+     * or {@code ctf-event} (capture the flag with its own rules).
+     */
     public static boolean isEvent(ModeSpec mode) {
-        return mode.id().equals("event");
+        return mode.id().equals("event") || mode.id().equals("ctf-event");
     }
 
     /** Whether the mode is capture the flag. */
@@ -213,7 +219,7 @@ public final class PaintballGame implements GameType {
 
     @Override
     public List<ModeSpec> modes() {
-        return List.of(tdm, ctf, bomb, event);
+        return List.of(tdm, ctf, bomb, event, ctfEvent);
     }
 
     @Override

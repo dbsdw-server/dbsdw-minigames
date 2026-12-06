@@ -21,6 +21,15 @@ event:
   win-eliminations: 128
   time-limit-minutes: 15
 
+# The opening event's capture the flag (mode paintball:ctf-event, on Kristaldiep; started by the event plugin
+# only). Flag return and respawn times are those of ctf below. Both event modes start with 30 seconds frozen at
+# the spawn while the mode is explained; the time limit starts after that.
+ctf-event:
+  min-per-team: 1
+  max-per-team: 16
+  win-captures: 3
+  time-limit-minutes: 15
+
 # Survival money for public queue matches (paid on survival by DbsdwBridge through Vault). A winner gets
 # per-player x the number of players in the match (1v1 = 50, 3v3 = 150); losers get loss-share of that and
 # everyone gets draw-share on a draw. Playing the same opponents a 3rd time within repeat-window-minutes

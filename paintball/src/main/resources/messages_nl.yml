@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format).
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 17
+version: 18
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -12,6 +12,7 @@ mode:
   ctf: "<#D9C78F>Vlagroof"
   bomb: "<#D9C78F>Verfbom <#FFB52E>· rondes"
   event: "<#D9C78F>Eventwedstrijd"
+  ctf-event: "<#D9C78F>Event-vlagroof"
 
 # The shop a room's host can switch on for team deathmatch and capture the flag (room menu button).
 room-option:
@@ -340,3 +341,38 @@ tutorial:
     defuse: "<gray>Houd <white>Shift</white> ingedrukt naast de bom tot de balk vol is. Laat je los, dan begin je opnieuw."
     out: "<gray>Je bent uit. In Verfbom is er <white>geen respawn</white>: je kijkt mee tot de volgende ronde."
     post: "<gray>Na elke ronde krijg je geld, en meer als je wint."
+
+# The opening event's matches: 30 seconds frozen at the spawn while the mode is explained.
+# <hits> hits to go out, <goal> the score to win, <minutes> the time limit.
+prelude:
+  countdown: "<#D9C78F>De wedstrijd begint over <#FFB52E><seconds></#FFB52E> s"
+  go: "<#9CC05A><bold>GO!"
+  tdm:
+    title: "<#D9C78F><bold>TEAMGEVECHT"
+    "1": "<white>Verf het andere team: <#FFB52E><hits> keer geraakt</#FFB52E> en ze zijn uit"
+    "2": "<white>Elke speler die je uitschakelt is een punt voor je team"
+    "3": "<white>Na een paar seconden ben je terug, bij je basis"
+    "4": "<white>Eerst aan <#FFB52E><goal></#FFB52E> wint. <gray>Blijf bij elkaar!"
+    chat: "<newline><#D9C78F><bold>TEAMGEVECHT</bold></#D9C78F><newline><white>Verf het andere team: <#FFB52E><hits> keer geraakt</#FFB52E> en ze zijn uit, en je team krijgt een punt.<newline><white>Na een paar seconden ben je terug. Het eerste team aan <#FFB52E><goal></#FFB52E> punten wint, of wie na <#FFB52E><minutes> minuten</#FFB52E> de meeste heeft.<newline>"
+  ctf:
+    title: "<#D9C78F><bold>VLAGROOF"
+    "1": "<white>Steel de vlag van de vijand, achteraan in hun grot"
+    "2": "<white>Breng ze naar <#FFB52E>je eigen vlag</#FFB52E> om te scoren"
+    "3": "<white>Raak de drager en de vlag valt. <gray>Raak je eigen vlag aan om ze terug te sturen"
+    "4": "<white>Eerst aan <#FFB52E><goal> vlaggen</#FFB52E> wint. <gray>Iemand moet verdedigen!"
+    chat: "<newline><#D9C78F><bold>VLAGROOF</bold></#D9C78F><newline><white>Steel de vlag van de vijand achteraan in hun grot en breng ze naar je eigen vlag. <gray>Je scoort alleen als je eigen vlag thuis staat.<newline><white>Raak de drager en de vlag valt; raak je eigen gevallen vlag aan om ze terug te sturen. Eerst aan <#FFB52E><goal> vlaggen</#FFB52E> wint, of wie na <#FFB52E><minutes> minuten</#FFB52E> de meeste heeft.<newline>"
+
+# The opening event's warm-up: one versus all on Maanwoud, walk in and out with /event.
+warmup:
+  title: "<#D9C78F><bold>OPWARMEN"
+  hint: "<gray>Iedereen tegen iedereen · <white>/event</white> om te stoppen"
+  hit: "<#FFB52E>Geraakt! <white><hits>/<max>"
+  kill: "<#9CC05A>Je schakelde <player> uit <gray>· <white><kills> kills"
+  out: "<red><bold>UIT"
+  out-by: "<gray>Geverfd door <white><player></white>. Je bent terug!"
+  streak: "<#D9C78F>Opwarmen <gray>· <white><player> <#FFB52E>heeft <streak> kills op rij!"
+  bar: "<#D9C78F>OPWARMEN <gray>· <white>Jouw kills: <#FFB52E><kills></#FFB52E> <gray>· <best>"
+  bar-best: "<white>Beste: <#FFB52E><player> (<kills>)"
+  bar-nobody: "<gray>Nog niemand heeft een kill"
+  left: "<#9CC05A>Je stopte met opwarmen."
+  closed: "<#D9C78F>Het opwarmen is voorbij. <gray>Terug in de lobby."

@@ -36,6 +36,7 @@ import be.dbsdw.minigames.paintball.rules.Smokes;
 import be.dbsdw.minigames.paintball.rules.Spread;
 import be.dbsdw.minigames.paintball.rules.TeamScore;
 import be.dbsdw.minigames.paintball.rules.Wallet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,6 +50,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -170,6 +172,18 @@ public final class PaintballMatch implements MatchHandler {
     private static final List<String> BOT_NAMES = List.of("Kwast", "Spetter", "Klodder", "Vlek", "Spat",
             "Druppel", "Verfje", "Pip", "Plons", "Sproet", "Kliek", "Smeer");
 
+    /**
+     * The opening event's matches start with this long frozen at the spawn while the mode is explained on screen;
+     * nobody can fire, flags cannot be taken, and the time limit starts after it.
+     */
+    public static final long PRELUDE_TICKS = 30 * 20;
+    /** How many explanation lines the prelude shows, one after the other (keys prelude.tdm.1 to .4, prelude.ctf.*). */
+    private static final int PRELUDE_LINES = 4;
+    private static final Title.Times PRELUDE_TIMES = Title.Times.times(Duration.ZERO, Duration.ofMillis(1400), Duration.ZERO);
+    private static final Title.Times GO_TIMES = Title.Times.times(Duration.ZERO, Duration.ofMillis(1200), Duration.ofMillis(400));
+    /** Ticks of {@link #PRELUDE_TICKS} for an event match, else 0. */
+    private final long prelude;
+
     public PaintballMatch(MatchContext ctx, PaintballGame game, Mode mode) {
         this.ctx = ctx;
         this.game = game;
@@ -179,11 +193,12 @@ public final class PaintballMatch implements MatchHandler {
         this.coach = pupil != null ? new TutorialCoach(pupil, game.messages()) : null;
         this.bombRules = coach != null ? game.guidedSettings() : game.bombSettings();
         this.rules = switch (mode) {
-            case CTF -> settings.ctf();
+            case CTF -> PaintballGame.isEvent(ctx.mode()) ? settings.eventCtf() : settings.ctf();
             case TDM -> PaintballGame.isEvent(ctx.mode()) ? settings.event() : settings.tdm();
             case BOMB -> new ModeRules("bomb", bombRules.minPerTeam(), bombRules.maxPerTeam(), bombRules.winRounds(), 0,
                     bombRules.longestMatchTicks());
         };
+        this.prelude = PaintballGame.isEvent(ctx.mode()) ? PRELUDE_TICKS : 0;
         this.messages = game.messages();
         this.hud = new Hud(ctx, messages, settings, rules, switch (mode) {
             case CTF -> "hud.title-ctf";
@@ -268,6 +283,53 @@ public final class PaintballMatch implements MatchHandler {
         }
         hud.refresh(0, score, flagStatus());
         online().forEach(p -> updateBar(p, 0));
+        if (prelude > 0) {
+            String chat = mode == Mode.CTF ? "prelude.ctf.chat" : "prelude.tdm.chat";
+            for (Player p : online()) {
+                freeze(p, true);
+                p.sendMessage(messages.get(p, chat, preludeFacts()));
+            }
+            tickPrelude(0);
+        }
+    }
+
+    /** The numbers the prelude texts name: hits to go out, the score to win, the minutes. */
+    private TagResolver[] preludeFacts() {
+        return new TagResolver[] {
+            Placeholder.unparsed("hits", Integer.toString(settings.hitsToOut())),
+            Placeholder.unparsed("goal", Integer.toString(score.target())),
+            Placeholder.unparsed("minutes", Long.toString(rules.timeLimitTicks() / 20 / 60)),
+        };
+    }
+
+    /** True while nobody may fire or play: the bomb mode's buy phase, or the event's prelude. */
+    private boolean held(long now) {
+        return buyPhase() || now < prelude;
+    }
+
+    /** Once a second during the prelude: the countdown and the next explanation line; at its end everyone is let go. */
+    private void tickPrelude(long now) {
+        if (now == prelude) {
+            for (Player p : online()) {
+                if (!combat.isOut(p.getUniqueId())) {
+                    freeze(p, false);
+                }
+                p.showTitle(Title.title(messages.get(p, "prelude.go"), Component.empty(), GO_TIMES));
+                PackItems.play(p, PackAssets.SOUND_RESPAWN, 1f, 1.2f);
+            }
+            return;
+        }
+        if (now % 20 != 0) {
+            return;
+        }
+        String base = mode == Mode.CTF ? "prelude.ctf." : "prelude.tdm.";
+        int line = (int) Math.min(PRELUDE_LINES, now * PRELUDE_LINES / prelude + 1);
+        String seconds = Long.toString((prelude - now + 19) / 20);
+        TagResolver[] facts = preludeFacts();
+        for (Player p : online()) {
+            p.showTitle(Title.title(messages.get(p, base + "title"), messages.get(p, base + line, facts), PRELUDE_TIMES));
+            p.sendActionBar(messages.get(p, "prelude.countdown", Placeholder.unparsed("seconds", seconds)));
+        }
     }
 
     @Override
@@ -275,13 +337,13 @@ public final class PaintballMatch implements MatchHandler {
         if (mode == Mode.BOMB) {
             return -1; // rounds have their own clock, in the HUD
         }
-        return Math.max(0, rules.timeLimitTicks() - ctx.ticks());
+        return Math.max(0, rules.timeLimitTicks() + prelude - ctx.ticks());
     }
 
     @Override
     public void tick() {
         long now = ctx.ticks();
-        if (now >= rules.timeLimitTicks()) {
+        if (now >= rules.timeLimitTicks() + prelude) {
             if (mode == Mode.BOMB) {
                 finish(rounds.winner().isPresent() ? MatchOutcome.win(rounds.winner().getAsInt(), resultLines())
                         : MatchOutcome.draw(resultLines()));
@@ -295,7 +357,7 @@ public final class PaintballMatch implements MatchHandler {
         }
         for (Player p : online()) {
             FireGate gate = gates.get(p.getUniqueId());
-            if (gate != null && !combat.isOut(p.getUniqueId()) && !buyPhase() && gate.pollQueued(now, interval(p, now))) {
+            if (gate != null && !combat.isOut(p.getUniqueId()) && !held(now) && gate.pollQueued(now, interval(p, now))) {
                 fire(p, now);
             }
         }
@@ -328,10 +390,13 @@ public final class PaintballMatch implements MatchHandler {
                 respawn(p, now);
             }
         }
-        if (!buyPhase()) {
+        if (now <= prelude && prelude > 0) {
+            tickPrelude(now);
+        }
+        if (!held(now)) {
             tickBots(now);
         }
-        if (mode == Mode.CTF) {
+        if (mode == Mode.CTF && now >= prelude) {
             tickFlags(now);
             if (over) {
                 return;
@@ -429,7 +494,7 @@ public final class PaintballMatch implements MatchHandler {
             return;
         }
         long now = ctx.ticks();
-        if (combat.isOut(id) || buyPhase()) {
+        if (combat.isOut(id) || held(now)) {
             if (now - lastDry.getOrDefault(id, Long.MIN_VALUE / 2) >= 6) {
                 lastDry.put(id, now);
                 PackItems.play(p, PackAssets.SOUND_DRY_FIRE, 0.8f, 1f);
@@ -2174,7 +2239,7 @@ public final class PaintballMatch implements MatchHandler {
 
     private void refreshHud(long now) {
         if (mode != Mode.BOMB) {
-            hud.refresh(now, score, flagStatus());
+            hud.refresh(Math.max(0, now - prelude), score, flagStatus());
             return;
         }
         long left = rounds.ticksLeft(now);

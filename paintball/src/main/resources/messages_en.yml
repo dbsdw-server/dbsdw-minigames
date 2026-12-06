@@ -1,7 +1,7 @@
 # Paintball player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 17
+version: 18
 
 game:
   name: "<#D9C78F><bold>Paintball"
@@ -12,6 +12,7 @@ mode:
   ctf: "<#D9C78F>Capture the Flag"
   bomb: "<#D9C78F>Verfbom <#FFB52E>· rounds"
   event: "<#D9C78F>Event match"
+  ctf-event: "<#D9C78F>Event capture the flag"
 
 # The shop a room's host can switch on for team deathmatch and capture the flag (room menu button).
 room-option:
@@ -340,3 +341,38 @@ tutorial:
     defuse: "<gray>Hold <white>Shift</white> next to the bomb until the bar is full. If you let go, you start over."
     out: "<gray>You are out. In Verfbom there is <white>no respawn</white>: you spectate until the next round."
     post: "<gray>After every round you get cash, and more if you win."
+
+# The opening event's matches: 30 seconds frozen at the spawn while the mode is explained.
+# <hits> hits to go out, <goal> the score to win, <minutes> the time limit.
+prelude:
+  countdown: "<#D9C78F>The match starts in <#FFB52E><seconds></#FFB52E> s"
+  go: "<#9CC05A><bold>GO!"
+  tdm:
+    title: "<#D9C78F><bold>TEAM DEATHMATCH"
+    "1": "<white>Paint the other team: <#FFB52E><hits> hits</#FFB52E> and they're out"
+    "2": "<white>Every player you take out is a point for your team"
+    "3": "<white>You're back in a few seconds, near your base"
+    "4": "<white>First to <#FFB52E><goal></#FFB52E> wins. <gray>Stick together!"
+    chat: "<newline><#D9C78F><bold>TEAM DEATHMATCH</bold></#D9C78F><newline><white>Paint the other team: <#FFB52E><hits> hits</#FFB52E> and they're out, and your team gets a point.<newline><white>You're back in a few seconds. First team to <#FFB52E><goal></#FFB52E> points wins, or the most after <#FFB52E><minutes> minutes</#FFB52E>.<newline>"
+  ctf:
+    title: "<#D9C78F><bold>CAPTURE THE FLAG"
+    "1": "<white>Steal the enemy flag from the back of their cave"
+    "2": "<white>Bring it to <#FFB52E>your own flag</#FFB52E> to score"
+    "3": "<white>Hit the carrier and the flag drops. <gray>Touch your own flag to send it home"
+    "4": "<white>First to <#FFB52E><goal> captures</#FFB52E> wins. <gray>Someone has to defend!"
+    chat: "<newline><#D9C78F><bold>CAPTURE THE FLAG</bold></#D9C78F><newline><white>Steal the enemy flag at the back of their cave and bring it to your own flag. <gray>You can only score while your own flag is home.<newline><white>Hit the carrier and the flag drops; touch your own dropped flag to send it home. First to <#FFB52E><goal> captures</#FFB52E> wins, or the most after <#FFB52E><minutes> minutes</#FFB52E>.<newline>"
+
+# The opening event's warm-up: one versus all on Maanwoud, walk in and out with /event.
+warmup:
+  title: "<#D9C78F><bold>WARM-UP"
+  hint: "<gray>Everyone against everyone · <white>/event</white> to leave"
+  hit: "<#FFB52E>Hit! <white><hits>/<max>"
+  kill: "<#9CC05A>You took out <player> <gray>· <white><kills> kills"
+  out: "<red><bold>OUT"
+  out-by: "<gray>Painted by <white><player></white>. You're back in!"
+  streak: "<#D9C78F>Warm-up <gray>· <white><player> <#FFB52E>is on a streak of <streak>!"
+  bar: "<#D9C78F>WARM-UP <gray>· <white>Your kills: <#FFB52E><kills></#FFB52E> <gray>· <best>"
+  bar-best: "<white>Best: <#FFB52E><player> (<kills>)"
+  bar-nobody: "<gray>Nobody has a kill yet"
+  left: "<#9CC05A>You left the warm-up."
+  closed: "<#D9C78F>The warm-up is over. <gray>Back in the lobby."

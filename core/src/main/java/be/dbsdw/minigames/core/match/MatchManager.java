@@ -2,6 +2,7 @@ package be.dbsdw.minigames.core.match;
 
 import be.dbsdw.minigames.lang.Lang;
 import be.dbsdw.minigames.lang.LangMessages;
+import be.dbsdw.minigames.core.api.ArenaView;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchEnd;
 import be.dbsdw.minigames.core.api.MatchStarter;
@@ -521,6 +522,27 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
         plugin.getLogger().info("[match] " + mode.key() + " started directly by the game on " + arena.get().name());
         return open(game.get(), mode, arena.get(), world, teams, null, defaultVoice, java.util.Set.of(), null, end)
                 ? MatchStarter.Result.STARTED : MatchStarter.Result.NO_ARENA;
+    }
+
+    @Override
+    public Optional<ArenaView> hold(String name) {
+        Optional<ArenaDefinition> arena = pool.reserve(name);
+        if (arena.isEmpty()) {
+            return Optional.empty();
+        }
+        World world = Bukkit.getWorld(arena.get().world());
+        if (world == null) {
+            pool.release(arena.get().name());
+            return Optional.empty();
+        }
+        plugin.getLogger().info("[match] arena " + arena.get().name() + " held outside a match");
+        return Optional.of(new BukkitArenaView(arena.get(), world));
+    }
+
+    @Override
+    public void release(String name) {
+        pool.release(name);
+        plugin.getLogger().info("[match] arena " + name + " released");
     }
 
     @Override
