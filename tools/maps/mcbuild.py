@@ -87,14 +87,23 @@ class Patches:
     "random blocks in random places"). Use it for every surface people walk on.
     """
 
-    def __init__(self, base, *patches, seed: int = 0, scale: float = 9.0, solid: bool = False):
+    # fbm(2 octaves) quantiles: 10 % 0.29, 30 % 0.41, 50 % 0.50, 70 % 0.59, 90 % 0.71
+
+    def __init__(self, base, *patches, seed: int = 0, scale: float = 9.0, solid: bool = False, detail=()):
         self.base = base
         self.patches = patches
         self.seed = seed
         self.scale = scale
         self.solid = solid       # 3D patches, for walls and rock (a 2D floor pattern would make vertical stripes)
+        # (state, cut): small clusters of a close-tone block over everything, a few blocks across, so a floor
+        # is not dull (owner, 2026-12-06: the calm floor was "super saai")
+        self.detail = detail
 
     def __call__(self, x, y, z):
+        for k, (state, cut) in enumerate(self.detail):
+            # vnoise at this scale: 0.79 is about the top 10 %, 0.82 the top 7 %, 0.85 the top 5 %
+            if vnoise(x + y * 0.7, z - y * 0.4, 2.3, self.seed + 500 + k * 31) > cut:
+                return resolve(state, x, y, z)
         if self.solid:
             f = y / self.scale
             i, t = math.floor(f), _smooth(f - math.floor(f))
@@ -106,6 +115,50 @@ class Patches:
             if lo <= v < hi:
                 return resolve(state, x, y, z)
         return resolve(self.base, x, y, z)
+
+
+_FBM_Q = (0.10, 0.288, 0.355, 0.407, 0.454, 0.498, 0.543, 0.590, 0.642, 0.709, 0.90)   # fbm(2 oct.) deciles
+
+
+def _uniform(v):
+    """Map an fbm value to about [0, 1) with an even spread, from its measured deciles."""
+    for i in range(10):
+        if v < _FBM_Q[i + 1] or i == 9:
+            t = (v - _FBM_Q[i]) / (_FBM_Q[i + 1] - _FBM_Q[i])
+            return min(0.999, max(0.0, (i + t) / 10))
+    return 0.999
+
+
+class Mix:
+    """A lively floor or wall: many related blocks, each in clumps a few blocks across, with a slightly ragged
+    border between clumps, e.g. Mix(("stone", 4), ("andesite", 3), ("gravel", 2), seed=5, scale=4.5).
+
+    The middle ground the owner asked for (2026-12-06): Pal speckle read as "random blocks", Patches with one
+    main block read as "super saai". Every block here sits in a clump of its own kind; only the clump edges are
+    dithered (`dither`), never the middle of a clump.
+    """
+
+    def __init__(self, *items, seed: int = 0, scale: float = 4.5, dither: float = 0.04, solid: bool = False):
+        self.items = [(s, float(w)) for s, w in items]
+        self.total = sum(w for _, w in self.items)
+        self.seed, self.scale, self.dither, self.solid = seed, scale, dither, solid
+
+    def __call__(self, x, y, z):
+        if self.solid:
+            f = y / self.scale
+            i, t = math.floor(f), _smooth(f - math.floor(f))
+            v = (fbm(x, z, self.scale, self.seed + i * 17, 2) * (1 - t)
+                 + fbm(x, z, self.scale, self.seed + (i + 1) * 17, 2) * t)
+        else:
+            v = fbm(x, z, self.scale, self.seed, 2)
+        # neighbours in the list meet each other, so list blocks in order of tone
+        r = min(0.999, max(0.0, _uniform(v) + (h3(x, y, z, self.seed + 3) - 0.5) * self.dither))
+        r *= self.total
+        for state, w in self.items:
+            r -= w
+            if r < 0:
+                return resolve(state, x, y, z)
+        return resolve(self.items[-1][0], x, y, z)
 
 
 class Grad:

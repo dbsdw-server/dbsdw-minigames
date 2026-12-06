@@ -16,7 +16,7 @@ import math
 from collections import deque
 
 import parts as P
-from mcbuild import Canvas, Pal, Patches, fbm, h3, is_full, parse, resolve, vnoise
+from mcbuild import Canvas, Mix, Pal, Patches, fbm, h3, is_full, parse, resolve, vnoise
 from woudfront import seg_dist
 
 WORLD = "world"
@@ -98,16 +98,25 @@ ROCK = {
     "deep": Patches("deepslate", ("cobbled_deepslate", 0, 0.38), ("tuff", 0.65, 1), seed=5, scale=7, solid=True),
     "main": Patches("tuff", ("deepslate", 0, 0.38), ("stone", 0.63, 1), seed=6, scale=8, solid=True),
 }
-# Floors are one main block with large soft patches of one or two others (Patches): the old mixed palettes made
-# a patchwork of single odd blocks that the owner called "random blocks in random places" (2026-12-06).
+# Floors: many related blocks, each in clumps of a few blocks (Mix), listed in order of tone so neighbours blend.
+# The old per-block speckle read as "random blocks in random places", one main block as "super saai" (owner,
+# 2026-12-06). No contrasting odd block (calcite in basalt, moss in bare stone).
 FLOOR = {
-    "stone": Patches("stone", ("gravel", 0, 0.36), ("andesite", 0.63, 1), seed=11, scale=10),
-    "lush": Patches("moss_block", ("rooted_dirt", 0, 0.34), ("grass_block[snowy=false]", 0.64, 1), seed=12, scale=9),
+    "stone": Mix(("gravel", 2), ("andesite", 3), ("stone", 4), ("cobblestone", 2), ("tuff", 2), seed=11),
+    "lush": Mix(("rooted_dirt", 1), ("grass_block[snowy=false]", 3), ("moss_block", 5), ("mossy_cobblestone", 1.5),
+                ("stone", 1), seed=12),
     "crystal": None,                                     # crystal_floor, below
-    "mine": Patches("coarse_dirt", ("gravel", 0, 0.36), ("packed_mud", 0.64, 1), seed=14, scale=9),
-    "deep": Patches("cobbled_deepslate", ("deepslate_tiles", 0.62, 1), seed=15, scale=8),
-    "main": Patches("tuff", ("stone", 0, 0.37), ("moss_block", 0.61, 1), seed=16, scale=12),
+    "mine": Mix(("packed_mud", 2), ("coarse_dirt", 4), ("gravel", 3), ("cobblestone", 1.5), ("stone", 1), seed=14),
+    "deep": Mix(("deepslate_tiles", 3), ("cobbled_deepslate", 4), ("tuff", 1.5), ("gravel", 1), seed=15),
+    "main": Mix(("moss_block", 2), ("mossy_cobblestone", 1), ("stone", 3), ("tuff", 4), ("andesite", 2),
+                ("gravel", 1), seed=16, scale=5),
 }
+# Debris and moss along the foot of the walls, so a floor meets its wall naturally (and is never one dull block).
+RIM = {"lush": Patches("mossy_cobblestone", ("moss_block", 0.5, 1), seed=121, scale=3),
+       "mine": Patches("gravel", ("cobblestone", 0.52, 1), seed=122, scale=3),
+       "crystal": Patches("tuff", ("cobbled_deepslate", 0.52, 1), seed=123, scale=3),
+       "main": Patches("gravel", ("mossy_cobblestone", 0.55, 1), seed=124, scale=3),
+       "deep": Patches("cobbled_deepslate", ("gravel", 0.55, 1), seed=125, scale=3)}
 GLOW = {"stone": "ochre_froglight[axis=y]", "lush": "shroomlight", "crystal": "pearlescent_froglight[axis=y]",
         "mine": "shroomlight", "deep": "verdant_froglight[axis=y]", "main": "sea_lantern"}
 PLANK = Pal(("spruce_planks", 4), ("dark_oak_planks", 1), ("stripped_spruce_wood[axis=x]", 1), seed=20)
@@ -174,13 +183,14 @@ def main_rock(x, y, z):
 ROCK.update(main=main_rock, crystal=crystal_rock, lush=lush_rock, mine=mine_rock)
 
 
-CRYSTAL_GROUND = Patches("smooth_basalt", ("tuff", 0, 0.38), seed=13, scale=11)
+CRYSTAL_GROUND = Mix(("tuff", 3), ("smooth_basalt", 4), ("deepslate", 2), ("cobbled_deepslate", 2), seed=13)
 
 
 def crystal_floor(x, y, z):
-    """Dark basalt and tuff with clean veins of calcite round an amethyst core (no checkerboard)."""
-    v = abs(fbm(x, z, 14, 101) - 0.5)
-    return "amethyst_block" if v < 0.016 else "calcite" if v < 0.040 else CRYSTAL_GROUND(x, y, z)
+    """Dark basalt, tuff and deepslate with small clusters of calcite. The flat amethyst-and-calcite veins looked
+    like a pasted blocky pattern in game (owner screenshot 4138,-49,424, 2026-12-06): amethyst stays on the walls,
+    the crystals and the geode."""
+    return CRYSTAL_GROUND(x, y, z)
 
 
 FLOOR["crystal"] = crystal_floor
@@ -189,9 +199,12 @@ FLOOR["crystal"] = crystal_floor
 # the spawn cavern: trails to the three tunnels, a stream along the outer wall, and a floor that follows the cave next door
 TRAILS = [((29, 16), (30, 44)), ((30, 44), (29, 66)), ((29, 66), (32, 89.5)), ((32, 89.5), (29, 112)), ((29, 112), (30, 136)),
           ((30, 136), (29, 164)), ((12, 46), (30, 44)), ((12, 88), (32, 89.5)), ((12, 134), (30, 136))]
-TRAIL = Patches("coarse_dirt", ("packed_mud", 0.6, 1), seed=106, scale=6)
-MOSS_FLOOR = Patches("moss_block", ("stone", 0, 0.36), seed=107, scale=10)
-MINE_FLOOR = Patches("stone", ("gravel", 0, 0.36), ("andesite", 0.63, 1), seed=108, scale=10)
+TRAIL = Mix(("rooted_dirt", 1), ("coarse_dirt", 4), ("packed_mud", 3), ("gravel", 1), seed=106, scale=3.5)
+TRAIL_EDGE = Patches("gravel", ("coarse_dirt", 0.55, 1), seed=118, scale=3)
+MOSS_FLOOR = Mix(("grass_block[snowy=false]", 3), ("moss_block", 5), ("mossy_cobblestone", 2), ("stone", 1.5),
+                seed=107)
+MINE_FLOOR = Mix(("coarse_dirt", 1), ("gravel", 2.5), ("andesite", 3), ("stone", 4), ("cobblestone", 2), ("tuff", 2),
+                 seed=108)
 
 
 def trail_d(x, z):
@@ -213,10 +226,13 @@ def spawn_floor(x, y, z):
     d = trail_d(x, z)
     if d < 1.9:
         return TRAIL(x, y, z)
+    if d < 2.5:                                              # a gravel fringe gives the trail a clear edge
+        return TRAIL_EDGE(x, y, z)
     return {"lush": MOSS_FLOOR, "mine": MINE_FLOOR, "crystal": crystal_floor}[zone(x, z)](x, y, z)
 
 
 FLOOR["stone"] = spawn_floor
+RIM["stone"] = lambda x, y, z: RIM[zone(x, z)](x, y, z)
 ROCK["stone"] = lambda x, y, z: {"lush": lush_rock, "mine": mine_rock, "crystal": crystal_rock}[zone(x, z)](x, y, z)
 
 
@@ -226,7 +242,8 @@ def mat(table, theme):
     def pick(x, y, z):
         t = theme
         if t in ("lush", "crystal") and x > 100:
-            if vnoise(x + y, z - y, 3, 69) * 0.6 + h3(x, y, z, 70) * 0.4 < 0.24 + 0.26 * (x - 100) / (HALF - 0.5 - 100):
+            # smooth noise only: the hash made single moss blocks in the amethyst floor (owner screenshot 4138,-49,424)
+            if fbm(x + y, z - y, 10, 69, 2) < 0.30 + 0.22 * (x - 100) / (HALF - 0.5 - 100):
                 t = "crystal" if t == "lush" else "lush"
         return resolve(table[t], x, y, z)
     return pick
@@ -347,9 +364,13 @@ def rock(c: Canvas, air):
             p = (ox + a, y + b, oz + d)
             if p[0] < HALF and p not in c.b and not is_air(p):
                 c.set(*p, mat(ROCK, theme))
+    near = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    far = [(2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (1, -1), (-1, 1), (-1, -1)]
     for (x, y, z), theme in air.items():
         if (x, y - 1, z) not in air:
-            c.set(x, y - 1, z, mat(FLOOR, theme))
+            wall = any(not is_air((x + a, y, z + b)) for a, b in near) or (
+                fbm(x, z, 4, 126) > 0.52 and any(not is_air((x + a, y, z + b)) for a, b in far))
+            c.set(x, y - 1, z, mat(RIM, theme) if wall else mat(FLOOR, theme))
         elif (x, y + 1, z) not in air and theme != "main" and h3(x, y, z, 22) < 0.012:
             c.set(x, y + 1, z, GLOW[theme])
 
@@ -495,6 +516,8 @@ def timber_frames(c: Canvas, air):
                     lo -= 1
                 while hi < 95 and c.empty(x, f + 1, hi + 1) and c.empty(x, f + 2, hi + 1):
                     hi += 1
+                if lo < 86 or hi > 93:                         # the tunnel opens into a cave here: no rock to stand on
+                    continue
                 for z in (lo, hi):
                     c.column(x, z, f + 1, f + 4, "spruce_log[axis=y]")
                 c.box(x, f + 5, lo, x, f + 5, hi, "spruce_log[axis=z]")
@@ -1050,18 +1073,18 @@ def ground_cover(c: Canvas, air):
         r, below = h3(x, y, z, 44), c.get(x, y - 1, z)
         if theme == "stone":                                  # the spawn cavern
             spot = trail_d(x, z) > 2 and not keep_free(x, z)
-            if below.startswith("moss") and r < 0.30 and trail_d(x, z) > 1.6:
+            if below.startswith(("moss_block", "grass_block")) and r < 0.30 and trail_d(x, z) > 1.6:
                 c.set(x, y, z, Pal(("moss_carpet", 4), ("short_grass", 4), ("fern", 3), seed=47))
             elif spot and r < 0.10 and below.startswith(("amethyst", "calcite")):
                 c.set(x, y, z, "amethyst_cluster[facing=up]")
             continue
         if keep_free(x, z):                                   # soft plants only, nothing to trip over
-            if theme == "lush" and r < 0.22 and below.startswith(("moss", "grass")):
+            if theme == "lush" and r < 0.22 and below.startswith(("moss_block", "grass")):
                 c.set(x, y, z, Pal(("moss_carpet", 5), ("short_grass", 3), ("fern", 2), seed=46))
             continue
-        if theme == "lush" and r < 0.28 and below.startswith(("moss", "grass")):
+        if theme == "lush" and r < 0.28 and below.startswith(("moss_block", "grass")):
             c.set(x, y, z, lush)
-        elif theme == "main" and y <= G + 2 and r < 0.12 and below.startswith("moss"):
+        elif theme == "main" and y <= G + 2 and r < 0.12 and below == "moss_block":
             c.set(x, y, z, Pal(("moss_carpet", 4), ("fern", 2), seed=45))
         elif theme == "crystal" and r < 0.10 and below.startswith(("amethyst", "calcite")):
             c.set(x, y, z, "amethyst_cluster[facing=up]")
@@ -1170,6 +1193,7 @@ def spawn_marks(c: Canvas):
             pz = next((z + o for o in (0, 2, -2) if trail_d(x - 3, z + o) > 2.6), None)   # never on a trail
             if pz is not None and is_full(c.get(x - 3, W, pz)):
                 c.column(x - 3, pz, W + 1, W + 3, "stripped_spruce_log[axis=y]")
+                c.allow(x - 3, W + 1, pz, x - 3, W + 1, pz, "lantern post with the team banner at a spawn", checks=("path",))
                 c.set(x - 3, W + 4, pz, "lantern[hanging=false]")
                 c.set(x - 2, W + 3, pz, "team_wall_banner[facing=east]")
 
