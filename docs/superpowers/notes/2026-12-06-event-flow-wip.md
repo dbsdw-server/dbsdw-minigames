@@ -9,6 +9,10 @@ Not pushed, not built: local Gradle gets OOM-killed, so push and let CI build wh
   minigames with a top 3 at the end; a vote every round; event CTF 3 captures or 15 min; Maanwoud match start stays
   spread (base + edge); asymmetric Maanwoud deployed together with the event build.
 - Owner asked for admin commands to manage the event (see "Next").
+- Manual start (owner, 2026-12-06): `/event start` does not start at once. It starts a 1 minute countdown (only for a
+  manual start): everyone in the queue gets a message with the fixed start time, the list of who is queued and a
+  *Leave queue* button, so players waiting for friends can step out. After the minute the round starts with whoever
+  is still queued. Staff can cancel the countdown (`/event start cancel`).
 
 ## Done (committed)
 - Kristaldiep: `MODES = ["paintball:ctf-event"]`, flag podium per team (13.5, W+2, 89.5), lint OK, flags reachable,
