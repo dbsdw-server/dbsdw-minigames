@@ -1,7 +1,7 @@
 # Event flow: work in progress (2026-12-06)
 
 Branch `event-flow` (worktree ../dbsdw-minigames-flow), from `paintball-event` with `maanwoud-asym` merged in.
-Pushed; CI green on 1751e48 (run 47642322543, after a rerun for a Maven Central 429). Not deployed.
+Pushed; CI green on 1751e48 (run 47642322543, after a rerun for a Maven Central 429). Merged into paintball-event (fast-forward) and deployed to server 5 on 2026-12-06 12:37 (owner's order).
 
 ## Owner's decisions (2026-12-06)
 - Kristaldiep flag at the back of each spawn cavern. Vote tie or no votes: Maanwoud.
@@ -61,3 +61,12 @@ Pushed; CI green on 1751e48 (run 47642322543, after a rerun for a Maven Central 
    and minutes).
 5. Push, CI green, results note, then ask the owner before any deploy (server 5: map deploys for maanwoud + kristaldiep
    with --arena, new core/paintball/event jars; coordinate with the map-polish session; 0 players first).
+
+## Deploy (2026-12-06 12:33-12:38)
+- Owner: "deploy alles, merge alles, geen review nodig". blowiek3008 was online; owner chose a 1 minute chat warning.
+- Backup: node1 /root/server5-eventflow-backup-2026-12-06/ (old core, paintball, event jars, arenas, paintball config,
+  DbsdwEvent folder). New jars from CI run 47642322543 (core, paintball, event only).
+- Maps: `deploy.sh maanwoud --arena` (asymmetric) and `deploy.sh kristaldiep --arena` (flags, ctf-event).
+- After start: 10 arenas, kristaldiep paintball:ctf-event, maanwoud paintball:event, Paintball logs
+  "ctf-event 1-16 per team, first to 3, 15.0 min", no errors. The event plugin is `enabled: false` on server 5 (as
+  before), so the vote, warm-up and screens only run once it is switched on (with test times for a rehearsal).
