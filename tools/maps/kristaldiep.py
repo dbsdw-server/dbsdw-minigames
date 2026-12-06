@@ -27,7 +27,8 @@ ORIGIN = (4000, -63, 400)
 HALF = SX // 2
 CX, CZ = (SX - 1) / 2, (SZ - 1) / 2
 SEED = 91
-MODES = ["paintball:event"]
+# The opening event plays capture the flag here (owner, 2026-12-06); Maanwoud has the team deathmatch.
+MODES = ["paintball:ctf-event"]
 SHELL = 2
 
 SKY = False   # a cave: no sky light in the eye renders
@@ -59,7 +60,9 @@ TUNNELS = [
 
 SPAWNS = {0: [(14.5 + 6 * (i % 3), W + 1, 21.5 + 8 * i) for i in range(18)]}
 SPAWNS[1] = [(SX - p[0], p[1], SZ - p[2]) for p in SPAWNS[0]]
-FLAGS = {}
+# Each flag on a podium at the back of its team's spawn cavern, in the middle, between the stream and the spawns.
+FLAGS = {0: (13.5, W + 2, 89.5)}
+FLAGS[1] = (SX - FLAGS[0][0], FLAGS[0][1], SZ - FLAGS[0][2])
 YAW = {0: -90.0, 1: 90.0}
 POWERUPS = []
 CLOSEUPS = {}
@@ -1102,6 +1105,22 @@ def spawn_marks(c: Canvas):
                 c.set(x - 2, W + 3, z, "team_wall_banner[facing=east]")
 
 
+def flag_place(c: Canvas):
+    """The flag podium: solid floor under it, a lantern post on each side and the team banner behind it."""
+    fx, fy, fz = int(FLAGS[0][0]), int(FLAGS[0][1]), int(FLAGS[0][2])
+    for dx in range(-3, 3):
+        for dz in range(-3, 4) if dx > -3 else range(-1, 2):
+            c.column(fx + dx, fz + dz, W - 2, W, ROCK["stone"])
+            c.column(fx + dx, fz + dz, W + 1, W + 4, "air")
+    P.flag_podium(c, fx, fy, fz, stone="polished_deepslate", trim="deepslate_brick_stairs")
+    for dz in (-3, 3):
+        c.column(fx, fz + dz, W + 1, W + 2, "stripped_spruce_log[axis=y]")
+        c.set(fx, W + 3, fz + dz, "lantern[hanging=false]")
+    c.column(fx - 3, fz, W + 1, W + 2, "stripped_spruce_log[axis=y]")
+    c.set(fx - 3, W + 3, fz, "sea_lantern")
+    c.set(fx - 2, W + 2, fz, "team_wall_banner[facing=east]")
+
+
 def build():
     c = CANVAS
     c.b.clear()
@@ -1125,6 +1144,7 @@ def build():
     way_marks(c, air)
     spawn_cavern(c, air)
     spawn_marks(c)
+    flag_place(c)
     ground_cover(c, air)
     wall_clusters(c, air)
     glow_berries(c, air)
