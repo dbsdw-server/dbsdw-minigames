@@ -1065,6 +1065,122 @@ def formations(c: Canvas):
                     c.set(x + 1, top - 1 - h, z, "pointed_dripstone[vertical_direction=down,thickness=tip]")
 
 
+# --------------------------------------------------------------------------- a rolling floor
+# The owner found the level floors "mega saai en vlak en kaal" (2026-12-06), and before that the one-block lumps
+# "boulders in the paths". A floor of half-block steps does both: it rolls and rises into scree along the walls,
+# yet every step is a slab, so it is walked without jumping, and trails, tunnels and spawns stay level.
+
+SLAB = {"stone": "stone_slab", "andesite": "andesite_slab", "cobblestone": "cobblestone_slab", "tuff": "tuff_slab",
+        "mossy_cobblestone": "mossy_cobblestone_slab", "cobbled_deepslate": "cobbled_deepslate_slab",
+        "deepslate_tiles": "deepslate_tile_slab", "deepslate": "cobbled_deepslate_slab",
+        "smooth_basalt": "tuff_slab", "calcite": "polished_tuff_slab"}
+SLAB_OF_THEME = {"lush": "mossy_cobblestone_slab", "mine": "cobblestone_slab", "crystal": "cobbled_deepslate_slab",
+                 "main": "tuff_slab", "deep": "cobbled_deepslate_slab"}
+RISE = 3                     # at most three half blocks (one and a half) above the level floor
+
+
+def theme_at(x, z, theme):
+    return zone(x, z) if theme == "stone" else theme
+
+
+def level_spot(x, z):
+    """Where the floor must stay level: walkways, spawns, the flag, the stream, crates and landmarks."""
+    if keep_free(x, z) or x > 106:
+        return True
+    if x < 40 and (trail_d(x, z) < 3.2 or stream_d(x, z) < 2.6
+                   or min(math.hypot(x - s[0], z - s[2]) for s in SPAWNS[0]) < 6.5
+                   or math.hypot(x - FLAGS[0][0], z - FLAGS[0][2]) < 7):
+        return True
+    if any(abs(x - cx) < 4 and abs(z - cz) < 4 for cx, cz in CRATES):
+        return True
+    return (math.hypot(x - TREE[0], z - TREE[1]) < 10 or math.hypot(x - POND[0], z - POND[1]) < 7
+            or math.hypot(x - GEODE[0], z - GEODE[1]) < 12 or cave_d(x, z, 1) < 0.75
+            or any(ledge_y(x + a, z + b, i) is not None for i in range(3) for a in (-1, 0, 1) for b in (-1, 0, 1)))
+
+
+def relief(c: Canvas, air):
+    cells = {}                                                    # (x, z) -> (floor y, theme)
+    for (x, y, z), theme in air.items():
+        if (x, y - 1, z) not in air and y - 1 in (W, G) and x < HALF - 2 and theme != "deep":
+            if all(c.empty(x, y + k, z) for k in range(3)):
+                cells[(x, z)] = (y - 1, theme)
+    half = {}
+    for (x, z), (f, theme) in cells.items():
+        # stays level under anything low (a bridge, a deck) and holds its neighbours down too
+        if level_spot(x, z) or not all(c.empty(x, f + k, z) for k in range(1, 6)):
+            half[(x, z)] = 0
+            continue
+        wall = min((k for k in range(1, 5) for a, b in ((k, 0), (-k, 0), (0, k), (0, -k)) if (x + a, z + b) not in cells),
+                   default=5)
+        t = (fbm(x, z, 9, 131) - 0.47) * 7 + max(0, 4 - wall) * 0.9
+        half[(x, z)] = max(0, min(RISE, round(t)))
+    n4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+    def slopes():
+        """Level spots hold the floor down; elsewhere a cell is at most one half block above a neighbour."""
+        changed = True
+        while changed:
+            changed = False
+            for (x, z), h in half.items():
+                lo = min((half[(x + a, z + b)] for a, b in n4 if (x + a, z + b) in half), default=h)
+                if h > lo + 1:
+                    half[(x, z)] = lo + 1
+                    changed = True
+
+    slopes()
+    for _ in range(4):                    # no lone bumps or ridges: every step of a rise is two blocks wide both ways
+        for level in range(RISE, 0, -1):
+            for (x, z), h in half.items():
+                up = lambda a, b: half.get((x + a, z + b), 0) >= level
+                if h >= level and not ((up(1, 0) or up(-1, 0)) and (up(0, 1) or up(0, -1))):   # no 1-wide ridges
+                    half[(x, z)] = level - 1
+        slopes()
+    for (x, z), h in half.items():
+        if not h:
+            continue
+        f, theme = cells[(x, z)]
+        top = f + h // 2
+        for y in range(f + 1, top + 1):
+            c.set(x, y, z, c.get(x, f, z))                       # the floor's own block, so its pattern carries on
+        if h % 2:
+            name = c.get(x, top, z).split("[")[0]
+            c.set(x, top + 1, z, SLAB.get(name, SLAB_OF_THEME.get(theme_at(x, z, theme), "stone_slab")) + "[type=bottom]")
+
+
+NATURAL_FLOOR = {"stone", "tuff", "andesite", "cobblestone", "gravel", "coarse_dirt", "packed_mud", "moss_block",
+                 "mossy_cobblestone", "cobbled_deepslate", "smooth_basalt", "deepslate", "rooted_dirt", "dripstone_block"}
+
+
+def floor_detail(c: Canvas, air):
+    """Small things on the floor along the walls and on the rises, never on the walkways: dripstone tips, amethyst
+    buds, glow lichen, moss carpet, leaf litter."""
+    for (x, y, z), theme in air.items():
+        if not c.empty(x, y, z) or not is_full(c.get(x, y - 1, z)) or x >= HALF - 2 or y > LEDGE:
+            continue
+        if keep_free(x, z) or (x < 40 and trail_d(x, z) < 2.6):
+            continue
+        near = sum(1 for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2))
+                   if not c.empty(x + a, y, z + b))
+        r, clump = h3(x, y, z, 141), vnoise(x, z, 3, 142)
+        if near == 0 and clump < 0.72:
+            continue
+        t = theme_at(x, z, theme)
+        below = c.get(x, y - 1, z).split("[")[0]
+        # buds and dripstone tips can be bumped into: only right against the rock, where nobody walks
+        against = any(is_full(c.get(x + a, y, z + b)) and is_full(c.get(x + a, y + 1, z + b))
+                      for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if not against and t != "lush":
+            continue
+        if t == "crystal" and r < 0.30:
+            c.set(x, y, z, ("small_amethyst_bud", "medium_amethyst_bud")[int(h3(x, y, z, 143) * 2)] + "[facing=up]")
+        elif t in ("mine", "main", "stone") and r < 0.22 and below in ("stone", "tuff", "andesite", "dripstone_block", "cobblestone"):
+            c.set(x, y, z, "pointed_dripstone[vertical_direction=up,thickness=tip]")
+        elif t in ("main", "mine") and r < 0.30 and below in NATURAL_FLOOR:
+            c.set(x, y, z, "glow_lichen[down=true]")
+        elif t == "lush" and r < 0.35 and below in ("moss_block", "grass_block"):
+            c.set(x, y, z, ("leaf_litter[facing=north,segment_amount=4]", "moss_carpet")[int(h3(x, y, z, 144) * 2)])
+
+
 def ground_cover(c: Canvas, air):
     lush = Pal(("moss_carpet", 4), ("short_grass", 4), ("fern", 3), ("azalea", 1), ("flowering_azalea", 1), seed=43)
     for (x, y, z), theme in air.items():
@@ -1146,7 +1262,8 @@ def lights(c: Canvas, air):
     for x, y, z in sorted(air):
         if air[x, y, z] == "main" and y > LEDGE + 2:          # the sky of the central cavern keeps its own light
             continue
-        if c.empty(x, y, z) and c.empty(x, y + 1, z) and not c.empty(x, y - 1, z) and lv.get((x, y + 1, z), 0) < LIT:
+        thin = c.empty(x, y, z) or any(k in c.get(x, y, z) for k in ("lichen", "carpet", "litter", "dripstone", "bud"))
+        if thin and c.empty(x, y + 1, z) and not c.empty(x, y - 1, z) and lv.get((x, y + 1, z), 0) < LIT:
             put((x, y + 1, z))
 
 
@@ -1230,6 +1347,7 @@ def build():
     lush_cave(c, air)
     mine_cave(c, air)
     crystal_cave(c, air)
+    relief(c, air)
     formations(c)
     timber_frames(c, air)
     tunnel_dressing(c, air)
@@ -1239,6 +1357,7 @@ def build():
     spawn_marks(c)
     flag_place(c)
     ground_cover(c, air)
+    floor_detail(c, air)
     wall_clusters(c, air)
     glow_berries(c, air)
     stars(c, air)
