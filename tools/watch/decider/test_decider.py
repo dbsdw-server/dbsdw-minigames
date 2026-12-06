@@ -55,6 +55,17 @@ class PromptTest(unittest.TestCase):
         self.assertIn("[ice]", s["recent_flags"][0])
         self.assertLess(len(s["recent_flags"][0]), 120)
 
+    def test_compact_state_keeps_findings_and_shrinks(self):
+        cp = dict(CHECKPOINT)
+        cp["summary"] = dict(CHECKPOINT["summary"], checks={f"check{i} A": {"count": i, "max_vl": i, "punish_vl": 20}
+                                                            for i in range(12)})
+        full = json.dumps(prompt.state(cp))
+        small = prompt.state(cp, compact=3)
+        self.assertLess(len(json.dumps(small)), len(full))
+        self.assertTrue(small["findings"])
+        self.assertLessEqual(len(small["player"]["checks"]), 2)
+        self.assertEqual(small["recent_flags"], [])
+
     def test_clip_question_numbers_windows(self):
         q = prompt.clip_question([{"summary": "a"}, {"summary": "b"}])
         self.assertEqual(list(q["criteria"]), ["1", "2"])

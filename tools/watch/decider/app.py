@@ -121,11 +121,20 @@ class Decider:
         self.review = None  # set by main(): review.Review
 
     def checkpoint(self, cp: dict) -> dict:
-        state = prompt.state(cp, self.store.staff_history(str(cp.get("uuid", ""))))
-        strong, weak = state.pop("_strong"), state.pop("_weak")
+        history = self.store.staff_history(str(cp.get("uuid", "")))
         started = time.time()
-        probs = self.scheduler.decide(state, {"verdict": prompt.VERDICT, "next_check": prompt.NEXT_CHECK},
-                                      "checkpoint")
+        for compact in range(4):
+            state = prompt.state(cp, history, compact)
+            strong, weak = state.pop("_strong"), state.pop("_weak")
+            try:
+                probs = self.scheduler.decide(state, {"verdict": prompt.VERDICT, "next_check": prompt.NEXT_CHECK},
+                                              "checkpoint")
+                break
+            except ValueError as e:
+                # The runtime refuses (before scoring) a state over its token budget: shrink and try again.
+                if "tokens" not in str(e) or compact == 3:
+                    raise
+                print(f"decider: {cp.get('id')} too long ({e}); shrinking to level {compact + 1}", file=sys.stderr)
         verdict = blend_verdict(probs["verdict"], prompt.rule_score(strong, weak))
         next_check = floor_next_check(verdict, probs["next_check"], strong)
         answer = {"verdict": verdict, "next_check": next_check, "model": self.engine.name,

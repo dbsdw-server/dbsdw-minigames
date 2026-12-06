@@ -185,7 +185,7 @@ def rule_score(strong: int, weak: int) -> float | None:
     return max(0.05, min(0.92, 0.35 + 0.17 * strong - 0.10 * weak))
 
 
-def state(checkpoint: dict, staff_history: dict | None = None) -> dict:
+def state(checkpoint: dict, staff_history: dict | None = None, compact: int = 0) -> dict:
     summary = checkpoint.get("summary") or {}
     player = {k: summary[k] for k in SUMMARY_KEYS if k in summary}
     player["watch_level"] = checkpoint.get("level", "normal")
@@ -203,8 +203,19 @@ def state(checkpoint: dict, staff_history: dict | None = None) -> dict:
             line += f" ({str(f['info'])[:60]})"
         recent.append(line)
     lines, strong, weak = findings(summary, staff_history, checkpoint.get("flags"))
+    if compact:
+        # Too long for the model's context: keep the findings (the evidence) and cut the rest step by step.
+        keep_checks = {1: 8, 2: 4}.get(compact, 2)
+        checks = sorted((player.get("checks") or {}).items(), key=lambda kv: -kv[1].get("count", 0))
+        player["checks"] = dict(checks[:keep_checks])
+        recent = recent[-{1: 3}.get(compact, 0):] if compact == 1 else []
+        lines = lines[:{1: 12, 2: 8}.get(compact, 5)]
+        if compact >= 2:
+            for key in ("delta_y_max", "yaw_snap_max", "gamemodes", "protocol", "airborne_flags", "lag_gap_max"):
+                player.pop(key, None)
     verdict_hint = (f"{strong} strong cheat sign(s), {weak} excuse(s) or known false alarm(s)")
-    return {"rules": RULES, "findings": lines, "evidence": verdict_hint, "player": player, "recent_flags": recent,
+    rules = RULES if compact < 2 else [RULES[0], RULES[-2]]
+    return {"rules": rules, "findings": lines, "evidence": verdict_hint, "player": player, "recent_flags": recent,
             "_strong": strong, "_weak": weak}
 
 

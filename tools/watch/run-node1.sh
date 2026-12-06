@@ -5,7 +5,7 @@
 # Hard limits: node1 has ~1 GB free next to the game servers, so the container is capped at 900 MB with no
 # swap, 2 CPUs and low CPU priority. If it hits the cap Docker kills only this container.
 set -eu
-IMAGE=${IMAGE:-dbsdw-watch:0.2}
+IMAGE=${IMAGE:-dbsdw-watch:0.3}
 TOKEN_FILE=/opt/dbsdw-watch/token
 [ -s "$TOKEN_FILE" ] || { umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$TOKEN_FILE"; }
 # The review bot starts only when /opt/dbsdw-watch/discord-token exists (mode 600) and discord.env sets
@@ -19,7 +19,7 @@ docker rm -f dbsdw-watch >/dev/null 2>&1 || true
 docker run -d --name dbsdw-watch --restart unless-stopped \
   --memory 900m --memory-swap 900m --cpus 2 --cpu-shares 256 --pids-limit 128 \
   --network pterodactyl_nw \
-  -e WATCH_TOKEN="$(cat "$TOKEN_FILE")" -e WATCH_THREADS=2 \
+  -e WATCH_TOKEN="$(cat "$TOKEN_FILE")" -e WATCH_THREADS=2 -e WATCH_N_CTX=4096 \
   -v /opt/dbsdw-watch/model:/model:ro -v /opt/dbsdw-watch/data:/data $BOT \
   "$IMAGE"
 echo "decider started; plugin url: http://dbsdw-watch:8765/"
