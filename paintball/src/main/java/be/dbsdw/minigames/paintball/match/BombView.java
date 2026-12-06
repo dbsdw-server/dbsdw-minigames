@@ -33,6 +33,8 @@ final class BombView {
     private final List<ItemDisplay> decals = new ArrayList<>();
     private ItemDisplay planted;
     private TextDisplay timer;
+    /** The seconds the timer shows, so it is only sent again when they change. */
+    private long timerShown = -1;
     private ItemDisplay dropped;
     private float spin;
 
@@ -88,6 +90,7 @@ final class BombView {
         Location spot = at.clone();
         spot.setPitch(0);
         planted = model(spot.clone().add(0, LIFT, 0), 1.0f, spot.getYaw());
+        timerShown = -1;
         timer = at.getWorld().spawn(at.clone().add(0, 1.1, 0), TextDisplay.class, d -> {
             d.setPersistent(false);
             d.setBillboard(Display.Billboard.CENTER);
@@ -103,7 +106,11 @@ final class BombView {
             return;
         }
         long seconds = (ticksLeft + 19) / 20;
-        if (timer != null && now % 5 == 0) {
+        if (timer != null && seconds != timerShown) {
+            timerShown = seconds;
+            // Our translatable texts keep their values where the server's equality check cannot see them,
+            // so the next second looks unchanged and would never be sent; clearing first makes it a change.
+            timer.text(Component.empty());
             timer.text(messages.get(seconds <= 10 ? "bomb.timer-low" : "bomb.timer", Placeholder.unparsed("seconds", Long.toString(seconds))));
         }
         long every = ticksLeft > 200 ? 20 : ticksLeft > 100 ? 10 : ticksLeft > 40 ? 5 : 2;
