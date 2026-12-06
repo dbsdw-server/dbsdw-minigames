@@ -14,6 +14,9 @@ public interface Decider {
     /** Commands staff gave through the review bot for this server, e.g. "watch this player closely". */
     CompletableFuture<JsonArray> commands(String server);
 
+    /** A decision for another plugin: the {@code /v1/decide} request and response bodies. */
+    CompletableFuture<JsonObject> generic(JsonObject request);
+
     /** A short label for logs and /watch status. */
     String describe();
 }

@@ -53,6 +53,11 @@ public final class HttpDecider implements Decider {
     }
 
     @Override
+    public CompletableFuture<JsonObject> generic(JsonObject request) {
+        return post("v1/decide", request).thenApply(body -> JsonParser.parseString(body).getAsJsonObject());
+    }
+
+    @Override
     public String describe() {
         return base.toString();
     }
@@ -76,7 +81,8 @@ public final class HttpDecider implements Decider {
                 .thenApply(response -> {
                     if (response.statusCode() / 100 != 2) {
                         throw new CompletionException(new java.io.IOException(
-                                request.uri().getPath() + " answered HTTP " + response.statusCode()));
+                                request.uri().getPath() + " answered HTTP " + response.statusCode() + ": "
+                                        + response.body().substring(0, Math.min(200, response.body().length()))));
                     }
                     return response.body();
                 });

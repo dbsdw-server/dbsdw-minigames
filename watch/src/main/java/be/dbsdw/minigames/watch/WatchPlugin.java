@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.watch;
 
+import be.dbsdw.minigames.watch.api.DecisionModel;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -15,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -50,9 +52,19 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
                 getConfig().getInt("queue-max", 500), getLogger(), System::currentTimeMillis, hooks);
         boolean via = getServer().getPluginManager().isPluginEnabled("ViaVersion");
 
-        getServer().getPluginManager().registerEvents(tracker, this);
-        getServer().getPluginManager().registerEvents(new FlagListener(this, service, tracker, via), this);
-        getServer().getPluginManager().registerEvents(this, this);
+        // Any DBSDW plugin can ask the shared model: Bukkit.getServicesManager().load(DecisionModel.class).
+        getServer().getServicesManager().register(DecisionModel.class,
+                new SharedModel(() -> service.settings().decider()), this, ServicePriority.Normal);
+
+        boolean vulcan = getServer().getPluginManager().isPluginEnabled("Vulcan");
+        if (vulcan && getConfig().getBoolean("watch-flags", true)) {
+            getServer().getPluginManager().registerEvents(tracker, this);
+            getServer().getPluginManager().registerEvents(new FlagListener(this, service, tracker, via), this);
+            getServer().getPluginManager().registerEvents(this, this);
+        } else {
+            getLogger().info("Not watching Vulcan flags here (" + (vulcan ? "watch-flags: false" : "no Vulcan")
+                    + "); only sharing the decision model.");
+        }
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("watch", "DbsdwWatch: Vulcan flag review", List.of(),
                         new WatchCommand(this)));

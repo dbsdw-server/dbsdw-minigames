@@ -1,6 +1,7 @@
 """DbsdwWatch decider: answers checkpoints from the plugin with a local Jev-style model.
 
     POST /checkpoint   checkpoint JSON -> {"verdict": {...}, "next_check": {...}, "model": "..."}
+    POST /v1/decide    any plugin: {"client", "priority": "normal"|"low", "state", "questions"} -> answers
     POST /escalate     an escalated case (checkpoint, answer, recording) -> stored for the renderer and bot
     GET  /commands?server=survival   staff commands waiting for that server (then cleared)
     GET  /health       no token needed
@@ -23,9 +24,15 @@ from urllib.parse import parse_qs, urlparse
 
 import engine as engines
 import prompt
+from scheduler import Busy, Scheduler
 
 MAX_BODY = 4 * 1024 * 1024
 SAFE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+# /v1/decide limits: the engine context is small (4096 tokens), so states stay short.
+MAX_STATE_CHARS = 6000
+MAX_QUESTIONS = 8
+MAX_OPTIONS = 32
+MAX_TEXT = 400
 
 
 class Store:
@@ -82,13 +89,13 @@ class Decider:
     def __init__(self, engine, store: Store):
         self.engine = engine
         self.store = store
-        self._one = threading.Lock()
+        self.scheduler = Scheduler(engine)
 
     def checkpoint(self, cp: dict) -> dict:
         state = prompt.state(cp, self.store.staff_history(str(cp.get("uuid", ""))))
         started = time.time()
-        with self._one:
-            probs = self.engine.decide(state, {"verdict": prompt.VERDICT, "next_check": prompt.NEXT_CHECK})
+        probs = self.scheduler.decide(state, {"verdict": prompt.VERDICT, "next_check": prompt.NEXT_CHECK},
+                                      "checkpoint")
         answer = {"verdict": probs["verdict"], "next_check": probs["next_check"], "model": self.engine.name}
         self.store.append("decisions.jsonl", {
             "id": cp.get("id"), "time": cp.get("time"), "player": cp.get("player"), "uuid": cp.get("uuid"),
@@ -96,6 +103,31 @@ class Decider:
             "state": state,
         })
         return answer
+
+    def generic(self, body: dict) -> dict:
+        """A decision for any plugin: the systemone-style request, checked against the small context."""
+        client = str(body.get("client", ""))
+        if not SAFE_ID.match(client):
+            raise ValueError("client must be a short name like DbsdwQuests")
+        priority = body.get("priority", "normal")
+        if priority not in ("normal", "low"):
+            raise ValueError("priority must be normal or low")
+        state = body.get("state")
+        if not isinstance(state, (str, dict, list)) or not state:
+            raise ValueError("state must be a non-empty string, object or array")
+        if len(state if isinstance(state, str) else json.dumps(state, ensure_ascii=False)) > MAX_STATE_CHARS:
+            raise ValueError(f"state longer than {MAX_STATE_CHARS} characters")
+        questions = body.get("questions")
+        if not isinstance(questions, dict) or not 1 <= len(questions) <= MAX_QUESTIONS:
+            raise ValueError(f"questions must map 1..{MAX_QUESTIONS} ids to questions")
+        for qid, q in questions.items():
+            check_question(qid, q)
+        started = time.time()
+        probs = self.scheduler.decide(state, questions, priority)
+        answers = {qid: {"choice": max(p, key=p.get), "probabilities": p} for qid, p in probs.items()}
+        self.store.append("calls.jsonl", {"client": client, "priority": priority, "time": int(started * 1000),
+                                          "questions": list(questions), "ms": round((time.time() - started) * 1000)})
+        return {"answers": answers, "model": self.engine.name}
 
     def escalate(self, case: dict) -> dict:
         cp = case.get("checkpoint") or {}
@@ -107,6 +139,32 @@ class Decider:
         self.store.save_case(case_id, case)
         print(f"decider: case {case_id} for {cp.get('player')} stored", file=sys.stderr)
         return {"case": case_id}
+
+
+def check_question(qid: str, q) -> None:
+    if not SAFE_ID.match(str(qid)):
+        raise ValueError(f"question id {qid!r} must be a short name")
+    if not isinstance(q, dict) or not isinstance(q.get("instructions"), str) or not q["instructions"].strip():
+        raise ValueError(f"question {qid}: instructions (text) required")
+    if len(q["instructions"]) > MAX_TEXT:
+        raise ValueError(f"question {qid}: instructions too long")
+    t, crit = q.get("type"), q.get("criteria")
+    if t == "choice":
+        if not isinstance(crit, dict) or not 2 <= len(crit) <= MAX_OPTIONS:
+            raise ValueError(f"question {qid}: choice needs 2..{MAX_OPTIONS} options")
+        for name, desc in crit.items():
+            if not name.strip() or len(name) > 60 or (desc is not None and (not isinstance(desc, str)
+                                                                             or len(desc) > MAX_TEXT)):
+                raise ValueError(f"question {qid}: bad option {name!r}")
+    elif t == "score":
+        if not isinstance(crit, list) or not 2 <= len(crit) <= 10 or not all(
+                isinstance(c, str) and c.strip() and len(c) <= MAX_TEXT for c in crit):
+            raise ValueError(f"question {qid}: score needs 2..10 level descriptions")
+    elif t == "noul":
+        if crit is not None and (not isinstance(crit, dict) or set(crit) - {"true", "false"}):
+            raise ValueError(f"question {qid}: noul criteria may only describe true and false")
+    else:
+        raise ValueError(f"question {qid}: type must be choice, score or noul")
 
 
 def make_handler(decider: Decider, token: str):
@@ -140,7 +198,8 @@ def make_handler(decider: Decider, token: str):
         def do_GET(self):
             url = urlparse(self.path)
             if url.path == "/health":
-                return self._send(200, {"ok": True, "model": decider.engine.name})
+                return self._send(200, {"ok": True, "model": decider.engine.name,
+                                        "waiting": decider.scheduler.waiting()})
             if not self._authorised():
                 return
             if url.path == "/commands":
@@ -157,9 +216,13 @@ def make_handler(decider: Decider, token: str):
                 body = self._body()
                 if self.path == "/checkpoint":
                     return self._send(200, decider.checkpoint(body))
+                if self.path == "/v1/decide":
+                    return self._send(200, decider.generic(body))
                 if self.path == "/escalate":
                     return self._send(200, decider.escalate(body))
                 self._send(404, {"error": "not found"})
+            except Busy as e:
+                self._send(429, {"error": str(e)})
             except (ValueError, KeyError, TypeError) as e:
                 self._send(400, {"error": str(e)})
             except Exception as e:  # the engine failed: the plugin queues and retries

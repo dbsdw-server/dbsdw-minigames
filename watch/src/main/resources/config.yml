@@ -1,6 +1,10 @@
 # DbsdwWatch: Vulcan flags are batched per player and sent to the decider, which answers whether they
 # are a false alarm or a real cheat and how closely to watch the player next. Nothing here bans anyone.
 
+# Watch Vulcan flags on this server. With false (or without Vulcan) DbsdwWatch only shares the decision model
+# with other plugins (DecisionModel service).
+watch-flags: true
+
 decider:
   # Empty url = stub mode: every checkpoint gets the fixed answer below and nothing leaves the server.
   url: ""

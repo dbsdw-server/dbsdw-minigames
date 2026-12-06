@@ -1,6 +1,7 @@
 import json
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -10,6 +11,7 @@ from pathlib import Path
 import app
 import engine
 import prompt
+import scheduler
 
 TOKEN = "t" * 20
 
@@ -94,9 +96,84 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(len(self.call("/commands?server=survival")), 1)
         self.assertEqual(self.call("/commands?server=survival"), [])
 
+    def test_generic_decide_for_other_plugins(self):
+        a = self.call("/v1/decide", {
+            "client": "DbsdwQuests", "priority": "low", "state": {"player": "Steve", "quests_done": 3},
+            "questions": {
+                "stay": {"type": "noul", "instructions": "Will this player come back tomorrow?"},
+                "mood": {"type": "score", "instructions": "How happy?", "criteria": ["sad", "ok", "happy"]},
+                "next": {"type": "choice", "instructions": "Which quest next?",
+                         "criteria": {"fishing": None, "mining": "deep caves"}},
+            }})
+        self.assertEqual(set(a["answers"]), {"stay", "mood", "next"})
+        self.assertIn(a["answers"]["next"]["choice"], {"fishing", "mining"})
+        self.assertAlmostEqual(sum(a["answers"]["mood"]["probabilities"].values()), 1.0)
+        self.assertIn("DbsdwQuests", (Path(self.dir.name) / "calls.jsonl").read_text())
+
+    def test_generic_decide_rejects_bad_requests(self):
+        bad = [
+            {"client": "x", "state": "s", "questions": {}},
+            {"client": "x", "state": "s" * 7000, "questions": {"q": {"type": "noul", "instructions": "?"}}},
+            {"client": "x", "state": "s", "priority": "checkpoint",
+             "questions": {"q": {"type": "noul", "instructions": "?"}}},
+            {"client": "x", "state": "s", "questions": {"q": {"type": "box", "instructions": "?"}}},
+            {"client": "x", "state": "s", "questions": {"q": {"type": "choice", "instructions": "?",
+                                                              "criteria": {"only": None}}}},
+            {"client": "../x", "state": "s", "questions": {"q": {"type": "noul", "instructions": "?"}}},
+        ]
+        for body in bad:
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.call("/v1/decide", body)
+            self.assertEqual(e.exception.code, 400, body)
+
     def test_staff_history_counts_labels(self):
         self.store.append("labels.jsonl", {"uuid": CHECKPOINT["uuid"], "label": "denied"})
         self.assertEqual(self.store.staff_history(CHECKPOINT["uuid"]), {"approved": 0, "denied": 1})
+
+
+class SchedulerTest(unittest.TestCase):
+    def test_checkpoints_jump_the_queue(self):
+        order = []
+        gate = threading.Event()
+
+        class Slow:
+            name = "slow"
+
+            def decide(self, state, questions):
+                if state == "first":
+                    gate.wait(5)
+                order.append(state)
+                return {}
+
+        s = scheduler.Scheduler(Slow())
+        threads = [threading.Thread(target=s.decide, args=("first", {}, "low"))]
+        threads[0].start()
+        time.sleep(0.1)  # "first" is running and blocks the engine
+        for name, prio in (("batch", "low"), ("plugin", "normal"), ("cp", "checkpoint")):
+            t = threading.Thread(target=s.decide, args=(name, {}, prio))
+            t.start()
+            threads.append(t)
+            time.sleep(0.05)
+        gate.set()
+        for t in threads:
+            t.join(5)
+        self.assertEqual(order, ["first", "cp", "plugin", "batch"])
+
+    def test_full_queue_is_refused(self):
+        class Never:
+            name = "never"
+
+            def decide(self, state, questions):
+                time.sleep(10)
+
+        s = scheduler.Scheduler(Never())
+        old = scheduler.QUEUE_CAP[1]
+        scheduler.QUEUE_CAP[1] = 0
+        try:
+            with self.assertRaises(scheduler.Busy):
+                s.decide("x", {}, "normal")
+        finally:
+            scheduler.QUEUE_CAP[1] = old
 
 
 if __name__ == "__main__":

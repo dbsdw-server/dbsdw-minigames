@@ -28,6 +28,12 @@ public final class StubDecider implements Decider {
     }
 
     @Override
+    public CompletableFuture<JsonObject> generic(JsonObject request) {
+        return CompletableFuture.failedFuture(new IllegalStateException(
+                "no decider configured (decider.url is empty in DbsdwWatch's config)"));
+    }
+
+    @Override
     public String describe() {
         return "stub";
     }

@@ -55,6 +55,11 @@ class WatchServiceTest {
         }
 
         @Override
+        public CompletableFuture<JsonObject> generic(JsonObject request) {
+            return CompletableFuture.failedFuture(new IOException("not used"));
+        }
+
+        @Override
         public String describe() {
             return "fake";
         }

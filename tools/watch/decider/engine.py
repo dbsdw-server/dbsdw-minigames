@@ -18,7 +18,8 @@ class FakeEngine:
     name = "fake-rules"
 
     def decide(self, state: dict, questions: dict) -> dict:
-        p = state.get("player", {})
+        p = state.get("player") if isinstance(state, dict) else None
+        p = p if isinstance(p, dict) else {}
         excuses = sum((p.get("excuses") or {}).values())
         flags = max(1, int(p.get("flags") or 1))
         strong = 0
@@ -33,7 +34,7 @@ class FakeEngine:
         alarm = 0.3 + 0.6 * excused
         out = {}
         for qid, q in questions.items():
-            names = list(q["criteria"])
+            names = option_names(q)
             if qid == "verdict":
                 out[qid] = _norm({"false_alarm": alarm, "real_cheat": cheat, "unsure": 0.3})
             elif qid == "next_check":
@@ -74,6 +75,15 @@ class JevGGUFEngine:
 
     def close(self):
         self._m.close()
+
+
+def option_names(q: dict) -> list:
+    """The answer keys the Jev-Style runtime uses: choice = option names, score = "0".."n-1", noul = false/true."""
+    if q["type"] == "choice":
+        return list(q["criteria"])
+    if q["type"] == "score":
+        return [str(i) for i in range(len(q["criteria"]))]
+    return ["false", "true"]
 
 
 def _norm(d: dict) -> dict:
