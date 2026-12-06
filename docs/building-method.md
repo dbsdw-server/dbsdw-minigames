@@ -335,6 +335,18 @@ stone bridges. Checks: cover 70 %, 13.6 % of the pairs 30 to 70 blocks apart see
 4 % because on a map this size random pairs are mostly much further apart), no spawn-to-spawn sight, fully symmetric,
 every landmark reachable on foot (`CHECKS` in the module). On server 5 since 2026-12-02.
 
+*Maanwoud rework (2026-12-06, branch `maanwoud-asym`):* the owner wanted two different halves and a unique building per
+side. The layout stays shared and turned 180° (paths, brook, giant trees, spawns, temple), but nothing is copied with
+`rotate_west_half()` any more: each half is built by the same code with its own `Theme` (`WEST` timber woodland,
+`EAST` moonlit stone forest: blocks, tree species, scatter seed, lights) and its own buildings. The east half is drawn
+through `Turned(c)`, a canvas view that maps west coordinates onto the turned east half (block states turned, `team_`
+blue), so east buildings land exactly on the rotated spots. Bases: timber fort / moon observatory against the edge,
+three gates with baffles, a wall walk; witch's tower / bell tower; druid circle / standing stones; mushroom hollow /
+crystal glade. 8 base spawns + 10 edge spawns per team, `base-spawns` in the arena file (smart respawn, see
+`SpawnPicker.pick`). `report()` in the module adds a fairness check per half (cover and far sightlines within 5
+points, walk from base to temple within 5 %, no gate sees a base spawn); first result 70.5 / 68.9 % cover, 6.0 / 6.9 %
+sightlines, 115 / 115 steps. `VIEWS` holds the same first-person spots on both sides for `eye.py`.
+
 **Kristaldiep** (Crystal Deep, 2026-12-02, 240 x 180 at x 4000..4239, z 400..579). The opening event's second map, mode
 `paintball:event`, 18 spawn points per team spread over one wide cavern. Carved instead of built: features (caves,
 tunnels) add open cells, and only a two-block rock shell around them is placed. A central cavern (92 x 76, about 33 high)
