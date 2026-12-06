@@ -11,6 +11,10 @@ import zlib
 from mcbuild import Canvas, is_full, parse
 
 COLORS = {
+    "pale_moss_block": (106, 118, 104), "pale_oak_wood": (88, 80, 76), "stripped_pale_oak_wood": (245, 238, 236),
+    "pink_petals": (247, 181, 219), "purple_stained_glass": (127, 63, 178), "closed_eyeblossom": (110, 110, 100),
+    "large_amethyst_bud": (160, 120, 220), "quartz_pillar": (235, 230, 224), "lectern": (160, 120, 70),
+    "bell": (230, 190, 60),
     "grass_block": (95, 140, 55), "dirt": (134, 96, 67), "coarse_dirt": (119, 85, 59),
     "rooted_dirt": (144, 103, 76), "podzol": (91, 63, 24), "mud": (60, 57, 60),
     "packed_mud": (142, 106, 79), "mud_bricks": (137, 103, 79), "mud_brick_slab": (137, 103, 79),
