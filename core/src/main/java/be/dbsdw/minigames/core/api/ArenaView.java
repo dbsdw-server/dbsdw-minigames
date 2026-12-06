@@ -14,6 +14,11 @@ public interface ArenaView {
 
     List<Location> spawns(int team);
 
+    /** How many of {@link #spawns(int)} (the first ones) lie in the team's base; 0 when the arena has no base. */
+    default int baseSpawns(int team) {
+        return 0;
+    }
+
     Optional<Location> flag(int team);
 
     List<Location> powerups();

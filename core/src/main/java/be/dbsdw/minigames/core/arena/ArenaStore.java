@@ -77,6 +77,7 @@ public final class ArenaStore {
         if (arena.copies() > 0) {
             yaml.set("copies", arena.copies());
         }
+        arena.baseSpawns().keySet().stream().sorted().forEach(team -> yaml.set("base-spawns." + team, arena.baseSpawns().get(team)));
         Files.createDirectories(dir);
         Path temp = dir.resolve(arena.name() + SUFFIX + ".tmp");
         Files.writeString(temp, yaml.saveToString(), StandardCharsets.UTF_8);
@@ -108,8 +109,15 @@ public final class ArenaStore {
             }
         }
         List<Pos> powerups = yaml.getMapList("powerups").stream().map(ArenaStore::pos).toList();
+        Map<Integer, Integer> baseSpawns = new LinkedHashMap<>();
+        ConfigurationSection baseSection = yaml.getConfigurationSection("base-spawns");
+        if (baseSection != null) {
+            for (String team : baseSection.getKeys(false)) {
+                baseSpawns.put(Integer.parseInt(team), baseSection.getInt(team));
+            }
+        }
         return new ArenaDefinition(name, world, new HashSet<>(yaml.getStringList("modes")), spawns, flags, powerups,
-                optionalPos(yaml, "corner1"), optionalPos(yaml, "corner2"), yaml.getInt("copies", 0));
+                optionalPos(yaml, "corner1"), optionalPos(yaml, "corner2"), yaml.getInt("copies", 0), baseSpawns);
     }
 
     private static Pos optionalPos(YamlConfiguration yaml, String path) {

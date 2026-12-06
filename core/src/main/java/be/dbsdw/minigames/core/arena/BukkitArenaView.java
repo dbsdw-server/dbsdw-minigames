@@ -33,6 +33,11 @@ public final class BukkitArenaView implements ArenaView {
     }
 
     @Override
+    public int baseSpawns(int team) {
+        return arena.baseSpawns().getOrDefault(team, 0);
+    }
+
+    @Override
     public Optional<Location> flag(int team) {
         return Optional.ofNullable(arena.flags().get(team)).map(this::location);
     }

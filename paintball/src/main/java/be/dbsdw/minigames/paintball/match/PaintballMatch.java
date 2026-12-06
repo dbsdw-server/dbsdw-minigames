@@ -1149,7 +1149,7 @@ public final class PaintballMatch implements MatchHandler {
         return true;
     }
 
-    /** The team spawn furthest from living enemies (ties picked at random). */
+    /** The team spawn furthest from living enemies (ties picked at random), or its base when the map has one. */
     private Location safestSpawn(int team) {
         List<Location> spawns = ctx.arena().spawns(spawnSide(team));
         List<double[]> at = spawns.stream().map(l -> new double[] {l.getX(), l.getY(), l.getZ()}).toList();
@@ -1165,7 +1165,8 @@ public final class PaintballMatch implements MatchHandler {
                 enemies.add(b.feet());
             }
         }
-        return spawns.get(SpawnPicker.safest(at, enemies, ThreadLocalRandom.current()));
+        int base = ctx.arena().baseSpawns(spawnSide(team));
+        return spawns.get(SpawnPicker.pick(at, base, enemies, ThreadLocalRandom.current()));
     }
 
     // --- bots ---
