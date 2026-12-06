@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Grad, Pal, centre_blend, fbm, h3
+from mcbuild import Canvas, Grad, Pal, centre_blend, edge_dist, fbm, h3
 from woudfront import poly_dist, rect_dist, seg_dist
 
 WORLD = "world"
@@ -110,7 +110,7 @@ def _height(x, z):
     d = dist(x, z, HOLLOW)
     if d < HOLLOW[2]:
         n = n * (d / HOLLOW[2]) - 5 * (1 - (d / HOLLOW[2]) ** 2)
-    edge = min(x, z, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ, arena=True)
     return n + max(0, 7 - edge) * 0.9
 
 

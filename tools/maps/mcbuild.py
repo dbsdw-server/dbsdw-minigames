@@ -202,6 +202,17 @@ def _family(name: str) -> str | None:
     return None
 
 
+def edge_dist(x, z, sx, sz, arena=False, wobble=2.2, seed=0):
+    """Distance to the edge of the build for the border slope, with a wobble so the terraces of the
+    slope do not run in dead-straight lines along the edge (they read as a seam). arena=True: west
+    half of a rotated arena (no east edge; the wobble is the same at z and sz-1-z, so the turned half
+    meets it on the centre line)."""
+    zz = min(z, sz - 1 - z) if arena else z
+    w = (fbm(x * 1.0, zz * 1.0, 11, seed + 7717) - 0.5) * 2 * wobble
+    e = min(x, z, sz - 1 - z) if arena else min(x, z, sx - 1 - x, sz - 1 - z)
+    return e + w
+
+
 def centre_blend(fn, sx, sz, band=12):
     """For an arena that will be rotated (rotate_west_half): wrap a height function (float result) so
     the west half meets its turned copy without a step. Within `band` columns of the centre line the
@@ -357,6 +368,41 @@ class Canvas:
                 self.allowed.append((self.sx - 1 - x2, y1, self.sz - 1 - z2, self.sx - 1 - x1, y2,
                                      self.sz - 1 - z1, checks, why))
         self.rotated = True
+        self.heal_centre()
+
+    NATURAL = {"grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mycelium", "mud", "moss_block",
+               "sand", "red_sand", "gravel", "clay", "stone", "andesite", "diorite", "granite", "tuff",
+               "deepslate", "calcite", "dripstone_block", "snow_block", "pale_moss_block", "terracotta",
+               "sandstone", "red_sandstone", "smooth_basalt", "basalt", "blackstone", "dirt_path", "packed_mud"}
+
+    def ground_tops(self):
+        tops = {}
+        for (x, y, z), s in self.b.items():
+            if parse(s)[0] in self.NATURAL and y > tops.get((x, z), -1):
+                tops[(x, z)] = y
+        return tops
+
+    def heal_centre(self):
+        """After the rotation: where the ground has a lone one-block step exactly on the centre line
+        (flat on both sides), raise the low column, and its turned partner, so the halves meet."""
+        half = self.sx // 2
+        tops = self.ground_tops()
+        fixed = 0
+        for z in range(self.sz):
+            a, b = tops.get((half - 1, z)), tops.get((half, z))
+            l2, r2 = tops.get((half - 2, z)), tops.get((half + 1, z))
+            if None in (a, b, l2, r2) or abs(a - b) != 1 or l2 != a or r2 != b:
+                continue
+            x, y = (half - 1, a) if a < b else (half, b)
+            if (x, y + 1, z) in self.b and is_full(self.b[(x, y + 1, z)]):
+                continue
+            for px, pz in ((x, z), (self.sx - 1 - x, self.sz - 1 - z)):
+                above = self.b.get((px, y + 1, pz))
+                if above is not None:
+                    self.b[(px, y + 2, pz)] = above if (px, y + 2, pz) not in self.b else self.b[(px, y + 2, pz)]
+                self.b[(px, y + 1, pz)] = self.b[(px, y, pz)]
+            fixed += 1
+        return fixed
 
     def drop_floating(self, max_size=60, keep=("barrier",)):
         """Remove small groups of blocks that do not touch the ground through other blocks

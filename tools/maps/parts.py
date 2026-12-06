@@ -46,11 +46,23 @@ def boulder(c: Canvas, x, y, z, r=2.0, seed=0, mossy=True):
 
 
 def fallen_log(c: Canvas, x, y, z, length=6, axis="x", kind="oak", seed=0):
-    for i in range(length):
-        px, pz = (x + i, z) if axis == "x" else (x, z + i)
+    """A log lying on the ground. Skipped (returns False) when the ground under it is not level, a
+    cell is taken, or it would touch a tree trunk: no logs lying through trees or hanging over a dip."""
+    cells = [(x + i, z) if axis == "x" else (x, z + i) for i in range(length)]
+    for px, pz in cells:
+        if not c.empty(px, y, pz) or c.empty(px, y - 1, pz) or "_leaves" in c.get(px, y - 1, pz):
+            return False
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for dy in (0, 1):
+                    n = c.get(px + dx, y + dy, pz + dz)
+                    if n.endswith("]") and ("_log[" in n or "_wood[" in n) and "stripped" not in n:
+                        return False
+    for px, pz in cells:
         c.set(px, y, pz, f"{kind}_log[axis={axis}]")
         if h3(px, y, pz, seed) < 0.25:
             c.set(px, y + 1, pz, "moss_carpet")
+    return True
 
 
 # --------------------------------------------------------------------------- army props

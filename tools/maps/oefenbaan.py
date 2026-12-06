@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 
 import parts as P
-from mcbuild import Canvas, Pal, fbm, h3, is_full
+from mcbuild import Canvas, Pal, edge_dist, fbm, h3, is_full
 from woudfront import rect_dist
 
 LOBBY = True                       # build.py: entities + config notes + reachability checks
@@ -42,7 +42,7 @@ def walls():
 
 
 def height(x, z):
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 6 - edge) * 0.9
     n = (fbm(x, z, 12, SEED) - 0.5) * 5
     flat = 1 - min(1, rect_dist(x, z, walls()) / 4)
