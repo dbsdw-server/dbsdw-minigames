@@ -1,7 +1,7 @@
 # Event flow: work in progress (2026-12-06)
 
 Branch `event-flow` (worktree ../dbsdw-minigames-flow), from `paintball-event` with `maanwoud-asym` merged in.
-Not pushed, not built: local Gradle gets OOM-killed, so push and let CI build when the next step compiles.
+Pushed; CI green on 1751e48 (run 47642322543, after a rerun for a Maven Central 429). Not deployed.
 
 ## Owner's decisions (2026-12-06)
 - Kristaldiep flag at the back of each spawn cavern. Vote tie or no votes: Maanwoud.
