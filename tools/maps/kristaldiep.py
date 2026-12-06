@@ -41,6 +41,8 @@ DEEP = 2                     # floor of the highways
 CAVES = [(64, 40, 23, 18, 20, "lush"), (54, 90, 15, 14, 18, "mine"), (62, 140, 23, 18, 21, "crystal")]
 LV = W + 6                   # second level of the side caves
 SPAWN_AXIS = ((22, 26), (22, 154))
+# Crate stacks of the miners in the spawn cavern (formations keep away from them).
+CRATES = ((33, 78), (34, 99), (25, 98), (17, 80), (33, 104), (33, 73))
 # tunnels: theme, half width, height, then points (x, z, floor)
 TUNNELS = [
     ("mine", 2.6, 5, [(32, 89.5, W), (46, 89.5, W)]),
@@ -210,7 +212,7 @@ def spawn_bump(x, z):
     """Low rises and dips, level around spawn points, trails and the stream."""
     near = min(math.hypot(x - s[0], z - s[2]) - 3.2 for s in SPAWNS[0])
     free = max(0.0, min(1.0, near / 2, (trail_d(x, z) - 2.6) / 2, (stream_d(x, z) - 2.2) / 2))
-    return round((fbm(x, z, 8, 114) - 0.42) * 6 * free)
+    return round((fbm(x, z, 8, 114) - 0.42) * 3 * free)
 
 
 FLOOR["stone"] = spawn_floor
@@ -282,7 +284,7 @@ def carve():
             for i, (cx, cz, rx, rz, h, theme) in enumerate(CAVES):
                 d = cave_d(x, z, i)
                 if d < 1:
-                    bump = round((fbm(x, z, 11, SEED + 3) - 0.5) * 3 * min(1, (1 - d) * 4))
+                    bump = round((fbm(x, z, 11, SEED + 3) - 0.5) * 1.6 * min(1, (1 - d) * 4))  # gentle: no stepped heaps
                     span(x, z, W + bump, round(W + 4 + (h - 4) * math.sqrt(1 - d * d)), theme)
             d = (seg_dist(x, z, *SPAWN_AXIS) + (fbm(x, z, 13, SEED + 4) - 0.5) * 7) / 15.0
             if d < 1 and x > 5:
@@ -422,14 +424,16 @@ def low_bridge(c: Canvas, z0):
 
 def spire(c: Canvas):
     """The crystal spire in the river, with a platform the high bridge runs to."""
-    gem = Pal(("amethyst_block", 6), ("calcite", 2), ("smooth_basalt", 1), ("pearlescent_froglight[axis=y]", 0.7), seed=27)
     for x in range(106, HALF):
         for z in range(76, 104):
             d = math.hypot(x - CX, z - CZ)
             for y in range(G - 2, SY - 8):
                 r = 6.5 - (y - G) * 0.17 + (h3(x // 2, y // 4, z // 2, 28) - 0.5) * 1.2
                 if d <= max(1.4, r):
-                    c.set(x, y, z, gem)
+                    # Amethyst with a calcite skin and glowing veins that run straight up, not a random patchwork.
+                    vein = h3(x, 0, z, 26) < 0.07
+                    c.set(x, y, z, "pearlescent_froglight[axis=y]" if vein else
+                          "calcite" if d > max(1.4, r) - 0.9 and y < G + 4 else "amethyst_block")
                 elif LEDGE - 4 <= y < LEDGE and d <= 4.6 + (y - LEDGE + 5):
                     c.set(x, y, z, ROCK["main"])
             if 3.2 < d <= 9.4:
@@ -443,7 +447,11 @@ def spire(c: Canvas):
     for x0, dz, h, lean in ((104, -11, 9, 1), (104, 12, 7, -1), (88, -20, 8, 1), (90, 14, 6, 1), (100, -27, 7, -1),
                             (101, 26, 8, 1), (84, -10, 5, -1)):
         for i in range(h):
-            c.disc(x0 + lean * (i // 3), G + 1 + i, round(CZ) + dz, max(0.6, 2.4 - i * 0.24), gem)
+            cx = x0 + lean * (i // 3)
+            body = "calcite" if i < 2 else "amethyst_block"
+            c.disc(cx, G + 1 + i, round(CZ) + dz, max(0.6, 2.4 - i * 0.24), body)
+            if 1 < i < h - 1:
+                c.set(cx, G + 1 + i, round(CZ) + dz, "pearlescent_froglight[axis=y]")   # a glowing core
 
 
 def high_bridge(c: Canvas):
@@ -953,18 +961,33 @@ def formations(c: Canvas):
                 ((math.hypot((x - a) / rx, (z - b) / rz), t) for a, b, rx, rz, _, t in CAVES))[1]
             if theme != "main" and x < 40 and seg_dist(x, z, *SPAWN_AXIS) < 17:
                 theme = "stone"
+            # Only on level ground: a foot on a rise or against a crate made stepped heaps (owner, 2026-12-06).
+            if any(floor_at(c, x + a, z + b) != y for a, b in ((-2, 0), (2, 0), (0, -2), (0, 2))):
+                continue
+            if any(abs(x - cx) < 5 and abs(z - cz) < 5 for cx, cz in CRATES):
+                continue
+            if any("leaves" in c.get(x + a, y, z + b) or "azalea" in c.get(x + a, y, z + b)
+                   for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)):
+                continue                                      # not on a bush or the root tree's leaves
             top = ceiling(c, x, y + 1, z)
-            r, size = h3(x, 7, z, 37), 1.5 + h3(x, 8, z, 38) * 1.5
+            if not is_full(c.get(x, top, z)) or not is_full(c.get(x + 1, top, z)) or "leaves" in c.get(x, top, z):
+                continue                                      # hang only from rock, never from the root tree's leaves
+            r, size = h3(x, 7, z, 37), 1.0 + h3(x, 8, z, 38) * 0.8
             room = top - y
+            # One block per formation, not a patchwork of every block of the palette.
+            block = drip[theme](x, y, z)
+            solid = lambda a, b, d, block=block: block
             if r < 0.09 and room < 20:                        # a pillar from floor to ceiling
                 for k in range(y, top + 1):
                     t = abs((k - y) / max(1, room) - 0.5) * 2
-                    c.disc(x, k, z, size * (0.6 + 0.5 * t), drip[theme], cond=lambda a, b, d: c.empty(a, b, d))
-            elif r < 0.40:                                    # a stalagmite: wide foot, smooth taper, a point
-                h = min(room - 4, 3 + int(h3(x, 9, z, 39) * (9 if theme == "main" else 5)))
+                    c.disc(x, k, z, size * (0.6 + 0.5 * t), solid, cond=lambda a, b, d: c.empty(a, b, d))
+            elif r < 0.40:                                    # a stalagmite: slim foot, smooth taper, a point
+                h = min(room - 4, 4 + int(h3(x, 9, z, 39) * (8 if theme == "main" else 4)))
+                if h < 4:
+                    continue
                 for k in range(h):
                     t = k / h
-                    c.disc(x, y + 1 + k, z, max(0.5, size * 1.15 * (1 - t) ** 1.3), drip[theme],
+                    c.disc(x, y + 1 + k, z, max(0.5, size * (1 - t) ** 0.8), solid,
                            cond=lambda a, b, d: c.empty(a, b, d))
                 if theme in ("main", "stone", "mine") and c.empty(x, y + 1 + h, z) and c.empty(x, y + 2 + h, z):
                     c.set(x, y + 1 + h, z, "pointed_dripstone[vertical_direction=up,thickness=frustum]")
@@ -972,7 +995,7 @@ def formations(c: Canvas):
             if room > 11 and h3(x, 10, z, 40) < 0.6:          # a stalactite next to it
                 h = 2 + int(h3(x, 11, z, 41) * min(9, room - 9))
                 for k in range(h):
-                    c.disc(x + 1, top - 1 - k, z, max(0.5, 2.0 * (1 - k / h) ** 1.3), drip[theme], cond=lambda a, b, d: c.empty(a, b, d))
+                    c.disc(x + 1, top - 1 - k, z, max(0.5, 1.6 * (1 - k / h) ** 1.3), solid, cond=lambda a, b, d: c.empty(a, b, d))
                 if theme in ("main", "stone", "mine") and c.empty(x + 1, top - 1 - h, z):
                     c.set(x + 1, top - 1 - h, z, "pointed_dripstone[vertical_direction=down,thickness=tip]")
 
@@ -1072,10 +1095,13 @@ def spawn_cavern(c: Canvas, air):
                     c.set(x, W - 1, z, bed)
                     c.set(x, W, z, "water")
     # crates only: the old pit-prop piles lay across the walkways (owner: "logs in the path")
-    for x, z, kind in ((33, 78, "crates"), (34, 99, "crates"), (25, 98, "crates"), (17, 80, "crates"), (33, 104, "crates"), (33, 73, "crates")):
+    for x, z in CRATES:
+        kind = "crates"
         y = floor_at(c, x, z)
         if y is None or keep_free(x, z):
             continue
+        if any(floor_at(c, x + a, z + b) != y for a in (-1, 0, 1, 2) for b in (-1, 0, 1, 2)):
+            continue                                          # never half sunk into a rise
         if kind == "crates":
             P.crate_stack(c, x, y + 1, z, w=2, d=2, h=2, seed=x + z)
             continue
