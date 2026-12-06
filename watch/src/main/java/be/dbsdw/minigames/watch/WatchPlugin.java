@@ -45,7 +45,7 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
 
             @Override
             public void command(JsonObject command) {
-                getLogger().warning("Ignoring an unknown command from the decider: " + command);
+                runCommand(command);
             }
         };
         service = new WatchService(settings(getConfig()), getDataFolder().toPath(),
@@ -82,6 +82,48 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
         if (recorders != null) {
             recorders.stopAll();
         }
+    }
+
+    /** A staff command from the review bot that needs the server: today only an approved ban. */
+    private void runCommand(JsonObject command) {
+        String type = command.has("type") ? command.get("type").getAsString() : "";
+        if (!type.equals("ban")) {
+            getLogger().warning("Ignoring an unknown command from the decider: " + type);
+            return;
+        }
+        BanCommand ban = BanCommand.parse(command);
+        if (ban == null) {
+            getLogger().warning("Refusing a malformed ban command from the decider: " + command);
+            return;
+        }
+        if (!getServer().getPluginManager().isPluginEnabled("LiteBans")) {
+            report(ban, false, "LiteBans is not running on this server");
+            return;
+        }
+        getServer().getGlobalRegionScheduler().execute(this, () -> {
+            boolean ok;
+            try {
+                ok = getServer().dispatchCommand(getServer().getConsoleSender(), ban.commandLine());
+            } catch (RuntimeException e) {
+                getLogger().warning("Ban command failed: " + e);
+                ok = false;
+            }
+            getLogger().info("Review bot ban (case " + ban.caseId() + ", approved by " + ban.staff() + "): "
+                    + ban.commandLine() + (ok ? "" : " [FAILED]"));
+            report(ban, ok, ok ? ban.commandLine() : "the server refused the command");
+        });
+    }
+
+    private void report(BanCommand ban, boolean ok, String detail) {
+        JsonObject result = new JsonObject();
+        result.addProperty("id", ban.id());
+        result.addProperty("case", ban.caseId());
+        result.addProperty("ok", ok);
+        result.addProperty("detail", detail);
+        service.settings().decider().result(result).exceptionally(e -> {
+            getLogger().warning("Could not report the ban result to the decider: " + e.getMessage());
+            return null;
+        });
     }
 
     WatchService service() {

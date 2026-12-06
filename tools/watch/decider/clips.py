@@ -1,0 +1,83 @@
+"""Cuts a DbsdwWatch recording into windows and describes each one, so the model can pick the clip that shows
+the cheat most clearly (best_clip).
+
+A recording is a list of samples, one per tick:
+[t_ms, x, y, z, yaw, pitch, vx, vy, vz, ground, swing, attack, target_dx, target_dy, target_dz].
+"""
+from __future__ import annotations
+
+import math
+
+T, X, Y, Z, YAW, PITCH, VX, VY, VZ, GROUND, SWING, ATTACK, TDX, TDY, TDZ = range(15)
+WINDOW_TICKS = 240   # 12 s at 20 Hz
+STEP_TICKS = 100     # windows start every 5 s
+MAX_WINDOWS = 6
+
+
+def yaw_delta(a: float, b: float) -> float:
+    d = (b - a) % 360
+    return d - 360 if d > 180 else d
+
+
+def speeds(rec: list) -> list[float]:
+    """Horizontal blocks per tick between samples (0 for the first)."""
+    out = [0.0]
+    for p, q in zip(rec, rec[1:]):
+        out.append(math.hypot(q[X] - p[X], q[Z] - p[Z]))
+    return out
+
+
+def stats(rec: list, flag_times: list[int]) -> dict:
+    sp = speeds(rec)
+    snaps = [abs(yaw_delta(p[YAW], q[YAW])) for p, q in zip(rec, rec[1:])]
+    hits = [s for s in rec if s[ATTACK]]
+    reach = [math.sqrt(s[TDX] ** 2 + s[TDY] ** 2 + s[TDZ] ** 2) for s in hits]
+    t0, t1 = (rec[0][T], rec[-1][T]) if rec else (0, 0)
+    return {
+        "seconds": round((t1 - t0) / 1000, 1),
+        "max_speed": round(max(sp, default=0), 3),
+        "fast_ticks": sum(1 for v in sp if v > 0.7),
+        "max_yaw_snap": round(max(snaps, default=0), 1),
+        "hits": len(hits),
+        "max_reach": round(max(reach, default=0), 2),
+        "swings": sum(1 for s in rec if s[SWING]),
+        "airborne_ticks": sum(1 for s in rec if not s[GROUND]),
+        "rise": round(max((s[Y] for s in rec), default=0) - min((s[Y] for s in rec), default=0), 2),
+        "flags": sum(1 for f in flag_times if t0 <= f <= t1),
+    }
+
+
+def describe(s: dict) -> str:
+    parts = [f"{s['flags']} Vulcan flags"]
+    if s["fast_ticks"]:
+        parts.append(f"{s['fast_ticks']} ticks faster than sprinting (top {s['max_speed']} blocks/tick)")
+    if s["hits"]:
+        parts.append(f"{s['hits']} hits, reach up to {s['max_reach']}")
+    if s["max_yaw_snap"] > 90:
+        parts.append(f"head snaps up to {s['max_yaw_snap']} degrees")
+    if s["airborne_ticks"] > 40:
+        parts.append(f"{s['airborne_ticks']} ticks in the air, rose {s['rise']} blocks")
+    return "; ".join(parts)
+
+
+def windows(rec: list, flag_times: list[int]) -> list[dict]:
+    """Overlapping windows, each {start, end, stats, summary}. A short recording is one window."""
+    if not rec:
+        return []
+    starts = list(range(0, max(1, len(rec) - WINDOW_TICKS + 1), STEP_TICKS)) or [0]
+    out = []
+    for a in starts:
+        part = rec[a:a + WINDOW_TICKS]
+        s = stats(part, flag_times)
+        out.append({"start": a, "end": a + len(part), "stats": s, "summary": describe(s)})
+    if len(out) > MAX_WINDOWS:
+        # keep the windows with the most flags, in time order
+        best = sorted(sorted(out, key=lambda w: -w["stats"]["flags"])[:MAX_WINDOWS], key=lambda w: w["start"])
+        out = best
+    return out
+
+
+def fallback_pick(ws: list[dict]) -> int:
+    """Without a model answer: the window with the most flags, then the most fast ticks and hits."""
+    return max(range(len(ws)), key=lambda i: (ws[i]["stats"]["flags"], ws[i]["stats"]["fast_ticks"]
+                                              + ws[i]["stats"]["hits"]))

@@ -1,4 +1,4 @@
-# DbsdwWatch decider (later also the clip renderer and review bot), for node1: CPU only, AVX2, little RAM.
+# DbsdwWatch decider, clip renderer and review bot, for node1: CPU only, AVX2, little RAM.
 # The model is not baked in: fetch-model.sh downloads it into the volume mounted at /model.
 
 FROM debian:bookworm-slim AS scorer
@@ -26,8 +26,10 @@ RUN curl -fsSL -o jev_score.cpp \
        jev_score.cpp -o /out/jev-score -L"$LIB" -lllama -lggml -lggml-base -Wl,-rpath,/opt/jev/lib
 
 FROM python:3.12-slim-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 curl && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir "tokenizers==0.23.2" "numpy==2.5.3"
+# ffmpeg + DejaVu for the case clips, discord.py for the review bot.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 curl ffmpeg fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir "tokenizers==0.23.2" "numpy==2.5.3" "pillow==11.3.0" "discord.py==2.5.2"
 COPY --from=scorer /out/lib /opt/jev/lib
 COPY --from=scorer /out/jev-score /opt/jev/jev-score
 COPY decider/ /app/

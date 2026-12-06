@@ -34,6 +34,11 @@ public final class StubDecider implements Decider {
     }
 
     @Override
+    public CompletableFuture<Void> result(JsonObject result) {
+        return CompletableFuture.completedFuture(null);
+    }
+
+    @Override
     public String describe() {
         return "stub";
     }

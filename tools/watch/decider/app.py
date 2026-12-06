@@ -3,6 +3,7 @@
     POST /checkpoint   checkpoint JSON -> {"verdict": {...}, "next_check": {...}, "model": "..."}
     POST /v1/decide    any plugin: {"client", "priority": "normal"|"low", "state", "questions"} -> answers
     POST /escalate     an escalated case (checkpoint, answer, recording) -> stored for the renderer and bot
+    POST /commands/result   the plugin ran a command (e.g. a ban): {"id", "case", "ok", "detail"}
     GET  /commands?server=survival   staff commands waiting for that server (then cleared)
     GET  /health       no token needed
 
@@ -50,8 +51,35 @@ class Store:
     def save_case(self, case_id: str, case: dict) -> Path:
         path = self.root / "cases" / f"{case_id}.json"
         with self._lock:
-            path.write_text(json.dumps(case), encoding="utf-8")
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(case), encoding="utf-8")
+            tmp.replace(path)
         return path
+
+    def has_case(self, case_id: str) -> bool:
+        return bool(SAFE_ID.match(case_id)) and (self.root / "cases" / f"{case_id}.json").exists()
+
+    def load_case(self, case_id: str) -> dict:
+        if not SAFE_ID.match(case_id):
+            raise ValueError("bad case id")
+        with self._lock:
+            return json.loads((self.root / "cases" / f"{case_id}.json").read_text(encoding="utf-8"))
+
+    def case_ids(self, status: str | None = None) -> list:
+        """Case ids, oldest first, optionally only those with this status."""
+        with self._lock:
+            paths = sorted((self.root / "cases").glob("*.json"), key=lambda p: p.stat().st_mtime)
+        out = []
+        for p in paths:
+            if status is None:
+                out.append(p.stem)
+                continue
+            try:
+                if json.loads(p.read_text(encoding="utf-8")).get("status") == status:
+                    out.append(p.stem)
+            except (OSError, ValueError):
+                continue
+        return out
 
     def staff_history(self, uuid: str) -> dict | None:
         path = self.root / "labels.jsonl"
@@ -90,6 +118,7 @@ class Decider:
         self.engine = engine
         self.store = store
         self.scheduler = Scheduler(engine)
+        self.review = None  # set by main(): review.Review
 
     def checkpoint(self, cp: dict) -> dict:
         state = prompt.state(cp, self.store.staff_history(str(cp.get("uuid", ""))))
@@ -138,6 +167,8 @@ class Decider:
         case_id = str(cp.get("id", ""))
         if not SAFE_ID.match(case_id):
             raise ValueError("bad case id")
+        if self.store.has_case(case_id):
+            return {"case": case_id, "duplicate": True}
         case["received"] = int(time.time() * 1000)
         case["status"] = "new"
         self.store.save_case(case_id, case)
@@ -243,6 +274,10 @@ def make_handler(decider: Decider, token: str):
                     return self._send(200, decider.generic(body))
                 if self.path == "/escalate":
                     return self._send(200, decider.escalate(body))
+                if self.path == "/commands/result":
+                    decider.store.append("command-results.jsonl", body)
+                    case = decider.review.command_result(body) if decider.review else None
+                    return self._send(200, {"case": case})
                 self._send(404, {"error": "not found"})
             except Busy as e:
                 self._send(429, {"error": str(e)})
@@ -261,6 +296,24 @@ def main():
         sys.exit("WATCH_TOKEN must be set (16+ characters)")
     store = Store(Path(os.environ.get("WATCH_DATA", "data")))
     decider = Decider(engines.load(os.environ.get("WATCH_MODEL_DIR")), store)
+    import review as reviews
+    from render import render
+    decider.review = reviews.Review(store, decider.scheduler, render)
+
+    def render_loop():
+        while True:
+            try:
+                decider.review.process_new()
+            except Exception as e:
+                print(f"review: render loop error {e!r}", file=sys.stderr)
+            time.sleep(10)
+
+    threading.Thread(target=render_loop, name="render", daemon=True).start()
+    if os.environ.get("DISCORD_TOKEN_FILE") and Path(os.environ["DISCORD_TOKEN_FILE"]).is_file():
+        import discord_bot
+        discord_bot.start(decider.review, store)
+    else:
+        print("decider: no Discord token, the review bot is off (clips stay in data/cases)", file=sys.stderr)
     port = int(os.environ.get("WATCH_PORT", "8765"))
     server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(decider, token))
     print(f"decider: listening on {port} with {decider.engine.name}", file=sys.stderr)

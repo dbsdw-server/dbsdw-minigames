@@ -8,11 +8,18 @@ set -eu
 IMAGE=${IMAGE:-dbsdw-watch:0.1}
 TOKEN_FILE=/opt/dbsdw-watch/token
 [ -s "$TOKEN_FILE" ] || { umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$TOKEN_FILE"; }
+# The review bot starts only when /opt/dbsdw-watch/discord-token exists (mode 600) and discord.env sets
+# DISCORD_CHANNEL_ID (and optionally DISCORD_STAFF_ROLE_ID, WATCH_BAN_DURATION, WATCH_BAN_REASON).
+# Staff who may press the buttons: /opt/dbsdw-watch/data/staff.json {"<discord user id>": "<minecraft name>"}.
+BOT=""
+if [ -s /opt/dbsdw-watch/discord-token ] && [ -s /opt/dbsdw-watch/discord.env ]; then
+  BOT="--env-file /opt/dbsdw-watch/discord.env -e DISCORD_TOKEN_FILE=/run/discord-token -v /opt/dbsdw-watch/discord-token:/run/discord-token:ro"
+fi
 docker rm -f dbsdw-watch >/dev/null 2>&1 || true
 docker run -d --name dbsdw-watch --restart unless-stopped \
   --memory 900m --memory-swap 900m --cpus 2 --cpu-shares 256 --pids-limit 128 \
   --network pterodactyl_nw \
   -e WATCH_TOKEN="$(cat "$TOKEN_FILE")" -e WATCH_THREADS=2 \
-  -v /opt/dbsdw-watch/model:/model:ro -v /opt/dbsdw-watch/data:/data \
+  -v /opt/dbsdw-watch/model:/model:ro -v /opt/dbsdw-watch/data:/data $BOT \
   "$IMAGE"
 echo "decider started; plugin url: http://dbsdw-watch:8765/"

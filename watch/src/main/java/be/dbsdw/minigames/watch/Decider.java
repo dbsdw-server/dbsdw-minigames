@@ -17,6 +17,9 @@ public interface Decider {
     /** A decision for another plugin: the {@code /v1/decide} request and response bodies. */
     CompletableFuture<JsonObject> generic(JsonObject request);
 
+    /** Reports what happened to a staff command (e.g. a ban): {@code {"id", "case", "ok", "detail"}}. */
+    CompletableFuture<Void> result(JsonObject result);
+
     /** A short label for logs and /watch status. */
     String describe();
 }

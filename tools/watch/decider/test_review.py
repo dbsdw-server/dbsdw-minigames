@@ -1,0 +1,152 @@
+import json
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+import app
+import clips
+import engine
+import review
+import scheduler
+
+STAFF = {"111": "MineBird3"}
+
+
+def recording(n=400, fast_from=200):
+    rec, x = [], 0.0
+    for i in range(n):
+        x += 0.9 if i >= fast_from else 0.2
+        attack = 1 if i % 50 == 0 else 0
+        rec.append([1000 + 50 * i, x, 64.0, 0.0, (i * 7) % 360, 0.0, 0.2, 0.0, 0.0, 1, attack, attack,
+                    4.2 if attack else 0, 0, 0])
+    return rec
+
+
+def case_body(rec=None):
+    rec = recording() if rec is None else rec
+    return {"checkpoint": {"id": "survival-abcd1234-7", "server": "survival", "uuid": "u-1", "player": "Speedy",
+                           "summary": {"flags": 9, "checks": {"Speed B": {"count": 9, "max_vl": 12, "punish_vl": 20,
+                                                                          "category": "movement"}},
+                                       "ping_avg": 40, "brand": "vanilla", "speed_ratio_max": 1.9},
+                           "flags": [{"t": rec[300][0] if rec else 0, "check": "Speed B", "vl": 12}]},
+            "answer": {"false_alarm": 0.05, "real_cheat": 0.93, "unsure": 0.02}, "recording": rec}
+
+
+class ClipsTest(unittest.TestCase):
+    def test_windows_and_pick_prefer_the_flagged_fast_part(self):
+        rec = recording()
+        ws = clips.windows(rec, [rec[300][0]])
+        self.assertGreater(len(ws), 1)
+        w = ws[clips.fallback_pick(ws)]
+        self.assertTrue(w["start"] <= 300 < w["end"])
+        self.assertIn("faster than sprinting", w["summary"])
+
+    def test_yaw_delta_wraps(self):
+        self.assertAlmostEqual(clips.yaw_delta(350, 10), 20)
+        self.assertAlmostEqual(clips.yaw_delta(10, 350), -20)
+
+
+class ReviewTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.store = app.Store(Path(self.dir.name))
+        self.rendered = []
+
+        def fake_render(rec, flags, caption, out):
+            self.rendered.append((len(rec), caption))
+            out.write_bytes(b"mp4")
+            return out
+
+        self.review = review.Review(self.store, scheduler.Scheduler(engine.FakeEngine()), fake_render,
+                                    staff=dict(STAFF), ban_duration="30d", mem=lambda: 4000)
+        self.decider = app.Decider(engine.FakeEngine(), self.store)
+        self.decider.review = self.review
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_new_case_is_rendered_once(self):
+        self.decider.escalate(case_body())
+        self.assertEqual(self.decider.escalate(case_body()).get("duplicate"), True)
+        self.assertEqual(self.review.process_new(), 1)
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual(case["status"], "rendered")
+        self.assertEqual(case["clip"], "survival-abcd1234-7.mp4")
+        self.assertLessEqual(self.rendered[0][0], clips.WINDOW_TICKS)
+        self.assertIn("Speedy", self.rendered[0][1][0])
+        self.assertEqual(self.review.process_new(), 0)
+
+    def test_low_memory_postpones_rendering(self):
+        self.review.mem = lambda: 100
+        self.decider.escalate(case_body())
+        self.assertEqual(self.review.process_new(), 0)
+        self.assertEqual(self.store.load_case("survival-abcd1234-7")["status"], "new")
+
+    def test_case_without_recording_still_reaches_staff(self):
+        self.decider.escalate(case_body(rec=[]))
+        self.review.process_new()
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual(case["status"], "rendered")
+        self.assertIn("no recording", case["clip_error"])
+
+    def test_approve_queues_ban_in_staff_name_and_labels(self):
+        self.decider.escalate(case_body())
+        case = self.review.approve("survival-abcd1234-7", "111")
+        self.assertEqual(case["status"], "approved")
+        cmd = self.store.pop_commands("survival")[0]
+        self.assertEqual((cmd["type"], cmd["player"], cmd["staff"], cmd["duration"]),
+                         ("ban", "Speedy", "MineBird3", "30d"))
+        self.assertIn("survival-abcd1234-7", cmd["reason"])
+        labels = (Path(self.dir.name) / "labels.jsonl").read_text()
+        self.assertIn('"label":"approved"', labels)
+        # a second approve does not ban twice
+        self.review.approve("survival-abcd1234-7", "111")
+        self.assertEqual(self.store.pop_commands("survival"), [])
+        # the plugin's result lands on the case
+        self.assertEqual(self.review.command_result({"id": cmd["id"], "case": cmd["case"], "ok": True}),
+                         "survival-abcd1234-7")
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual(case["ban"]["state"], "done")
+        self.assertTrue(case["needs_update"])
+        self.assertIn("ban done", review.embed_fields(case)["footer"])
+
+    def test_strangers_cannot_act(self):
+        self.decider.escalate(case_body())
+        for act in (self.review.approve, self.review.deny, self.review.more_info):
+            with self.assertRaises(PermissionError):
+                act("survival-abcd1234-7", "999")
+        self.assertEqual(self.store.pop_commands("survival"), [])
+        self.assertIn("refused", (Path(self.dir.name) / "review-log.jsonl").read_text())
+
+    def test_deny_labels_false_alarm_and_more_info_watches_closely(self):
+        self.decider.escalate(case_body())
+        self.review.more_info("survival-abcd1234-7", "111")
+        cmd = self.store.pop_commands("survival")[0]
+        self.assertEqual((cmd["type"], cmd["level"], cmd["uuid"]), ("level", "close", "u-1"))
+        case = self.review.deny("survival-abcd1234-7", "111")
+        self.assertEqual(case["status"], "denied")
+        self.assertIn("false alarm", review.embed_fields(case)["footer"])
+        self.assertEqual(self.store.staff_history("u-1"), {"approved": 0, "denied": 1})
+
+    def test_bad_ban_duration_is_refused(self):
+        with self.assertRaises(ValueError):
+            review.Review(self.store, None, None, staff={}, ban_duration="30 days")
+
+
+@unittest.skipUnless(__import__("importlib").util.find_spec("PIL"), "Pillow not installed")
+class RenderTest(unittest.TestCase):
+    def test_real_clip(self):
+        import render
+        rec = recording(240, 100)
+        with tempfile.TemporaryDirectory() as d:
+            out = render.render(rec, [rec[150][0]], ["Speedy on survival · real cheat 93%", "Speed B VL 12/20"],
+                                Path(d) / "c.mp4")
+            size = out.stat().st_size
+            self.assertGreater(size, 10_000)
+            self.assertLess(size, 8_000_000)
+            render.Clip(rec, [rec[150][0]], ["a", "b"]).frame(150).save(Path(d) / "f.png")
+
+
+if __name__ == "__main__":
+    unittest.main()

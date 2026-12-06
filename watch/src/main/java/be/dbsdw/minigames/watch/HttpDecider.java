@@ -58,6 +58,11 @@ public final class HttpDecider implements Decider {
     }
 
     @Override
+    public CompletableFuture<Void> result(JsonObject result) {
+        return post("commands/result", result).thenApply(body -> null);
+    }
+
+    @Override
     public String describe() {
         return base.toString();
     }
