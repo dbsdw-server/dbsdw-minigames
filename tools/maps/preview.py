@@ -87,6 +87,7 @@ COLORS = {
     "crying_obsidian": (50, 15, 90), "end_rod": (245, 235, 230), "cracked_deepslate_tiles": (52, 52, 53),
     "polished_deepslate": (72, 73, 73), "hanging_roots": (161, 115, 92), "coal_ore": (106, 106, 105), "iron_ore": (136, 129, 123),
     "copper_ore": (125, 126, 120), "rail": (126, 112, 89), "light": (255, 255, 200),
+    "magenta_concrete": (255, 0, 255),
 }
 
 FALLBACK = [

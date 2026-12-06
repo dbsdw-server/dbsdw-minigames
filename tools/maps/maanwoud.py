@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Grad, Pal, fbm, h3
+from mcbuild import Canvas, Grad, Pal, centre_blend, fbm, h3
 from woudfront import poly_dist, rect_dist, seg_dist
 
 WORLD = "world"
@@ -102,7 +102,7 @@ def flatness(x, z):
     return max(0.0, min(1.0, f))
 
 
-def height(x, z):
+def _height(x, z):
     n = (fbm(x, z, 34, SEED) - 0.5) * 11
     p = min(poly_dist(x, z, q) for q in PATHS)
     n *= 0.45 + 0.55 * min(1, p / 9)
@@ -111,7 +111,15 @@ def height(x, z):
     if d < HOLLOW[2]:
         n = n * (d / HOLLOW[2]) - 5 * (1 - (d / HOLLOW[2]) ** 2)
     edge = min(x, z, SZ - 1 - z)
-    return G + round(n + max(0, 7 - edge) * 0.9)
+    return n + max(0, 7 - edge) * 0.9
+
+
+_smooth_height = centre_blend(_height, SX, SZ)
+
+
+def height(x, z):
+    """Ground height; blended at the centre line so the turned east half meets it without a step."""
+    return G + round(_smooth_height(x, z))
 
 
 def terrain(c: Canvas):
@@ -339,8 +347,8 @@ def giant_tree(c: Canvas, cx, cz, seed):
         L = 8 + h3(cx, k, cz, seed + 1) * 4
         y0, y1 = DECK + 8 + k % 3, DECK + 13 + (k % 3) * 2
         ex, ez = cx + L * math.cos(a), cz + L * math.sin(a)
-        c.line(cx, y0, cz, round(ex), y1, round(ez), "dark_oak_wood[axis=y]")
-        c.line(cx, y0 + 1, cz, round(ex), y1 + 1, round(ez), "dark_oak_wood[axis=y]")
+        c.beam(cx, y0, cz, round(ex), y1, round(ez), "dark_oak_wood[axis=y]")
+        c.beam(cx, y0 + 1, cz, round(ex), y1 + 1, round(ez), "dark_oak_wood[axis=y]")
         c.blob(ex, y1 + 1, ez, 6.5, 3.8, 6.5, CANOPY, rough=0.3, seed=seed + k)
         c.set(round(ex), y1 - 2, round(ez), "shroomlight")
         c.set(round(ex), y1 - 1, round(ez), "dark_oak_wood[axis=y]")
@@ -629,8 +637,9 @@ def P_full(c, x, y, z):
 def build():
     c = CANVAS
     c.b.clear()
+    c.allowed.clear()
+    c.will_rotate = True   # trees and props must stay in the west half (it is turned onto the east)
     terrain(c)
-    forest(c)
     temple(c)
     crypt(c)
     for i, (x, z) in enumerate(TREES):
@@ -645,6 +654,7 @@ def build():
         stone_arch(c, x, z, along)
     footbridges(c)
     spawn_cover(c)
+    forest(c)
     ground_cover(c)
     c.rotate_west_half()
     c.drop_floating()

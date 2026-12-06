@@ -1001,6 +1001,8 @@ def border(c: Canvas):
 def build():
     c = CANVAS
     c.b.clear()
+    c.allowed.clear()
+    c.will_rotate = True   # trees and props must stay in the west half (it is turned onto the east)
     terrain(c)
     boardwalks(c)
     footbridges(c)
@@ -1016,4 +1018,5 @@ def build():
     c.rotate_west_half()
     c.drop_floating()
     border(c)
+    c.drop_floating()       # leaves cut off by the barrier columns
     c.fix_connections()

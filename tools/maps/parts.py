@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from mcbuild import Canvas, Pal, h3
+import trees
 
 LEAF = "[persistent=true]"
 
@@ -17,48 +18,25 @@ def leaves(kind):
 
 
 def oak(c: Canvas, x, y, z, height=5, r=2.6, kind="oak", seed=0):
-    """Round broadleaf tree: trunk with a couple of side branches and a lumpy two-blob canopy."""
-    log = f"{kind}_log[axis=y]"
-    for i in range(height):
-        c.set(x, y + i, z, log)
-    top = y + height
-    leaf = Pal((leaves(kind), 6), (leaves("azalea" if kind == "oak" else kind), 1), seed=seed)
-    c.blob(x, top - 0.5, z, r, r * 0.75, r, leaf, rough=0.35, seed=seed)
-    ox = 1 if h3(x, 0, z, seed) > 0.5 else -1
-    oz = 1 if h3(z, 1, x, seed) > 0.5 else -1
-    c.blob(x + ox * r * 0.6, top - 1.2, z + oz * r * 0.5, r * 0.7, r * 0.55, r * 0.7, leaf, rough=0.4, seed=seed + 3)
-    # branches poking out of the canopy read as depth
-    c.set(x + ox, top - 2, z, f"{kind}_log[axis=x]")
-    c.set(x, top - 1, z + oz, f"{kind}_log[axis=z]")
-    for i in range(height - 1, height + 1):
-        c.set(x, y + i, z, log)
+    """Broadleaf tree (trees.py does the shape and the checks). kind: oak, cherry, dark_oak, pale_oak,
+    jungle, mangrove, acacia, birch. Returns False when it does not fit."""
+    k = kind if kind in trees.KINDS else "oak"
+    size = max(0.7, min(1.6, (height / 5 + r / 2.8) / 2))
+    return trees.plant(c, k, x, z, y=y, size=size, seed=seed)
 
 
 def spruce(c: Canvas, x, y, z, height=9, seed=0):
-    """Conifer: stacked rings that shrink upward with a ragged edge."""
-    for i in range(height):
-        c.set(x, y + i, z, "spruce_log[axis=y]")
-    leaf = leaves("spruce")
-    ring_start = 2
-    for i in range(ring_start, height + 1):
-        t = (i - ring_start) / max(1, height - ring_start)
-        r = (1 - t) * 3.0 + 0.6
-        if (i % 2) == 1:
-            r -= 0.8
-        c.disc(x, y + i, z, max(0.6, r), leaf,
-               cond=lambda a, b, d: c.empty(a, b, d) and h3(a, b, d, seed) > 0.12)
-    c.set(x, y + height + 1, z, leaf)
+    return trees.plant(c, "spruce", x, z, y=y, size=max(0.7, min(1.7, height / 11)), seed=seed)
 
 
 def birch(c: Canvas, x, y, z, height=6, seed=0):
-    for i in range(height):
-        c.set(x, y + i, z, "birch_log[axis=y]")
-    c.blob(x, y + height - 1, z, 1.9, 2.4, 1.9, leaves("birch"), rough=0.35, seed=seed)
-    c.set(x, y + height, z, "birch_log[axis=y]")
+    return trees.plant(c, "birch", x, z, y=y, size=max(0.7, min(1.5, height / 6.5)), seed=seed)
 
 
 def bush(c: Canvas, x, y, z, r=1.4, kind="oak", seed=0):
-    c.blob(x, y + 0.2, z, r, r * 0.8, r, Pal((leaves(kind), 4), (leaves("azalea"), 1), seed=seed), rough=0.4, seed=seed)
+    k = kind if kind in ("oak", "spruce", "birch", "dark_oak", "azalea", "jungle", "mangrove") else "oak"
+    s = trees._bush((seed or x * 31 + z) & 0xFFFF, max(0.7, min(1.5, r / 1.5)), leaf_kind=k)
+    return trees.place_shape(c, s, x, z, y=y)
 
 
 def boulder(c: Canvas, x, y, z, r=2.0, seed=0, mossy=True):

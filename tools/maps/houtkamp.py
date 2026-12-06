@@ -325,7 +325,7 @@ def cabins(c: Canvas):
                     c.set(wx, G + 2, z, "oak_log[axis=z]")
     # the hut is where the seekers wait: a bench along the wall and a lantern
     x1, z1, x2, z2 = HUT
-    c.set(x2 - 1, G + 3, z1 + 1, "lantern[hanging=false]")
+    c.set(x2 - 1, G + 2, z1 + 1, "lantern[hanging=false]")   # on the pumpkin
     c.set(x2 + 2, on_ground(c, x2 + 2, z1), z1, "crafting_table")
     c.set(x2 + 2, on_ground(c, x2 + 2, z1 + 1), z1 + 1, "composter[level=1]")
 

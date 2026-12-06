@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Grad, Pal, fbm, h3
+from mcbuild import Canvas, Grad, Pal, centre_blend, fbm, h3
 
 WORLD = "world"
 SX, SY, SZ = 150, 40, 100
@@ -79,7 +79,7 @@ def in_ford(z):
 # --------------------------------------------------------------------------- terrain
 
 
-def height(x, z):
+def _height(x, z):
     n = (fbm(x, z, 26, SEED) - 0.5) * 6
     flat = 0.0
     for r, k in ((FORT, 7), (RUIN, 5), (CABIN, 4)):
@@ -88,7 +88,15 @@ def height(x, z):
     flat = max(flat, 1 - min(1, abs(x - creek_x(z)) / 12))
     edge = min(x, z, SZ - 1 - z)
     rise = max(0, 6 - edge) * 0.8
-    return G + round(n * (1 - flat) + rise)
+    return n * (1 - flat) + rise
+
+
+_smooth_height = centre_blend(_height, SX, SZ)
+
+
+def height(x, z):
+    """Ground height; blended at the centre line so the turned east half meets it without a step."""
+    return G + round(_smooth_height(x, z))
 
 
 def terrain(c: Canvas):
@@ -211,7 +219,7 @@ def fort(c: Canvas):
             c.column(x2 + 1, z, G + 1, G + 5, "spruce_log[axis=y]")
         for z in range(a - 1, b + 2):
             c.set(x2 + 1, G + 5, z, "spruce_log[axis=z]")
-        c.set(x2 + 2, G + 4, a - 1, "lantern[hanging=false]")
+        c.set(x2 + 1, G + 4, a, "lantern[hanging=true]")     # under the lintel
     # flag podium, tents, supplies, tower
     fx, fy, fz = int(FLAGS[0][0]), int(FLAGS[0][1]), int(FLAGS[0][2])
     P.flag_podium(c, fx, fy, fz)
@@ -465,6 +473,8 @@ def border(c: Canvas):
 def build():
     c = CANVAS
     c.b.clear()
+    c.allowed.clear()
+    c.will_rotate = True   # trees and props must stay in the west half (it is turned onto the east)
     terrain(c)
     trench(c)
     creek_crossings(c)

@@ -29,14 +29,34 @@ EMIT = {"shroomlight": 15, "sea_lantern": 15, "lantern": 15, "cave_vines": 14, "
         "end_rod": 14, "crying_obsidian": 10}
 CROSS = ("cluster", "_bud", "vines", "fern", "short_grass", "blossom", "hanging_roots", "torch", "flower", "orchid", "bush",
          "dandelion", "poppy", "allium", "bluet", "sapling", "warped_roots")
-GREEN = ("short_grass", "fern", "lily_pad", "oak_leaves", "jungle_leaves")
+GREEN = ("short_grass", "fern", "lily_pad", "oak_leaves", "jungle_leaves", "vine", "tall_grass", "large_fern")
+# Foliage the game tints by kind (fixed colours) or by biome (a forest default here).
+TINT = {"birch_leaves": (0.50, 0.65, 0.33), "spruce_leaves": (0.38, 0.60, 0.38), "dark_oak_leaves": (0.45, 0.72, 0.28),
+        "acacia_leaves": (0.55, 0.72, 0.28), "mangrove_leaves": (0.57, 0.73, 0.24)}
 W, H, SS, FOV = 960, 600, 2, 85.0
 CUBE, PLANT, WATER, NONE = 0, 1, 2, 3
 
 
-def light_map(b):
-    """Block light: flood fill from every source (python dict of cells)."""
+def light_map(b, sky=None):
+    """Block light: flood fill from every source (python dict of cells). sky = (sx, sy, sz): open-air maps
+    also get sky light, 15 straight down each column until a full block or leaves (which let 13 through)."""
     lv, q = {}, deque()
+    if sky:
+        sx, sy, sz = sky
+        for x in range(sx):
+            for z in range(sz):
+                v = 15
+                for y in range(sy - 1, -1, -1):
+                    s = b.get((x, y, z))
+                    if s is not None and is_full(s):
+                        break
+                    if s is not None and s.split("[")[0].endswith("_leaves"):
+                        v -= 2
+                        if v <= 3:
+                            break
+                    if lv.get((x, y, z), 0) < v:
+                        lv[(x, y, z)] = v
+                        q.append((x, y, z))
     for p, s in b.items():
         name, props = parse(s)
         e = int(props.get("level", 15)) if name == "light" else EMIT.get(name, 0)
@@ -101,12 +121,12 @@ def material(state, tx):
     top = side if name.endswith("_wood") else tx.get([base + "_top", base, base + "_side"], state)
     if props.get("axis") in ("x", "z") and not name.endswith("_wood"):
         top = side
-    if name == "grass_block" or any(g == name for g in GREEN):
+    if name == "grass_block" or any(g == name for g in GREEN) or name in TINT:
         for t in {top} if name == "grass_block" else {top, side}:
             im = tx.data[t]
             on = im[im[..., 3] > 100]
             if len(on) and abs(on[:, 0].mean() - on[:, 1].mean()) < 4:          # a grey texture the game tints
-                im[..., :3] *= np.array([0.50, 0.78, 0.32], dtype=np.float32)
+                im[..., :3] *= np.array(TINT.get(name, (0.50, 0.78, 0.32)), dtype=np.float32)
     e = 0 if name.startswith("cave_vines") and not lit else EMIT.get(name, 0)
     box = (0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
     if any(k in name for k in CROSS) and "block" not in name:
@@ -170,7 +190,7 @@ def _light(lv, full, x, y, z):
 
 
 @njit(parallel=True, cache=True)
-def _render(vox, lv, full, shape, box, top, side, emit, tex, eye, f, r, u, w, h, k):
+def _render(vox, lv, full, shape, box, top, side, emit, tex, eye, f, r, u, w, h, k, sky):
     out = np.zeros((h, w, 3), dtype=np.float32)
     for j in prange(h):
         for i in range(w):
@@ -186,6 +206,7 @@ def _render(vox, lv, full, shape, box, top, side, emit, tex, eye, f, r, u, w, h,
                 st[q] = 1 if d[q] > 0 else -1
                 dl[q] = abs(1 / d[q])
                 tm[q] = ((p[q] + (1 if d[q] > 0 else 0)) - eye[q]) / d[q]
+            hit = False
             for _ in range(420):
                 if not (0 <= p[0] < vox.shape[0] and 0 <= p[1] < vox.shape[1] and 0 <= p[2] < vox.shape[2]):
                     break
@@ -232,11 +253,14 @@ def _render(vox, lv, full, shape, box, top, side, emit, tex, eye, f, r, u, w, h,
                                     b *= 0.6 if ax == 0 else 0.8 if ax == 2 else (1.0 if d[1] < 0 else 0.5)
                                 for q in range(3):
                                     out[j, i, q] = c[q] * b
+                                hit = True
                                 break
                 axis = 0 if tm[0] < tm[1] and tm[0] < tm[2] else (1 if tm[1] < tm[2] else 2)
                 t = tm[axis]
                 tm[axis] += dl[axis]
                 p[axis] += st[axis]
+            if sky and not hit:
+                out[j, i, 0], out[j, i, 1], out[j, i, 2] = 150 + 40 * v, 185 + 30 * v, 235.0
             if tint > 0:
                 out[j, i, 0] = out[j, i, 0] * (1 - tint) + 40 * tint
                 out[j, i, 1] = out[j, i, 1] * (1 - tint) + 85 * tint
@@ -245,7 +269,7 @@ def _render(vox, lv, full, shape, box, top, side, emit, tex, eye, f, r, u, w, h,
 
 
 class Scene:
-    def __init__(self, c):
+    def __init__(self, c, sky=False):
         self.vox = np.zeros((c.sx, c.sy, c.sz), dtype=np.int32)
         self.lv = np.zeros_like(self.vox, dtype=np.float32)
         self.full = np.zeros_like(self.vox, dtype=np.bool_)
@@ -257,7 +281,8 @@ class Scene:
                 mats.append(material(s, tx))
             self.vox[p] = ids[s]
             self.full[p] = is_full(s)
-        for p, v in light_map(c.b).items():
+        self.sky = bool(sky)
+        for p, v in light_map(c.b, (c.sx, c.sy, c.sz) if sky else None).items():
             if c.inside(*p):
                 self.lv[p] = v
         self.shape = np.array([m[0] for m in mats])
@@ -271,7 +296,7 @@ class Scene:
         r = np.array([-f[2], 0.0, f[0]]) / math.hypot(f[0], f[2])
         u = np.cross(r, f)
         im = _render(self.vox, self.lv, self.full, self.shape, self.box, self.top, self.side, self.emit, self.tex,
-                     np.array([ex, ey, ez], dtype=np.float64), f, r, u, W * SS, H * SS, math.tan(math.radians(FOV / 2)))
+                     np.array([ex, ey, ez], dtype=np.float64), f, r, u, W * SS, H * SS, math.tan(math.radians(FOV / 2)), self.sky)
         im = im.reshape(H, SS, W, SS, 3).mean(axis=(1, 3))
         Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(path)
 
@@ -281,8 +306,8 @@ def main():
     out = sys.argv[2]
     os.makedirs(out, exist_ok=True)
     m.build()
-    scene = Scene(m.CANVAS)
-    for name in sys.argv[3:] or m.VIEWS:
+    scene = Scene(m.CANVAS, sky=getattr(m, "SKY", True) and "--dark" not in sys.argv)
+    for name in [a for a in sys.argv[3:] if not a.startswith("--")] or m.VIEWS:
         scene.view(os.path.join(out, f"eye_{name}.png"), *m.VIEWS[name])
         print("eye", name)
 

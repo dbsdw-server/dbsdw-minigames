@@ -185,6 +185,8 @@ def is_solid(state: str | None) -> bool:
         return True
     if name == "light":
         return False
+    if name.endswith("_leaves"):
+        return True     # flowering_azalea_leaves is not a flower
     return not any(k in name for k in soft)
 
 
@@ -200,6 +202,24 @@ def _family(name: str) -> str | None:
     return None
 
 
+def centre_blend(fn, sx, sz, band=12):
+    """For an arena that will be rotated (rotate_west_half): wrap a height function (float result) so
+    the west half meets its turned copy without a step. Within `band` columns of the centre line the
+    height fades into the mean of (x, z) and (x, sz-1-z); on the last west column both are equal, which
+    is exactly where the turned east half touches it."""
+    half = sx // 2
+
+    def h(x, z):
+        v = fn(x, z)
+        k = (half - 1 - x)
+        if 0 <= k < band:
+            w = 1 - k / band
+            w = w * w * (3 - 2 * w)
+            v = v * (1 - w) + (v + fn(x, sz - 1 - z)) / 2 * w
+        return v
+    return h
+
+
 # --------------------------------------------------------------------------- canvas
 
 
@@ -211,6 +231,16 @@ class Canvas:
         self.sx, self.sy, self.sz = sx, sy, sz
         self.seed = seed
         self.b: dict[tuple[int, int, int], str] = {}
+        # Boxes where the lint accepts a finding on purpose: (x1, y1, z1, x2, y2, z2, checks, why).
+        self.allowed: list[tuple] = []
+        self.rotated = False
+        self.will_rotate = False   # set by arenas before building: keeps trees out of the east half
+
+    def allow(self, x1, y1, z1, x2, y2, z2, why, checks=("floating", "support")):
+        """Tell the lint a fault in this box is meant (a floating cauldron, an island in the sky).
+        Rotated along with the west half. `why` shows up in the report."""
+        self.allowed.append((min(x1, x2), min(y1, y2), min(z1, z2), max(x1, x2), max(y1, y2), max(z1, z2),
+                             tuple(checks), why))
 
     # basic access
     def inside(self, x, y, z):
@@ -241,8 +271,13 @@ class Canvas:
         return y
 
     def top_solid(self, x, z) -> int:
+        """Highest full block that is not leaves: props placed at top_solid + 1 stand on the ground or a
+        building, never on a tree crown."""
         y = self.sy - 1
-        while y >= 0 and not is_full(self.b.get((x, y, z))):
+        while y >= 0:
+            s = self.b.get((x, y, z))
+            if is_full(s) and "_leaves" not in s:
+                return y
             y -= 1
         return y
 
@@ -268,6 +303,22 @@ class Canvas:
         for i in range(n + 1):
             t = i / n
             self.set(round(x1 + (x2 - x1) * t), round(y1 + (y2 - y1) * t), round(z1 + (z2 - z1) * t), m)
+
+    def beam(self, x1, y1, z1, x2, y2, z2, m):
+        """Like line, but every step is face-connected (branches, braces, roots): blocks never meet
+        only at an edge or corner, so nothing hangs by a corner and drop_floating keeps it whole."""
+        n = max(abs(x2 - x1), abs(y2 - y1), abs(z2 - z1), 1)
+        prev = (round(x1), round(y1), round(z1))
+        self.set(*prev, m)
+        for i in range(1, n + 1):
+            t = i / n
+            p = (round(x1 + (x2 - x1) * t), round(y1 + (y2 - y1) * t), round(z1 + (z2 - z1) * t))
+            cur = list(prev)
+            for k in (0, 2, 1):
+                if p[k] != cur[k]:
+                    cur[k] = p[k]
+                    self.set(*cur, m)
+            prev = p
 
     def disc(self, cx, y, cz, r, m, cond=None):
         ri = int(math.ceil(r))
@@ -300,12 +351,21 @@ class Canvas:
         self.b = {k: v.replace(TEAM, "red_") for k, v in west.items()}
         for (x, y, z), s in west.items():
             self.b[(self.sx - 1 - x, y, self.sz - 1 - z)] = rot180(s).replace(TEAM, "blue_")
+        for a in list(self.allowed):
+            x1, y1, z1, x2, y2, z2, checks, why = a
+            if x1 < half:
+                self.allowed.append((self.sx - 1 - x2, y1, self.sz - 1 - z2, self.sx - 1 - x1, y2,
+                                     self.sz - 1 - z1, checks, why))
+        self.rotated = True
 
     def drop_floating(self, max_size=60, keep=("barrier",)):
         """Remove small groups of blocks that do not touch the ground through other blocks
         (sandbags over a dip, loose bits of a ruin, stray leaves). Returns how many groups."""
         from collections import deque
-        b = {k: v for k, v in self.b.items() if not any(s in v for s in keep)}
+        # soft blocks (plants, hanging moss, vines) do not hold anything up: a leaf touching only a
+        # strand of hanging moss is still floating
+        b = {k: v for k, v in self.b.items() if not any(s in v for s in keep)
+             and (is_solid(v) or "mangrove_roots" in v)}
         steps = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
         seen = {k for k in b if k[1] == 0}
         q = deque(seen)
@@ -336,7 +396,65 @@ class Canvas:
                 for p in group:
                     self.b.pop(p, None)
                 dropped += 1
+        self.settle_plants()
         return dropped
+
+    PLANTS = ("short_grass", "fern", "dandelion", "poppy", "tulip", "daisy", "allium", "orchid", "bluet",
+              "cornflower", "lily_of_the_valley", "petals", "wildflowers", "leaf_litter", "dry_grass",
+              "dead_bush", "sapling", "mushroom", "torchflower", "eyeblossom")
+    SOILS = ("grass_block", "dirt", "podzol", "moss_block", "mud", "mycelium", "rooted_dirt", "coarse_dirt",
+             "pale_moss_block", "farmland", "sand", "red_sand", "terracotta", "suspicious_sand", "gravel",
+             "clay", "packed_mud", "muddy_mangrove_roots", "dirt_path")
+    ATTACHED = ("amethyst_cluster", "amethyst_bud", "glow_lichen", "vine", "sculk_vein", "resin_clump")
+
+    def settle_plants(self):
+        """A small plant over air (its ground was dug away or it was placed at the wrong height) drops
+        to the ground below when that is soil, otherwise it goes. Tall plants keep their two halves."""
+        moved = 0
+        for (x, y, z), s in sorted(self.b.items(), key=lambda kv: kv[0][1]):
+            name = parse(s)[0]
+            if name.endswith(("_block", "_stem", "_leaves")) or not any(k in name for k in self.PLANTS):
+                continue
+            if "half=upper" in s:
+                continue
+            below = self.b.get((x, y - 1, z))
+            if below is not None:
+                bn = parse(below)[0]
+                # on stone, planks or a wall a plant pops off at the first block update
+                if not (bn.endswith("_leaves") or "carpet" in bn or any(bn == k or bn.endswith(k) for k in self.SOILS)):
+                    self.b.pop((x, y, z), None)
+                    if "half=lower" in s:
+                        self.b.pop((x, y + 1, z), None)
+                    moved += 1
+                continue
+            self.b.pop((x, y, z), None)
+            moved += 1
+            if "half=lower" in s:
+                self.b.pop((x, y + 1, z), None)
+                continue
+            g = y - 1
+            while g > 0 and (x, g, z) not in self.b:
+                g -= 1
+            if parse(self.b.get((x, g, z), "air"))[0] in self.SOILS and (x, g + 1, z) not in self.b:
+                self.b[(x, g + 1, z)] = s
+        # crystals, lichen and vines that touch nothing
+        for (x, y, z), s in list(self.b.items()):
+            if any(k in s for k in self.ATTACHED) and not any(
+                    (x + a, y + b, z + d) in self.b for a, b, d in
+                    ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
+                self.b.pop((x, y, z), None)
+                moved += 1
+        # hanging plants whose block above is gone (top down, so whole strands go)
+        for (x, y, z), s in sorted(self.b.items(), key=lambda kv: -kv[0][1]):
+            name = parse(s)[0]
+            if name in self.HANGING or (name == "mangrove_propagule" and "hanging=true" in s):
+                if (x, y + 1, z) not in self.b:
+                    self.b.pop((x, y, z), None)
+                    moved += 1
+        return moved
+
+    HANGING = ("pale_hanging_moss", "hanging_roots", "spore_blossom", "cave_vines", "cave_vines_plant",
+               "weeping_vines", "weeping_vines_plant")
 
     def fix_connections(self):
         """Fences, panes and walls get their side states from their neighbours (fills run in

@@ -835,13 +835,14 @@ def barracks(c: Canvas):
     c.set(fx, G + 1, fz, "campfire[lit=true,signal_fire=false,facing=north,waterlogged=false]")
     bench(c, fx - 1, G + 1, fz - 2, "x", 3)
     bench(c, fx - 1, G + 1, fz + 2, "x", 3)
-    # laundry line between two posts
+    # laundry line between two posts: cloth (carpet) folded over the rail; a banner under a fence
+    # would pop off at the first block update
     for x in (x2 - 8, x2 - 2):
         c.column(x, z2 - 1, G + 1, G + 3, "spruce_log[axis=y]")
     for x in range(x2 - 7, x2 - 2):
         c.set(x, G + 3, z2 - 1, "spruce_fence")
         if x % 2:
-            c.set(x, G + 2, z2 - 1, Pal("white_banner[rotation=0]", "light_gray_banner[rotation=0]", seed=x))
+            c.set(x, G + 4, z2 - 1, Pal("white_carpet", "light_gray_carpet", seed=x))
     P.lamp_post(c, x1 + 18, G + 1, z1 + 9, height=3)
     P.lamp_post(c, x1 + 2, G + 1, z1 + 9, height=3)
 
@@ -1145,8 +1146,8 @@ def build():
     barracks(c)
     depot(c)
     motor_pool(c)
-    woods(c)
     gate(c)
+    woods(c)
     ground_cover(c)
     tall_grass_fix(c)
     clear_spawn(c)

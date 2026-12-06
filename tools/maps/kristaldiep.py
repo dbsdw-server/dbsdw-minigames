@@ -1085,6 +1085,8 @@ def spawn_marks(c: Canvas):
 def build():
     c = CANVAS
     c.b.clear()
+    c.allowed.clear()
+    c.will_rotate = True   # trees and props must stay in the west half (it is turned onto the east)
     air = carve()
     rock(c, air)
     gallery(c)
