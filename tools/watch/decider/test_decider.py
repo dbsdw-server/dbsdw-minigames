@@ -38,6 +38,25 @@ class PromptTest(unittest.TestCase):
         self.assertEqual(list(q["criteria"]), ["1", "2"])
 
 
+class FloorTest(unittest.TestCase):
+    def test_clear_cheat_is_watched_closely_even_if_next_check_is_flat(self):
+        n = app.floor_next_check({"false_alarm": 0.16, "real_cheat": 0.71, "unsure": 0.13},
+                                 {"rest": 0.300, "normal": 0.123, "alert": 0.279, "close": 0.299})
+        self.assertEqual(max(n, key=n.get), "close")
+        self.assertAlmostEqual(sum(n.values()), 1.0)
+
+    def test_false_alarm_keeps_the_model_choice(self):
+        nc = {"rest": 0.4, "normal": 0.3, "alert": 0.2, "close": 0.1}
+        out = app.floor_next_check({"false_alarm": 0.7, "real_cheat": 0.1, "unsure": 0.2}, nc)
+        for k, v in nc.items():
+            self.assertAlmostEqual(out[k], v)
+
+    def test_unsure_goes_at_least_to_alert(self):
+        n = app.floor_next_check({"false_alarm": 0.2, "real_cheat": 0.2, "unsure": 0.6},
+                                 {"rest": 0.7, "normal": 0.3, "alert": 0.0, "close": 0.0})
+        self.assertEqual(max(n, key=n.get), "alert")
+
+
 class FakeEngineTest(unittest.TestCase):
     def test_excused_flags_are_false_alarms(self):
         out = engine.FakeEngine().decide(prompt.state(CHECKPOINT),
@@ -113,7 +132,7 @@ class ServerTest(unittest.TestCase):
     def test_generic_decide_rejects_bad_requests(self):
         bad = [
             {"client": "x", "state": "s", "questions": {}},
-            {"client": "x", "state": "s" * 7000, "questions": {"q": {"type": "noul", "instructions": "?"}}},
+            {"client": "x", "state": "s" * 3500, "questions": {"q": {"type": "noul", "instructions": "?"}}},
             {"client": "x", "state": "s", "priority": "checkpoint",
              "questions": {"q": {"type": "noul", "instructions": "?"}}},
             {"client": "x", "state": "s", "questions": {"q": {"type": "box", "instructions": "?"}}},

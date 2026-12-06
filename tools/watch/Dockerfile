@@ -17,6 +17,9 @@ RUN cmake -S llama.cpp -B llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHA
     && cmake --build llama.cpp/build -j 2 --target llama
 RUN curl -fsSL -o jev_score.cpp \
       "https://huggingface.co/chaoliangUNSW/Jev-Style-0.8B-Decision-v3-GGUF/resolve/$JEV_REV/jev_score.cpp" \
+    && grep -q "mp.n_gpu_layers = ngl;" jev_score.cpp \
+    # node1 RAM: no CPU weight repacking, so the weights stay mmapped file pages instead of a ~0.5 GB anon copy.
+    && sed -i 's/mp.n_gpu_layers = ngl;/mp.n_gpu_layers = ngl; mp.use_extra_bufts = false;/' jev_score.cpp \
     && LIB=$(dirname "$(find llama.cpp/build -name libllama.so | head -n1)") \
     && mkdir -p /out/lib && cp -a "$LIB"/*.so* /out/lib/ \
     && c++ -std=c++17 -O2 -Wall -Wno-unused-function -Illama.cpp/include -Illama.cpp/ggml/include -Illama.cpp/vendor \
@@ -29,7 +32,7 @@ COPY --from=scorer /out/lib /opt/jev/lib
 COPY --from=scorer /out/jev-score /opt/jev/jev-score
 COPY decider/ /app/
 COPY fetch-model.sh /app/
-ENV JEV_SCORE_BIN=/opt/jev/jev-score WATCH_MODEL_DIR=/model WATCH_DATA=/data PYTHONUNBUFFERED=1
+ENV LD_LIBRARY_PATH=/opt/jev/lib JEV_SCORE_BIN=/opt/jev/jev-score WATCH_MODEL_DIR=/model WATCH_DATA=/data PYTHONUNBUFFERED=1
 RUN useradd -u 10001 -m watch && mkdir -p /model /data && chown watch /model /data
 USER watch
 WORKDIR /app

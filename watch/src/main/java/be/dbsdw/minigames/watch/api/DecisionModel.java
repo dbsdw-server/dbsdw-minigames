@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
  *     .thenAccept(d -> log(d.answer("stay").yes()));
  * }</pre>
  * Rules: the answer comes back on an HTTP thread, never the server thread; hop to the right scheduler before
- * touching the world. The state is small (at most 6000 characters of JSON, about 1000 tokens): send numbers
+ * touching the world. The state is small (at most 3000 characters of JSON, about 800 tokens): send numbers
  * and short facts, not logs. At most 8 questions per call; they are answered in one pass. Anticheat
  * checkpoints always go first, then NORMAL, then LOW. No player data leaves our own hardware.
  */

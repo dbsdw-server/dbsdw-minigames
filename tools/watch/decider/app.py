@@ -28,8 +28,8 @@ from scheduler import Busy, Scheduler
 
 MAX_BODY = 4 * 1024 * 1024
 SAFE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
-# /v1/decide limits: the engine context is small (4096 tokens), so states stay short.
-MAX_STATE_CHARS = 6000
+# /v1/decide limits: the engine context is small (2048 tokens, about 1000 for the state), so states stay short.
+MAX_STATE_CHARS = 3000
 MAX_QUESTIONS = 8
 MAX_OPTIONS = 32
 MAX_TEXT = 400
@@ -96,11 +96,12 @@ class Decider:
         started = time.time()
         probs = self.scheduler.decide(state, {"verdict": prompt.VERDICT, "next_check": prompt.NEXT_CHECK},
                                       "checkpoint")
-        answer = {"verdict": probs["verdict"], "next_check": probs["next_check"], "model": self.engine.name}
+        next_check = floor_next_check(probs["verdict"], probs["next_check"])
+        answer = {"verdict": probs["verdict"], "next_check": next_check, "model": self.engine.name}
         self.store.append("decisions.jsonl", {
             "id": cp.get("id"), "time": cp.get("time"), "player": cp.get("player"), "uuid": cp.get("uuid"),
             "server": cp.get("server"), "answer": answer, "ms": round((time.time() - started) * 1000),
-            "state": state,
+            "state": state, "raw_next_check": probs["next_check"],
         })
         return answer
 
@@ -122,6 +123,9 @@ class Decider:
             raise ValueError(f"questions must map 1..{MAX_QUESTIONS} ids to questions")
         for qid, q in questions.items():
             check_question(qid, q)
+        total = sum(len(engines.option_names(q)) for q in questions.values())
+        if total > engines.MAX_TOTAL_OPTIONS:
+            raise ValueError(f"{total} options in all questions together; at most {engines.MAX_TOTAL_OPTIONS}")
         started = time.time()
         probs = self.scheduler.decide(state, questions, priority)
         answers = {qid: {"choice": max(p, key=p.get), "probabilities": p} for qid, p in probs.items()}
@@ -139,6 +143,25 @@ class Decider:
         self.store.save_case(case_id, case)
         print(f"decider: case {case_id} for {cp.get('player')} stored", file=sys.stderr)
         return {"case": case_id}
+
+
+LEVELS = ("rest", "normal", "alert", "close")
+
+
+def floor_next_check(verdict: dict, next_check: dict) -> dict:
+    """Keeps the watch level in line with the verdict. The small model's next_check can be nearly flat (on a
+    clear cheat it once put rest at 0.300 and close at 0.299), so levels below a floor set by the verdict get
+    no probability: real cheat >= 0.7 -> close, >= 0.4 -> alert, unsure on top -> at least alert."""
+    floor = 0
+    if verdict.get("real_cheat", 0) >= 0.7:
+        floor = 3
+    elif verdict.get("real_cheat", 0) >= 0.4 or max(verdict, key=verdict.get) == "unsure":
+        floor = 2
+    kept = {k: (v if LEVELS.index(k) >= floor else 0.0) for k, v in next_check.items() if k in LEVELS}
+    total = sum(kept.values())
+    if total <= 0:
+        return {k: (1.0 if LEVELS.index(k) == floor else 0.0) for k in LEVELS}
+    return {k: v / total for k, v in kept.items()}
 
 
 def check_question(qid: str, q) -> None:

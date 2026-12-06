@@ -52,7 +52,7 @@ model. Set `decider.url` and `decider.token` in its config.
 
 | | |
 |---|---|
-| state | string, object or array; at most 6000 characters as JSON (about 1000 tokens) |
+| state | string, object or array; at most 3000 characters as JSON (about 800 tokens) |
 | questions | 1 to 8 per call |
 | choice | 2 to 32 options, names up to 60 characters, descriptions up to 400 |
 | score | 2 to 10 levels, lowest first; answer keys `"0"` … `"n-1"` |

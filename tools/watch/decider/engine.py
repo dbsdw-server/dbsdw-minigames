@@ -8,9 +8,32 @@ from __future__ import annotations
 import importlib.util
 import math
 import os
+import subprocess
 import sys
 import threading
 from pathlib import Path
+
+# The runtime starts jev-score with --n-seq-max 17 and --n-outputs-max 256. The logits buffer alone is
+# n_outputs x vocab (248k) x 4 bytes = 254 MB at 256, which with the rest broke the 900 MB cap on node1.
+# One sequence per question plus the shared prefix, and one output per option, is all a call needs.
+MAX_QUESTIONS = 8
+MAX_TOTAL_OPTIONS = 48
+SCORER_LIMITS = {"--n-seq-max": str(MAX_QUESTIONS + 1), "--n-outputs-max": str(MAX_TOTAL_OPTIONS + 16)}
+
+
+class _CappedSubprocess:
+    """Stands in for the ``subprocess`` module inside the runtime and lowers the scorer's limits."""
+
+    def __getattr__(self, name):
+        return getattr(subprocess, name)
+
+    @staticmethod
+    def Popen(cmd, *args, **kwargs):
+        cmd = list(cmd)
+        for flag, value in SCORER_LIMITS.items():
+            if flag in cmd:
+                cmd[cmd.index(flag) + 1] = value
+        return subprocess.Popen(cmd, *args, **kwargs)
 
 
 class FakeEngine:
@@ -52,7 +75,8 @@ class JevGGUFEngine:
     the context is cut to ``n_ctx`` (default 4096) and the renderer's input limit to match.
     """
 
-    def __init__(self, model_dir: str, quant: str = "Q4_K_M", n_ctx: int = 4096, threads: int = 2):
+    def __init__(self, model_dir: str, quant: str = "Q4_K_M", n_ctx: int = 2048, threads: int = 2,
+                 n_ubatch: int = 256):
         model_dir = str(Path(model_dir).resolve())
         spec = importlib.util.spec_from_file_location("jev_style_decision_gguf",
                                                       Path(model_dir) / "jev_style_decision_gguf.py")
@@ -60,17 +84,21 @@ class JevGGUFEngine:
         sys.modules["jev_style_decision_gguf"] = mod
         spec.loader.exec_module(mod)
         mod.LLAMA_N_CTX = n_ctx
-        head = min(mod.HARD_HEAD_MAX, 1024)
+        mod.subprocess = _CappedSubprocess()
+        # Batched mode puts the state once plus every question's head in one context.
+        head = min(mod.HARD_HEAD_MAX, n_ctx // 4)
+        self.max_state_tokens = n_ctx - 2 * head
         self._m = mod.JevStyleDecisionGGUF(model_dir, quant=quant, n_gpu_layers=0, threads=threads,
-                                           max_len=n_ctx - 3 * head, head_max=head, n_ubatch=512,
+                                           max_len=n_ctx - head, head_max=head, n_ubatch=n_ubatch,
                                            many_mode="batched", stderr=sys.stderr)
         self.name = f"jev-style-0.8b-decision-v3-{quant.lower()}"
         self._lock = threading.Lock()
 
     def decide(self, state: dict, questions: dict) -> dict:
-        qs = [{"t": q["type"], "ins": q["instructions"], "crit": q["criteria"]} for q in questions.values()]
+        qs = [{"t": q["type"], "ins": q["instructions"], "crit": q.get("criteria")} for q in questions.values()]
         with self._lock:
             results = self._m.decide_many(state, qs)
+        self.last_tokens = results[0].get("input_tokens") if results else None
         return {qid: dict(r["probabilities"]) for qid, r in zip(questions, results)}
 
     def close(self):
@@ -94,8 +122,9 @@ def _norm(d: dict) -> dict:
 def load(model_dir: str | None) -> object:
     if model_dir and (Path(model_dir) / "jev_style_decision_gguf.py").is_file():
         return JevGGUFEngine(model_dir, quant=os.environ.get("WATCH_QUANT", "Q4_K_M"),
-                             n_ctx=int(os.environ.get("WATCH_N_CTX", "4096")),
-                             threads=int(os.environ.get("WATCH_THREADS", "2")))
+                             n_ctx=int(os.environ.get("WATCH_N_CTX", "2048")),
+                             threads=int(os.environ.get("WATCH_THREADS", "2")),
+                             n_ubatch=int(os.environ.get("WATCH_N_UBATCH", "256")))
     print("decider: no model found, using the rule-based fake engine", file=sys.stderr)
     return FakeEngine()
 
