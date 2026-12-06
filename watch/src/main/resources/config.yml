@@ -1,0 +1,41 @@
+# DbsdwWatch: Vulcan flags are batched per player and sent to the decider, which answers whether they
+# are a false alarm or a real cheat and how closely to watch the player next. Nothing here bans anyone.
+
+decider:
+  # Empty url = stub mode: every checkpoint gets the fixed answer below and nothing leaves the server.
+  url: ""
+  # Shared secret sent as "Authorization: Bearer <token>". Keep it out of git.
+  token: ""
+  timeout-seconds: 20
+
+# Shadow mode: escalations are only written to plugins/DbsdwWatch/escalations.jsonl, never sent on.
+shadow: true
+
+# The server name sent with every checkpoint.
+server: survival
+
+# How many flags, or how many minutes since the last checkpoint, trigger the next checkpoint.
+levels:
+  rest:   { flags: 20, minutes: 30 }
+  normal: { flags: 8,  minutes: 10 }
+  alert:  { flags: 4,  minutes: 2 }
+  close:  { flags: 1,  minutes: 1 }
+
+# Minutes without a flag before a player drops one level; a player at rest is then forgotten.
+decay-minutes: 30
+
+escalation:
+  # A case goes on when "real cheat" scores at least `twice` on two checkpoints in a row, or `once` once.
+  twice: 0.85
+  once: 0.95
+
+# Checkpoints kept on disk while the decider cannot be reached.
+queue-max: 500
+
+# Motion recording for players at alert or close: seconds kept in memory, 20 samples a second.
+recording-seconds: 30
+
+# Answer used in stub mode (no decider url).
+stub:
+  verdict: { false_alarm: 0.6, real_cheat: 0.1, unsure: 0.3 }
+  next_check: normal

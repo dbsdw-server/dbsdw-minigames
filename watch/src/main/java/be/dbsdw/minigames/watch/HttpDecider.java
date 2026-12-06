@@ -1,0 +1,84 @@
+package be.dbsdw.minigames.watch;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+
+/**
+ * Talks to the decider container over HTTP with a bearer token: {@code POST /checkpoint}, {@code POST
+ * /escalate}, {@code GET /commands?server=...}. All calls are async on the HTTP client's own threads.
+ */
+public final class HttpDecider implements Decider {
+    private final URI base;
+    private final String token;
+    private final Duration timeout;
+    private final HttpClient http;
+
+    public HttpDecider(String url, String token, Duration timeout) {
+        this.base = URI.create(url.endsWith("/") ? url : url + "/");
+        this.token = token;
+        this.timeout = timeout;
+        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    }
+
+    @Override
+    public CompletableFuture<Answer> decide(JsonObject checkpoint) {
+        return post("checkpoint", checkpoint).thenApply(body -> Answer.parse(JsonParser.parseString(body)
+                .getAsJsonObject()));
+    }
+
+    @Override
+    public CompletableFuture<Void> escalate(JsonObject escalation) {
+        return post("escalate", escalation).thenApply(body -> null);
+    }
+
+    @Override
+    public CompletableFuture<JsonArray> commands(String server) {
+        HttpRequest request = request("commands?server=" + URLEncoder.encode(server, StandardCharsets.UTF_8))
+                .GET().build();
+        return send(request).thenApply(body -> {
+            JsonElement json = JsonParser.parseString(body);
+            return json.isJsonArray() ? json.getAsJsonArray() : new JsonArray();
+        });
+    }
+
+    @Override
+    public String describe() {
+        return base.toString();
+    }
+
+    private CompletableFuture<String> post(String path, JsonObject body) {
+        HttpRequest request = request(path)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
+                .build();
+        return send(request);
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(base.resolve(path))
+                .timeout(timeout)
+                .header("Authorization", "Bearer " + token);
+    }
+
+    private CompletableFuture<String> send(HttpRequest request) {
+        return http.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+                .thenApply(response -> {
+                    if (response.statusCode() / 100 != 2) {
+                        throw new CompletionException(new java.io.IOException(
+                                request.uri().getPath() + " answered HTTP " + response.statusCode()));
+                    }
+                    return response.body();
+                });
+    }
+}

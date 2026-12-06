@@ -1,0 +1,12 @@
+name: DbsdwWatch
+version: '${version}'
+main: be.dbsdw.minigames.watch.WatchPlugin
+api-version: '26.3'
+folia-supported: true
+description: Batches Vulcan flags with context and asks a local decision model whether they are false alarms.
+depend: [Vulcan]
+softdepend: [ViaVersion]
+permissions:
+  dbsdw.watch.admin:
+    description: Use /watch to see and set watch levels.
+    default: op

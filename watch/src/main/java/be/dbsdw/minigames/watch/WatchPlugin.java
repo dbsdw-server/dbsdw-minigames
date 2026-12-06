@@ -1,0 +1,122 @@
+package be.dbsdw.minigames.watch;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.time.Duration;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/**
+ * DbsdwWatch: batches Vulcan flags per player with context, asks the decider whether they are false alarms,
+ * and lets the decider choose how closely to watch each player. It never punishes anyone itself.
+ */
+public final class WatchPlugin extends JavaPlugin implements Listener {
+    private WatchService service;
+    private Recorders recorders;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        recorders = new Recorders(this, getConfig().getInt("recording-seconds", 30));
+        ContextTracker tracker = new ContextTracker(recorders);
+        WatchService.Hooks hooks = new WatchService.Hooks() {
+            @Override
+            public void levelChanged(UUID id, WatchLevel before, WatchLevel after) {
+                recorders.level(id, after);
+            }
+
+            @Override
+            public JsonArray recording(UUID id) {
+                return recorders.recording(id);
+            }
+
+            @Override
+            public void command(JsonObject command) {
+                getLogger().warning("Ignoring an unknown command from the decider: " + command);
+            }
+        };
+        service = new WatchService(settings(getConfig()), getDataFolder().toPath(),
+                getConfig().getInt("queue-max", 500), getLogger(), System::currentTimeMillis, hooks);
+        boolean via = getServer().getPluginManager().isPluginEnabled("ViaVersion");
+
+        getServer().getPluginManager().registerEvents(tracker, this);
+        getServer().getPluginManager().registerEvents(new FlagListener(this, service, tracker, via), this);
+        getServer().getPluginManager().registerEvents(this, this);
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+                event.registrar().register("watch", "DbsdwWatch: Vulcan flag review", List.of(),
+                        new WatchCommand(this)));
+
+        getServer().getAsyncScheduler().runAtFixedRate(this, t -> service.tick(), 5, 5, TimeUnit.SECONDS);
+        getServer().getAsyncScheduler().runAtFixedRate(this, t -> service.retryQueue(), 60, 60, TimeUnit.SECONDS);
+        getServer().getAsyncScheduler().runAtFixedRate(this, t -> service.pollCommands(), 15, 15, TimeUnit.SECONDS);
+        getLogger().info("Watching Vulcan flags; decider " + service.settings().decider().describe()
+                + (service.settings().shadow() ? " (shadow mode)" : ""));
+    }
+
+    @Override
+    public void onDisable() {
+        getServer().getAsyncScheduler().cancelTasks(this);
+        if (recorders != null) {
+            recorders.stopAll();
+        }
+    }
+
+    WatchService service() {
+        return service;
+    }
+
+    void reload() {
+        reloadConfig();
+        service.reconfigure(settings(getConfig()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        PlayerWatch watch = service.watch(event.getPlayer().getUniqueId());
+        if (watch != null && watch.level().records()) {
+            recorders.start(watch.id());
+        }
+    }
+
+    static WatchService.Settings settings(FileConfiguration config) {
+        String url = config.getString("decider.url", "").trim();
+        Decider decider = url.isEmpty()
+                ? new StubDecider(stubAnswer(config.getConfigurationSection("stub")))
+                : new HttpDecider(url, config.getString("decider.token", ""),
+                        Duration.ofSeconds(Math.max(1, config.getInt("decider.timeout-seconds", 20))));
+        Map<WatchLevel, Cadence.Step> steps = new EnumMap<>(WatchLevel.class);
+        Cadence defaults = Cadence.defaults();
+        for (WatchLevel level : WatchLevel.values()) {
+            Cadence.Step d = defaults.step(level);
+            ConfigurationSection s = config.getConfigurationSection("levels." + level.key());
+            steps.put(level, s == null ? d : new Cadence.Step(s.getInt("flags", d.flags()),
+                    Cadence.minutes(s.getDouble("minutes", d.millis() / 60_000.0))));
+        }
+        Cadence cadence = new Cadence(steps, Cadence.minutes(config.getDouble("decay-minutes", 30)));
+        Escalation escalation = new Escalation(config.getDouble("escalation.twice", 0.85),
+                config.getDouble("escalation.once", 0.95));
+        return new WatchService.Settings(config.getString("server", "survival"), decider, cadence, escalation,
+                config.getBoolean("shadow", true));
+    }
+
+    static Answer stubAnswer(ConfigurationSection stub) {
+        double fa = stub == null ? 0.6 : stub.getDouble("verdict.false_alarm", 0.6);
+        double rc = stub == null ? 0.1 : stub.getDouble("verdict.real_cheat", 0.1);
+        double un = stub == null ? 0.3 : stub.getDouble("verdict.unsure", 0.3);
+        WatchLevel next = WatchLevel.byKey(stub == null ? "normal" : stub.getString("next_check", "normal"));
+        Map<WatchLevel, Double> nc = new EnumMap<>(WatchLevel.class);
+        nc.put(next == null ? WatchLevel.NORMAL : next, 1.0);
+        return new Answer(fa, rc, un, nc, "stub");
+    }
+}
