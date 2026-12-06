@@ -483,6 +483,21 @@ class Canvas:
                 g -= 1
             if parse(self.b.get((x, g, z), "air"))[0] in self.SOILS and (x, g + 1, z) not in self.b:
                 self.b[(x, g + 1, z)] = s
+        # sugar cane breaks at the first update unless its foot is on sand, dirt or grass next to water
+        for (x, y, z), s in list(self.b.items()):
+            if not s.startswith("sugar_cane") or self.b.get((x, y - 1, z), "").startswith("sugar_cane"):
+                continue
+            foot = parse(self.b.get((x, y - 1, z), "air"))[0]
+            wet = any(parse(self.b.get((x + a, y - 1, z + b), "air"))[0] == "water" or
+                      "waterlogged=true" in self.b.get((x + a, y - 1, z + b), "")
+                      for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if foot not in ("grass_block", "dirt", "sand", "red_sand", "podzol", "coarse_dirt", "rooted_dirt",
+                            "mud", "moss_block", "mycelium", "suspicious_sand") or not wet:
+                k = y
+                while self.b.get((x, k, z), "").startswith("sugar_cane"):
+                    self.b.pop((x, k, z), None)
+                    k += 1
+                moved += 1
         # crystals, lichen and vines that touch nothing
         for (x, y, z), s in list(self.b.items()):
             if any(k in s for k in self.ATTACHED) and not any(

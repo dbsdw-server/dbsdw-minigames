@@ -188,6 +188,11 @@ class Lint:
                 continue
             if n in ("sugar_cane", "bamboo") and bn == n:
                 continue
+            if n == "sugar_cane" and not any(name_of(b.get((x + dx, y - 1, z + dz), "air")) == "water" or
+                                             "waterlogged=true" in b.get((x + dx, y - 1, z + dz), "")
+                                             for dx, dz in N4):
+                self.add("support", (x, y, z), "sugar cane without water next to its foot")
+                continue
             if any(k in n for k in PLANT) and "carpet" not in n and "pot" not in n:
                 if kind(below) == "leaf":
                     continue  # moss/flowers on canopies are fine in game

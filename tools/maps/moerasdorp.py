@@ -986,7 +986,13 @@ def ground_cover(c: Canvas):
             if y != FLOOR.get((x, z)):
                 continue
             wet = any(c.get(x + dx, G, z + dz) == "water" for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            if wet and reeds(x, z) and name in ("grass_block", "mud", "coarse_dirt", "podzol", "moss_block"):
+            if wet and reeds(x, z) and name in ("grass_block", "mud", "coarse_dirt", "podzol", "moss_block") \
+                    and y in (G, G + 1):
+                # sugar cane needs water right next to its foot: the bank under a reed sinks to the water
+                if y == G + 1:
+                    c.set(x, y, z, "air")
+                    y = G
+                c.set(x, y, z, "mud")
                 for k in range(1 + int(h3(x, 14, z, 85) * 3)):
                     c.set(x, y + 1 + k, z, "sugar_cane[age=0]")
                 continue
