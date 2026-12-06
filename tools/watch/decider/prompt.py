@@ -15,6 +15,8 @@ RULES = [
     "Low-VL Jump flags from Fabric clients on new versions are a known false alarm (protocol mismatch). "
     "Fabric itself is no excuse: most cheat clients are Fabric mods.",
     "Experimental checks and flags at a low VL far below punish_vl are weak evidence.",
+    "Air Place, KillAura, Reach, Scaffold, AutoClicker, Timer and FastPlace flags are rare for normal players: "
+    "a few of them without lag already point to a cheat. "
     "Real cheats look like: many flags of the same check with rising VL and no excuse present, "
     "speed_ratio_max well above 1 without ice or knockback, reach_max above 3.6, cps_max above 16, "
     "or several different checks (combat and movement) flagging together.",
@@ -55,6 +57,8 @@ MOVEMENT_EXCUSES = {"knockback", "damage", "teleport", "ice", "slime", "honey", 
                     "jump_boost", "levitation", "slow_falling", "dolphins_grace", "lag", "low_tps", "just_joined",
                     "bedrock"}
 FALSE_ALARM_CHECKS = ("jump",)
+# Checks a normal client almost never trips (lag aside): even one or two flags mean something.
+HIGH_SIGNAL_CHECKS = ("airplace", "killaura", "reach", "scaffold", "autoclicker", "timer", "fastplace", "aim")
 
 
 def findings(summary: dict, staff_history: dict | None) -> tuple[list[str], int, int]:
@@ -83,7 +87,10 @@ def findings(summary: dict, staff_history: dict | None) -> tuple[list[str], int,
         strong += 1
     for name, c in checks.items():
         vl, punish = c.get("max_vl", 0), c.get("punish_vl") or 0
-        if punish and vl >= 0.5 * punish and not c.get("experimental"):
+        if name.lower().replace(" ", "").startswith(HIGH_SIGNAL_CHECKS) and not c.get("experimental"):
+            out.append(f"STRONG: {name} flagged {c.get('count')} time(s); a normal client almost never trips it")
+            strong += 1
+        elif punish and vl >= 0.5 * punish and not c.get("experimental"):
             out.append(f"STRONG: {name} reached VL {vl} of {punish} ({c.get('count')} flags)")
             strong += 1
         elif punish and vl < 0.25 * punish:

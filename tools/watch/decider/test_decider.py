@@ -33,6 +33,13 @@ class PromptTest(unittest.TestCase):
         self.assertFalse(any("KNOWN FALSE ALARM" in l for l in lines), lines)
         self.assertGreaterEqual(strong, 2, lines)
 
+    def test_air_place_is_strong_even_at_low_vl(self):
+        summary = {"flags": 2, "brand": "fabric", "rates": {"last_minute": 2},
+                   "checks": {"airplace A": {"count": 2, "max_vl": 2, "punish_vl": 10, "category": "player"}}}
+        lines, strong, weak = prompt.findings(summary, None)
+        self.assertEqual(strong, 1, lines)
+        self.assertFalse(any(l.startswith("WEAK: airplace") for l in lines), lines)
+
     def test_low_jump_flags_on_fabric_stay_a_known_false_alarm(self):
         summary = {"flags": 3, "brand": "fabric", "rates": {"last_minute": 3},
                    "checks": {"jump A": {"count": 3, "max_vl": 3, "punish_vl": 25, "category": "movement"}}}
