@@ -78,6 +78,36 @@ class Pal:
         return self.items[-1][0]
 
 
+class Patches:
+    """A floor of one main block with large, soft-edged patches of a few others, e.g.
+    Patches("stone", ("gravel", 0.0, 0.36), ("andesite", 0.62, 1.0), seed=5, scale=9).
+
+    Each patch block covers the cells where smooth noise lies between its two bounds; there is no
+    per-block hash, so there is no speckle and no lone odd block (owner, 2026-12-06: Pal floors read as
+    "random blocks in random places"). Use it for every surface people walk on.
+    """
+
+    def __init__(self, base, *patches, seed: int = 0, scale: float = 9.0, solid: bool = False):
+        self.base = base
+        self.patches = patches
+        self.seed = seed
+        self.scale = scale
+        self.solid = solid       # 3D patches, for walls and rock (a 2D floor pattern would make vertical stripes)
+
+    def __call__(self, x, y, z):
+        if self.solid:
+            f = y / self.scale
+            i, t = math.floor(f), _smooth(f - math.floor(f))
+            v = (fbm(x, z, self.scale, self.seed + i * 17, 2) * (1 - t)
+                 + fbm(x, z, self.scale, self.seed + (i + 1) * 17, 2) * t)
+        else:
+            v = fbm(x, z, self.scale, self.seed, 2)
+        for state, lo, hi in self.patches:
+            if lo <= v < hi:
+                return resolve(state, x, y, z)
+        return resolve(self.base, x, y, z)
+
+
 class Grad:
     """Bottom-to-top gradient over materials between y0 and y1, with a noisy edge.
 

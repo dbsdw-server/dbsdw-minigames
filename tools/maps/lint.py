@@ -96,6 +96,16 @@ def is_log(n):
             and n != "mushroom_stem")
 
 
+def solid(p, b):
+    s = b.get(p)
+    return s is not None and name_of(s) != "air" and kind(s) == "block"
+
+
+def built(n):
+    """Made by people: planks, logs, barrels, bricks... (not rock or soil)."""
+    return any(k in n for k in BUILT_HINT) or n.endswith(("_log", "_wood"))
+
+
 class Lint:
     def __init__(self, c: Canvas):
         self.c = c
@@ -324,8 +334,30 @@ class Lint:
                 fl = b.get((x + dx, y - 1, z + dz))
                 return fl and name_of(fl) in PATH and (x + dx, y, z + dz) not in b and (x + dx, y + 1, z + dz) not in b
             # path on both opposite sides: the thing stands in the way, not along the edge
-            if (open_path(1, 0) and open_path(-1, 0)) or (open_path(0, 1) and open_path(0, -1)):
-                self.add("path", (x, y, z), f"{n} in the middle of a path")
+            if not ((open_path(1, 0) and open_path(-1, 0)) or (open_path(0, 1) and open_path(0, -1))):
+                continue
+            # against a wall (a neighbour solid two blocks high): a post or barrel along the edge of a tunnel
+            if any(solid((x + dx, y, z + dz), b) and solid((x + dx, y + 1, z + dz), b) for dx, dz in N4):
+                continue
+            # part of a built piece of four or more blocks (a breastwork, a wagon, a crate stack): cover that is
+            # meant. A natural lump (stone, moss, basalt) is always reported, whatever its size.
+            group = self._layer_group(x, y, z, 4)
+            if len(group) >= 4 and all(built(name_of(b[p])) for p in group):
+                continue
+            self.add("path", (x, y, z), f"{n} in the middle of a path")
+
+    def _layer_group(self, x, y, z, limit):
+        """Up to `limit` solid blocks connected to (x, y, z) in its own layer."""
+        b = self.c.b
+        seen, todo = {(x, y, z)}, [(x, y, z)]
+        while todo and len(seen) < limit:
+            px, py, pz = todo.pop()
+            for dx, dz in N4:
+                q = (px + dx, py, pz + dz)
+                if q not in seen and solid(q, b) and name_of(b[q]) not in PATH:
+                    seen.add(q)
+                    todo.append(q)
+        return seen
 
     def run(self):
         self.floating()

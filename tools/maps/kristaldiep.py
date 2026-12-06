@@ -16,7 +16,7 @@ import math
 from collections import deque
 
 import parts as P
-from mcbuild import Canvas, Pal, fbm, h3, is_full, parse, resolve, vnoise
+from mcbuild import Canvas, Pal, Patches, fbm, h3, is_full, parse, resolve, vnoise
 from woudfront import seg_dist
 
 WORLD = "world"
@@ -95,16 +95,18 @@ ROCK = {
     "crystal": Pal(("calcite", 3), ("smooth_basalt", 4), ("amethyst_block", 3), ("tuff", 2), seed=3, scale=4),
     "mine": Pal(("stone", 10), ("andesite", 4), ("cobblestone", 3), ("coal_ore", 1), ("iron_ore", 0.6),
                 ("copper_ore", 0.8), seed=4, scale=2),
-    "deep": Pal(("deepslate", 5), ("cobbled_deepslate", 3), ("tuff", 2), ("deepslate_bricks", 1), seed=5, scale=3),
-    "main": Pal(("deepslate", 3), ("tuff", 4), ("stone", 4), ("dripstone_block", 3), seed=6, scale=6),
+    "deep": Patches("deepslate", ("cobbled_deepslate", 0, 0.38), ("tuff", 0.65, 1), seed=5, scale=7, solid=True),
+    "main": Patches("tuff", ("deepslate", 0, 0.38), ("stone", 0.63, 1), seed=6, scale=8, solid=True),
 }
+# Floors are one main block with large soft patches of one or two others (Patches): the old mixed palettes made
+# a patchwork of single odd blocks that the owner called "random blocks in random places" (2026-12-06).
 FLOOR = {
-    "stone": Pal(("stone", 3), ("gravel", 2), ("andesite", 3), ("cobblestone", 1), seed=11, scale=3),
-    "lush": Pal(("moss_block", 6), ("grass_block[snowy=false]", 2), ("clay", 1), ("rooted_dirt", 1), seed=12, scale=4),
-    "crystal": Pal(("calcite", 4), ("smooth_basalt", 3), ("tuff", 2), ("amethyst_block", 1), seed=13, scale=3),
-    "mine": Pal(("gravel", 3), ("coarse_dirt", 3), ("cobblestone", 2), ("stone", 2), seed=14, scale=2),
-    "deep": Pal(("cobbled_deepslate", 3), ("deepslate_tiles", 2), ("gravel", 1), seed=15, scale=2),
-    "main": Pal(("tuff", 3), ("moss_block", 3), ("stone", 3), ("dripstone_block", 3), ("gravel", 1), seed=16, scale=7),
+    "stone": Patches("stone", ("gravel", 0, 0.36), ("andesite", 0.63, 1), seed=11, scale=10),
+    "lush": Patches("moss_block", ("rooted_dirt", 0, 0.34), ("grass_block[snowy=false]", 0.64, 1), seed=12, scale=9),
+    "crystal": None,                                     # crystal_floor, below
+    "mine": Patches("coarse_dirt", ("gravel", 0, 0.36), ("packed_mud", 0.64, 1), seed=14, scale=9),
+    "deep": Patches("cobbled_deepslate", ("deepslate_tiles", 0.62, 1), seed=15, scale=8),
+    "main": Patches("tuff", ("stone", 0, 0.37), ("moss_block", 0.61, 1), seed=16, scale=12),
 }
 GLOW = {"stone": "ochre_froglight[axis=y]", "lush": "shroomlight", "crystal": "pearlescent_froglight[axis=y]",
         "mine": "shroomlight", "deep": "verdant_froglight[axis=y]", "main": "sea_lantern"}
@@ -118,11 +120,14 @@ def noise3(x, y, z, scale, seed):
     return vnoise(x, z, scale, seed + i * 17) * (1 - t) + vnoise(x, z, scale, seed + (i + 1) * 17) * t
 
 
-BASALT = Pal(("smooth_basalt", 4), ("tuff", 4), ("deepslate", 1), seed=51, scale=6)
-MOSSY = Pal(("moss_block", 6), ("mossy_cobblestone", 2), seed=52, scale=2)
-DAMP = Pal(("stone", 4), ("tuff", 3), ("andesite", 2), ("mossy_cobblestone", 1), seed=53, scale=4)
-STRATA = (Pal(("stone", 6), ("andesite", 1), seed=54), Pal(("tuff", 5), ("andesite", 2), seed=55),
-          Pal(("andesite", 5), ("stone", 2), seed=56), Pal(("granite", 4), ("dripstone_block", 2), seed=57))
+# Rock in large soft patches too (Patches solid=True): the speckled palettes read as patchwork up close.
+BASALT = Patches("smooth_basalt", ("tuff", 0, 0.40), ("deepslate", 0.67, 1), seed=51, scale=7, solid=True)
+MOSSY = Patches("moss_block", ("mossy_cobblestone", 0.64, 1), seed=52, scale=5, solid=True)
+DAMP = Patches("stone", ("tuff", 0, 0.38), ("andesite", 0.65, 1), seed=53, scale=7, solid=True)
+STRATA = (Patches("stone", ("andesite", 0.66, 1), seed=54, scale=6, solid=True),
+          Patches("tuff", ("andesite", 0.66, 1), seed=55, scale=6, solid=True),
+          Patches("andesite", ("stone", 0.66, 1), seed=56, scale=6, solid=True),
+          Patches("granite", ("dripstone_block", 0.64, 1), seed=57, scale=6, solid=True))
 ORES = (("coal_ore", "coal_ore", "coal_block"), ("copper_ore", "copper_ore", "raw_copper_block"),
         ("iron_ore", "iron_ore", "raw_iron_block"), ("gold_ore", "stone", "gold_ore"))
 
@@ -169,10 +174,13 @@ def main_rock(x, y, z):
 ROCK.update(main=main_rock, crystal=crystal_rock, lush=lush_rock, mine=mine_rock)
 
 
+CRYSTAL_GROUND = Patches("smooth_basalt", ("tuff", 0, 0.38), seed=13, scale=11)
+
+
 def crystal_floor(x, y, z):
-    v = abs(fbm(x, z, 12, 101) - 0.5) + (h3(x, y, z, 102) - 0.5) * 0.02
-    return ("amethyst_block" if v < 0.030 else "calcite" if v < 0.058 else
-            Pal(("smooth_basalt", 4), ("tuff", 4), ("calcite", 0.6), seed=13, scale=5)(x, y, z))
+    """Dark basalt and tuff with clean veins of calcite round an amethyst core (no checkerboard)."""
+    v = abs(fbm(x, z, 14, 101) - 0.5)
+    return "amethyst_block" if v < 0.016 else "calcite" if v < 0.040 else CRYSTAL_GROUND(x, y, z)
 
 
 FLOOR["crystal"] = crystal_floor
@@ -181,9 +189,9 @@ FLOOR["crystal"] = crystal_floor
 # the spawn cavern: trails to the three tunnels, a stream along the outer wall, and a floor that follows the cave next door
 TRAILS = [((29, 16), (30, 44)), ((30, 44), (29, 66)), ((29, 66), (32, 89.5)), ((32, 89.5), (29, 112)), ((29, 112), (30, 136)),
           ((30, 136), (29, 164)), ((12, 46), (30, 44)), ((12, 88), (32, 89.5)), ((12, 134), (30, 136))]
-TRAIL = Pal(("packed_mud", 4), ("coarse_dirt", 4), ("gravel", 2), seed=106, scale=2)
-MOSS_FLOOR = Pal(("moss_block", 6), ("mossy_cobblestone", 2), ("stone", 3), ("rooted_dirt", 1), ("clay", 0.6), seed=107, scale=4)
-MINE_FLOOR = Pal(("coarse_dirt", 4), ("gravel", 3), ("granite", 0.6), ("cobblestone", 1), ("packed_mud", 1), ("stone", 2), seed=108, scale=3)
+TRAIL = Patches("coarse_dirt", ("packed_mud", 0.6, 1), seed=106, scale=6)
+MOSS_FLOOR = Patches("moss_block", ("stone", 0, 0.36), seed=107, scale=10)
+MINE_FLOOR = Patches("stone", ("gravel", 0, 0.36), ("andesite", 0.63, 1), seed=108, scale=10)
 
 
 def trail_d(x, z):
@@ -197,22 +205,15 @@ def stream_d(x, z):
 
 def zone(x, z):
     """The theme of the spawn cavern here, with ragged borders."""
-    v = z + (fbm(x, z, 12, 111) - 0.5) * 26 + (h3(x, 0, z, 112) - 0.5) * 7
+    v = z + (fbm(x, z, 12, 111) - 0.5) * 26
     return "lush" if v < 64 else "mine" if v < 116 else "crystal"
 
 
 def spawn_floor(x, y, z):
     d = trail_d(x, z)
-    if d < 1.5 or d < 2.4 and h3(x, 1, z, 113) < 0.45:
+    if d < 1.9:
         return TRAIL(x, y, z)
     return {"lush": MOSS_FLOOR, "mine": MINE_FLOOR, "crystal": crystal_floor}[zone(x, z)](x, y, z)
-
-
-def spawn_bump(x, z):
-    """Low rises and dips, level around spawn points, trails and the stream."""
-    near = min(math.hypot(x - s[0], z - s[2]) - 3.2 for s in SPAWNS[0])
-    free = max(0.0, min(1.0, near / 2, (trail_d(x, z) - 2.6) / 2, (stream_d(x, z) - 2.2) / 2))
-    return round((fbm(x, z, 8, 114) - 0.42) * 3 * free)
 
 
 FLOOR["stone"] = spawn_floor
@@ -284,11 +285,13 @@ def carve():
             for i, (cx, cz, rx, rz, h, theme) in enumerate(CAVES):
                 d = cave_d(x, z, i)
                 if d < 1:
-                    bump = round((fbm(x, z, 11, SEED + 3) - 0.5) * 1.6 * min(1, (1 - d) * 4))  # gentle: no stepped heaps
-                    span(x, z, W + bump, round(W + 4 + (h - 4) * math.sqrt(1 - d * d)), theme)
+                    # level floors: the old low rises left one-block lumps and ledges in the walkways (owner, 2026-12-06)
+                    span(x, z, W, round(W + 4 + (h - 4) * math.sqrt(1 - d * d)
+                                       + (fbm(x, z, 6, SEED + 6) - 0.5) * 4 * min(1, (1 - d) * 3)), theme)
             d = (seg_dist(x, z, *SPAWN_AXIS) + (fbm(x, z, 13, SEED + 4) - 0.5) * 7) / 15.0
             if d < 1 and x > 5:
-                span(x, z, W + max(-1, min(2, spawn_bump(x, z))), round(W + 5 + 9 * math.sqrt(1 - d * d)), "stone")
+                span(x, z, W, round(W + 5 + 9 * math.sqrt(1 - d * d) + (fbm(x, z, 6, SEED + 5) - 0.5) * 5 * min(1, (1 - d) * 3)),
+                     "stone")                            # a ragged roof: a smooth one showed long straight terraces
     for theme, w, h, pts in TUNNELS:
         for (x1, z1, f1), (x2, z2, f2) in zip(pts, pts[1:]):
             dx, dz = x2 - x1, z2 - z1
@@ -363,8 +366,9 @@ def gallery(c: Canvas):
                 continue
             if e > 0.85:
                 for y in range(LEDGE - 2, LEDGE + 1):
-                    c.set(x, y, z, FLOOR["main"] if y == LEDGE else ROCK["main"])
-                if e < 0.875 and h3(x // 3, 0, z // 3, 23) < 0.6:
+                    c.set(x, y, z, FLOOR["main"] if y == LEDGE else "tuff")
+                # a continuous lip with an opening every few blocks, not loose bricks
+                if e < 0.875 and int(math.atan2(z - CZ, x - CX) * 14) % 4:
                     c.set(x, LEDGE + 1, z, "tuff_bricks")
             elif e > 0.73:
                 a = math.atan2((z - CZ) / RZ, (x - CX) / RX) % (2 * math.pi)
@@ -372,7 +376,7 @@ def gallery(c: Canvas):
                 if 0 <= t <= 1.06:
                     y = G + round(min(1, t) * (LEDGE - G))
                     for k in range(max(G + 1, y - 2), y + 1):
-                        c.set(x, k, z, FLOOR["main"] if k == y else ROCK["main"])
+                        c.set(x, k, z, FLOOR["main"] if k == y else "tuff")
                     for k in (1, 2, 3):
                         c.set(x, y + k, z, "air")
 
@@ -398,7 +402,7 @@ def river(c: Canvas):
                 c.set(x, G - 1, z, bed)
                 c.set(x, G, z, "water")                       # level with the banks, so everyone can walk out
             elif d < 5:
-                c.set(x, G, z, Pal(("gravel", 2), ("mossy_cobblestone", 2), ("moss_block", 2), seed=26))
+                c.set(x, G, z, Patches("gravel", ("moss_block", 0.56, 1), seed=26, scale=5))
                 c.set(x, G - 1, z, ROCK["main"])
                 c.set(x, G - 2, z, ROCK["main"])
 
@@ -437,7 +441,7 @@ def spire(c: Canvas):
                 elif LEDGE - 4 <= y < LEDGE and d <= 4.6 + (y - LEDGE + 5):
                     c.set(x, y, z, ROCK["main"])
             if 3.2 < d <= 9.4:
-                c.set(x, LEDGE, z, Pal(("polished_tuff", 3), ("tuff_bricks", 3), ("calcite", 1), seed=29))
+                c.set(x, LEDGE, z, "tuff_bricks" if d > 8.2 or d < 4.2 else "polished_tuff")
                 for k in (1, 2, 3):
                     if d > 4.4:
                         c.set(x, LEDGE + k, z, "air")
@@ -473,6 +477,7 @@ def high_bridge(c: Canvas):
             for z in (z1 - 1, z2 + 1):
                 c.column(x, z, G + 1, LEDGE - 1, "spruce_log[axis=y]")
             c.box(x, G + 7, z1, x, G + 7, z2, "spruce_log[axis=z]")
+            c.allow(x, G + 1, z1 - 1, x, G + 1, z2 + 1, "legs of the high bridge's trestles", checks=("path",))
 
 
 # --------------------------------------------------------------------------- dressing
@@ -484,10 +489,16 @@ def timber_frames(c: Canvas, air):
         for x in range(x1, x2):
             f = next((y for y in range(W + 2, G - 1, -1) if is_full(c.get(x, y, 89))), W)
             if (x - x1) % 5 == 1:
-                for z in (87, 92):
+                # the posts stand against the rock on both sides (a post a block off the wall stood in the way)
+                lo, hi = 89, 90
+                while lo > 84 and c.empty(x, f + 1, lo - 1) and c.empty(x, f + 2, lo - 1):
+                    lo -= 1
+                while hi < 95 and c.empty(x, f + 1, hi + 1) and c.empty(x, f + 2, hi + 1):
+                    hi += 1
+                for z in (lo, hi):
                     c.column(x, z, f + 1, f + 4, "spruce_log[axis=y]")
-                c.box(x, f + 5, 87, x, f + 5, 92, "spruce_log[axis=z]")
-                c.set(x, f + 4, 88, "lantern[hanging=true]")
+                c.box(x, f + 5, lo, x, f + 5, hi, "spruce_log[axis=z]")
+                c.set(x, f + 4, lo + 1, "lantern[hanging=true]")
             elif x < 46:
                 c.set(x, f + 1, 90, "rail[shape=east_west]")
 
@@ -566,10 +577,10 @@ def ledge(c: Canvas, i, top, body, post=None, rail=None):
                 for k in (1, 2, 3):
                     if c.empty(x, y + k, z):
                         c.set(x, y + k, z, body if not post else ROCK["mine"])
-            elif flat and d < band + (0.07 if post else 0.06):
+            elif flat and d < band + (0.07 if post else 0.095):    # wide enough that its blocks join side to side
                 if rail:
                     c.set(x, y + 1, z, rail)
-                elif h3(int(a * 7), 0, i, 73) < 0.55:
+                elif int(a * 7) % 4:                          # a lip with a regular opening, not loose stones
                     c.set(x, y + 1, z, body)
     if post:
         for k in range(6):                                          # posts under the inner edge
@@ -581,6 +592,7 @@ def ledge(c: Canvas, i, top, body, post=None, rail=None):
                         if not c.empty(x, y, z):
                             break
                         c.set(x, y, z, post)
+                    c.allow(x, W - 3, z, x, LV - 1, z, "a post under the deck", checks=("path",))
                     break
 
 
@@ -598,14 +610,14 @@ def crossing(c: Canvas, x1, z1, x2, z2, y, m, edge=None):
 
 
 def lush_cave(c: Canvas, air):
-    ledge(c, 0, Pal(("moss_block", 6), ("mossy_cobblestone", 1), seed=74), lush_rock)
+    ledge(c, 0, Patches("moss_block", ("mossy_cobblestone", 0.65, 1), seed=74, scale=7), lush_rock)
     px, pz = POND
     for x in range(54, 70):                                         # the pond and its rim
         for z in range(24, 39):
             d = math.hypot((x - px) / 4.6, (z - pz) / 3.4) + (fbm(x, z, 5, 75) - 0.5) * 0.4
             if d < 1.45 and ledge_y(x, z, 0) is None:
                 for y in range(W - 3, W + 1):
-                    c.set(x, y, z, Pal(("moss_block", 6), ("clay", 1), ("mossy_cobblestone", 1), seed=76, scale=2))
+                    c.set(x, y, z, Patches("moss_block", ("clay", 0, 0.35), seed=76, scale=5))
                 for y in (W + 1, W + 2):
                     if c.get(x, y, z) != "air":
                         c.set(x, y, z, "air")
@@ -637,10 +649,11 @@ def lush_cave(c: Canvas, air):
             d = math.hypot(x - tx, z - tz)
             if 2.4 < d <= 6.6:
                 if c.empty(x, LV, z):
-                    c.set(x, LV, z, Pal(("oak_wood[axis=x]", 2), ("spruce_planks", 4), ("moss_block", 2), seed=80))
+                    c.set(x, LV, z, "spruce_planks")
                 if d < 4.8 and c.empty(x, LV - 1, z):
                     c.set(x, LV - 1, z, BARK)
-                if d > 5.7 and h3(int(math.atan2(z - tz, x - tx) * 2.2), 0, 1, 81) < 0.55 and c.empty(x, LV + 1, z):
+                a = math.atan2(z - tz, x - tx)                # a moss rim, open where the walkways arrive
+                if d > 5.4 and abs(a + 1.57) > 0.45 and abs(a) > 0.45 and c.empty(x, LV + 1, z):
                     c.set(x, LV + 1, z, "moss_block")
     for k, a in enumerate((0.75, 1.45, 2.1, 2.85, -2.75, -2.1, -0.6)):     # roots arch from the trunk to the floor
         reach = 8.5 + h3(k, 0, 0, 82) * 2
@@ -665,13 +678,13 @@ def lush_cave(c: Canvas, air):
                 for p in cells:
                     if c.empty(*p) and not (LV + 1 <= p[1] <= LV + 3 and r > 6.6):
                         c.set(*p, BARK)
-    crossing(c, 67, 25, 69, tz - 5, LV, Pal(("oak_wood[axis=z]", 2), ("moss_block", 2), ("spruce_planks", 3), seed=83))
+    crossing(c, 67, 25, 69, tz - 5, LV, "spruce_planks")
     for x in range(tx + 6, tx + 17):                                # a root to walk up from the east
         y = LV - max(0, round((x - tx - 6.5) * 0.62))
         for z in (41, 42, 43):
             for k in range(W - 1, y + 1):
                 if y > W and (k >= y - 1 or z == 42):
-                    c.set(x, k, z, BARK if k < y else Pal(("oak_wood[axis=x]", 2), ("moss_block", 2), seed=84))
+                    c.set(x, k, z, BARK if k < y else "oak_wood[axis=x]")
             for k in (1, 2, 3):
                 if y >= W:
                     c.set(x, max(y, W) + k, z, "air")
@@ -699,6 +712,7 @@ def mine_cave(c: Canvas, air):
                 c.set(x, LV, z, PLANK)
             if e == 4 and not (z == cz + 4 and abs(x - cx) < 2):
                 c.set(x, LV + 1, z, "spruce_fence")
+    c.allow(cx - 3, W + 1, cz - 3, cx + 3, W + 1, cz + 3, "the four legs of the headframe", checks=("path",))
     for a in (-3, 3):
         for b in (-3, 3):
             for y in range(W + 1, head + 1):
@@ -750,6 +764,32 @@ def mine_cave(c: Canvas, air):
             P.crate_stack(c, x, y + 1, z, w=2, d=2, h=2, seed=x + z)
 
 
+def crumbs(c: Canvas, x1, y1, z1, x2, y2, z2, least):
+    """Remove loose bits (fewer than `least` blocks joined together, not resting on the floor) in a box."""
+    seen = set()
+    for x in range(x1, x2 + 1):
+        for y in range(y1, y2 + 1):
+            for z in range(z1, z2 + 1):
+                if (x, y, z) in seen or c.empty(x, y, z):
+                    continue
+                grp, todo, grounded = {(x, y, z)}, [(x, y, z)], False
+                while todo and len(grp) < least and not grounded:
+                    p = todo.pop()
+                    for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                        q = (p[0] + d[0], p[1] + d[1], p[2] + d[2])
+                        if q in grp or c.empty(*q):
+                            continue
+                        if not (x1 <= q[0] <= x2 and y1 <= q[1] <= y2 and z1 <= q[2] <= z2):
+                            grounded = True                    # joined to rock outside the box
+                            break
+                        grp.add(q)
+                        todo.append(q)
+                seen |= grp
+                if not grounded and len(grp) < least:
+                    for p in grp:
+                        c.set(*p, "air")
+
+
 def big_crystal(c: Canvas, x, y, z, dx, dy, dz, length, r):
     """A slanted crystal, thick at its foot."""
     n = math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -765,7 +805,7 @@ def big_crystal(c: Canvas, x, y, z, dx, dy, dz, length, r):
 
 
 def crystal_cave(c: Canvas, air):
-    ledge(c, 2, Pal(("calcite", 2), ("smooth_basalt", 3), ("tuff", 2), seed=88, scale=3), crystal_rock)
+    ledge(c, 2, Patches("smooth_basalt", ("tuff", 0, 0.36), ("calcite", 0.63, 1), seed=88, scale=8), crystal_rock)
     gx, gz = GEODE
     gy, R = W + 3, 9.0
     for x in range(gx - 11, gx + 12):                               # the geode: basalt, calcite, amethyst, hollow
@@ -787,7 +827,7 @@ def crystal_cave(c: Canvas, air):
         for z in range(gz - 7, gz + 8):
             d = math.hypot(x - gx, z - gz)
             if d < 7:
-                c.set(x, W, z, Pal(("amethyst_block", 4), ("calcite", 2), ("pearlescent_froglight[axis=y]", 0.3), seed=91))
+                c.set(x, W, z, Patches("amethyst_block", ("calcite", 0, 0.38), seed=91, scale=5))
             if z > gz + 1 and 3.4 < d < 6.6:                        # half a shelf inside, at the height of the ledge
                 c.set(x, LV, z, "calcite" if d < 4.4 else "amethyst_block")
     for a in range(-11, 12):                                        # doorways west, east and north
@@ -797,7 +837,8 @@ def crystal_cave(c: Canvas, air):
                     c.set(gx + a, y, gz + b, "air")
                 if a < -4:
                     c.set(gx + b, y, gz + a, "air")
-    crossing(c, gx - 1, gz + 5, gx + 1, gz + 16, LV, Pal(("amethyst_block", 2), ("calcite", 3), ("smooth_basalt", 1), seed=92))
+    crumbs(c, gx - 12, W + 1, gz - 12, gx + 12, LV + 14, gz + 12, 20)   # bits of shell left by the doorways
+    crossing(c, gx - 1, gz + 5, gx + 1, gz + 16, LV, "calcite")
     for x, z, dx, dz, n, r in ((gx + 4, gz + 4, -.3, -.2, 3, 1.1), (gx - 4, gz - 4, .2, .3, 4, 1.2), (gx + 4, gz - 4, -.2, .2, 3, 1.0)):
         big_crystal(c, x, W + 1, z, dx, 1, dz, n, r)
     for x, z, dx, dz, n, r in ((46, 146, .6, -.1, 11, 2.0), (78, 138, -.5, .3, 12, 2.2), (72, 127, -.2, .6, 10, 2.0),
@@ -830,9 +871,15 @@ def tunnel_dressing(c: Canvas, air):
                 if top - f > 4:
                     c.set(a, top - 1, b, "lantern[hanging=true]")
             continue
-        a, b = round(x + nx * side * (w + 1.3)), round(z + nz * side * (w + 1.3))
-        y = floor_at(c, a, b, f - 1, f + 1)
-        if y is None:
+        # against the back of the niche: in its middle it stood in the walkway (owner: "random blocks")
+        a = b = y = None
+        for o in (2.4, 2.1, 1.8, 1.5, 1.3):
+            i, k = round(x + nx * side * (w + o)), round(z + nz * side * (w + o))
+            y = floor_at(c, i, k, f - 1, f + 1)
+            if y is not None:
+                a, b = i, k
+                break
+        if a is None:
             continue
         kind = theme
         if theme in ("lush", "crystal") and x > 108 and n % 4 == 1:
@@ -896,14 +943,7 @@ def lane_chambers(c: Canvas):
                 for y in range(W + 1, W + 11):
                     r = 2.3 - (y - W) * 0.10 + 1.0 * math.exp(-(y - W) / 1.2) + max(0, y - W - 6) * 0.45
                     if d < r and c.empty(x, y, z):
-                        c.set(x, y, z, Pal(("moss_block", 3), ("amethyst_block", 4), ("pearlescent_froglight[axis=y]", 0.8), seed=98, scale=2)
-                              if y < W + 4 else GEM)
-        for x, z, m in ((114, z0 - 3, "moss_block"), (115, z0 + 3, "calcite")):
-            for k in (0, 1):
-                y = floor_at(c, x + k, z)
-                if y is not None:
-                    c.set(x + k, y + 1, z, m)
-                    c.set(x + k, y + 2, z, "mossy_cobblestone_slab[type=bottom]") if k == 0 else None
+                        c.set(x, y, z, "moss_block" if y < W + 4 else GEM)
 
 
 def wall_clusters(c: Canvas, air):
@@ -954,6 +994,8 @@ def formations(c: Canvas):
             x, z = gx + int(h3(gx, 5, gz, 35) * step), gz + int(h3(gz, 6, gx, 36) * step)
             if x >= HALF - 2 or z >= SZ - 4 or keep_free(x, z) or taken(x, z):
                 continue
+            if x < 40 and trail_d(x, z) < 3.6:                # never on the trails of the spawn cavern
+                continue
             y = floor_at(c, x, z)
             if y is None:
                 continue
@@ -972,7 +1014,7 @@ def formations(c: Canvas):
             top = ceiling(c, x, y + 1, z)
             if not is_full(c.get(x, top, z)) or not is_full(c.get(x + 1, top, z)) or "leaves" in c.get(x, top, z):
                 continue                                      # hang only from rock, never from the root tree's leaves
-            r, size = h3(x, 7, z, 37), 1.0 + h3(x, 8, z, 38) * 0.8
+            r, size = h3(x, 7, z, 37), 0.9 + h3(x, 8, z, 38) * 0.5
             room = top - y
             # One block per formation, not a patchwork of every block of the palette.
             block = drip[theme](x, y, z)
@@ -1020,7 +1062,7 @@ def ground_cover(c: Canvas, air):
         if theme == "lush" and r < 0.28 and below.startswith(("moss", "grass")):
             c.set(x, y, z, lush)
         elif theme == "main" and y <= G + 2 and r < 0.12 and below.startswith("moss"):
-            c.set(x, y, z, Pal(("moss_carpet", 4), ("fern", 2), ("azalea", 1), seed=45))
+            c.set(x, y, z, Pal(("moss_carpet", 4), ("fern", 2), seed=45))
         elif theme == "crystal" and r < 0.10 and below.startswith(("amethyst", "calcite")):
             c.set(x, y, z, "amethyst_cluster[facing=up]")
 
@@ -1119,16 +1161,17 @@ def spawn_marks(c: Canvas):
             for dz in (-1, 0, 1):
                 c.column(x + dx, z + dz, W + 1, W + 3, "air")
                 c.set(x + dx, W, z + dz, FLOOR["stone"])
-        for dz in (-2, -1, 0, 1, 2):                          # a half wall in front of every spawn point
+        # a timber breastwork in front of every spawn point (was a heap of mixed rock: "boulders", owner 2026-12-06)
+        for dz in (-2, -1, 0, 1, 2):
             if c.empty(x + 4, W + 1, z + dz) and is_full(c.get(x + 4, W, z + dz)):
-                c.set(x + 4, W + 1, z + dz, ROCK["stone"])
-                if abs(dz) < 2:
-                    c.set(x + 4, W + 2, z + dz, "cobblestone_slab[type=bottom]")
+                c.set(x + 4, W + 1, z + dz, "stripped_spruce_log[axis=z]")
+                c.set(x + 4, W + 2, z + dz, "spruce_slab[type=bottom]")
         if i % 3 == 0:
-            if is_full(c.get(x - 3, W, z)):
-                c.column(x - 3, z, W + 1, W + 3, "stripped_spruce_log[axis=y]")
-                c.set(x - 3, W + 4, z, "lantern[hanging=false]")
-                c.set(x - 2, W + 3, z, "team_wall_banner[facing=east]")
+            pz = next((z + o for o in (0, 2, -2) if trail_d(x - 3, z + o) > 2.6), None)   # never on a trail
+            if pz is not None and is_full(c.get(x - 3, W, pz)):
+                c.column(x - 3, pz, W + 1, W + 3, "stripped_spruce_log[axis=y]")
+                c.set(x - 3, W + 4, pz, "lantern[hanging=false]")
+                c.set(x - 2, W + 3, pz, "team_wall_banner[facing=east]")
 
 
 def flag_place(c: Canvas):
