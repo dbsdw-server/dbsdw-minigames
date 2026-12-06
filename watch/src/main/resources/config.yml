@@ -10,7 +10,8 @@ decider:
   url: ""
   # Shared secret sent as "Authorization: Bearer <token>". Keep it out of git.
   token: ""
-  timeout-seconds: 20
+  # A decision takes 5-20 s on node1 and may wait behind others in the queue.
+  timeout-seconds: 90
 
 # Shadow mode: escalations are only written to plugins/DbsdwWatch/escalations.jsonl, never sent on.
 shadow: true

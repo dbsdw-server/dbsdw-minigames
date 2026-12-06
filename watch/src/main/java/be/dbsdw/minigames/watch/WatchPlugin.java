@@ -106,7 +106,7 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
         Decider decider = url.isEmpty()
                 ? new StubDecider(stubAnswer(config.getConfigurationSection("stub")))
                 : new HttpDecider(url, config.getString("decider.token", ""),
-                        Duration.ofSeconds(Math.max(1, config.getInt("decider.timeout-seconds", 20))));
+                        Duration.ofSeconds(Math.max(1, config.getInt("decider.timeout-seconds", 90))));
         Map<WatchLevel, Cadence.Step> steps = new EnumMap<>(WatchLevel.class);
         Cadence defaults = Cadence.defaults();
         for (WatchLevel level : WatchLevel.values()) {
