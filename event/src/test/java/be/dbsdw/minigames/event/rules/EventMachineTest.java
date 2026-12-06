@@ -522,4 +522,23 @@ class EventMachineTest {
                 at(14, 0, 0), at(14, 30, 0), Duration.ofMinutes(2), Duration.ofMinutes(5), 16, 16,
                 Duration.ofMinutes(15), 1));
     }
+
+    @Test
+    void staffCanDelayTheFirstStart() {
+        signup();
+        queue(ids(16));
+        assertTrue(machine.delay(at(13, 50, 0), Duration.ofMinutes(10)));
+        assertEquals(at(14, 10, 0), state.nextStart());
+        assertTrue(machine.tick(at(14, 0, 0), ids(16)).stream().noneMatch(Start.class::isInstance));
+        assertEquals(Phase.SIGNUP, state.phase());
+        assertEquals(List.of(16), sizes(start(machine.tick(at(14, 10, 0), ids(16)))));
+        assertFalse(machine.delay(at(14, 11, 0), Duration.ofMinutes(5)), "nothing planned while playing");
+    }
+
+    @Test
+    void delayNeverMovesAStartIntoThePast() {
+        signup();
+        assertTrue(machine.delay(at(13, 30, 0), Duration.ofHours(-2)));
+        assertEquals(at(13, 30, 0), state.nextStart());
+    }
 }

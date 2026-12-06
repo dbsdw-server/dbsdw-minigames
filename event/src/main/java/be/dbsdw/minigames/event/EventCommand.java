@@ -15,13 +15,17 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /**
- * {@code /event}: players open the queue dialog. Staff ({@code minigames.admin}) also have {@code start},
- * {@code stop confirm}, {@code status}, {@code add NAME} and {@code remove NAME}. While the event is switched off
- * ({@code controller} is null) only {@code status} answers, and says so.
+ * {@code /event}: players open the queue dialog, and have {@code vote 1|2}, {@code tips}, {@code warmup},
+ * {@code range} and {@code watch}. Staff ({@code minigames.admin}) also have {@code start [now|cancel]},
+ * {@code stop confirm}, {@code status}, {@code list}, {@code add NAME}, {@code remove NAME}, {@code vote start|end},
+ * {@code pick tdm|ctf|vote}, {@code warmup open|close|auto} and {@code delay MINUTES}. While the event is switched
+ * off ({@code controller} is null) only {@code status} answers, and says so.
  */
 final class EventCommand implements BasicCommand {
     private static final String ADMIN = "minigames.admin";
-    private static final List<String> SUBS = List.of("start", "stop", "status", "add", "remove");
+    private static final List<String> PLAYER_SUBS = List.of("vote", "tips", "warmup", "range", "watch");
+    private static final List<String> SUBS = List.of("start", "stop", "status", "list", "add", "remove", "vote",
+            "pick", "warmup", "delay", "tips", "range", "watch");
 
     private final LangMessages messages;
     private final EventController controller;
@@ -35,6 +39,9 @@ final class EventCommand implements BasicCommand {
     public void execute(CommandSourceStack source, String[] args) {
         CommandSender sender = source.getSender();
         boolean staff = sender.hasPermission(ADMIN);
+        if (args.length > 0 && controller != null && sender instanceof Player player && playerSub(player, args, staff)) {
+            return;
+        }
         if (args.length == 0 || !staff) {
             if (!(sender instanceof Player player)) {
                 tell(sender, "command.usage");
@@ -51,7 +58,55 @@ final class EventCommand implements BasicCommand {
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "status" -> sender.sendMessage(controller.statusFor(sender));
-            case "start" -> tell(sender, controller.forceStart() ? "command.started" : "command.start-failed");
+            case "start" -> start(sender, args);
+            case "list" -> sender.sendMessage(controller.queueList(sender));
+            case "vote" -> {
+                String what = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+                switch (what) {
+                    case "start" -> tell(sender, controller.staffVoteStart() ? "command.vote-started" : "command.vote-failed");
+                    case "end" -> tell(sender, controller.staffVoteEnd() ? "command.vote-ended" : "command.vote-none");
+                    default -> tell(sender, "command.usage");
+                }
+            }
+            case "pick" -> {
+                String what = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+                Integer option = switch (what) {
+                    case "tdm", "maanwoud", "1" -> 0;
+                    case "ctf", "kristaldiep", "2" -> 1;
+                    default -> null;
+                };
+                if (option == null && !what.equals("vote")) {
+                    tell(sender, "command.usage");
+                } else if (controller.pick(option)) {
+                    tell(sender, option == null ? "command.pick-vote" : "command.picked",
+                            Placeholder.component("option", messages.get(sender, "vote.option-" + (option == null ? 1 : option + 1))));
+                } else {
+                    tell(sender, "command.pick-failed");
+                }
+            }
+            case "warmup" -> {
+                String what = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+                switch (what) {
+                    case "open" -> controller.warmupOverride(true);
+                    case "close" -> controller.warmupOverride(false);
+                    case "auto" -> controller.warmupOverride(null);
+                    default -> {
+                        tell(sender, "command.usage");
+                        return;
+                    }
+                }
+                tell(sender, "command.warmup", Placeholder.unparsed("setting", what),
+                        Placeholder.unparsed("open", String.valueOf(controller.warmupOpenNow())));
+            }
+            case "delay" -> {
+                try {
+                    long minutes = Long.parseLong(args.length > 1 ? args[1] : "");
+                    tell(sender, controller.delay(java.time.Duration.ofMinutes(minutes)) ? "command.delayed"
+                            : "command.delay-failed", Placeholder.unparsed("minutes", String.valueOf(minutes)));
+                } catch (NumberFormatException e) {
+                    tell(sender, "command.usage");
+                }
+            }
             case "stop" -> {
                 if (args.length > 1 && args[1].equalsIgnoreCase("confirm")) {
                     tell(sender, controller.stop() ? "command.stopped" : "command.stop-failed");
@@ -70,6 +125,51 @@ final class EventCommand implements BasicCommand {
                 }
             }
             default -> tell(sender, "command.usage");
+        }
+    }
+
+    /** The subcommands every player has; false when {@code args} is none of them (or staff use another form). */
+    private boolean playerSub(Player player, String[] args, boolean staff) {
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "vote" -> {
+                if (args.length < 2 || (staff && (args[1].equalsIgnoreCase("start") || args[1].equalsIgnoreCase("end")))) {
+                    return false;
+                }
+                switch (args[1]) {
+                    case "1" -> controller.vote(player, 0);
+                    case "2" -> controller.vote(player, 1);
+                    default -> tell(player, "command.vote-usage");
+                }
+                return true;
+            }
+            case "tips" -> controller.tips(player);
+            case "range" -> controller.range(player);
+            case "watch" -> controller.watch(player);
+            case "warmup" -> {
+                if (staff && args.length > 1) {
+                    return false;
+                }
+                controller.warmup(player);
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void start(CommandSender sender, String[] args) {
+        String what = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (what.equals("cancel")) {
+            tell(sender, controller.cancelManualStart() ? "command.start-cancelled" : "command.start-none");
+            return;
+        }
+        switch (controller.manualStart(what.equals("now"))) {
+            case COUNTDOWN -> tell(sender, "command.start-countdown");
+            case STARTED -> tell(sender, "command.started");
+            case RUNNING -> tell(sender, "command.start-running");
+            case IMPOSSIBLE -> tell(sender, "command.start-failed");
         }
     }
 
@@ -98,12 +198,13 @@ final class EventCommand implements BasicCommand {
 
     @Override
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
-        if (!source.getSender().hasPermission(ADMIN)) {
-            return List.of();
-        }
+        boolean staff = source.getSender().hasPermission(ADMIN);
         if (args.length <= 1) {
             String typed = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-            return SUBS.stream().filter(s -> s.startsWith(typed)).toList();
+            return (staff ? SUBS : PLAYER_SUBS).stream().filter(s -> s.startsWith(typed)).toList();
+        }
+        if (!staff) {
+            return args.length == 2 && args[0].equalsIgnoreCase("vote") ? List.of("1", "2") : List.of();
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
         String typed = args[1].toLowerCase(Locale.ROOT);
@@ -114,6 +215,15 @@ final class EventCommand implements BasicCommand {
             names.addAll(controller.queuedNames());
         } else if (args.length == 2 && sub.equals("stop")) {
             names.add("confirm");
+        } else if (args.length == 2) {
+            switch (sub) {
+                case "start" -> names.addAll(List.of("now", "cancel"));
+                case "vote" -> names.addAll(List.of("start", "end", "1", "2"));
+                case "pick" -> names.addAll(List.of("tdm", "ctf", "vote"));
+                case "warmup" -> names.addAll(List.of("open", "close", "auto"));
+                case "delay" -> names.addAll(List.of("5", "10", "-5"));
+                default -> { }
+            }
         }
         return names.stream().filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
     }

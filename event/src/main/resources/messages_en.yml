@@ -1,7 +1,7 @@
 # Paintball opening event texts (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 2
+version: 3
 
 join:
   joined: "<#9CC05A>You're in the paintball queue, place <#FFB52E><place></#FFB52E>. <gray>Your place stays if you go to survival or log out."
@@ -21,6 +21,10 @@ broadcast:
   survival-open: "<newline><#9CC05A><bold>SURVIVAL IS OPEN!</bold></#9CC05A><newline><white>Type <#9CC05A>/survival</#9CC05A> to go there. <gray>Your place in the paintball queue stays.<newline>"
   break: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Round over. Next round at <#FFB52E><time></#FFB52E> if <#FFB52E><needed></#FFB52E> players are ready."
   ended: "<#D9C78F>The paintball event is over. <white>Thanks for playing!"
+  warmup-open: "<#D9C78F><bold>Warm-up open!</bold></#D9C78F> <white>Everyone against everyone on Maanwoud, while you wait."
+  warmup-button: "<#9CC05A>[Join the warm-up]"
+  warmup-top: "<#D9C78F><bold>Warm-up over!</bold></#D9C78F> <white>Best: <#FFB52E>1.</#FFB52E> <name-1> (<kills-1>) <#FFB52E>2.</#FFB52E> <name-2> (<kills-2>) <#FFB52E>3.</#FFB52E> <name-3> (<kills-3>)"
+  delayed: "<#FFB52E>The next paintball match moved to <time>."
 
 result:
   win: "<#9CC05A><bold>You won!</bold></#9CC05A> <white>+<#FFB52E><money></#FFB52E> survival money."
@@ -51,11 +55,52 @@ dialog:
     button-look-tooltip: "Join later with /event."
   queue:
     title: "<#9CC05A><bold>YOU ARE IN THE QUEUE"
-    text: "<status><newline><newline><gray>Your place: <#FFB52E><place></#FFB52E> of <total>"
+    text: "<status><newline><newline><progress><newline><motivation><newline><newline><gray>Your place: <#FFB52E><place></#FFB52E> of <total>"
+    button-warmup: "<#FFB52E>Warm-up"
+    button-warmup-tooltip: "Everyone against everyone on Maanwoud. Leave whenever you like."
+    button-warmup-leave: "<#FFB52E>Leave the warm-up"
+    button-warmup-leave-tooltip: "Back to the lobby. Your place stays."
+    button-range: "Practice range"
+    button-range-tooltip: "Shoot at targets while you wait. /range to come back."
+    button-tips: "Tips"
+    button-tips-tooltip: "How to win at paintball."
+    button-watch-stop: "Stop watching"
+    button-watch-stop-tooltip: "Back to the lobby. You play the next round."
     button-leave: "<red>Leave queue"
     button-leave-tooltip: "You give up your place."
     button-survival: "<#9CC05A>Back to survival"
     button-survival-tooltip: "Your place in the queue stays."
+    button-close: "<gray>Close"
+    button-close-tooltip: "The player count stays in the bar at the top. /event opens this again."
+  welcome:
+    title: "<#D9C78F><bold>WELCOME TO THE OPENING EVENT"
+    text: "<white>The new survival opens with a big paintball match.<newline><newline><#D9C78F>1.</#D9C78F> <white>At <#FFB52E><time></#FFB52E> the match starts with <#FFB52E><needed></#FFB52E> players or more.<newline><#D9C78F>2.</#D9C78F> <white>Just before, you vote: <#FFB52E>Maanwoud</#FFB52E> team deathmatch or <#FFB52E>Kristaldiep</#FFB52E> capture the flag.<newline><#D9C78F>3.</#D9C78F> <white>Survival opens for everyone when the first match is over.<newline><newline><gray>From <white><warmup></white> there is a warm-up, and the practice range is always open. Your place stays if you log out."
+    button-ok: "<#9CC05A>Got it"
+    button-ok-tooltip: "To the queue screen."
+    button-tips: "Tips"
+    button-tips-tooltip: "How to win at paintball."
+  tips:
+    title: "<#D9C78F><bold>PAINTBALL TIPS"
+    intro: "<gray>A few things that help you win:"
+    "1": "<#FFB52E>•</#FFB52E> <white>Sneak to aim: the scope makes your shots straighter. Scroll to zoom."
+    "2": "<#FFB52E>•</#FFB52E> <white>Keep moving. A player who stands still is easy paint."
+    "3": "<#FFB52E>•</#FFB52E> <white>Stay near your team. Two guns win from one."
+    "4": "<#FFB52E>•</#FFB52E> <white>Use cover: trees, walls and rocks stop paint."
+    "5": "<#FFB52E>•</#FFB52E> <white>Grab power-ups: faster fire, three balls at once, speed."
+    "6": "<#FFB52E>•</#FFB52E> <white>Capture the flag: someone has to stay home and defend."
+    button-range: "Practice range"
+    button-range-tooltip: "Try it out on the targets."
+    button-back: "Back"
+    button-back-tooltip: "To the queue screen."
+  vote:
+    title: "<#D9C78F><bold>VOTE FOR THE NEXT MATCH"
+    text: "<white>Pick the map and the mode. <gray>The vote closes in <#FFB52E><seconds> s</#FFB52E>. Players who don't vote don't count."
+    card-1: "<#D9C78F><bold>Maanwoud</bold></#D9C78F> <gray>·</gray> <white>Team deathmatch<newline><gray>A moonlit forest with a timber fort and a moon observatory. Take out the other team."
+    card-2: "<#D9C78F><bold>Kristaldiep</bold></#D9C78F> <gray>·</gray> <white>Capture the flag<newline><gray>A deep cave with a river and crystal caves. Steal their flag, keep yours."
+    button-1: "<#9CC05A>Maanwoud"
+    button-1-tooltip: "Team deathmatch"
+    button-2: "<#9CC05A>Kristaldiep"
+    button-2-tooltip: "Capture the flag"
 
 bar:
   signup: "<#D9C78F>Paintball event <gray>·</gray> <white>First match <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready>/<needed></#FFB52E> ready"
@@ -63,9 +108,11 @@ bar:
   countdown: "<#D9C78F>Paintball <gray>·</gray> <white>Match in <#FFB52E><countdown></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> ready"
   playing: "<#D9C78F>Paintball event <gray>·</gray> <white>Round being played"
   break: "<#D9C78F>Paintball event <gray>·</gray> <white>Next round <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> ready"
+  vote: "<#D9C78F>Vote! <gray>·</gray> <white>Maanwoud <#FFB52E><votes-1></#FFB52E> <gray>·</gray> <white>Kristaldiep <#FFB52E><votes-2></#FFB52E> <gray>·</gray> <white><countdown>"
+  manual: "<#D9C78F>Paintball <gray>·</gray> <white>Match in <#FFB52E><countdown></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> ready"
 
 command:
-  usage: "<gray>Use <white>/event</white>. Staff: <white>/event start, stop, status, add NAME, remove NAME</white>."
+  usage: "<gray>Use <white>/event</white>, <white>/event vote 1|2</white>, <white>tips</white>, <white>warmup</white>, <white>range</white>, <white>watch</white>. Staff: <white>/event start [now|cancel], stop, status, list, add NAME, remove NAME, vote start|end, pick tdm|ctf|vote, warmup open|close|auto, delay MINUTES</white>."
   disabled: "<#FFB52E>The event is off: <white>enabled</white> is false in the event plugin's config."
   disabled-player: "<gray>There is no event right now."
   not-online: "<red><player> is not online here."
@@ -79,3 +126,56 @@ command:
   stopped: "<#9CC05A>The event is stopped. Survival is open."
   stop-failed: "<gray>The event is over already."
   status: "<#D9C78F>Event: <white><phase></white>, round <white><round></white>, survival open: <white><opened></white><newline>Next start: <white><next></white>, will start: <white><will></white><newline>Queued: <white><queued></white>, counting: <white><counting></white> of <white><needed></white><newline>Starting a round: <white><starting></white>, count trusted: <white><trusted></white>"
+  list: "<#D9C78F>Queue (<count>): <names>"
+  status-flow: "<#D9C78F>Vote: <white><vote></white>, pick: <white><pick></white>, last winner: <white><chosen></white>, warm-up: <white><warmup></white> (<override>), staff start: <white><manual></white>, watching: <white><watching></white>"
+  start-countdown: "<#9CC05A>The match starts in a minute; everyone in the queue was told. <gray>/event start cancel stops it, /event start now starts at once."
+  start-running: "<gray>A start is already counting down. /event start now or /event start cancel."
+  start-cancelled: "<#9CC05A>The start was cancelled."
+  start-none: "<gray>No start is counting down."
+  vote-started: "<#9CC05A>The vote is open."
+  vote-failed: "<red>No vote: one is open already, or there is no second mode."
+  vote-ended: "<#9CC05A>The vote is closed."
+  vote-none: "<gray>No vote is open."
+  vote-usage: "<gray>Use <white>/event vote 1</white> (Maanwoud) or <white>/event vote 2</white> (Kristaldiep)."
+  picked: "<#9CC05A>Next round: <option><#9CC05A>, without a vote."
+  pick-vote: "<#9CC05A>The vote decides the next round again."
+  pick-failed: "<red>That mode is not available."
+  warmup: "<#9CC05A>Warm-up: <setting> <gray>(open now: <open>)"
+  delayed: "<#9CC05A>The next start moved by <minutes> min."
+  delay-failed: "<red>No start is planned."
+
+# Added in version 3: the vote, the warm-up, the range, spectators and the staff start.
+motivation:
+  more: "<gray>Still <#FFB52E><missing></#FFB52E> players needed. Bring your friends!"
+  almost: "<#FFB52E>Only <missing> more!</#FFB52E> <gray>Almost there."
+  enough: "<#9CC05A>Enough players! <gray>The match is on."
+  playing: "<gray>A round is being played. You play the next one."
+
+vote:
+  chat: "<#D9C78F><bold>Vote!</bold></#D9C78F> <white>Next match, <#FFB52E><seconds> s</#FFB52E>:"
+  chat-button-1: "<#9CC05A>[Maanwoud · team deathmatch]"
+  chat-button-2: "<#9CC05A>[Kristaldiep · capture the flag]"
+  option-1: "<#D9C78F>Maanwoud · team deathmatch"
+  option-2: "<#D9C78F>Kristaldiep · capture the flag"
+  cast: "<#9CC05A>Your vote: <option><#9CC05A>. <gray>You can still change it."
+  closed: "<gray>The vote is closed."
+  not-queued: "<gray>Only players in the queue can vote. Join with <white>/event</white>."
+  result: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Next match: <option> <gray>(<votes-1> - <votes-2> votes)"
+
+watch:
+  start: "<#D9C78F>A round is being played. <white>You're watching. <gray>You play the next round. <white>/event watch</white> to stop."
+  over: "<#9CC05A>The round is over. <gray>Back in the lobby."
+  nothing: "<gray>There is no round to watch right now."
+
+range:
+  unavailable: "<#FFB52E>The practice range is not available right now."
+
+warmup:
+  unavailable: "<#FFB52E>You can't join the warm-up right now."
+  not-open: "<gray>The warm-up is closed right now."
+
+manual:
+  notice: "<newline><#D9C78F><bold>MATCH AT <time></bold></#D9C78F> <gray>(in <seconds> s)<newline><white>With <#FFB52E><count></#FFB52E> players: <gray><names><newline><white>Waiting for friends? Leave the queue now."
+  leave-button: "<red>[Leave queue]"
+  cancelled: "<#FFB52E>The match start was cancelled."
+  failed: "<#FFB52E>The match could not start: too few players."

@@ -76,7 +76,9 @@ public final class EventMachine {
             actions.add(new QueueOpened());
         }
         if (state.phase() == Phase.SIGNUP) {
-            if (now.isBefore(times.start())) {
+            // The first start is times.start, unless staff moved it (see delay).
+            Instant first = state.nextStart() != null ? state.nextStart() : times.start();
+            if (now.isBefore(first)) {
                 remind(now, actions);
                 return actions;
             }
@@ -226,6 +228,21 @@ public final class EventMachine {
         }
         actions.add(start(counting, counting.size() >= needed(now), now));
         return actions;
+    }
+
+    /**
+     * Staff move the planned start by {@code by} (a negative amount brings it forward, never before now). False when
+     * no start is planned (playing, ended, or waiting for players without a countdown).
+     */
+    public boolean delay(Instant now, Duration by) {
+        Phase phase = state.phase();
+        Instant next = state.nextStart();
+        if (next == null || (phase != Phase.SIGNUP && phase != Phase.WAITING && phase != Phase.BREAK)) {
+            return false;
+        }
+        Instant moved = next.plus(by);
+        state.setNextStart(moved.isBefore(now) ? now : moved, now);
+        return true;
     }
 
     /** Staff stop: survival opens when it has not, the queue is emptied. Nothing when it already ended. */

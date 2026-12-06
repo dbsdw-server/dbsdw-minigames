@@ -13,6 +13,9 @@ Not pushed, not built: local Gradle gets OOM-killed, so push and let CI build wh
   manual start): everyone in the queue gets a message with the fixed start time, the list of who is queued and a
   *Leave queue* button, so players waiting for friends can step out. After the minute the round starts with whoever
   is still queued. Staff can cancel the countdown (`/event start cancel`).
+- Late joiners (owner, 2026-12-06): who arrives or joins the queue while a round is played watches it as a spectator
+  (teleported above a player of the running match, spectator mode). When the round ends (break or end) they go back
+  to the lobby. `/event watch` or the queue screen's button stops watching.
 
 ## Done (committed)
 - Kristaldiep: `MODES = ["paintball:ctf-event"]`, flag podium per team (13.5, W+2, 89.5), lint OK, flags reachable,
@@ -24,7 +27,27 @@ Not pushed, not built: local Gradle gets OOM-killed, so push and let CI build wh
   service `EventPlay` (also `toRange`). Messages version 18.
 - Core: `EventPlay` API; `MatchStarter.hold/release` (MatchManager, `ArenaPool.reserve(name)` + test).
 
-## Next
+## Done (second session, same day)
+- Event plugin: `VoteBox` (tie or no votes: Maanwoud) and `FlowPlan` (warm-up from 15 min before the first match in
+  SIGNUP/WAITING/BREAK; vote 40 s before a start that will happen, 30 s long; warm-up closes at the vote and at any
+  start), tests in `VoteAndFlowTest`; `EventMachine.delay` (SIGNUP now uses the planned start, so staff can move the
+  first match) with tests.
+- EventController: vote dialog + chat buttons, per-group mode (staff pick, else the vote's winner; the other option
+  for a second big group), warm-up open/close with broadcasts and a top 3, staff start with a 1 minute countdown
+  (queue told: time, names, leave button; the vote runs in the countdown), spectators, welcome screen once after
+  joining, queue screen with progress bar + motivating line + warm-up/range/tips/watch/close buttons, bar lines for
+  the vote and the staff countdown, more in `/event status`.
+- `/event` for players: `vote 1|2`, `tips`, `warmup`, `range`, `watch`. Staff: `start [now|cancel]`, `list`,
+  `vote start|end`, `pick tdm|ctf|vote`, `warmup open|close|auto`, `delay MINUTES` (plus the old ones).
+- Config: `warmup.arena`, `warmup.minutes-before`, `vote.seconds-before`, `vote.seconds`, `manual-start-seconds`.
+  Event messages version 3 (en + nl).
+
+## Known limits
+- A staff start's queued players on survival are not moved early (the transfer line follows the planned start, with
+  2 minutes lead); they can come with `/event` buttons on survival or join the next round.
+- Spectators can fly anywhere (vanilla spectator mode).
+
+## Next (was the plan; 1 to 4 are done)
 1. Event plugin: pure `VoteBox` (2 options, tie -> option 0) and a flow plan (warm-up open from start - 15 min in
    SIGNUP/WAITING/BREAK; vote opens 40 s before a start that will happen, closes 10 s before; warm-up closes at the
    vote and on any Start), with tests.

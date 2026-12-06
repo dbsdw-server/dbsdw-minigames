@@ -1,6 +1,7 @@
 package be.dbsdw.minigames.event;
 
 import be.dbsdw.minigames.event.rules.EventTimes;
+import be.dbsdw.minigames.event.rules.FlowPlan;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,8 +16,12 @@ import org.bukkit.configuration.ConfigurationSection;
  *
  * @param latestOpening survival opens at this moment at the latest, also when no match has ended; the bridge on
  *                      survival has the same time, so players on both servers are free at once
+ * @param flow          when the warm-up and the vote happen
+ * @param warmupArena   the arena of the warm-up (the event's Maanwoud)
+ * @param manualDelay   a staff start ({@code /event start}) waits this long, so players can still leave the queue
  */
-public record EventSettings(ZoneId zone, EventTimes times, EventMoney money, Instant latestOpening) {
+public record EventSettings(ZoneId zone, EventTimes times, EventMoney money, Instant latestOpening, FlowPlan flow,
+                            String warmupArena, Duration manualDelay) {
     /** Without {@code times.latest-opening}: this long after the deadline. */
     private static final Duration DEFAULT_LATEST = Duration.ofMinutes(30);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm[:ss]");
@@ -59,7 +64,20 @@ public record EventSettings(ZoneId zone, EventTimes times, EventMoney money, Ins
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        return new EventSettings(zone, times, money, latest);
+        FlowPlan flow;
+        try {
+            flow = new FlowPlan(Duration.ofSeconds(Math.round(config.getDouble("warmup.minutes-before", 15) * 60)),
+                    Duration.ofSeconds(config.getInt("vote.seconds-before", 40)),
+                    Duration.ofSeconds(config.getInt("vote.seconds", 30)));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("warmup/vote: " + e.getMessage(), e);
+        }
+        String warmupArena = config.getString("warmup.arena", "maanwoud").strip();
+        int manual = config.getInt("manual-start-seconds", 60);
+        if (manual < 0) {
+            throw new IllegalArgumentException("manual-start-seconds must be 0 or more");
+        }
+        return new EventSettings(zone, times, money, latest, flow, warmupArena, Duration.ofSeconds(manual));
     }
 
     private static String text(ConfigurationSection config, String path) {

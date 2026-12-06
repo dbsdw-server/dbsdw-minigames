@@ -90,4 +90,14 @@ class EventSettingsTest {
         negative.set("money.loss", -5);
         assertThrows(IllegalArgumentException.class, () -> EventSettings.parse(negative));
     }
+
+    @Test
+    void theBundledConfigHasTheWarmupVoteAndManualStart() throws Exception {
+        EventSettings s = EventSettings.parse(bundled());
+        assertEquals("maanwoud", s.warmupArena());
+        assertEquals(Duration.ofMinutes(15), s.flow().warmupLead());
+        assertEquals(Duration.ofSeconds(40), s.flow().voteLead());
+        assertEquals(Duration.ofSeconds(30), s.flow().voteLength());
+        assertEquals(Duration.ofSeconds(60), s.manualDelay());
+    }
 }

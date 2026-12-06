@@ -1,6 +1,8 @@
 package be.dbsdw.minigames.event;
 
 import be.dbsdw.minigames.core.api.EventHooks;
+import be.dbsdw.minigames.core.api.EventPlay;
+import be.dbsdw.minigames.core.lobby.LobbyService;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import be.dbsdw.minigames.core.api.ModeSpec;
@@ -29,6 +31,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class EventPlugin extends JavaPlugin {
     private static final String EVENT_MODE = "paintball:event";
     private static final String TDM_MODE = "paintball:tdm";
+    /** The event's capture the flag on Kristaldiep; without it there is no vote and every round is Maanwoud. */
+    private static final String CTF_MODE = "paintball:ctf-event";
     /** Two seconds in ticks: the join dialog waits for the arrival to settle. */
     private static final long DIALOG_DELAY_TICKS = 40;
 
@@ -79,6 +83,15 @@ public final class EventPlugin extends JavaPlugin {
             return;
         }
         settings = clamp(settings, bigMode.get());
+        Optional<ModeSpec> ctfMode = registry.mode(CTF_MODE);
+        if (ctfMode.isEmpty()) {
+            getLogger().warning("[event] the mode " + CTF_MODE + " is missing: no vote, every round is " + EVENT_MODE);
+        }
+        EventPlay play = getServer().getServicesManager().load(EventPlay.class);
+        if (play == null) {
+            getLogger().warning("[event] Paintball offers no warm-up or range (EventPlay): those buttons are off");
+        }
+        LobbyService lobby = getServer().getServicesManager().load(LobbyService.class);
 
         io = Executors.newSingleThreadExecutor(runnable -> {
             Thread thread = new Thread(runnable, "dbsdw-event-store");
@@ -87,8 +100,8 @@ public final class EventPlugin extends JavaPlugin {
         });
         store = new EventStore(getDataFolder().toPath().resolve("event.yml"), io, getLogger());
         EventState state = store.load().orElseGet(EventState::new);
-        controller = new EventController(this, messages, settings, hooks, matches, bigMode.get(), tdm.get(), state,
-                store, Instant.now());
+        controller = new EventController(this, messages, settings, hooks, matches, bigMode.get(), tdm.get(),
+                ctfMode.orElse(null), play, lobby, state, store, Instant.now());
         controller.start();
 
         hooks.travelGate(controller::travelGate);
@@ -114,7 +127,8 @@ public final class EventPlugin extends JavaPlugin {
         getLogger().warning("[event] max-per-team " + t.maxPerTeam() + " is more than " + mode.key() + " takes ("
                 + mode.maxPerTeam() + "); using " + mode.maxPerTeam());
         return new EventSettings(settings.zone(), new EventTimes(t.signup(), t.start(), t.deadline(), t.warning(),
-                t.breakTime(), t.needed(), mode.maxPerTeam(), t.lowerAfter(), t.lowerNeeded()), settings.money(), settings.latestOpening());
+                t.breakTime(), t.needed(), mode.maxPerTeam(), t.lowerAfter(), t.lowerNeeded()), settings.money(), settings.latestOpening(),
+                settings.flow(), settings.warmupArena(), settings.manualDelay());
     }
 
     private void registerCommand(EventController forCommand) {

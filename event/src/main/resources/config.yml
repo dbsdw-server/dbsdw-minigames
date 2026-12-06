@@ -34,3 +34,18 @@ money:
   win: 1000
   loss: 400
   draw: 700
+
+# The warm-up (owner, 2026-12-06): one versus all on this arena, open from this many minutes before the first match
+# while players wait for a round (also in the break), closed at the vote.
+warmup:
+  arena: maanwoud
+  minutes-before: 15
+
+# The vote for the map and mode of a round (Maanwoud team deathmatch or Kristaldiep capture the flag): it opens this
+# many seconds before a start that will happen and stays open this long. A tie or no votes: Maanwoud.
+vote:
+  seconds-before: 40
+  seconds: 30
+
+# /event start by staff: everyone in the queue gets this many seconds to leave (friends still coming), then it starts.
+manual-start-seconds: 60

@@ -1,7 +1,7 @@
 # Teksten van het paintball-openingsevenement (MiniMessage-opmaak), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en een vervanging.
 # Kleuren: kaki #D9C78F (titels), veldgroen #9CC05A (goed nieuws), amber #FFB52E (meldingen, cijfers).
-version: 2
+version: 3
 
 join:
   joined: "<#9CC05A>Je staat in de paintball-wachtrij, plaats <#FFB52E><place></#FFB52E>. <gray>Je plaats blijft als je naar survival gaat of uitlogt."
@@ -21,6 +21,10 @@ broadcast:
   survival-open: "<newline><#9CC05A><bold>SURVIVAL IS OPEN!</bold></#9CC05A><newline><white>Typ <#9CC05A>/survival</#9CC05A> om erheen te gaan. <gray>Je plaats in de paintball-wachtrij blijft.<newline>"
   break: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Ronde voorbij. Volgende ronde om <#FFB52E><time></#FFB52E> als er <#FFB52E><needed></#FFB52E> spelers klaar zijn."
   ended: "<#D9C78F>Het paintball-evenement is afgelopen. <white>Bedankt voor het meespelen!"
+  warmup-open: "<#D9C78F><bold>Opwarmen is open!</bold></#D9C78F> <white>Iedereen tegen iedereen op Maanwoud, terwijl je wacht."
+  warmup-button: "<#9CC05A>[Opwarmen]"
+  warmup-top: "<#D9C78F><bold>Opwarmen voorbij!</bold></#D9C78F> <white>Beste: <#FFB52E>1.</#FFB52E> <name-1> (<kills-1>) <#FFB52E>2.</#FFB52E> <name-2> (<kills-2>) <#FFB52E>3.</#FFB52E> <name-3> (<kills-3>)"
+  delayed: "<#FFB52E>De volgende paintballwedstrijd is verplaatst naar <time>."
 
 result:
   win: "<#9CC05A><bold>Gewonnen!</bold></#9CC05A> <white>+<#FFB52E><money></#FFB52E> survival-geld."
@@ -51,11 +55,52 @@ dialog:
     button-look-tooltip: "Doe later mee met /event."
   queue:
     title: "<#9CC05A><bold>JE STAAT IN DE WACHTRIJ"
-    text: "<status><newline><newline><gray>Jouw plaats: <#FFB52E><place></#FFB52E> van <total>"
+    text: "<status><newline><newline><progress><newline><motivation><newline><newline><gray>Jouw plaats: <#FFB52E><place></#FFB52E> van <total>"
+    button-warmup: "<#FFB52E>Opwarmen"
+    button-warmup-tooltip: "Iedereen tegen iedereen op Maanwoud. Stop wanneer je wilt."
+    button-warmup-leave: "<#FFB52E>Stop met opwarmen"
+    button-warmup-leave-tooltip: "Terug naar de lobby. Je plaats blijft."
+    button-range: "Oefenbaan"
+    button-range-tooltip: "Schiet op doelen terwijl je wacht. /range om terug te komen."
+    button-tips: "Tips"
+    button-tips-tooltip: "Zo win je bij paintball."
+    button-watch-stop: "Stop met kijken"
+    button-watch-stop-tooltip: "Terug naar de lobby. Je speelt de volgende ronde."
     button-leave: "<red>Wachtrij verlaten"
     button-leave-tooltip: "Je geeft je plaats op."
     button-survival: "<#9CC05A>Terug naar survival"
     button-survival-tooltip: "Je plaats in de wachtrij blijft."
+    button-close: "<gray>Sluiten"
+    button-close-tooltip: "Het aantal spelers blijft in de balk bovenaan. /event opent dit opnieuw."
+  welcome:
+    title: "<#D9C78F><bold>WELKOM BIJ HET OPENINGSEVENT"
+    text: "<white>De nieuwe survival opent met een grote paintballwedstrijd.<newline><newline><#D9C78F>1.</#D9C78F> <white>Om <#FFB52E><time></#FFB52E> begint de wedstrijd met <#FFB52E><needed></#FFB52E> spelers of meer.<newline><#D9C78F>2.</#D9C78F> <white>Net ervoor stem je: <#FFB52E>Maanwoud</#FFB52E> teamgevecht of <#FFB52E>Kristaldiep</#FFB52E> vlagroof.<newline><#D9C78F>3.</#D9C78F> <white>Survival gaat voor iedereen open als de eerste wedstrijd voorbij is.<newline><newline><gray>Vanaf <white><warmup></white> kun je opwarmen, en de oefenbaan is altijd open. Je plaats blijft als je uitlogt."
+    button-ok: "<#9CC05A>Begrepen"
+    button-ok-tooltip: "Naar het wachtrijscherm."
+    button-tips: "Tips"
+    button-tips-tooltip: "Zo win je bij paintball."
+  tips:
+    title: "<#D9C78F><bold>PAINTBALLTIPS"
+    intro: "<gray>Een paar dingen die je helpen winnen:"
+    "1": "<#FFB52E>•</#FFB52E> <white>Sluip om te richten: met het vizier schiet je rechter. Scroll om te zoomen."
+    "2": "<#FFB52E>•</#FFB52E> <white>Blijf bewegen. Wie stilstaat, is makkelijk te raken."
+    "3": "<#FFB52E>•</#FFB52E> <white>Blijf bij je team. Twee geweren winnen van één."
+    "4": "<#FFB52E>•</#FFB52E> <white>Zoek dekking: bomen, muren en rotsen houden verf tegen."
+    "5": "<#FFB52E>•</#FFB52E> <white>Pak power-ups: sneller vuren, drie ballen tegelijk, snelheid."
+    "6": "<#FFB52E>•</#FFB52E> <white>Vlagroof: iemand moet thuisblijven om te verdedigen."
+    button-range: "Oefenbaan"
+    button-range-tooltip: "Probeer het uit op de doelen."
+    button-back: "Terug"
+    button-back-tooltip: "Naar het wachtrijscherm."
+  vote:
+    title: "<#D9C78F><bold>STEM VOOR DE VOLGENDE WEDSTRIJD"
+    text: "<white>Kies de map en de modus. <gray>De stemming sluit over <#FFB52E><seconds> s</#FFB52E>. Wie niet stemt, telt niet mee."
+    card-1: "<#D9C78F><bold>Maanwoud</bold></#D9C78F> <gray>·</gray> <white>Teamgevecht<newline><gray>Een bos bij maanlicht met een houten fort en een maanobservatorium. Schakel het andere team uit."
+    card-2: "<#D9C78F><bold>Kristaldiep</bold></#D9C78F> <gray>·</gray> <white>Vlagroof<newline><gray>Een diepe grot met een rivier en kristalgrotten. Steel hun vlag, hou de jouwe."
+    button-1: "<#9CC05A>Maanwoud"
+    button-1-tooltip: "Teamgevecht"
+    button-2: "<#9CC05A>Kristaldiep"
+    button-2-tooltip: "Vlagroof"
 
 bar:
   signup: "<#D9C78F>Paintball-evenement <gray>·</gray> <white>Eerste wedstrijd <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready>/<needed></#FFB52E> klaar"
@@ -63,9 +108,11 @@ bar:
   countdown: "<#D9C78F>Paintball <gray>·</gray> <white>Wedstrijd over <#FFB52E><countdown></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> klaar"
   playing: "<#D9C78F>Paintball-evenement <gray>·</gray> <white>Ronde bezig"
   break: "<#D9C78F>Paintball-evenement <gray>·</gray> <white>Volgende ronde <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> klaar"
+  vote: "<#D9C78F>Stem! <gray>·</gray> <white>Maanwoud <#FFB52E><votes-1></#FFB52E> <gray>·</gray> <white>Kristaldiep <#FFB52E><votes-2></#FFB52E> <gray>·</gray> <white><countdown>"
+  manual: "<#D9C78F>Paintball <gray>·</gray> <white>Wedstrijd over <#FFB52E><countdown></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> klaar"
 
 command:
-  usage: "<gray>Gebruik <white>/event</white>. Staff: <white>/event start, stop, status, add NAAM, remove NAAM</white>."
+  usage: "<gray>Gebruik <white>/event</white>, <white>/event vote 1|2</white>, <white>tips</white>, <white>warmup</white>, <white>range</white>, <white>watch</white>. Staff: <white>/event start [now|cancel], stop, status, list, add NAAM, remove NAAM, vote start|end, pick tdm|ctf|vote, warmup open|close|auto, delay MINUTEN</white>."
   disabled: "<#FFB52E>Het evenement staat uit: <white>enabled</white> is false in de config van de event-plugin."
   disabled-player: "<gray>Er is nu geen evenement."
   not-online: "<red><player> is hier niet online."
@@ -79,3 +126,56 @@ command:
   stopped: "<#9CC05A>Het evenement is gestopt. Survival is open."
   stop-failed: "<gray>Het evenement is al afgelopen."
   status: "<#D9C78F>Evenement: <white><phase></white>, ronde <white><round></white>, survival open: <white><opened></white><newline>Volgende start: <white><next></white>, gaat door: <white><will></white><newline>In de wachtrij: <white><queued></white>, tellen mee: <white><counting></white> van <white><needed></white><newline>Ronde wordt gestart: <white><starting></white>, telling betrouwbaar: <white><trusted></white>"
+  list: "<#D9C78F>Wachtrij (<count>): <names>"
+  status-flow: "<#D9C78F>Stemming: <white><vote></white>, keuze: <white><pick></white>, laatste winnaar: <white><chosen></white>, opwarmen: <white><warmup></white> (<override>), staff-start: <white><manual></white>, kijkers: <white><watching></white>"
+  start-countdown: "<#9CC05A>De wedstrijd start over een minuut; iedereen in de wachtrij weet het. <gray>/event start cancel stopt het, /event start now start meteen."
+  start-running: "<gray>Er loopt al een aftelling. /event start now of /event start cancel."
+  start-cancelled: "<#9CC05A>De start is geannuleerd."
+  start-none: "<gray>Er loopt geen aftelling."
+  vote-started: "<#9CC05A>De stemming is open."
+  vote-failed: "<red>Geen stemming: er is er al een open, of er is geen tweede modus."
+  vote-ended: "<#9CC05A>De stemming is gesloten."
+  vote-none: "<gray>Er is geen stemming open."
+  vote-usage: "<gray>Gebruik <white>/event vote 1</white> (Maanwoud) of <white>/event vote 2</white> (Kristaldiep)."
+  picked: "<#9CC05A>Volgende ronde: <option><#9CC05A>, zonder stemming."
+  pick-vote: "<#9CC05A>De stemming beslist de volgende ronde weer."
+  pick-failed: "<red>Die modus is niet beschikbaar."
+  warmup: "<#9CC05A>Opwarmen: <setting> <gray>(nu open: <open>)"
+  delayed: "<#9CC05A>De volgende start is <minutes> min verschoven."
+  delay-failed: "<red>Er is geen start gepland."
+
+# Added in version 3: the vote, the warm-up, the range, spectators and the staff start.
+motivation:
+  more: "<gray>Nog <#FFB52E><missing></#FFB52E> spelers nodig. Haal je vrienden erbij!"
+  almost: "<#FFB52E>Nog maar <missing>!</#FFB52E> <gray>Bijna."
+  enough: "<#9CC05A>Genoeg spelers! <gray>De wedstrijd gaat door."
+  playing: "<gray>Er wordt een ronde gespeeld. Jij speelt de volgende mee."
+
+vote:
+  chat: "<#D9C78F><bold>Stem!</bold></#D9C78F> <white>Volgende wedstrijd, <#FFB52E><seconds> s</#FFB52E>:"
+  chat-button-1: "<#9CC05A>[Maanwoud · teamgevecht]"
+  chat-button-2: "<#9CC05A>[Kristaldiep · vlagroof]"
+  option-1: "<#D9C78F>Maanwoud · teamgevecht"
+  option-2: "<#D9C78F>Kristaldiep · vlagroof"
+  cast: "<#9CC05A>Jouw stem: <option><#9CC05A>. <gray>Je kunt nog wisselen."
+  closed: "<gray>De stemming is gesloten."
+  not-queued: "<gray>Alleen spelers in de wachtrij kunnen stemmen. Doe mee met <white>/event</white>."
+  result: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Volgende wedstrijd: <option> <gray>(<votes-1> - <votes-2> stemmen)"
+
+watch:
+  start: "<#D9C78F>Er wordt een ronde gespeeld. <white>Je kijkt mee. <gray>Je speelt de volgende ronde. <white>/event watch</white> om te stoppen."
+  over: "<#9CC05A>De ronde is voorbij. <gray>Terug in de lobby."
+  nothing: "<gray>Er is nu geen ronde om naar te kijken."
+
+range:
+  unavailable: "<#FFB52E>De oefenbaan is nu niet beschikbaar."
+
+warmup:
+  unavailable: "<#FFB52E>Je kunt nu niet opwarmen."
+  not-open: "<gray>Het opwarmen is nu gesloten."
+
+manual:
+  notice: "<newline><#D9C78F><bold>WEDSTRIJD OM <time></bold></#D9C78F> <gray>(over <seconds> s)<newline><white>Met <#FFB52E><count></#FFB52E> spelers: <gray><names><newline><white>Wacht je op vrienden? Verlaat de wachtrij nu."
+  leave-button: "<red>[Wachtrij verlaten]"
+  cancelled: "<#FFB52E>De start van de wedstrijd is geannuleerd."
+  failed: "<#FFB52E>De wedstrijd kon niet starten: te weinig spelers."
