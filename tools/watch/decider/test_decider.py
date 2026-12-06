@@ -25,6 +25,21 @@ CHECKPOINT = {
 
 
 class PromptTest(unittest.TestCase):
+    def test_fabric_is_no_excuse_for_step_bursts(self):
+        summary = {"flags": 8, "brand": "fabric", "rates": {"last_minute": 8},
+                   "checks": {"jump A": {"count": 3, "max_vl": 3, "punish_vl": 25, "category": "movement"},
+                              "step C": {"count": 5, "max_vl": 5, "punish_vl": 15, "category": "movement"}}}
+        lines, strong, weak = prompt.findings(summary, None)
+        self.assertFalse(any("KNOWN FALSE ALARM" in l for l in lines), lines)
+        self.assertGreaterEqual(strong, 2, lines)
+
+    def test_low_jump_flags_on_fabric_stay_a_known_false_alarm(self):
+        summary = {"flags": 3, "brand": "fabric", "rates": {"last_minute": 3},
+                   "checks": {"jump A": {"count": 3, "max_vl": 3, "punish_vl": 25, "category": "movement"}}}
+        lines, strong, weak = prompt.findings(summary, None)
+        self.assertTrue(any("KNOWN FALSE ALARM" in l for l in lines), lines)
+        self.assertEqual(strong, 0)
+
     def test_state_keeps_summary_and_short_flags(self):
         s = prompt.state(CHECKPOINT, {"approved": 0, "denied": 2})
         self.assertEqual(s["player"]["brand"], "fabric")
@@ -50,6 +65,11 @@ class FloorTest(unittest.TestCase):
         out = app.floor_next_check({"false_alarm": 0.7, "real_cheat": 0.1, "unsure": 0.2}, nc)
         for k, v in nc.items():
             self.assertAlmostEqual(out[k], v)
+
+    def test_real_cheat_on_top_goes_at_least_to_alert(self):
+        n = app.floor_next_check({"false_alarm": 0.37, "real_cheat": 0.39, "unsure": 0.24},
+                                 {"rest": 0.6, "normal": 0.2, "alert": 0.1, "close": 0.1})
+        self.assertEqual(max(n, key=n.get), "alert")
 
     def test_unsure_goes_at_least_to_alert(self):
         n = app.floor_next_check({"false_alarm": 0.2, "real_cheat": 0.2, "unsure": 0.6},

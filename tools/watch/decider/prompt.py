@@ -12,7 +12,8 @@ RULES = [
     "elytra, riptide, vehicle, flying, water, lava, climbing, bubble_column, speed_effect, jump_boost, "
     "levitation, slow_falling, dolphins_grace, lag, low_tps, just_joined.",
     "bedrock = a Bedrock Edition player through Geyser; Vulcan misreads their movement often.",
-    "Jump and Speed flags from Fabric clients on new versions are a known false alarm (protocol mismatch).",
+    "Low-VL Jump flags from Fabric clients on new versions are a known false alarm (protocol mismatch). "
+    "Fabric itself is no excuse: most cheat clients are Fabric mods.",
     "Experimental checks and flags at a low VL far below punish_vl are weak evidence.",
     "Real cheats look like: many flags of the same check with rising VL and no excuse present, "
     "speed_ratio_max well above 1 without ice or knockback, reach_max above 3.6, cps_max above 16, "
@@ -53,7 +54,7 @@ MOVEMENT_EXCUSES = {"knockback", "damage", "teleport", "ice", "slime", "honey", 
                     "riptide", "vehicle", "flying", "water", "lava", "climbing", "bubble_column", "speed_effect",
                     "jump_boost", "levitation", "slow_falling", "dolphins_grace", "lag", "low_tps", "just_joined",
                     "bedrock"}
-FALSE_ALARM_CHECKS = ("jump", "speed", "motion", "step", "fly")
+FALSE_ALARM_CHECKS = ("jump",)
 
 
 def findings(summary: dict, staff_history: dict | None) -> tuple[list[str], int, int]:
@@ -97,11 +98,22 @@ def findings(summary: dict, staff_history: dict | None) -> tuple[list[str], int,
         share = min(flags, excused)
         out.append(f"EXCUSE: {share} of {flags} flags happened with " + ", ".join(sorted(move_excuses)))
         weak += 1
-    names = [n.lower() for n in checks]
     brand = str(summary.get("brand", ""))
-    if checks and "fabric" in brand and all(n.startswith(FALSE_ALARM_CHECKS) for n in names):
-        out.append("KNOWN FALSE ALARM: only movement checks on a Fabric client (protocol mismatch)")
+    low_jump_only = checks and all(n.lower().startswith(FALSE_ALARM_CHECKS) for n in checks) and all(
+        (c.get("punish_vl") or 0) and c.get("max_vl", 0) < 0.4 * c["punish_vl"] for c in checks.values())
+    if low_jump_only and "fabric" in brand:
+        out.append("KNOWN FALSE ALARM: only low-VL Jump flags on a Fabric client (protocol mismatch)")
         weak += 1
+    rates = summary.get("rates") or {}
+    burst = max(rates.get("last_minute", 0), 0)
+    if burst >= 6 and not move_excuses:
+        out.append(f"STRONG: {burst} flags within one minute with no excuse (a burst)")
+        strong += 1
+    repeated = [f"{n} x{c.get('count')}" for n, c in checks.items()
+                if c.get("count", 0) >= 4 and not n.lower().startswith(FALSE_ALARM_CHECKS)]
+    if repeated:
+        out.append("STRONG: the same check flagged again and again: " + ", ".join(repeated))
+        strong += 1
     if excuses.get("bedrock"):
         out.append("KNOWN FALSE ALARM: Bedrock player via Geyser, Vulcan misreads their movement")
         weak += 1

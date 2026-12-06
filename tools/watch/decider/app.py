@@ -182,11 +182,11 @@ LEVELS = ("rest", "normal", "alert", "close")
 def floor_next_check(verdict: dict, next_check: dict) -> dict:
     """Keeps the watch level in line with the verdict. The small model's next_check can be nearly flat (on a
     clear cheat it once put rest at 0.300 and close at 0.299), so levels below a floor set by the verdict get
-    no probability: real cheat >= 0.7 -> close, >= 0.4 -> alert, unsure on top -> at least alert."""
+    no probability: real cheat >= 0.7 -> close, >= 0.4 or on top -> alert, unsure on top -> at least alert."""
     floor = 0
     if verdict.get("real_cheat", 0) >= 0.7:
         floor = 3
-    elif verdict.get("real_cheat", 0) >= 0.4 or max(verdict, key=verdict.get) == "unsure":
+    elif verdict.get("real_cheat", 0) >= 0.4 or max(verdict, key=verdict.get) in ("unsure", "real_cheat"):
         floor = 2
     kept = {k: (v if LEVELS.index(k) >= floor else 0.0) for k, v in next_check.items() if k in LEVELS}
     total = sum(kept.values())

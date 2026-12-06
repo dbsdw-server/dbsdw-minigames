@@ -104,6 +104,21 @@ class PlayerWatchTest {
         assertEquals(50, b.droppedFlags());
     }
 
+    @Test
+    void staffLevelHoldsAgainstAnswersForTenMinutes() {
+        PlayerWatch w = new PlayerWatch(UUID.randomUUID(), "a", 0);
+        w.add(flag(0, "Step C"), 0, cadence);
+        w.begin(0);                       // a checkpoint is in flight
+        w.force(WatchLevel.CLOSE, 1000);  // staff set close meanwhile
+        assertEquals(WatchLevel.CLOSE, w.finish(answer(0.9, 0.05, 0.05, WatchLevel.REST), rule, 2000).after());
+        w.add(flag(3000, "Step C"), 3000, cadence);
+        w.begin(3000);
+        assertEquals(WatchLevel.CLOSE, w.finish(answer(0.9, 0.05, 0.05, WatchLevel.NORMAL), rule, 9 * MIN).after());
+        w.add(flag(11 * MIN, "Step C"), 11 * MIN, cadence);
+        w.begin(11 * MIN);
+        assertEquals(WatchLevel.REST, w.finish(answer(0.9, 0.05, 0.05, WatchLevel.REST), rule, 11 * MIN).after());
+    }
+
     private PlayerWatch.Outcome round(PlayerWatch w, double realCheat, long now) {
         w.add(flag(now, "KillAura A"), now, cadence);
         w.begin(now);

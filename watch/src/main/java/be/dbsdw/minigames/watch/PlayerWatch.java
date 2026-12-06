@@ -18,6 +18,8 @@ public final class PlayerWatch {
     static final long HISTORY_MILLIS = Cadence.minutes(30);
     /** After an escalation, the same player is not sent to staff again for this long. */
     static final long ESCALATION_COOLDOWN = Cadence.minutes(30);
+    /** A level staff set by hand is a floor for this long: the model's answers cannot lower it. */
+    static final long FORCE_HOLD = Cadence.minutes(10);
 
     private final UUID id;
     private final String name;
@@ -32,6 +34,8 @@ public final class PlayerWatch {
     private long escalatedAt = Long.MIN_VALUE / 2;
     private int sequence;
     private Answer lastAnswer;
+    private WatchLevel forced = WatchLevel.REST;
+    private long forcedUntil = Long.MIN_VALUE / 2;
 
     public PlayerWatch(UUID id, String name, long now) {
         this.id = id;
@@ -121,6 +125,9 @@ public final class PlayerWatch {
             escalatedAt = now;
             next = WatchLevel.CLOSE;
         }
+        if (now < forcedUntil && next.ordinal() < forced.ordinal()) {
+            next = forced;
+        }
         level = next;
         return new Outcome(before, next, escalate);
     }
@@ -130,9 +137,11 @@ public final class PlayerWatch {
         inFlight = false;
     }
 
-    /** Staff set the level by hand. */
-    public synchronized void force(WatchLevel forced, long now) {
-        level = forced;
+    /** Staff set the level by hand; for {@link #FORCE_HOLD} the model's answers cannot go below it. */
+    public synchronized void force(WatchLevel level, long now) {
+        this.level = level;
+        this.forced = level;
+        this.forcedUntil = now + FORCE_HOLD;
         lastFlag = now;
     }
 
