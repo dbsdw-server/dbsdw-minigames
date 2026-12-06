@@ -70,3 +70,13 @@ Pushed; CI green on 1751e48 (run 47642322543, after a rerun for a Maven Central 
 - After start: 10 arenas, kristaldiep paintball:ctf-event, maanwoud paintball:event, Paintball logs
   "ctf-event 1-16 per team, first to 3, 15.0 min", no errors. The event plugin is `enabled: false` on server 5 (as
   before), so the vote, warm-up and screens only run once it is switched on (with test times for a rehearsal).
+
+## Owner rejected the deployed maps (2026-12-06, after the deploy)
+The owner saw the deployed Kristaldiep (and says the maps in general) and called them "super messy: random blocks in
+random places, random boulders sticking out of paths". Screenshots at world 4014,-47,511 / 4028,-48,501 /
+4025,-46,476 / 4134,-48,468: stepped patchwork heaps (stalagmite feet from a per-voxel palette), barrels half sunk
+into rises, a patchwork crystal blob. Commit 6ef5293 (branch event-flow only, not deployed) starts the Kristaldiep
+cleanup: formations one material, slim feet, level ground only, away from crates and leaves; stalactites only from
+rock; gentler floors; clean crystals. Checks after it: LINT OK (path 98, step 16 warnings left), cover 71 %, flags
+reachable, check_walk 0 traps / 0 stuck / 0 dark. The owner asked for a new session to clean the maps properly
+(Kristaldiep and Maanwoud), treating every lint path/step warning as a fault.
