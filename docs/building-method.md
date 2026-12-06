@@ -384,3 +384,26 @@ tells that players can get somewhere, not that they can get back. Run it before 
 **Look from inside.** A cutaway hides what a player sees. `tools/maps/eye.py` renders first-person views with the game's
 textures and block light (`VIEWS` in the module). Its first run showed the dark walls, the geode that looked like a black
 lump and the bare lane middle that the cutaways did not.
+
+## Polish pass and build lint (2026-12-06)
+
+The owner found many small faults on every map: trees standing on other trees' crowns, trunks through crowns,
+branch pieces floating, flat crowns, a straight cliff along the centre line of the rotated arenas, logs lying in
+walkways, plants on stone, and lanterns, ladders or a hoist beam with nothing holding them. Renders had not shown
+these, so they are now caught in code:
+
+- `tools/maps/lint.py`, run by build.py: errors (`floating`, `support`, `seam`) stop the build, and
+  warnings get magenta close-ups. Faults that are meant go in `c.allow(...)` boxes. A floating block is one that does
+  not reach the lowest layer through solid blocks. Leaves and decorations hold nothing up.
+- `tools/maps/trees.py`: every tree is drawn as a shape, checked (soil under it, 2 blocks from other trunks,
+  no crown in a building, inside the canvas and the west half of a rotated arena), then painted. Crowns are domes.
+  `trees.guard` does the same for a map's own tree functions. See the build-trees skill.
+- Seams: `centre_blend` makes the terrain equal on both sides of the centre line, and `rotate_west_half` heals
+  lone steps that are left. `edge_dist` and wobbled flattening distances stop terraces from running in dead-straight lines.
+- `drop_floating` also settles loose plants, removes sugar cane that has no water beside its foot, crystals that touch
+  nothing, and hanging moss with nothing above it.
+- `tools/maps/shot.py` renders a world position from an owner's screenshot. `tools/maps/verify.py`
+  checks 60 random blocks on the server after a deploy.
+
+All 12 maps were deployed to server 5 on 2026-12-06 with lint OK, the arena checks passing and 0 missing blocks.
+Backup: node1 `/root/server5-mappolish-backup-2026-12-06/`.
