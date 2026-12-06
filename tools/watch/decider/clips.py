@@ -2,13 +2,15 @@
 the cheat most clearly (best_clip).
 
 A recording is a list of samples, one per tick:
-[t_ms, x, y, z, yaw, pitch, vx, vy, vz, ground, swing, attack, target_dx, target_dy, target_dz].
+[t_ms, x, y, z, yaw, pitch, vx, vy, vz, ground, swing, attack, target_dx, target_dy, target_dz, setback]
+(older recordings have no setback column).
 """
 from __future__ import annotations
 
 import math
 
-T, X, Y, Z, YAW, PITCH, VX, VY, VZ, GROUND, SWING, ATTACK, TDX, TDY, TDZ = range(15)
+T, X, Y, Z, YAW, PITCH, VX, VY, VZ, GROUND, SWING, ATTACK, TDX, TDY, TDZ, SETBACK = range(16)
+TELEPORT_BLOCKS = 4.0  # a jump this far in one tick is a teleport, not movement
 WINDOW_TICKS = 240   # 12 s at 20 Hz
 STEP_TICKS = 100     # windows start every 5 s
 MAX_WINDOWS = 6
@@ -19,11 +21,25 @@ def yaw_delta(a: float, b: float) -> float:
     return d - 360 if d > 180 else d
 
 
+def setbacks(rec: list) -> list[int]:
+    """Indexes of samples where Vulcan pulled the player back: marked by the plugin, or (older recordings) a
+    jump of more than TELEPORT_BLOCKS in one tick."""
+    out = []
+    for i in range(1, len(rec)):
+        marked = len(rec[i]) > SETBACK and rec[i][SETBACK]
+        jump = math.dist((rec[i - 1][X], rec[i - 1][Y], rec[i - 1][Z]), (rec[i][X], rec[i][Y], rec[i][Z]))
+        if marked or jump > TELEPORT_BLOCKS:
+            out.append(i)
+    return out
+
+
 def speeds(rec: list) -> list[float]:
-    """Horizontal blocks per tick between samples (0 for the first)."""
+    """Horizontal blocks per tick between samples (0 for the first). Teleports and setbacks count as 0: they
+    are the server moving the player, not the player moving."""
+    sb = set(setbacks(rec))
     out = [0.0]
-    for p, q in zip(rec, rec[1:]):
-        out.append(math.hypot(q[X] - p[X], q[Z] - p[Z]))
+    for i, (p, q) in enumerate(zip(rec, rec[1:]), start=1):
+        out.append(0.0 if i in sb else math.hypot(q[X] - p[X], q[Z] - p[Z]))
     return out
 
 
@@ -44,11 +60,14 @@ def stats(rec: list, flag_times: list[int]) -> dict:
         "airborne_ticks": sum(1 for s in rec if not s[GROUND]),
         "rise": round(max((s[Y] for s in rec), default=0) - min((s[Y] for s in rec), default=0), 2),
         "flags": sum(1 for f in flag_times if t0 <= f <= t1),
+        "setbacks": len(setbacks(rec)),
     }
 
 
 def describe(s: dict) -> str:
     parts = [f"{s['flags']} Vulcan flags"]
+    if s.get("setbacks"):
+        parts.append(f"{s['setbacks']} times pulled back by Vulcan")
     if s["fast_ticks"]:
         parts.append(f"{s['fast_ticks']} ticks faster than sprinting (top {s['max_speed']} blocks/tick)")
     if s["hits"]:
@@ -79,5 +98,5 @@ def windows(rec: list, flag_times: list[int]) -> list[dict]:
 
 def fallback_pick(ws: list[dict]) -> int:
     """Without a model answer: the window with the most flags, then the most fast ticks and hits."""
-    return max(range(len(ws)), key=lambda i: (ws[i]["stats"]["flags"], ws[i]["stats"]["fast_ticks"]
-                                              + ws[i]["stats"]["hits"]))
+    return max(range(len(ws)), key=lambda i: (ws[i]["stats"]["flags"] + ws[i]["stats"].get("setbacks", 0),
+                                              ws[i]["stats"]["fast_ticks"] + ws[i]["stats"]["hits"]))

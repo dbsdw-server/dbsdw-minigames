@@ -30,12 +30,15 @@ import org.bukkit.util.RayTraceResult;
 public final class ContextTracker implements Listener {
     /** Moves kept for the yaw-snap measure: about one second. */
     static final int MOVES = 20;
+    /** A teleport this soon after a Vulcan setback is that setback. */
+    static final long SETBACK_TELEPORT_MS = 1000;
 
     /** One player's recent history. */
     public static final class Track {
         volatile long knockbackAt = Long.MIN_VALUE / 2;
         volatile long damageAt = Long.MIN_VALUE / 2;
         volatile long teleportAt = Long.MIN_VALUE / 2;
+        volatile long setbackAt = Long.MIN_VALUE / 2;
         volatile long riptideAt = Long.MIN_VALUE / 2;
         volatile long hitAt = Long.MIN_VALUE / 2;
         volatile double hitDistance = Double.NaN;
@@ -124,7 +127,18 @@ public final class ContextTracker implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
-        track(event.getPlayer().getUniqueId()).teleportAt = System.currentTimeMillis();
+        Track t = track(event.getPlayer().getUniqueId());
+        long now = System.currentTimeMillis();
+        // Vulcan pulls cheaters back with a teleport; that is no excuse for their next flags.
+        if (now - t.setbackAt > SETBACK_TELEPORT_MS) {
+            t.teleportAt = now;
+        }
+    }
+
+    /** A Vulcan setback: remember it so the teleport that follows is not taken for an excuse. */
+    public void setback(UUID id, long when) {
+        track(id).setbackAt = when;
+        recorders.setback(id);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

@@ -42,6 +42,17 @@ class ClipsTest(unittest.TestCase):
         self.assertTrue(w["start"] <= 300 < w["end"])
         self.assertIn("faster than sprinting", w["summary"])
 
+    def test_setbacks_are_found_and_not_counted_as_speed(self):
+        rec = recording(50, 100)
+        rec[20][1] -= 6  # Vulcan pulled the player 6 blocks back (old recording without the column)
+        marked = [row + [0] for row in recording(50, 100)]
+        marked[30][15] = 1
+        self.assertIn(20, clips.setbacks(rec))
+        self.assertEqual(clips.speeds(rec)[20], 0.0)
+        self.assertEqual(clips.setbacks(marked), [30])
+        self.assertEqual(clips.stats(rec, [])["setbacks"], len(clips.setbacks(rec)))
+        self.assertIn("pulled back", clips.describe(clips.stats(rec, [])))
+
     def test_yaw_delta_wraps(self):
         self.assertAlmostEqual(clips.yaw_delta(350, 10), 20)
         self.assertAlmostEqual(clips.yaw_delta(10, 350), -20)

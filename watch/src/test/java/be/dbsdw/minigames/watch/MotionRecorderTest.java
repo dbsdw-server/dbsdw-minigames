@@ -13,6 +13,7 @@ class MotionRecorderTest {
             if (i == 4) {
                 r.swing();
                 r.attack(1, 0, 2);
+                r.setback();
             }
             r.sample(i, i, 64, 0, 90, 0, 0.1, 0, 0, true);
         }
@@ -24,6 +25,7 @@ class MotionRecorderTest {
         assertEquals(1, last.get(10).getAsInt());
         assertEquals(1, last.get(11).getAsInt());
         assertEquals(2.0, last.get(14).getAsDouble());
+        assertEquals(1, last.get(15).getAsInt());
         assertEquals(0, rows.get(1).getAsJsonArray().get(10).getAsInt(), "swing marks one sample only");
     }
 }

@@ -4,6 +4,7 @@ import java.util.UUID;
 import me.frep.vulcan.api.VulcanAPI;
 import me.frep.vulcan.api.check.Check;
 import me.frep.vulcan.api.event.VulcanPostFlagEvent;
+import me.frep.vulcan.api.event.VulcanSetbackEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -25,6 +26,11 @@ final class FlagListener implements Listener {
         this.service = service;
         this.tracker = tracker;
         this.via = via;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSetback(VulcanSetbackEvent event) {
+        tracker.setback(event.getPlayer().getUniqueId(), event.getTimestamp());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

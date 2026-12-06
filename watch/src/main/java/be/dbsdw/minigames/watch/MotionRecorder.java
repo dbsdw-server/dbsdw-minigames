@@ -7,8 +7,8 @@ import com.google.gson.JsonArray;
  * swing and attack. Written by the player's region thread, read when a case is escalated.
  */
 public final class MotionRecorder {
-    /** Values per sample: t, x, y, z, yaw, pitch, vx, vy, vz, ground, swing, attack, target dx/dy/dz. */
-    static final int WIDTH = 15;
+    /** Values per sample: t, x, y, z, yaw, pitch, vx, vy, vz, ground, swing, attack, target dx/dy/dz, setback. */
+    static final int WIDTH = 16;
 
     private final double[] data;
     private final int capacity;
@@ -16,6 +16,7 @@ public final class MotionRecorder {
     private int size;
     private boolean swing;
     private double[] attack;
+    private boolean setback;
 
     public MotionRecorder(int capacity) {
         this.capacity = Math.max(1, capacity);
@@ -25,6 +26,11 @@ public final class MotionRecorder {
     /** Marks a swing for the next sample. */
     public synchronized void swing() {
         swing = true;
+    }
+
+    /** Marks a Vulcan setback (the server pulled the player back) for the next sample. */
+    public synchronized void setback() {
+        setback = true;
     }
 
     /** Marks an attack on a target at this offset from the attacker's eyes, for the next sample. */
@@ -50,8 +56,10 @@ public final class MotionRecorder {
         data[o + 12] = attack != null ? attack[0] : 0;
         data[o + 13] = attack != null ? attack[1] : 0;
         data[o + 14] = attack != null ? attack[2] : 0;
+        data[o + 15] = setback ? 1 : 0;
         swing = false;
         attack = null;
+        setback = false;
         next = (next + 1) % capacity;
         size = Math.min(size + 1, capacity);
     }

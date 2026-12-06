@@ -178,9 +178,13 @@ def caption(case: dict) -> list[str]:
     cp = case.get("checkpoint") or {}
     s = cp.get("summary") or {}
     a = case.get("answer") or {}
-    checks = ", ".join(f"{k} VL {v.get('max_vl')}/{v.get('punish_vl')}" for k, v in (s.get("checks") or {}).items())
+    top = sorted((s.get("checks") or {}).items(), key=lambda kv: -(kv[1].get("max_vl", 0) / max(1, kv[1].get("punish_vl") or 1)))
+    checks = ", ".join(f"{k} {v.get('max_vl')}/{v.get('punish_vl')}" for k, v in top[:5])
+    more = f" +{len(top) - 5}" if len(top) > 5 else ""
+    ping = s.get("ping_avg")
+    ping = f"{round(ping)} ms" if isinstance(ping, (int, float)) else "?"
     line1 = f"{cp.get('player')} on {cp.get('server')} · real cheat {round(100 * a.get('real_cheat', 0))}% · case {cp.get('id')}"
-    line2 = f"{checks} · ping {s.get('ping_avg', '?')} ms · client {s.get('brand', '?')}"
+    line2 = f"{checks}{more} · ping {ping} · client {s.get('brand', '?')}"
     return [line1, line2]
 
 
@@ -207,7 +211,7 @@ def embed_fields(case: dict) -> dict:
             ("Server", str(cp.get("server"))),
             ("Checks", ", ".join(f"{k} ×{v.get('count')} (VL {v.get('max_vl')}/{v.get('punish_vl')})"
                                  for k, v in (s.get("checks") or {}).items())[:1000] or "-"),
-            ("Ping / TPS", f"{s.get('ping_avg', '?')} ms / {s.get('tps_min', '?')}"),
+            ("Ping / TPS", f"{round(s['ping_avg']) if isinstance(s.get('ping_avg'), (int, float)) else '?'} ms / {s.get('tps_min', '?')}"),
             ("Client", f"{s.get('brand', '?')} (protocol {s.get('protocol', '?')})"),
             ("Clip", (case.get("window") or {}).get("summary") or case.get("clip_error") or "-"),
         ],

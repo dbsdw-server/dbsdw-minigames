@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from clips import ATTACK, GROUND, T, TDX, TDZ, X, Y, YAW, Z, speeds, yaw_delta
+from clips import ATTACK, GROUND, T, TDX, TDZ, X, Y, YAW, Z, setbacks, speeds, yaw_delta
 
 W, H, FPS = 1280, 720, 20
 TOP = 76
@@ -31,6 +31,7 @@ ME = (255, 214, 92)
 HIT = (255, 92, 92)
 FLAG = (255, 70, 70)
 OK = (120, 210, 140)
+SETBACK = (255, 150, 40)
 SPEED_LIMIT = 0.65  # a sprint jump peaks near 0.62 blocks per tick
 
 
@@ -51,6 +52,7 @@ class Clip:
         self.flags = flag_times
         self.caption = caption
         self.speed = speeds(rec)
+        self.setbacks = setbacks(rec)
         self.snap = [0.0] + [abs(yaw_delta(p[YAW], q[YAW])) for p, q in zip(rec, rec[1:])]
         self.f_big, self.f, self.f_small = _font(22), _font(16), _font(13)
         self._map_bounds()
@@ -97,7 +99,14 @@ class Clip:
                 d.line([(self.box[0], py), (self.box[2], py)], fill=GRID_MAJOR if gz % 8 == 0 else GRID)
         d.text((self.box[0] + 8, self.box[1] + 6), "top-down (north up), 1 square = 1 block", font=self.f_small, fill=DIM)
         pts = [self.to_map(s[X], s[Z]) for s in self.rec]
-        d.line(pts, fill=PATH_OLD, width=2)
+        # draw the path in pieces, so a setback does not show as a straight run
+        start = 0
+        for sb in self.setbacks + [len(pts)]:
+            if sb - start > 1:
+                d.line(pts[start:sb], fill=PATH_OLD, width=2)
+            start = sb
+        for i in self.setbacks:
+            self._arrow(d, pts[i - 1], pts[i], SETBACK, 2)
         # flag positions
         for ft in self.flags:
             i = self._index_at(ft)
@@ -135,8 +144,13 @@ class Clip:
             if i is not None:
                 x, _ = self._chart(i, self.speed, self.s_area, 0, self.smax)
                 d.line([(x, self.s_area[1]), (x, self.s_area[3])], fill=FLAG, width=1)
-        d.text((self.s_area[0], self.s_area[3] + 4), "red = Vulcan flag · purple = head turn per tick",
-               font=self.f_small, fill=DIM)
+        for i in self.setbacks:
+            x, _ = self._chart(i, self.speed, self.s_area, 0, self.smax)
+            d.line([(x, self.s_area[1]), (x, self.s_area[3])], fill=SETBACK, width=2)
+        d.text((self.s_area[0], self.s_area[3] + 4),
+               "red = Vulcan flag · orange = Vulcan setback · purple = head turn", font=self.f_small, fill=DIM)
+        d.text((self.box[0] + 8, self.box[3] - 20), "orange arrow = Vulcan pulled the player back", font=self.f_small,
+               fill=SETBACK)
         # caption
         d.rectangle([0, 0, W, TOP - 6], fill=(12, 13, 16))
         d.text((20, 8), self.caption[0], font=self.f_big, fill=TEXT)
@@ -145,6 +159,13 @@ class Clip:
         d.text((20, H - 28), "Reconstructed from the positions the server received; not a client recording.",
                font=self.f_small, fill=DIM)
         return img
+
+    @staticmethod
+    def _arrow(d, a, b, color, width):
+        d.line([a, b], fill=color, width=width)
+        ang = math.atan2(b[1] - a[1], b[0] - a[0])
+        for side in (-0.5, 0.5):
+            d.line([b, (b[0] - 12 * math.cos(ang + side), b[1] - 12 * math.sin(ang + side))], fill=color, width=width)
 
     def _panel(self, d, area, title):
         d.rectangle([area[0] - 8, area[1] - 26, area[2] + 8, area[3] + 8], fill=PANEL)
@@ -178,11 +199,18 @@ class Clip:
         for area in (self.h_area, self.s_area):
             x, _ = self._chart(i, self.speed, area, 0, 1)
             d.line([(x, area[1]), (x, area[3])], fill=ME, width=1)
+        recent_sb = [j for j in self.setbacks if 0 <= i - j <= 20]  # visible for one second
+        for j in recent_sb:
+            a, b = self.to_map(self.rec[j - 1][X], self.rec[j - 1][Z]), self.to_map(self.rec[j][X], self.rec[j][Z])
+            self._arrow(d, a, b, SETBACK, 4)
+            d.ellipse([a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6], outline=SETBACK, width=2)
         flagged = any(abs(s[T] - ft) <= 250 for ft in self.flags)
         sec = (s[T] - self.rec[0][T]) / 1000
         d.text((SPLIT - 250, TOP + 26), f"t = {sec:5.1f} s   speed {self.speed[i]:.2f}", font=self.f, fill=TEXT)
         if flagged:
             d.text((SPLIT - 250, TOP + 48), "VULCAN FLAG", font=self.f, fill=FLAG)
+        if recent_sb:
+            d.text((SPLIT - 250, TOP + 70), "VULCAN SETBACK", font=self.f, fill=SETBACK)
         return img
 
 

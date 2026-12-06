@@ -74,6 +74,13 @@ public final class Recorders {
         }
     }
 
+    public synchronized void setback(UUID id) {
+        MotionRecorder r = recorders.get(id);
+        if (r != null) {
+            r.setback();
+        }
+    }
+
     public synchronized void attack(UUID id, double dx, double dy, double dz) {
         MotionRecorder r = recorders.get(id);
         if (r != null) {
