@@ -32,11 +32,15 @@ class WatchServiceTest {
         final List<JsonObject> escalations = new ArrayList<>();
         Answer answer = answer(0.9, 0.05, 0.05, WatchLevel.REST);
         boolean down;
+        boolean refuse;
         JsonArray pending = new JsonArray();
 
         @Override
         public CompletableFuture<Answer> decide(JsonObject checkpoint) {
             checkpoints.add(checkpoint);
+            if (refuse) {
+                return CompletableFuture.failedFuture(new IOException("/checkpoint answered HTTP 400: too long"));
+            }
             return down ? CompletableFuture.failedFuture(new IOException("down"))
                     : CompletableFuture.completedFuture(answer);
         }
@@ -153,6 +157,19 @@ class WatchServiceTest {
         assertEquals(0, Files.readAllLines(dir.resolve("queue.jsonl")).size());
         assertTrue(Files.readString(dir.resolve("decisions.jsonl")).contains("\"late\":true"));
         assertEquals(WatchLevel.NORMAL, s.watch(id).level(), "late answers do not change the level");
+    }
+
+    @Test
+    void refusedCheckpointsAreNotRetried() throws IOException {
+        FakeDecider d = new FakeDecider();
+        d.refuse = true;
+        WatchService s = service(d, true);
+        UUID id = UUID.randomUUID();
+        for (int i = 0; i < 8; i++) {
+            s.onFlag(id, "Steve", flag(now.get(), "Jump A"));
+        }
+        assertEquals(1, d.checkpoints.size());
+        assertTrue(!Files.exists(dir.resolve("queue.jsonl")) || Files.readAllLines(dir.resolve("queue.jsonl")).isEmpty());
     }
 
     @Test

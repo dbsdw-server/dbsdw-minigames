@@ -189,6 +189,12 @@ public final class WatchService {
     }
 
     private void enqueue(JsonObject checkpoint, Throwable error) {
+        String message = String.valueOf(error.getMessage());
+        if (message.matches("(?s).*answered HTTP 4(?!08|29)\\d\\d.*")) {
+            // The decider refused this checkpoint for good (bad request): retrying would loop forever.
+            log.warning("Decider refused checkpoint " + checkpoint.get("id").getAsString() + ": " + message);
+            return;
+        }
         if (!deciderDown) {
             log.warning("Decider unreachable, queueing checkpoints on disk: " + error.getMessage());
         }

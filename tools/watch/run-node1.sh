@@ -3,7 +3,8 @@
 # The token lives in /opt/dbsdw-watch/token (mode 600) and is never committed; the same value goes into
 # plugins/DbsdwWatch/config.yml (decider.token) on Folia survival.
 # Hard limits: node1 has ~1 GB free next to the game servers, so the container is capped at 900 MB with no
-# swap, 2 CPUs and low CPU priority. If it hits the cap Docker kills only this container.
+# swap, 2 CPUs and the lowest CPU priority: the minimum CPU share, nice 19 and idle disk I/O, so the
+# game servers always come first. The decider also waits while node1's CPU is busy (see scheduler.py). If it hits the cap Docker kills only this container.
 set -eu
 IMAGE=${IMAGE:-dbsdw-watch:0.3}
 TOKEN_FILE=/opt/dbsdw-watch/token
@@ -17,9 +18,9 @@ if [ -s /opt/dbsdw-watch/discord-token ] && [ -s /opt/dbsdw-watch/discord.env ];
 fi
 docker rm -f dbsdw-watch >/dev/null 2>&1 || true
 docker run -d --name dbsdw-watch --restart unless-stopped \
-  --memory 900m --memory-swap 900m --cpus 2 --cpu-shares 256 --pids-limit 128 \
+  --memory 900m --memory-swap 900m --cpus 2 --cpu-shares 2 --pids-limit 128 \
   --network pterodactyl_nw \
   -e WATCH_TOKEN="$(cat "$TOKEN_FILE")" -e WATCH_THREADS=2 -e WATCH_N_CTX=4096 \
   -v /opt/dbsdw-watch/model:/model:ro -v /opt/dbsdw-watch/data:/data $BOT \
-  "$IMAGE"
+  "$IMAGE" ionice -c3 nice -n 19 python app.py
 echo "decider started; plugin url: http://dbsdw-watch:8765/"

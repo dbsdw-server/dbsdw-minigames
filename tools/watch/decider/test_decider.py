@@ -189,6 +189,37 @@ class ServerTest(unittest.TestCase):
 
 
 class SchedulerTest(unittest.TestCase):
+    def test_busy_cpu_makes_checks_wait_and_warns_once(self):
+        readings = iter([5, 5, 5, 5, 5, 60])  # busy for a while, then calm
+        notices = []
+        clock = {"t": 0.0}
+        real = time.monotonic
+        scheduler.time.monotonic = lambda: clock["t"]
+        try:
+            class E:
+                name = "e"
+
+                def decide(self, state, questions):
+                    return {"ok": {"x": 1.0}}
+
+            def fake_sleep(s):
+                clock["t"] += s
+
+            s = scheduler.Scheduler(E(), idle=lambda: next(readings), notify=lambda k, i: notices.append((k, i)),
+                                    sleep=fake_sleep)
+            self.assertEqual(s.decide("st", {}, "checkpoint"), {"ok": {"x": 1.0}})
+        finally:
+            scheduler.time.monotonic = real
+        self.assertEqual([k for k, _ in notices], ["busy", "resumed"])
+        self.assertEqual(notices[0][1]["cpu_used"], 95)
+
+    def test_store_notices_are_handed_out_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = app.Store(Path(d))
+            store.push_notice("hello")
+            self.assertEqual([n["text"] for n in store.pop_notices()], ["hello"])
+            self.assertEqual(store.pop_notices(), [])
+
     def test_checkpoints_jump_the_queue(self):
         order = []
         gate = threading.Event()
@@ -202,7 +233,7 @@ class SchedulerTest(unittest.TestCase):
                 order.append(state)
                 return {}
 
-        s = scheduler.Scheduler(Slow())
+        s = scheduler.Scheduler(Slow(), idle=lambda: 100.0)
         threads = [threading.Thread(target=s.decide, args=("first", {}, "low"))]
         threads[0].start()
         time.sleep(0.1)  # "first" is running and blocks the engine
@@ -223,7 +254,7 @@ class SchedulerTest(unittest.TestCase):
             def decide(self, state, questions):
                 time.sleep(10)
 
-        s = scheduler.Scheduler(Never())
+        s = scheduler.Scheduler(Never(), idle=lambda: 100.0)
         old = scheduler.QUEUE_CAP[1]
         scheduler.QUEUE_CAP[1] = 0
         try:

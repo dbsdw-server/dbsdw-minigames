@@ -58,7 +58,7 @@ class ReviewTest(unittest.TestCase):
             out.write_bytes(b"mp4")
             return out
 
-        self.review = review.Review(self.store, scheduler.Scheduler(engine.FakeEngine()), fake_render,
+        self.review = review.Review(self.store, scheduler.Scheduler(engine.FakeEngine(), idle=lambda: 100.0), fake_render,
                                     staff=dict(STAFF), ban_duration="30d", mem=lambda: 4000)
         self.decider = app.Decider(engine.FakeEngine(), self.store)
         self.decider.review = self.review

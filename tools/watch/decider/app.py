@@ -103,6 +103,13 @@ class Store:
             items.append(command)
             path.write_text(json.dumps(items), encoding="utf-8")
 
+    def push_notice(self, text: str) -> None:
+        """A message for the review channel (e.g. the busy-CPU warning)."""
+        self.push_command("_notices", {"text": text, "time": int(time.time() * 1000)})
+
+    def pop_notices(self) -> list:
+        return self.pop_commands("_notices")
+
     def pop_commands(self, server: str) -> list:
         path = self.root / f"commands-{server}.json"
         with self._lock:
@@ -117,8 +124,17 @@ class Decider:
     def __init__(self, engine, store: Store):
         self.engine = engine
         self.store = store
-        self.scheduler = Scheduler(engine)
+        self.scheduler = Scheduler(engine, notify=self._cpu_notice)
         self.review = None  # set by main(): review.Review
+
+    def _cpu_notice(self, kind: str, info: dict) -> None:
+        if kind == "busy":
+            text = (f"⚠️ node1's CPU is busy ({info['cpu_used']}% used by the game servers). Anticheat checks have "
+                    f"the lowest priority and wait until it calms down ({info['waiting']} waiting). Cases may come late.")
+        else:
+            text = f"✅ CPU calmer again ({info['cpu_used']}% used); anticheat checks run again after waiting {info['waited_s']} s."
+        print(f"decider: {text}", file=sys.stderr)
+        self.store.push_notice(text)
 
     def checkpoint(self, cp: dict) -> dict:
         history = self.store.staff_history(str(cp.get("uuid", "")))

@@ -39,4 +39,5 @@ RUN useradd -u 10001 -m watch && mkdir -p /model /data && chown watch /model /da
 USER watch
 WORKDIR /app
 EXPOSE 8765
-CMD ["python", "app.py"]
+# Lowest priority on a host shared with game servers.
+CMD ["ionice", "-c3", "nice", "-n", "19", "python", "app.py"]
