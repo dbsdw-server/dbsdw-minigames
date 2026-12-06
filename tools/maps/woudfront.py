@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Grad, Pal, centre_blend, fbm, h3
+from mcbuild import Canvas, Grad, Pal, centre_blend, edge_dist, fbm, h3
 
 WORLD = "world"
 SX, SY, SZ = 150, 40, 100
@@ -86,7 +86,7 @@ def _height(x, z):
         flat = max(flat, 1 - min(1, rect_dist(x, z, r) / k))
     flat = max(flat, 1 - min(1, poly_dist(x, z, TRENCH) / 6))
     flat = max(flat, 1 - min(1, abs(x - creek_x(z)) / 12))
-    edge = min(x, z, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ, arena=True)
     rise = max(0, 6 - edge) * 0.8
     return n * (1 - flat) + rise
 

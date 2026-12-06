@@ -18,7 +18,7 @@ import math
 import analyze
 import parts as P
 from basiskamp import hall
-from mcbuild import Canvas, Pal, fbm, h3, parse
+from mcbuild import Canvas, Pal, edge_dist, fbm, h3, parse
 from woudfront import poly_dist, rect_dist
 
 WORLD = "world"
@@ -83,7 +83,7 @@ def height(x, z):
     for r in built():
         flat = max(flat, 1 - min(1, rect_dist(x, z, r) / 4))
     flat = max(flat, 1 - min(1, creek_d(x, z) / 6))
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 7 - edge) * 0.6
     return G + round(n * (1 - flat) + rise)
 

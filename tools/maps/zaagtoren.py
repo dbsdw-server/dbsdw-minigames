@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Pal, fbm, h3, is_solid, parse
+from mcbuild import Canvas, Pal, edge_dist, fbm, h3, is_solid, parse
 
 WORLD = "world"
 SX, SY, SZ = 72, 58, 72
@@ -64,7 +64,7 @@ def height(x, z):
     d = dist(x, z)
     n = (fbm(x, z, 18, SEED) - 0.5) * 5
     flat = max(0.0, 1 - max(0.0, d - 23) / 8)
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 6 - edge) * 0.7
     return G + round(n * (1 - flat) + rise)
 

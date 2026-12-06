@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Grad, Pal, h3, vnoise
+from mcbuild import Canvas, Grad, Pal, edge_dist, h3, vnoise
 from woudfront import poly_dist, rect_dist
 
 WORLD = "world"
@@ -111,7 +111,7 @@ def raw_height(x, z):
     for r, k in ((BASE, 6), (YARD, 4), (VILLAGE, 4)):
         flat = max(flat, 1 - min(1, rect_dist(x, z, r) / k))
     h = max(0.0, dunes(x, z)) * (1 - flat)
-    edge = min(x, z, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ, arena=True)
     h += max(0, 7 - edge) ** 1.3 * 0.75
     # the sandstone bluff south of the wadi (the owner's supply cache is dug into it)
     h += 5 * smooth((z - 86.5) / 3) * smooth((x - 26) / 6) * smooth((70 - x) / 4)
@@ -128,6 +128,8 @@ def height_map():
         for z in range(SZ):
             H[(x, z)] = G + round(w * raw_height(x, z) + (1 - w) * raw_height(x, SZ - 1 - z))
     for (x, z), h in list(H.items()):
+        if x >= HALF - 2:
+            continue    # keep the centre columns equal to their turned partners
         nb = [H.get((x + dx, z + dz)) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
         nb = [n for n in nb if n is not None]
         if all(n < h for n in nb):

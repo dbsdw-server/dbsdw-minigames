@@ -18,7 +18,7 @@ import math
 
 import analyze
 import parts as P
-from mcbuild import Canvas, Grad, Pal, fbm, h3
+from mcbuild import Canvas, Grad, Pal, edge_dist, fbm, h3
 from woudfront import poly_dist, rect_dist
 
 WORLD = "world"
@@ -109,7 +109,7 @@ def height(x, z):
         flat = max(flat, 1 - min(1, rect_dist(x, z, r) / 6))
     flat = max(flat, 1 - min(1, creek_d(x, z) / 11))
     flat = max(flat, 1 - min(1, min(poly_dist(x, z, p) for p in PATHS) / 4))
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 6 - edge) * 0.8
     return G + round(n * (1 - flat) + rise)
 

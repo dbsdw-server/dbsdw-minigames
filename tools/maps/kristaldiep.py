@@ -30,6 +30,7 @@ SEED = 91
 MODES = ["paintball:event"]
 SHELL = 2
 
+SKY = False   # a cave: no sky light in the eye renders
 CANVAS = Canvas(SX, SY, SZ, SEED)
 
 RX, RZ = 46.0, 38.0          # half axes of the central cavern
@@ -177,7 +178,7 @@ TRAILS = [((29, 16), (30, 44)), ((30, 44), (29, 66)), ((29, 66), (32, 89.5)), ((
           ((30, 136), (29, 164)), ((12, 46), (30, 44)), ((12, 88), (32, 89.5)), ((12, 134), (30, 136))]
 TRAIL = Pal(("packed_mud", 4), ("coarse_dirt", 4), ("gravel", 2), seed=106, scale=2)
 MOSS_FLOOR = Pal(("moss_block", 6), ("mossy_cobblestone", 2), ("stone", 3), ("rooted_dirt", 1), ("clay", 0.6), seed=107, scale=4)
-MINE_FLOOR = Pal(("coarse_dirt", 4), ("gravel", 3), ("granite", 2), ("cobblestone", 2), ("packed_mud", 1), ("stone", 2), seed=108, scale=3)
+MINE_FLOOR = Pal(("coarse_dirt", 4), ("gravel", 3), ("granite", 0.6), ("cobblestone", 1), ("packed_mud", 1), ("stone", 2), seed=108, scale=3)
 
 
 def trail_d(x, z):
@@ -632,16 +633,27 @@ def lush_cave(c: Canvas, air):
                     c.set(x, LV + 1, z, "moss_block")
     for k, a in enumerate((0.75, 1.45, 2.1, 2.85, -2.75, -2.1, -0.6)):     # roots arch from the trunk to the floor
         reach = 8.5 + h3(k, 0, 0, 82) * 2
-        for i in range(60):
-            t = i / 59
+        pts = []
+        for i in range(24):
+            t = i / 23
             r = 2 + t * reach
-            x, y, z = round(tx + r * math.cos(a)), round(W + 10 * math.sqrt(max(0, 1 - t ** 2.4))), round(tz + r * math.sin(a))
-            if keep_free(x, z):
-                continue
-            for q in ((0, 0, 0), (0, -1, 0), (1, 0, 0), (0, 0, 1), (1, 0, 1), (0, 1, 0))[:6 if t < 0.45 else 4 if t < 0.8 else 2]:
-                p = (x + q[0], y + q[1], z + q[2])
-                if c.empty(*p) and not (LV + 1 <= p[1] <= LV + 3 and r > 6.6):
-                    c.set(*p, BARK)
+            pts.append((round(tx + r * math.cos(a)), round(W + 10 * math.sqrt(max(0, 1 - t ** 2.4))),
+                        round(tz + r * math.sin(a)), t, r))
+        for (x1, y1, z1, t, r), (x2, y2, z2, _, _) in zip(pts, pts[1:]):
+            if keep_free(x2, z2):
+                break
+            thick = ((0, 0), (1, 0), (0, 1), (1, 1)) if t < 0.5 else ((0, 0), (1, 0)) if t < 0.8 else ((0, 0),)
+            for ox, oz in thick:
+                cells = []
+                cur = [x1 + ox, y1, z1 + oz]
+                cells.append(tuple(cur))
+                for k, v in ((0, x2 + ox), (2, z2 + oz), (1, y2)):
+                    while cur[k] != v:
+                        cur[k] += 1 if v > cur[k] else -1
+                        cells.append(tuple(cur))
+                for p in cells:
+                    if c.empty(*p) and not (LV + 1 <= p[1] <= LV + 3 and r > 6.6):
+                        c.set(*p, BARK)
     crossing(c, 67, 25, 69, tz - 5, LV, Pal(("oak_wood[axis=z]", 2), ("moss_block", 2), ("spruce_planks", 3), seed=83))
     for x in range(tx + 6, tx + 17):                                # a root to walk up from the east
         y = LV - max(0, round((x - tx - 6.5) * 0.62))
@@ -925,7 +937,7 @@ def formations(c: Canvas):
             "crystal": Pal(("amethyst_block", 5), ("calcite", 3), seed=33),
             "mine": ROCK["mine"]}
     drip["stone"] = lambda a, b, d: {"lush": drip["lush"], "crystal": crystal_rock,
-                                     "mine": Pal(("dripstone_block", 3), ("stone", 3), ("granite", 2), seed=34)}[zone(a, d)](a, b, d)
+                                     "mine": Pal(("dripstone_block", 6), ("stone", 2), seed=34)}[zone(a, d)](a, b, d)
     for gx in range(4, HALF, step):
         for gz in range(4, SZ, step):
             x, z = gx + int(h3(gx, 5, gz, 35) * step), gz + int(h3(gz, 6, gx, 36) * step)
@@ -945,14 +957,21 @@ def formations(c: Canvas):
                 for k in range(y, top + 1):
                     t = abs((k - y) / max(1, room) - 0.5) * 2
                     c.disc(x, k, z, size * (0.6 + 0.5 * t), drip[theme], cond=lambda a, b, d: c.empty(a, b, d))
-            elif r < 0.46:                                    # a stalagmite
-                h = min(room - 4, 3 + int(h3(x, 9, z, 39) * (9 if theme == "main" else 4)))
+            elif r < 0.40:                                    # a stalagmite: wide foot, smooth taper, a point
+                h = min(room - 4, 3 + int(h3(x, 9, z, 39) * (9 if theme == "main" else 5)))
                 for k in range(h):
-                    c.disc(x, y + 1 + k, z, max(0.5, size * 1.15 * (1 - k / h)), drip[theme], cond=lambda a, b, d: c.empty(a, b, d))
+                    t = k / h
+                    c.disc(x, y + 1 + k, z, max(0.5, size * 1.15 * (1 - t) ** 1.3), drip[theme],
+                           cond=lambda a, b, d: c.empty(a, b, d))
+                if theme in ("main", "stone", "mine") and c.empty(x, y + 1 + h, z) and c.empty(x, y + 2 + h, z):
+                    c.set(x, y + 1 + h, z, "pointed_dripstone[vertical_direction=up,thickness=frustum]")
+                    c.set(x, y + 2 + h, z, "pointed_dripstone[vertical_direction=up,thickness=tip]")
             if room > 11 and h3(x, 10, z, 40) < 0.6:          # a stalactite next to it
                 h = 2 + int(h3(x, 11, z, 41) * min(9, room - 9))
                 for k in range(h):
-                    c.disc(x + 1, top - 1 - k, z, max(0.5, 2.0 * (1 - k / h)), drip[theme], cond=lambda a, b, d: c.empty(a, b, d))
+                    c.disc(x + 1, top - 1 - k, z, max(0.5, 2.0 * (1 - k / h) ** 1.3), drip[theme], cond=lambda a, b, d: c.empty(a, b, d))
+                if theme in ("main", "stone", "mine") and c.empty(x + 1, top - 1 - h, z):
+                    c.set(x + 1, top - 1 - h, z, "pointed_dripstone[vertical_direction=down,thickness=tip]")
 
 
 def ground_cover(c: Canvas, air):
@@ -1049,7 +1068,8 @@ def spawn_cavern(c: Canvas, air):
                 if all(is_full(c.get(x + a, W, z + b)) or c.get(x + a, W, z + b) == "water" for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     c.set(x, W - 1, z, bed)
                     c.set(x, W, z, "water")
-    for x, z, kind in ((33, 78, "crates"), (34, 99, "logs"), (25, 98, "crates"), (17, 80, "logs"), (33, 104, "crates"), (33, 73, "logs")):
+    # crates only: the old pit-prop piles lay across the walkways (owner: "logs in the path")
+    for x, z, kind in ((33, 78, "crates"), (34, 99, "crates"), (25, 98, "crates"), (17, 80, "crates"), (33, 104, "crates"), (33, 73, "crates")):
         y = floor_at(c, x, z)
         if y is None or keep_free(x, z):
             continue

@@ -164,6 +164,12 @@ class Shape:
                 for a, b, c in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))) <= 1]
             for p in lone:
                 self.leaves.pop(p, None)
+        # no bare log ends sticking out of the crown: cap them with a leaf
+        cap = next(iter(self.leaves.values()), None)
+        if cap:
+            for (x, y, z) in list(self.logs):
+                if (x, y + 1, z) not in self.logs and (x, y + 1, z) not in self.leaves and y > 1:
+                    self.leaves[(x, y + 1, z)] = cap
 
 
 def _leaf(kind):
@@ -401,8 +407,9 @@ KINDS = {
 
 # --------------------------------------------------------------------------- placing
 
-def _fits(c: Canvas, shape: Shape, x0, y0, z0):
-    """None when the shape cannot go here; otherwise the set of leaf cells to skip (occupied or trimmed)."""
+def _fits(c: Canvas, shape: Shape, x0, y0, z0, sink=False):
+    """None when the shape cannot go here; otherwise the set of leaf cells to skip (occupied or trimmed).
+    sink: logs and roots may replace soil and water anywhere (custom trees with prop roots)."""
     half = c.sx // 2
     rot = getattr(c, "will_rotate", False)
     cells = list(shape.logs) + list(shape.leaves)
@@ -415,7 +422,7 @@ def _fits(c: Canvas, shape: Shape, x0, y0, z0):
         here = c.b.get((x, y, z))
         if here and not any(k in _name(here) for k in REPLACEABLE):
             # roots may sink into the ground
-            if b <= 0 and _name(here) in SOIL:
+            if (b <= 0 or sink) and (_name(here) in SOIL or (sink and _name(here) == "water")):
                 continue
             return None
         for dx in (-2, -1, 0, 1, 2):
@@ -537,3 +544,34 @@ def scatter(c: Canvas, kinds, area, spacing=6.0, density=1.0, size=(0.85, 1.15),
             if plant(c, k, x, z, size=sz, seed=(x * 31 + z * 17 + seed) & 0xFFFF, on_built=on_built):
                 n += 1
     return n
+
+
+def guard(c: Canvas, fn, *args, **kw) -> bool:
+    """Run a map's own tree function (fn(c, ...)) on a scratch layer, check what it drew like a library
+    tree (no overlap with other trees or buildings, inside the canvas and the west half), and paint it
+    only when it fits. Returns False when the tree was refused."""
+    from collections import ChainMap
+
+    layer = Canvas(c.sx, c.sy, c.sz, c.seed)
+    layer.b = ChainMap({}, c.b)
+    layer.will_rotate = getattr(c, "will_rotate", False)
+    fn(layer, *args, **kw)
+    writes = layer.b.maps[0]
+    if not writes:
+        return False
+    shape = Shape(0)
+    for p, st in writes.items():
+        n = _name(st)
+        if _is_log(n) or "mangrove_roots" in n:
+            shape.logs[p] = st
+        elif n.endswith("_leaves"):
+            shape.leaves[p] = st
+        else:
+            shape.extra[p] = st
+    skip = _fits(c, shape, 0, 0, 0, sink=True)
+    if skip is None:
+        return False
+    for p, st in writes.items():
+        if p not in skip:
+            c.b[p] = st
+    return True

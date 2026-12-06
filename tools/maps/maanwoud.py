@@ -25,7 +25,7 @@ from collections import deque
 
 import parts as P
 import trees
-from mcbuild import TEAM, Canvas, Grad, Pal, centre_blend, fbm, h3, is_solid, parse, resolve, rot180
+from mcbuild import TEAM, Canvas, Grad, Pal, centre_blend, edge_dist, fbm, h3, is_solid, parse, resolve, rot180
 from woudfront import poly_dist, rect_dist
 
 WORLD = "world"
@@ -260,7 +260,7 @@ def _height(x, z):
     d = dist(x, z, HOLLOW)
     if d < HOLLOW[2]:
         n = n * (d / HOLLOW[2]) - 5 * (1 - (d / HOLLOW[2]) ** 2)
-    edge = min(x, z, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ, arena=True)
     rise = max(0, 7 - edge) * 0.9
     # behind the base the border belt is an embankment that only starts behind the back wall
     rise *= min(1.0, max(0.0, rect_dist(x, z, BASE) - 1) / 3)

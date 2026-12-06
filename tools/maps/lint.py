@@ -188,6 +188,11 @@ class Lint:
                 continue
             if n in ("sugar_cane", "bamboo") and bn == n:
                 continue
+            if n == "sugar_cane" and not any(name_of(b.get((x + dx, y - 1, z + dz), "air")) == "water" or
+                                             "waterlogged=true" in b.get((x + dx, y - 1, z + dz), "")
+                                             for dx, dz in N4):
+                self.add("support", (x, y, z), "sugar cane without water next to its foot")
+                continue
             if any(k in n for k in PLANT) and "carpet" not in n and "pot" not in n:
                 if kind(below) == "leaf":
                     continue  # moss/flowers on canopies are fine in game
@@ -249,6 +254,12 @@ class Lint:
     def seams(self):
         c = self.c
         tops = self.ground_heights()
+        # walking surface: full blocks laid straight on the ground (a plank floor in a dip) count
+        for (x, z), y in list(tops.items()):
+            while is_full(c.b.get((x, y + 1, z))) and not name_of(c.b[(x, y + 1, z)]).endswith("_leaves") \
+                    and y + 1 - tops[(x, z)] < 3:
+                y += 1
+            tops[(x, z)] = y
 
         def step(a, b2):
             if a in tops and b2 in tops:
@@ -275,12 +286,16 @@ class Lint:
         # long straight cliffs in natural ground, both directions
         for axis in ("x", "z"):
             a_len, b_len = (c.sx, c.sz) if axis == "x" else (c.sz, c.sx)
-            for i in range(a_len - 1):
+            for i in range(1, a_len - 2):     # not the outermost columns (the barrier wall)
                 run = []
                 for j in range(b_len + 1):
                     if j < b_len:
                         p, q = ((i, j), (i + 1, j)) if axis == "x" else ((j, i), (j, i + 1))
                         d = step(p, q)
+                        # a terrace edge: flat on both sides of the step (a smooth slope is fine)
+                        pp, qq = ((i - 1, j), (i + 2, j)) if axis == "x" else ((j, i - 1), (j, i + 2))
+                        if d and (step(pp, p) or step(q, qq)):
+                            d = None
                     else:
                         d = None
                     sign = (d > 0) - (d < 0) if d else 0

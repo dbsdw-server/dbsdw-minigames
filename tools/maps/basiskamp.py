@@ -25,7 +25,7 @@ import math
 
 import parts as P
 from duinbasis import jeep
-from mcbuild import Canvas, Grad, Pal, fbm, h3, is_full
+from mcbuild import Canvas, Grad, Pal, edge_dist, fbm, h3, is_full
 from woudfront import poly_dist, rect_dist
 
 LOBBY = True
@@ -108,19 +108,25 @@ def built_rects():
 
 
 def height(x, z):
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 10 - edge) * 0.9
     n = (fbm(x, z, 18, SEED) - 0.5) * 5
+    # the distances wobble a little, so the slopes around buildings, paths and the road do not run
+    # in dead-straight terraces along their edges
+    wob = (fbm(x, z, 7, SEED + 9) - 0.5) * 3
     flat = 0.0
     for r in built_rects():
-        flat = max(flat, 1 - min(1, rect_dist(x, z, r) / 5))
-    flat = max(flat, 1 - min(1, max(0, plaza_d(x, z) - PLAZA_R) / 6))
+        flat = max(flat, 1 - min(1, max(0, rect_dist(x, z, r) + wob) / 5))
+    flat = max(flat, 1 - min(1, max(0, plaza_d(x, z) - PLAZA_R + wob) / 6))
     flat = max(flat, 1 - min(1, abs(z - creek_z(x)) / 9))
-    flat = max(flat, 1 - min(1, min(poly_dist(x, z, p) for p in PATHS) / 4))
-    if ROAD[0] - 3 <= x <= ROAD[1] + 3 and z > 60:
-        flat = 1.0
-        rise *= 0.0 if z < GATE_Z + 1 else 1.0
-    return G + max(0, round(n * (1 - flat))) + round(rise)
+    flat = max(flat, 1 - min(1, max(0, min(poly_dist(x, z, p) for p in PATHS) + wob * 0.6) / 4))
+    if z > 60:
+        road = max(0.0, ROAD[0] - 3 - x, x - ROAD[1] - 3) + max(0.0, wob)
+        wf = 1 - min(1, road / 4)
+        flat = max(flat, wf)
+        if z < GATE_Z + 1:
+            rise *= 1 - wf
+    return G + round(max(0.0, n * (1 - flat)) + rise)
 
 
 def on_path(x, z):

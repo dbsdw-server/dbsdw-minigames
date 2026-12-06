@@ -18,7 +18,8 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Grad, Pal, fbm, h3, parse, fmt
+import trees
+from mcbuild import Canvas, Grad, Pal, edge_dist, fbm, fmt, h3, parse
 from woudfront import poly_dist, rect_dist
 
 WORLD = "world"
@@ -137,7 +138,7 @@ def spaced(a, b, step):
 
 def column_kind(x, z):
     """(floor y, is land). Water stands from floor + 1 up to G."""
-    edge = min(x, z, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ, arena=True)
     rise = max(0, 7 - edge)
     if rise:
         return G + 1 + round(rise * 0.6 + (fbm(x, z, 9, SEED + 1) - 0.5) * 2), True
@@ -890,6 +891,14 @@ def blocked(x, z, pad=0):
     return False
 
 
+def _grow(c, fn, x, z, height, r, seed):
+    """A custom swamp tree through trees.guard; when it does not fit, try once more a size smaller."""
+    for f in (1.0, 0.75):
+        if trees.guard(c, fn, x, z, height=max(3, round(height * f)), r=r * f, seed=seed):
+            return True
+    return False
+
+
 def woods(c: Canvas):
     step = 5
     for gx in range(0, HALF, step):
@@ -917,11 +926,11 @@ def woods(c: Canvas):
                 continue
             mangrove_zone = z > 66 or (border and h3(x, 9, z, 64) < 0.5)
             if mangrove_zone:
-                mangrove(c, x, z, height=4 + int(h3(x, 1, z, 65) * 3), r=2.4 + h3(x, 2, z, 66), seed=x + z)
+                _grow(c, mangrove, x, z, height=4 + int(h3(x, 1, z, 65) * 3), r=2.4 + h3(x, 2, z, 66), seed=x + z)
             elif land:
-                willow(c, x, z, height=4 + int(h3(x, 3, z, 67) * 3), r=2.8 + h3(x, 4, z, 68) * 1.2, seed=x + z)
+                _grow(c, willow, x, z, height=4 + int(h3(x, 3, z, 67) * 3), r=2.8 + h3(x, 4, z, 68) * 1.2, seed=x + z)
             elif FLOOR.get((x, z), 0) >= G - 1:
-                mangrove(c, x, z, height=4, r=2.3, seed=x + z)
+                _grow(c, mangrove, x, z, height=4, r=2.3, seed=x + z)
 
 
 def marsh_props(c: Canvas):
@@ -977,7 +986,13 @@ def ground_cover(c: Canvas):
             if y != FLOOR.get((x, z)):
                 continue
             wet = any(c.get(x + dx, G, z + dz) == "water" for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            if wet and reeds(x, z) and name in ("grass_block", "mud", "coarse_dirt", "podzol", "moss_block"):
+            if wet and reeds(x, z) and name in ("grass_block", "mud", "coarse_dirt", "podzol", "moss_block") \
+                    and y in (G, G + 1):
+                # sugar cane needs water right next to its foot: the bank under a reed sinks to the water
+                if y == G + 1:
+                    c.set(x, y, z, "air")
+                    y = G
+                c.set(x, y, z, "mud")
                 for k in range(1 + int(h3(x, 14, z, 85) * 3)):
                     c.set(x, y + 1 + k, z, "sugar_cane[age=0]")
                 continue
