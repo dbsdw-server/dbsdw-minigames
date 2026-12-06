@@ -71,7 +71,9 @@ final class Dialogs {
         DialogBase base = DialogBase.builder(title)
                 .canCloseWithEscape(true)
                 .pause(false)
-                .afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
+                // NONE, not WAIT_FOR_RESPONSE: the dialog stays until the server replaces or closes it, so a lost
+                // answer can never leave the player on the "Waiting for Server" screen.
+                .afterAction(DialogBase.DialogAfterAction.NONE)
                 .body(body)
                 .build();
         Dialog dialog = Dialog.create(factory -> factory.empty().base(base)
