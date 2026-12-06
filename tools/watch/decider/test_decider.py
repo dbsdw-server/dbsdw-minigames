@@ -1,0 +1,103 @@
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import app
+import engine
+import prompt
+
+TOKEN = "t" * 20
+
+CHECKPOINT = {
+    "id": "survival-12345678-3", "server": "survival", "uuid": "12345678-aaaa-bbbb-cccc-000000000000",
+    "player": "Steve", "time": 1, "level": "normal",
+    "summary": {"flags": 8, "checks": {"Jump A": {"count": 8, "max_vl": 4, "punish_vl": 20}},
+                "excuses": {"ice": 8}, "speed_ratio_max": 0.9, "brand": "fabric"},
+    "flags": [{"check": "Jump A", "vl": 4, "speed": 0.5, "situation": "ice", "info": "x" * 200}],
+}
+
+
+class PromptTest(unittest.TestCase):
+    def test_state_keeps_summary_and_short_flags(self):
+        s = prompt.state(CHECKPOINT, {"approved": 0, "denied": 2})
+        self.assertEqual(s["player"]["brand"], "fabric")
+        self.assertEqual(s["player"]["staff_history"]["denied"], 2)
+        self.assertEqual(s["player"]["watch_level"], "normal")
+        self.assertIn("[ice]", s["recent_flags"][0])
+        self.assertLess(len(s["recent_flags"][0]), 120)
+
+    def test_clip_question_numbers_windows(self):
+        q = prompt.clip_question([{"summary": "a"}, {"summary": "b"}])
+        self.assertEqual(list(q["criteria"]), ["1", "2"])
+
+
+class FakeEngineTest(unittest.TestCase):
+    def test_excused_flags_are_false_alarms(self):
+        out = engine.FakeEngine().decide(prompt.state(CHECKPOINT),
+                                         {"verdict": prompt.VERDICT, "next_check": prompt.NEXT_CHECK})
+        v = out["verdict"]
+        self.assertAlmostEqual(sum(v.values()), 1.0)
+        self.assertGreater(v["false_alarm"], v["real_cheat"])
+        self.assertEqual(max(out["next_check"], key=out["next_check"].get), "rest")
+
+
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.store = app.Store(Path(self.dir.name))
+        decider = app.Decider(engine.FakeEngine(), self.store)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(decider, TOKEN))
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.dir.cleanup()
+
+    def call(self, path, body=None, token=TOKEN):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data=data, method="POST" if data else "GET")
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        req.add_header("Content-Type", "application/json")
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_health_needs_no_token(self):
+        self.assertTrue(self.call("/health", token=None)["ok"])
+
+    def test_wrong_token_is_refused(self):
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.call("/checkpoint", CHECKPOINT, token="nope")
+        self.assertEqual(e.exception.code, 401)
+
+    def test_checkpoint_answer_and_log(self):
+        a = self.call("/checkpoint", CHECKPOINT)
+        self.assertEqual(set(a["verdict"]), {"false_alarm", "real_cheat", "unsure"})
+        self.assertEqual(set(a["next_check"]), {"rest", "normal", "alert", "close"})
+        self.assertTrue((Path(self.dir.name) / "decisions.jsonl").read_text().strip())
+
+    def test_escalate_stores_case_and_rejects_bad_ids(self):
+        self.assertEqual(self.call("/escalate", {"checkpoint": CHECKPOINT})["case"], CHECKPOINT["id"])
+        self.assertTrue((Path(self.dir.name) / "cases" / "survival-12345678-3.json").exists())
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.call("/escalate", {"checkpoint": {"id": "../../etc/passwd"}})
+        self.assertEqual(e.exception.code, 400)
+
+    def test_commands_are_handed_out_once(self):
+        self.store.push_command("survival", {"type": "level", "uuid": "u", "level": "close"})
+        self.assertEqual(len(self.call("/commands?server=survival")), 1)
+        self.assertEqual(self.call("/commands?server=survival"), [])
+
+    def test_staff_history_counts_labels(self):
+        self.store.append("labels.jsonl", {"uuid": CHECKPOINT["uuid"], "label": "denied"})
+        self.assertEqual(self.store.staff_history(CHECKPOINT["uuid"]), {"approved": 0, "denied": 1})
+
+
+if __name__ == "__main__":
+    unittest.main()

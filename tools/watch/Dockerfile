@@ -1,0 +1,37 @@
+# DbsdwWatch decider (later also the clip renderer and review bot), for node1: CPU only, AVX2, little RAM.
+# The model is not baked in: fetch-model.sh downloads it into the volume mounted at /model.
+
+FROM debian:bookworm-slim AS scorer
+ARG LLAMA_COMMIT=441df11f65ea0b6d0c72965aaf70c8241070ddcb
+ARG JEV_REV=b8356a83beb560cf34cbe6f9a20c2076e1b532d3
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN git init llama.cpp && cd llama.cpp \
+    && git remote add origin https://github.com/ggml-org/llama.cpp \
+    && git fetch --depth 1 origin "$LLAMA_COMMIT" && git checkout FETCH_HEAD
+# node1 is a QEMU CPU with AVX2/FMA/F16C and no AVX-512: no -march=native, fixed flags instead.
+RUN cmake -S llama.cpp -B llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+      -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TOOLS=OFF \
+      -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON \
+    && cmake --build llama.cpp/build -j 2 --target llama
+RUN curl -fsSL -o jev_score.cpp \
+      "https://huggingface.co/chaoliangUNSW/Jev-Style-0.8B-Decision-v3-GGUF/resolve/$JEV_REV/jev_score.cpp" \
+    && LIB=$(dirname "$(find llama.cpp/build -name libllama.so | head -n1)") \
+    && mkdir -p /out/lib && cp -a "$LIB"/*.so* /out/lib/ \
+    && c++ -std=c++17 -O2 -Wall -Wno-unused-function -Illama.cpp/include -Illama.cpp/ggml/include -Illama.cpp/vendor \
+       jev_score.cpp -o /out/jev-score -L"$LIB" -lllama -lggml -lggml-base -Wl,-rpath,/opt/jev/lib
+
+FROM python:3.12-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 curl && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir "tokenizers==0.23.2" "numpy==2.5.3"
+COPY --from=scorer /out/lib /opt/jev/lib
+COPY --from=scorer /out/jev-score /opt/jev/jev-score
+COPY decider/ /app/
+COPY fetch-model.sh /app/
+ENV JEV_SCORE_BIN=/opt/jev/jev-score WATCH_MODEL_DIR=/model WATCH_DATA=/data PYTHONUNBUFFERED=1
+RUN useradd -u 10001 -m watch && mkdir -p /model /data && chown watch /model /data
+USER watch
+WORKDIR /app
+EXPOSE 8765
+CMD ["python", "app.py"]
