@@ -122,15 +122,18 @@ class Decider:
 
     def checkpoint(self, cp: dict) -> dict:
         state = prompt.state(cp, self.store.staff_history(str(cp.get("uuid", ""))))
+        strong, weak = state.pop("_strong"), state.pop("_weak")
         started = time.time()
         probs = self.scheduler.decide(state, {"verdict": prompt.VERDICT, "next_check": prompt.NEXT_CHECK},
                                       "checkpoint")
-        next_check = floor_next_check(probs["verdict"], probs["next_check"])
-        answer = {"verdict": probs["verdict"], "next_check": next_check, "model": self.engine.name}
+        verdict = blend_verdict(probs["verdict"], prompt.rule_score(strong, weak))
+        next_check = floor_next_check(verdict, probs["next_check"], strong)
+        answer = {"verdict": verdict, "next_check": next_check, "model": self.engine.name,
+                  "strong": strong, "weak": weak}
         self.store.append("decisions.jsonl", {
             "id": cp.get("id"), "time": cp.get("time"), "player": cp.get("player"), "uuid": cp.get("uuid"),
             "server": cp.get("server"), "answer": answer, "ms": round((time.time() - started) * 1000),
-            "state": state, "raw_next_check": probs["next_check"],
+            "state": state, "raw_verdict": probs["verdict"], "raw_next_check": probs["next_check"],
         })
         return answer
 
@@ -179,15 +182,32 @@ class Decider:
 LEVELS = ("rest", "normal", "alert", "close")
 
 
-def floor_next_check(verdict: dict, next_check: dict) -> dict:
-    """Keeps the watch level in line with the verdict. The small model's next_check can be nearly flat (on a
-    clear cheat it once put rest at 0.300 and close at 0.299), so levels below a floor set by the verdict get
-    no probability: real cheat >= 0.7 -> close, >= 0.4 or on top -> alert, unsure on top -> at least alert."""
-    floor = 0
-    if verdict.get("real_cheat", 0) >= 0.7:
+def blend_verdict(verdict: dict, rule: float | None) -> dict:
+    """Puts the rule score under the model's real-cheat probability (the 0.8B model is unsure by nature);
+    the other options keep their proportions."""
+    rc = verdict.get("real_cheat", 0.0)
+    if rule is None or rule <= rc:
+        return dict(verdict)
+    rest = sum(v for k, v in verdict.items() if k != "real_cheat")
+    out = {k: (v / rest * (1 - rule) if rest > 0 else (1 - rule) / 2) for k, v in verdict.items() if k != "real_cheat"}
+    out["real_cheat"] = rule
+    return out
+
+
+def floor_next_check(verdict: dict, next_check: dict, strong: int = 0) -> dict:
+    """Keeps the watch level in line with the verdict and the evidence, leaning to watching closer:
+    real cheat >= 0.7 or 2+ strong signs -> close; real cheat >= 0.4, on top, unsure on top or 1 strong
+    sign -> alert; rest only when the model is fairly sure it is a false alarm (>= 0.6) -> else normal."""
+    top = max(verdict, key=verdict.get)
+    rc = verdict.get("real_cheat", 0)
+    if rc >= 0.7 or strong >= 2:
         floor = 3
-    elif verdict.get("real_cheat", 0) >= 0.4 or max(verdict, key=verdict.get) in ("unsure", "real_cheat"):
+    elif rc >= 0.4 or top in ("unsure", "real_cheat") or strong >= 1:
         floor = 2
+    elif verdict.get("false_alarm", 0) < 0.6:
+        floor = 1
+    else:
+        floor = 0
     kept = {k: (v if LEVELS.index(k) >= floor else 0.0) for k, v in next_check.items() if k in LEVELS}
     total = sum(kept.values())
     if total <= 0:

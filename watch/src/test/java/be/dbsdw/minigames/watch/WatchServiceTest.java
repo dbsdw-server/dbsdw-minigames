@@ -114,7 +114,7 @@ class WatchServiceTest {
         d.answer = answer(0.02, 0.97, 0.01, WatchLevel.ALERT);
         WatchService s = service(d, true);
         UUID id = UUID.randomUUID();
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 2; i++) { // KillAura counts 4: two flags = one checkpoint
             s.onFlag(id, "Steve", flag(now.get(), "KillAura A"));
         }
         assertEquals(0, d.escalations.size());

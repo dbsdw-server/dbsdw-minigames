@@ -28,10 +28,11 @@ public record Cadence(Map<WatchLevel, Step> steps, long decayMillis) {
         return steps.get(level);
     }
 
-    /** The values of the design: rest 20/30 min, normal 8/10 min, alert 4/2 min, close 1/1 min, decay 30 min. */
+    /** Rest 10/15 min, normal 8/10 min, alert 4/2 min, close 1/1 min, decay 30 min. Rest was 20/30 in the
+     * design; a live test showed one false-alarm answer then left a cheater 19 unchecked flags. */
     public static Cadence defaults() {
         Map<WatchLevel, Step> steps = new EnumMap<>(WatchLevel.class);
-        steps.put(WatchLevel.REST, new Step(20, minutes(30)));
+        steps.put(WatchLevel.REST, new Step(10, minutes(15)));
         steps.put(WatchLevel.NORMAL, new Step(8, minutes(10)));
         steps.put(WatchLevel.ALERT, new Step(4, minutes(2)));
         steps.put(WatchLevel.CLOSE, new Step(1, minutes(1)));

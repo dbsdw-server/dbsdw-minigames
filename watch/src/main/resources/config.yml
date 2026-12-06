@@ -20,8 +20,9 @@ shadow: true
 server: survival
 
 # How many flags, or how many minutes since the last checkpoint, trigger the next checkpoint.
+# Air Place, KillAura, Reach, Scaffold, AutoClicker, Timer, FastPlace and Aim flags count as 4 each.
 levels:
-  rest:   { flags: 20, minutes: 30 }
+  rest:   { flags: 10, minutes: 15 }
   normal: { flags: 8,  minutes: 10 }
   alert:  { flags: 4,  minutes: 2 }
   close:  { flags: 1,  minutes: 1 }
@@ -31,8 +32,8 @@ decay-minutes: 30
 
 escalation:
   # A case goes on when "real cheat" scores at least `twice` on two checkpoints in a row, or `once` once.
-  twice: 0.85
-  once: 0.95
+  twice: 0.6
+  once: 0.8
 
 # Checkpoints kept on disk while the decider cannot be reached.
 queue-max: 500

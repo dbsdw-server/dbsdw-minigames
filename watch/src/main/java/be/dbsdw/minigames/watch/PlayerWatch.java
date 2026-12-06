@@ -20,12 +20,17 @@ public final class PlayerWatch {
     static final long ESCALATION_COOLDOWN = Cadence.minutes(30);
     /** A level staff set by hand is a floor for this long: the model's answers cannot lower it. */
     static final long FORCE_HOLD = Cadence.minutes(10);
+    /** Checks a normal client almost never trips; one such flag counts as this many toward a checkpoint. */
+    static final int HIGH_SIGNAL_WEIGHT = 4;
+    private static final java.util.List<String> HIGH_SIGNAL = java.util.List.of(
+            "airplace", "killaura", "reach", "scaffold", "autoclicker", "timer", "fastplace", "aim");
 
     private final UUID id;
     private final String name;
     private WatchLevel level = WatchLevel.NORMAL;
     private final List<Flag> pending = new ArrayList<>();
     private int droppedFlags;
+    private int weight;
     private final Deque<Long> history = new ArrayDeque<>();
     private long lastCheckpoint;
     private long lastFlag;
@@ -80,6 +85,7 @@ public final class PlayerWatch {
             droppedFlags++;
         }
         pending.add(flag);
+        weight += weight(flag.check());
         history.addLast(now);
         lastFlag = now;
         trim(now);
@@ -92,7 +98,7 @@ public final class PlayerWatch {
             return false;
         }
         Cadence.Step step = cadence.step(level);
-        return pending.size() + droppedFlags >= step.flags() || now - lastCheckpoint >= step.millis();
+        return weight + droppedFlags >= step.flags() || now - lastCheckpoint >= step.millis();
     }
 
     /** Takes the pending flags out for a checkpoint. Call only when {@link #due} said so. */
@@ -105,6 +111,7 @@ public final class PlayerWatch {
                 countSince(now - Cadence.minutes(1)), countSince(now - Cadence.minutes(5)), history.size());
         pending.clear();
         droppedFlags = 0;
+        weight = 0;
         return batch;
     }
 
@@ -160,6 +167,17 @@ public final class PlayerWatch {
         level = level.down();
         lastFlag = now;
         return false;
+    }
+
+    /** How much a flag of this check counts toward the next checkpoint. */
+    static int weight(String check) {
+        String c = check.toLowerCase(java.util.Locale.ROOT).replace(" ", "");
+        for (String h : HIGH_SIGNAL) {
+            if (c.startsWith(h)) {
+                return HIGH_SIGNAL_WEIGHT;
+            }
+        }
+        return 1;
     }
 
     private void trim(long now) {

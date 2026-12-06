@@ -158,8 +158,8 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
                     Cadence.minutes(s.getDouble("minutes", d.millis() / 60_000.0))));
         }
         Cadence cadence = new Cadence(steps, Cadence.minutes(config.getDouble("decay-minutes", 30)));
-        Escalation escalation = new Escalation(config.getDouble("escalation.twice", 0.85),
-                config.getDouble("escalation.once", 0.95));
+        Escalation escalation = new Escalation(config.getDouble("escalation.twice", 0.6),
+                config.getDouble("escalation.once", 0.8));
         return new WatchService.Settings(config.getString("server", "survival"), decider, cadence, escalation,
                 config.getBoolean("shadow", true));
     }

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class PlayerWatchTest {
     private final Cadence cadence = Cadence.defaults();
-    private final Escalation rule = Escalation.defaults();
+    private final Escalation rule = new Escalation(0.85, 0.95);
     private static final long MIN = 60_000;
 
     @Test
@@ -117,6 +117,22 @@ class PlayerWatchTest {
         w.add(flag(11 * MIN, "Step C"), 11 * MIN, cadence);
         w.begin(11 * MIN);
         assertEquals(WatchLevel.REST, w.finish(answer(0.9, 0.05, 0.05, WatchLevel.REST), rule, 11 * MIN).after());
+    }
+
+    @Test
+    void oneAirPlaceFlagTriggersACheckAtAlertAndHalfwayAtNormal() {
+        PlayerWatch w = new PlayerWatch(UUID.randomUUID(), "a", 0);
+        assertFalse(w.add(flag(1, "airplace A"), 1, cadence), "normal wants 8: one air place counts 4");
+        assertTrue(w.add(flag(2, "Air Place A"), 2, cadence));
+        assertEquals(4, PlayerWatch.weight("KillAura B"));
+        assertEquals(1, PlayerWatch.weight("Jump A"));
+    }
+
+    @Test
+    void defaultsLeanToEscalating() {
+        assertTrue(Escalation.defaults().escalate(0.8, false));
+        assertTrue(Escalation.defaults().escalate(0.6, true));
+        assertFalse(Escalation.defaults().escalate(0.6, false));
     }
 
     private PlayerWatch.Outcome round(PlayerWatch w, double realCheat, long now) {

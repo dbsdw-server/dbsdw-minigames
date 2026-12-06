@@ -6,8 +6,9 @@ excuse rules and a few recent flags, so the model weighs evidence instead of add
 from __future__ import annotations
 
 RULES = [
-    "Vulcan, a Minecraft anticheat, flagged this player. Its checks are noisy, so weigh the findings: "
-    "strong signs point to a cheat, excuses and known false alarms point away from it.",
+    "Vulcan, a Minecraft anticheat, flagged this player. Weigh the findings: strong signs point to a cheat, "
+    "excuses and known false alarms point away from it. Staff check every case by hand, so when in doubt "
+    "prefer real_cheat or unsure over false_alarm: a missed cheater is worse than an extra case.",
     "Excuses that explain movement flags: knockback, damage, teleport, ice, slime, honey, soul_sand, bed, "
     "elytra, riptide, vehicle, flying, water, lava, climbing, bubble_column, speed_effect, jump_boost, "
     "levitation, slow_falling, dolphins_grace, lag, low_tps, just_joined.",
@@ -61,79 +62,127 @@ FALSE_ALARM_CHECKS = ("jump",)
 HIGH_SIGNAL_CHECKS = ("airplace", "killaura", "reach", "scaffold", "autoclicker", "timer", "fastplace", "aim")
 
 
-def findings(summary: dict, staff_history: dict | None) -> tuple[list[str], int, int]:
-    """Plain-language evidence lines, plus counts of strong cheat signs and of excuses."""
+# Excuses that hold for every check, not only movement.
+GLOBAL_EXCUSES = {"lag", "low_tps", "just_joined"}
+
+
+def _norm(name: str) -> str:
+    return name.lower().replace(" ", "")
+
+
+def _is_movement(name: str, c: dict) -> bool:
+    return c.get("category") == "movement" or _norm(name).startswith(
+        ("speed", "fly", "jump", "step", "motion", "strafe", "nofall", "elytra", "boat", "jesus", "velocity"))
+
+
+def findings(summary: dict, staff_history: dict | None, flags: list | None = None) -> tuple[list[str], int, int]:
+    """Plain-language evidence lines, plus counts of strong cheat signs and of excuses.
+
+    Leans to flagging: staff look at every escalated case, so a missed cheater costs more than a false alarm.
+    Excuses (ice, knockback, water, ...) only explain movement flags; they never excuse Air Place, KillAura,
+    Reach and the like.
+    """
     out, strong, weak = [], 0, 0
-    flags = max(1, int(summary.get("flags") or 1))
+    total = max(1, int(summary.get("flags") or 1))
     checks = summary.get("checks") or {}
+    movement = {n: c for n, c in checks.items() if _is_movement(n, c)}
+    other = {n: c for n, c in checks.items() if n not in movement}
+    excuses = summary.get("excuses") or {}
+
+    # Which movement flags had a movement excuse at that moment (from the listed flags when present).
+    move_flags = [f for f in (flags or []) if f.get("check") in movement]
+    if move_flags:
+        excused = sum(1 for f in move_flags
+                      if set(str(f.get("situation", "")).split(",")) & (MOVEMENT_EXCUSES - GLOBAL_EXCUSES))
+        n_move = len(move_flags)
+    else:
+        n_move = sum(c.get("count", 0) for c in movement.values())
+        excused = min(n_move, max([v for k, v in excuses.items() if k in MOVEMENT_EXCUSES - GLOBAL_EXCUSES] or [0]))
+    move_names = sorted(k for k in excuses if k in MOVEMENT_EXCUSES - GLOBAL_EXCUSES)
+    mostly_excused = n_move > 0 and excused >= 0.6 * n_move
+
     reach = summary.get("reach_max")
-    if reach is not None and reach > 3.6:
-        out.append(f"STRONG: reach {reach} blocks is beyond the legit limit of about 3.1-3.6")
+    if reach is not None and reach > 3.4:
+        out.append(f"STRONG: reach {reach} blocks is beyond the legit limit of about 3.0-3.4")
         strong += 1
     cps = summary.get("cps_max")
-    if cps is not None and cps > 16:
+    if cps is not None and cps > 15:
         out.append(f"STRONG: {cps} clicks per second is beyond normal clicking (autoclicker)")
         strong += 1
-    excuses = summary.get("excuses") or {}
-    move_excuses = {k: v for k, v in excuses.items() if k in MOVEMENT_EXCUSES}
     ratio = summary.get("speed_ratio_max")
-    if ratio is not None and ratio > 1.6 and not move_excuses:
-        out.append(f"STRONG: moved {ratio}x faster than the allowed maximum with no excuse")
+    if ratio is not None and ratio > 1.4 and not mostly_excused:
+        out.append(f"STRONG: moved {ratio}x faster than the allowed maximum without an excuse")
         strong += 1
     snap = summary.get("yaw_snap_max")
-    combat = [c for c, v in checks.items() if v.get("category") == "combat"]
-    if snap is not None and snap > 120 and combat:
+    combat = [n for n, c in checks.items() if c.get("category") == "combat" or _norm(n).startswith(("killaura", "aim", "reach", "autoclicker", "criticals", "hitbox"))]
+    if snap is not None and snap > 100 and combat:
         out.append(f"STRONG: {snap} degree head snaps while hitting (aim assist or killaura)")
         strong += 1
+
     for name, c in checks.items():
-        vl, punish = c.get("max_vl", 0), c.get("punish_vl") or 0
-        if name.lower().replace(" ", "").startswith(HIGH_SIGNAL_CHECKS) and not c.get("experimental"):
-            out.append(f"STRONG: {name} flagged {c.get('count')} time(s); a normal client almost never trips it")
-            strong += 1
-        elif punish and vl >= 0.5 * punish and not c.get("experimental"):
-            out.append(f"STRONG: {name} reached VL {vl} of {punish} ({c.get('count')} flags)")
-            strong += 1
-        elif punish and vl < 0.25 * punish:
-            out.append(f"WEAK: {name} only at VL {vl} of {punish}")
+        vl, punish, count = c.get("max_vl", 0), c.get("punish_vl") or 0, c.get("count", 0)
         if c.get("experimental"):
             out.append(f"WEAK: {name} is an experimental check")
+            continue
+        if _norm(name).startswith(HIGH_SIGNAL_CHECKS):
+            out.append(f"STRONG: {name} flagged {count} time(s); a normal client almost never trips it")
+            strong += 1
+        elif punish and vl >= 0.4 * punish:
+            out.append(f"STRONG: {name} reached VL {vl} of {punish} ({count} flags)")
+            strong += 1
+        if count >= 3 and not _norm(name).startswith(FALSE_ALARM_CHECKS):
+            out.append(f"STRONG: {name} flagged again and again ({count} times)")
+            strong += 1
     if len(combat) >= 2:
         out.append(f"STRONG: several combat checks flag together ({', '.join(sorted(combat))})")
         strong += 1
-    excused = sum(move_excuses.values())
-    if move_excuses:
-        share = min(flags, excused)
-        out.append(f"EXCUSE: {share} of {flags} flags happened with " + ", ".join(sorted(move_excuses)))
+    if movement and other:
+        out.append("STRONG: movement and non-movement checks flag together ("
+                   + ", ".join(sorted(checks)) + ")")
+        strong += 1
+
+    rates = summary.get("rates") or {}
+    burst = rates.get("last_minute", 0)
+    if burst >= 5 and not mostly_excused:
+        out.append(f"STRONG: {burst} flags within one minute (a burst)")
+        strong += 1
+
+    if mostly_excused:
+        out.append(f"EXCUSE: {excused} of {n_move} movement flags happened with " + ", ".join(move_names))
         weak += 1
+    elif move_names and n_move:
+        out.append(f"NOTE: only {excused} of {n_move} movement flags had an excuse ({', '.join(move_names)}); "
+                   "the rest have none")
+    if other and (move_names or excuses.get("bedrock")):
+        out.append("NOTE: movement excuses do not explain " + ", ".join(sorted(other)))
+
     brand = str(summary.get("brand", ""))
-    low_jump_only = checks and all(n.lower().startswith(FALSE_ALARM_CHECKS) for n in checks) and all(
+    low_jump_only = bool(checks) and all(_norm(n).startswith(FALSE_ALARM_CHECKS) for n in checks) and all(
         (c.get("punish_vl") or 0) and c.get("max_vl", 0) < 0.4 * c["punish_vl"] for c in checks.values())
     if low_jump_only and "fabric" in brand:
         out.append("KNOWN FALSE ALARM: only low-VL Jump flags on a Fabric client (protocol mismatch)")
         weak += 1
-    rates = summary.get("rates") or {}
-    burst = max(rates.get("last_minute", 0), 0)
-    if burst >= 6 and not move_excuses:
-        out.append(f"STRONG: {burst} flags within one minute with no excuse (a burst)")
-        strong += 1
-    repeated = [f"{n} x{c.get('count')}" for n, c in checks.items()
-                if c.get("count", 0) >= 4 and not n.lower().startswith(FALSE_ALARM_CHECKS)]
-    if repeated:
-        out.append("STRONG: the same check flagged again and again: " + ", ".join(repeated))
-        strong += 1
-    if excuses.get("bedrock"):
-        out.append("KNOWN FALSE ALARM: Bedrock player via Geyser, Vulcan misreads their movement")
+    if excuses.get("bedrock") and checks and not other:
+        out.append("KNOWN FALSE ALARM: Bedrock player via Geyser; Vulcan misreads their movement")
         weak += 1
-    if (summary.get("lag_gap_max") or 0) > 150 or (summary.get("ping_max") or 0) > 300:
-        out.append("EXCUSE: lag (high ping or a big gap between ping and transaction ping)")
-        weak += 1
-    if staff_history and staff_history.get("denied"):
-        out.append(f"EXCUSE: staff confirmed {staff_history['denied']} earlier cases as false alarms")
+    if (summary.get("lag_gap_max") or 0) > 200 or (summary.get("ping_max") or 0) > 350:
+        out.append("EXCUSE: lag (very high ping or a big gap between ping and transaction ping)")
         weak += 1
     if staff_history and staff_history.get("approved"):
         out.append(f"STRONG: staff confirmed {staff_history['approved']} earlier cases as cheating")
         strong += 1
+    if staff_history and staff_history.get("denied") and strong == 0:
+        out.append(f"EXCUSE: staff confirmed {staff_history['denied']} earlier cases as false alarms")
+        weak += 1
     return out, strong, weak
+
+
+def rule_score(strong: int, weak: int) -> float | None:
+    """A safety net under the small model: the real-cheat probability the findings alone justify.
+    None when there is no strong sign (then the model decides alone)."""
+    if strong <= 0:
+        return None
+    return max(0.05, min(0.92, 0.35 + 0.17 * strong - 0.10 * weak))
 
 
 def state(checkpoint: dict, staff_history: dict | None = None) -> dict:
@@ -153,9 +202,10 @@ def state(checkpoint: dict, staff_history: dict | None = None) -> dict:
         if f.get("info"):
             line += f" ({str(f['info'])[:60]})"
         recent.append(line)
-    lines, strong, weak = findings(summary, staff_history)
+    lines, strong, weak = findings(summary, staff_history, checkpoint.get("flags"))
     verdict_hint = (f"{strong} strong cheat sign(s), {weak} excuse(s) or known false alarm(s)")
-    return {"rules": RULES, "findings": lines, "evidence": verdict_hint, "player": player, "recent_flags": recent}
+    return {"rules": RULES, "findings": lines, "evidence": verdict_hint, "player": player, "recent_flags": recent,
+            "_strong": strong, "_weak": weak}
 
 
 def clip_question(windows: list[dict]) -> dict:
