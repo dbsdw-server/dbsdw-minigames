@@ -6,7 +6,7 @@
 # swap, 2 CPUs and the lowest CPU priority: the minimum CPU share, nice 19 and idle disk I/O, so the
 # game servers always come first. The decider also waits while node1's CPU is busy (see scheduler.py). If it hits the cap Docker kills only this container.
 set -eu
-IMAGE=${IMAGE:-dbsdw-watch:0.12}
+IMAGE=${IMAGE:-dbsdw-watch:0.13}
 TOKEN_FILE=/opt/dbsdw-watch/token
 [ -s "$TOKEN_FILE" ] || { umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$TOKEN_FILE"; }
 # The review bot starts only when /opt/dbsdw-watch/discord-token exists (mode 600) and discord.env sets
