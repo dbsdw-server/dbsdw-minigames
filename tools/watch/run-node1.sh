@@ -1,0 +1,29 @@
+#!/bin/sh
+# Starts (or restarts) the DbsdwWatch decider on node1. Run on node1 as root.
+# The token lives in /opt/dbsdw-watch/token (mode 600) and is never committed; the same value goes into
+# plugins/DbsdwWatch/config.yml (decider.token) on Folia survival.
+# Hard limits: node1 has ~1 GB free next to the game servers, so the container is capped at 900 MB with no
+# swap, 2 CPUs and the lowest CPU priority: the minimum CPU share, nice 19 and idle disk I/O, so the
+# game servers always come first. The decider also waits while node1's CPU is busy (see scheduler.py). If it hits the cap Docker kills only this container.
+set -eu
+IMAGE=${IMAGE:-dbsdw-watch:0.7}
+TOKEN_FILE=/opt/dbsdw-watch/token
+[ -s "$TOKEN_FILE" ] || { umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$TOKEN_FILE"; }
+# The review bot starts only when /opt/dbsdw-watch/discord-token exists (mode 600) and discord.env sets
+# DISCORD_CHANNEL_ID (and optionally DISCORD_STAFF_ROLE_ID, WATCH_BAN_DURATION, WATCH_BAN_REASON).
+# Staff who may press the buttons: /opt/dbsdw-watch/data/staff.json {"<discord user id>": "<minecraft name>"}.
+BOT=""
+if [ -s /opt/dbsdw-watch/discord-token ] && [ -s /opt/dbsdw-watch/discord.env ]; then
+  BOT="--env-file /opt/dbsdw-watch/discord.env -e DISCORD_TOKEN_FILE=/run/discord-token -v /opt/dbsdw-watch/discord-token:/run/discord-token:ro"
+fi
+docker rm -f dbsdw-watch >/dev/null 2>&1 || true
+docker run -d --name dbsdw-watch --restart unless-stopped \
+  --memory 900m --memory-swap 900m --cpus 2 --cpu-shares 2 --pids-limit 256 \
+  --network pterodactyl_nw -p 127.0.0.1:8780:8780 \
+  -e WATCH_TOKEN="$(cat "$TOKEN_FILE")" -e WATCH_THREADS=2 -e WATCH_N_CTX=4096 \
+  -e WATCH_SITE_URL=https://cheats.dbsdw.com -e WATCH_SITE_PORT=8780 \
+  -v /opt/dbsdw-watch/model:/model:ro -v /opt/dbsdw-watch/data:/data $BOT \
+  "$IMAGE" ionice -c3 nice -n 19 python app.py
+echo "decider started; plugin url: http://dbsdw-watch:8765/, site on 127.0.0.1:8780 (nginx: cheats.dbsdw.com)"
+# Site accounts: /watch site add <name> [viewer|staff|admin] in game, or
+#   docker exec dbsdw-watch python siteadmin.py add <name> admin

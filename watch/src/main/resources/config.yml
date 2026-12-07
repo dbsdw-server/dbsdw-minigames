@@ -1,0 +1,54 @@
+# DbsdwWatch: Vulcan flags are batched per player and sent to the decider, which answers whether they
+# are a false alarm or a real cheat and how closely to watch the player next. Nothing here bans anyone.
+
+# Watch Vulcan flags on this server. With false (or without Vulcan) DbsdwWatch only shares the decision model
+# with other plugins (DecisionModel service).
+watch-flags: true
+
+decider:
+  # Empty url = stub mode: every checkpoint gets the fixed answer below and nothing leaves the server.
+  url: ""
+  # Shared secret sent as "Authorization: Bearer <token>". Keep it out of git.
+  token: ""
+  # A decision takes 5-40 s on node1, may wait behind others, and waits while node1's CPU is busy
+  # (the decider has the lowest priority), so allow up to 16 minutes.
+  timeout-seconds: 960
+
+# Shadow mode: escalations are only written to plugins/DbsdwWatch/escalations.jsonl, never sent on.
+shadow: true
+
+# The server name sent with every checkpoint.
+server: survival
+
+# How many flags, or how many minutes since the last checkpoint, trigger the next checkpoint.
+# Air Place, KillAura, Reach, Scaffold, AutoClicker, Timer, FastPlace and Aim flags count as 4 each.
+levels:
+  rest:   { flags: 10, minutes: 15 }
+  normal: { flags: 8,  minutes: 10 }
+  alert:  { flags: 4,  minutes: 2 }
+  close:  { flags: 1,  minutes: 1 }
+
+# Minutes without a flag before a player drops one level; a player at rest is then forgotten.
+decay-minutes: 30
+
+escalation:
+  # A case goes on when "real cheat" scores at least `twice` on two checkpoints in a row, or `once` once.
+  twice: 0.6
+  once: 0.8
+
+# Checkpoints kept on disk while the decider cannot be reached.
+queue-max: 500
+
+# Flag archive behind cheats.dbsdw.com: every flag (with its context and position) is sent to the decider
+# every 2 seconds. While the decider is down, batches of up to 500 flags wait in flags-backlog.jsonl.
+archive:
+  enabled: true
+  backlog-batches: 200
+
+# Motion recording for players at alert or close: seconds kept in memory, 20 samples a second.
+recording-seconds: 30
+
+# Answer used in stub mode (no decider url).
+stub:
+  verdict: { false_alarm: 0.6, real_cheat: 0.1, unsure: 0.3 }
+  next_check: normal
