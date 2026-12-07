@@ -195,26 +195,31 @@ async function casePage(id, threeD) {
         btn("Vals alarm", { kind: "good", onclick: () => act("deny") }),
         btn("Ban…", { kind: "danger", onclick: () => act("approve") }));
     }
-    decision.replaceChildren();
+    // one card, one row per topic: what was decided, what the player may not do, why the case exists
+    const rows = [];
+    const row = (label, ...body) => rows.push(h("div", { class: "dec-row" }, h("span", { class: "dec-k" }, label), h("div", { class: "dec-v" }, ...body)));
+    if (x.status_group !== "open") {
+      const banText = x.status_group === "approved" ? banLine(x.ban) : null;
+      const buttons = x.status_group === "approved" ? banButtons(id, x, (y) => { Object.assign(c, y); renderDecision(y); }) : [];
+      row("Beslissing",
+        h("div", { class: "dec-line" }, statusTag(x.status_group, x.status),
+          h("span", { class: "muted" }, `door ${x.decided_by || "?"}${x.decided_via ? ` via ${x.decided_via === "site" ? "de site" : "Discord"}` : ""}, ${when(x.decided_at)}`)),
+        banText ? h("div", { class: "dec-line" }, banText) : null,
+        buttons.length ? h("div", { class: "decision-actions" }, buttons) : null);
+    }
     const hl = holdLine(x.hold);
     if (hl) {
       const activeHold = x.hold && (x.hold.state === "active" || x.hold.state === "release_failed");
-      decision.append(h("div", { class: "decision" }, h("span", { class: activeHold ? "verdict cheat" : "muted" }, hl),
-        activeHold && can("staff") ? h("span", { class: "decision-actions" }, btn("Beperkingen opheffen", { kind: "ghost small", onclick: release })) : null));
+      row("Beperking", h("div", { class: "dec-line" }, h("span", { class: activeHold ? "verdict cheat" : "muted" }, hl)),
+        activeHold && can("staff") ? h("div", { class: "decision-actions" }, btn("Beperkingen opheffen", { kind: "ghost small", onclick: release })) : null);
     }
-    if (x.trip) {
-      decision.append(h("div", { class: "decision" }, h("span", { class: "verdict cheat" },
-        `AUTO: drempel overschreden, ${x.trip.score} gewogen flags in ${x.trip.window_seconds} s (grens ${x.trip.threshold}); het model is overgeslagen`)));
+    if (x.trip || x.evidence) {
+      row("Aanleiding",
+        x.trip ? h("div", { class: "dec-line" }, h("span", { class: "verdict cheat" }, `Automatisch: ${x.trip.score} gewogen flags in ${x.trip.window_seconds} s (grens ${x.trip.threshold})`)) : null,
+        x.trip ? h("div", { class: "dec-line muted small" }, "Drempel overschreden, het model is overgeslagen.") : null,
+        x.evidence ? h("div", { class: "dec-line muted small" }, `${x.evidence} latere checkpoint(s) met een hoge score bij deze case gevoegd`) : null);
     }
-    if (x.evidence) {
-      decision.append(h("div", { class: "decision" }, h("span", { class: "muted" }, `${x.evidence} latere checkpoint(s) met een hoge score bij deze case gevoegd`)));
-    }
-    if (x.status_group !== "open") {
-      decision.append(h("div", { class: "decision" }, statusTag(x.status_group, x.status),
-        h("span", {}, `door ${x.decided_by || "?"}${x.decided_via ? ` via ${x.decided_via === "site" ? "de site" : "Discord"}` : ""}, ${when(x.decided_at)}`),
-        x.status_group === "approved" ? banLine(x.ban) : null,
-        x.status_group === "approved" ? h("span", { class: "decision-actions" }, banButtons(id, x, (y) => { Object.assign(c, y); renderDecision(y); })) : null));
-    }
+    decision.replaceChildren(...(rows.length ? [h("section", { class: "panel decisions" }, rows)] : []));
   };
   async function release() {
     if (!(await confirmDialog({ title: `Beperkingen van ${c.player} opheffen?`, text: "De speler kan weer alles (of gaat uit de reviewbox terug naar de lobby). De case blijft open.", ok: "Opheffen", kind: "good" }))) return;

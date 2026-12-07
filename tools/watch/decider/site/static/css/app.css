@@ -145,7 +145,8 @@ td.nowrap, th.nowrap { white-space: nowrap; }
 .verdict.cheat { color: var(--cheat); }
 .verdict.unsure { color: var(--unsure); }
 .verdict.clear { color: var(--clear); }
-.decision .verdict { white-space: normal; min-width: 0; }
+.decisions .verdict { white-space: normal; min-width: 0; align-items: baseline; }
+.decisions .verdict::before { transform: translateY(-1px); }
 .verdict::before { flex-shrink: 0; }
 .status { display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .status.open { background: rgba(242, 181, 68, .15); color: var(--lantern); }
@@ -192,7 +193,14 @@ select { padding-right: 28px; appearance: none; background-image: linear-gradien
 .case-head h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.02em; font-weight: 600; }
 .case-head .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 14px; }
 .case-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-.decision { padding: 12px 16px; border-radius: var(--radius); background: var(--bark); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.decisions { padding: 4px 18px; }
+.dec-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 16px; padding: 14px 0; }
+.dec-row + .dec-row { border-top: 1px solid var(--line-soft); }
+.dec-k { color: var(--muted); font-size: 13px; font-weight: 500; padding-top: 2px; }
+.dec-v { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dec-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dec-v .decision-actions { margin-left: 0; }
+.dec-line.small { font-size: 13px; }
 .findings { margin: 0; padding-left: 18px; }
 .findings li { margin: 3px 0; }
 video { width: 100%; border-radius: var(--radius); background: #000; display: block; }
@@ -332,6 +340,10 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wra
   .hide-s { display: none; }
   .case-actions { margin-left: 0; width: 100%; }
   .case-actions .btn { flex: 1; }
+  .decisions { padding: 2px 14px; }
+  .dec-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; }
+  .dec-k { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 0; }
+  .dec-v .decision-actions .btn { flex: 1; }
 }
 @media (min-width: 761px) { .show-s { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
