@@ -20,6 +20,10 @@ import java.util.Set;
  * @param reach       distance to the last hit target within 1 s, NaN if none
  * @param cps         clicks per second as Vulcan counts them
  * @param yawSnap     biggest yaw change between two moves in the last second, in degrees
+ * @param world       the world the player was in, or {@code unknown}
+ * @param x           the player's position at the flag (NaN if unknown)
+ * @param y           the player's position at the flag (NaN if unknown)
+ * @param z           the player's position at the flag (NaN if unknown)
  */
 public record FlagContext(
         int ping,
@@ -35,7 +39,11 @@ public record FlagContext(
         boolean onGround,
         double reach,
         double cps,
-        double yawSnap) {
+        double yawSnap,
+        String world,
+        double x,
+        double y,
+        double z) {
 
     public FlagContext {
         situation = Set.copyOf(situation);
@@ -44,6 +52,7 @@ public record FlagContext(
     /** A context with nothing known, for tests and for flags on players who already left. */
     public static FlagContext unknown() {
         return new FlagContext(-1, -1, Double.NaN, "unknown", -1, "unknown", Set.of(),
-                Double.NaN, Double.NaN, Double.NaN, false, Double.NaN, Double.NaN, Double.NaN);
+                Double.NaN, Double.NaN, Double.NaN, false, Double.NaN, Double.NaN, Double.NaN,
+                "unknown", Double.NaN, Double.NaN, Double.NaN);
     }
 }

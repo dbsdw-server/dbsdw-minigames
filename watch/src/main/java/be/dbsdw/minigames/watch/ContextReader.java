@@ -115,9 +115,11 @@ final class ContextReader {
         double max = special ? Double.NaN : maxSpeed(speed, s.contains("ice"), s.contains("soul_sand"),
                 s.contains("knockback"));
         double reach = now - track.hitAt <= 1000 ? track.hitDistance : Double.NaN;
+        org.bukkit.Location at = player.getLocation();
         return new FlagContext(ping, transactionPing, tps, brand == null ? "unknown" : brand.toLowerCase(Locale.ROOT),
                 protocol, player.getGameMode().name().toLowerCase(Locale.ROOT), s, track.horizontalSpeed, max,
-                track.deltaY, ((Entity) player).isOnGround(), reach, cps, track.yawSnap(now));
+                track.deltaY, ((Entity) player).isOnGround(), reach, cps, track.yawSnap(now),
+                at.getWorld() == null ? "unknown" : at.getWorld().getName(), at.getX(), at.getY(), at.getZ());
     }
 
     /**

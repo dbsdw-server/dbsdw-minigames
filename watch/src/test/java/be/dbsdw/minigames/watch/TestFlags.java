@@ -14,7 +14,7 @@ final class TestFlags {
 
     static Flag flag(long time, String check, Set<String> situation, double speed, double max) {
         FlagContext c = new FlagContext(80, 90, 19.9, "fabric", 775, "survival", situation, speed, max, 0.42,
-                false, Double.NaN, 4, 12);
+                false, Double.NaN, 4, 12, "world", 10.5, 64, -3.25);
         return new Flag(time, check, "movement", 5, 20, true, "info", c);
     }
 

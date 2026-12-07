@@ -20,6 +20,23 @@ public interface Decider {
     /** Reports what happened to a staff command (e.g. a ban): {@code {"id", "case", "ok", "detail"}}. */
     CompletableFuture<Void> result(JsonObject result);
 
+    /**
+     * Sends a batch of raw flags to the flag archive behind cheats.dbsdw.com: {@code {"server", "flags": [...]}}.
+     * Deciders without an archive accept and drop it.
+     */
+    default CompletableFuture<Void> flags(JsonObject batch) {
+        return CompletableFuture.completedFuture(null);
+    }
+
+    /**
+     * Manages accounts of the staff website: {@code {"action": "add"|"remove"|"reset"|"role"|"list", "user",
+     * "role", "by"}}; the answer holds a one-time setup link for add and reset.
+     */
+    default CompletableFuture<JsonObject> siteUsers(JsonObject request) {
+        return CompletableFuture.failedFuture(new IllegalStateException(
+                "no decider configured (decider.url is empty in DbsdwWatch's config)"));
+    }
+
     /** A short label for logs and /watch status. */
     String describe();
 }

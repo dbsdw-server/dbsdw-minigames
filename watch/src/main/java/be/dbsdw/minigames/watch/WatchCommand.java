@@ -12,7 +12,11 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/** {@code /watch [status [player] | level <player> <rest|normal|alert|close> | reload]}, staff only. */
+/**
+ * {@code /watch [status [player] | level <player> <rest|normal|alert|close> | reload | site ...]}, staff only.
+ * {@code /watch site add <name> [viewer|staff|admin]}, {@code site reset <name>}, {@code site role <name> <role>},
+ * {@code site remove <name>} and {@code site list} manage the accounts of cheats.dbsdw.com.
+ */
 final class WatchCommand implements BasicCommand {
     private static final String PERMISSION = "dbsdw.watch.admin";
     private final WatchPlugin plugin;
@@ -42,6 +46,10 @@ final class WatchCommand implements BasicCommand {
                 sender.sendMessage("DbsdwWatch: decider " + s.decider().describe()
                         + (service.deciderDown() ? " (unreachable, queueing)" : "")
                         + (s.shadow() ? ", shadow mode" : ", live") + ".");
+                FlagStream flags = plugin.flags();
+                sender.sendMessage("Flag archive: " + flags.sent() + " flags sent, " + flags.waiting() + " waiting"
+                        + (flags.down() ? ", archive unreachable (" + flags.backlog() + " batches on disk)" : "")
+                        + (flags.dropped() > 0 ? ", " + flags.dropped() + " dropped" : "") + ".");
                 List<PlayerWatch> all = new ArrayList<>(service.watches());
                 all.sort(Comparator.comparing(PlayerWatch::level).reversed().thenComparing(PlayerWatch::name));
                 if (all.isEmpty()) {
@@ -68,14 +76,24 @@ final class WatchCommand implements BasicCommand {
                 plugin.reload();
                 sender.sendMessage("DbsdwWatch config reloaded.");
             }
-            default -> sender.sendMessage("Usage: /watch [status [player] | level <player> <level> | reload]");
+            case "site" -> site(sender, service, args);
+            default -> sender.sendMessage("Usage: /watch [status [player] | level <player> <level> | reload | site]");
         }
     }
 
     @Override
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         if (args.length <= 1) {
-            return List.of("status", "level", "reload");
+            return List.of("status", "level", "reload", "site");
+        }
+        if (args[0].equalsIgnoreCase("site")) {
+            if (args.length == 2) {
+                return SITE_ACTIONS;
+            }
+            if (args.length == 4 && (args[1].equalsIgnoreCase("add") || args[1].equalsIgnoreCase("role"))) {
+                return ROLES;
+            }
+            return args.length == 3 ? Bukkit.getOnlinePlayers().stream().map(Player::getName).toList() : List.of();
         }
         if (args.length == 2) {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
@@ -84,6 +102,57 @@ final class WatchCommand implements BasicCommand {
             return List.of("rest", "normal", "alert", "close");
         }
         return List.of();
+    }
+
+    private static final List<String> SITE_ACTIONS = List.of("add", "reset", "role", "remove", "list");
+    private static final List<String> ROLES = List.of("viewer", "staff", "admin");
+    private static final String SITE_USAGE = "Usage: /watch site add <name> [viewer|staff|admin] | reset <name> | "
+            + "role <name> <viewer|staff|admin> | remove <name> | list";
+
+    /** Account admin for cheats.dbsdw.com, done by the decider; the answer comes back asynchronously. */
+    private static void site(CommandSender sender, WatchService service, String[] args) {
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (!SITE_ACTIONS.contains(action) || (!action.equals("list") && args.length < 3)
+                || (action.equals("role") && args.length < 4)) {
+            sender.sendMessage(SITE_USAGE);
+            return;
+        }
+        com.google.gson.JsonObject request = new com.google.gson.JsonObject();
+        request.addProperty("action", action);
+        if (args.length >= 3) {
+            request.addProperty("user", args[2]);
+        }
+        if (args.length >= 4) {
+            String role = args[3].toLowerCase(Locale.ROOT);
+            if (!ROLES.contains(role)) {
+                sender.sendMessage("Role must be viewer, staff or admin.");
+                return;
+            }
+            request.addProperty("role", role);
+        }
+        request.addProperty("by", sender.getName());
+        service.settings().decider().siteUsers(request).whenComplete((answer, error) -> {
+            if (error != null) {
+                Throwable cause = error.getCause() != null ? error.getCause() : error;
+                sender.sendMessage("cheats.dbsdw.com: " + cause.getMessage());
+                return;
+            }
+            if (answer.has("message")) {
+                sender.sendMessage("cheats.dbsdw.com: " + answer.get("message").getAsString());
+            }
+            if (answer.has("users")) {
+                for (var u : answer.getAsJsonArray("users")) {
+                    sender.sendMessage(" - " + u.getAsString());
+                }
+            }
+            if (answer.has("link")) {
+                sender.sendMessage(net.kyori.adventure.text.Component.text("Setup link (one use, 24 h): ")
+                        .append(net.kyori.adventure.text.Component.text(answer.get("link").getAsString())
+                                .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(
+                                        answer.get("link").getAsString()))
+                                .color(net.kyori.adventure.text.format.NamedTextColor.AQUA)));
+            }
+        });
     }
 
     private static PlayerWatch find(WatchService service, String name) {

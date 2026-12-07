@@ -16,9 +16,11 @@ import java.util.concurrent.CompletionException;
 
 /**
  * Talks to the decider container over HTTP with a bearer token: {@code POST /checkpoint}, {@code POST
- * /escalate}, {@code GET /commands?server=...}. All calls are async on the HTTP client's own threads.
+ * /escalate}, {@code POST /flags}, {@code POST /site/users}, {@code GET /commands?server=...}. All calls are async on the HTTP client's own threads.
  */
 public final class HttpDecider implements Decider {
+    /** Calls that never wait for the model (flag archive, site accounts) give up quickly. */
+    private static final Duration QUICK = Duration.ofSeconds(20);
     private final URI base;
     private final String token;
     private final Duration timeout;
@@ -63,12 +65,26 @@ public final class HttpDecider implements Decider {
     }
 
     @Override
+    public CompletableFuture<Void> flags(JsonObject batch) {
+        return post("flags", batch, QUICK).thenApply(body -> null);
+    }
+
+    @Override
+    public CompletableFuture<JsonObject> siteUsers(JsonObject request) {
+        return post("site/users", request, QUICK).thenApply(body -> JsonParser.parseString(body).getAsJsonObject());
+    }
+
+    @Override
     public String describe() {
         return base.toString();
     }
 
     private CompletableFuture<String> post(String path, JsonObject body) {
-        HttpRequest request = request(path)
+        return post(path, body, timeout);
+    }
+
+    private CompletableFuture<String> post(String path, JsonObject body, Duration limit) {
+        HttpRequest request = request(path).timeout(limit)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
                 .build();

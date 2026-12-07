@@ -39,6 +39,12 @@ escalation:
 # Checkpoints kept on disk while the decider cannot be reached.
 queue-max: 500
 
+# Flag archive behind cheats.dbsdw.com: every flag (with its context and position) is sent to the decider
+# every 2 seconds. While the decider is down, batches of up to 500 flags wait in flags-backlog.jsonl.
+archive:
+  enabled: true
+  backlog-batches: 200
+
 # Motion recording for players at alert or close: seconds kept in memory, 20 samples a second.
 recording-seconds: 30
 

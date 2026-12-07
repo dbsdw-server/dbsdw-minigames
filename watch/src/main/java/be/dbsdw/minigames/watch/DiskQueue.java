@@ -33,6 +33,21 @@ public final class DiskQueue {
         write(lines);
     }
 
+    /** Adds several entries with one write, keeping at most {@code max} (the oldest go first). */
+    public synchronized void addAll(List<String> entries) throws IOException {
+        for (String json : entries) {
+            if (json.indexOf('\n') >= 0) {
+                throw new IllegalArgumentException("one line per entry");
+            }
+        }
+        List<String> lines = read();
+        lines.addAll(entries);
+        while (lines.size() > max) {
+            lines.removeFirst();
+        }
+        write(lines);
+    }
+
     /** Removes and returns everything queued. */
     public synchronized List<String> drain() throws IOException {
         List<String> lines = read();

@@ -13,6 +13,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
@@ -35,7 +37,19 @@ public final class WatchService {
 
         /** A staff command this service does not handle itself (e.g. a ban), to run on the server. */
         void command(JsonObject command);
+
+        /** The blocks around the player and this recording for the 3D replay, or null. Must never throw. */
+        default CompletableFuture<JsonObject> blocks(UUID id, JsonArray recording) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        /** Every flag, as it comes in, for the flag archive. */
+        default void flag(UUID id, String name, Flag flag) {
+        }
     }
+
+    /** How long an escalation waits for the block snapshot before it goes without one. */
+    static final long BLOCKS_WAIT_SECONDS = 10;
 
     /** Settings that a reload may change. */
     public record Settings(String server, Decider decider, Cadence cadence, Escalation escalation, boolean shadow) {
@@ -84,6 +98,7 @@ public final class WatchService {
 
     /** A Vulcan flag with its context. */
     public void onFlag(UUID id, String name, Flag flag) {
+        hooks.flag(id, name, flag);
         long now = clock.getAsLong();
         PlayerWatch watch = watches.get(id);
         if (watch == null) {
@@ -168,7 +183,25 @@ public final class WatchService {
         JsonObject report = new JsonObject();
         report.add("checkpoint", checkpoint);
         report.add("answer", toJson(answer));
-        report.add("recording", hooks.recording(watch.id()));
+        JsonArray recording = hooks.recording(watch.id());
+        report.add("recording", recording);
+        CompletableFuture<JsonObject> blocks;
+        try {
+            blocks = hooks.blocks(watch.id(), recording);
+        } catch (RuntimeException e) {
+            blocks = CompletableFuture.completedFuture(null);
+        }
+        blocks.completeOnTimeout(null, BLOCKS_WAIT_SECONDS, TimeUnit.SECONDS)
+                .exceptionally(e -> null)
+                .thenAccept(b -> {
+                    if (b != null) {
+                        report.add("blocks", b);
+                    }
+                    send(watch, checkpoint, answer, s, report);
+                });
+    }
+
+    private void send(PlayerWatch watch, JsonObject checkpoint, Answer answer, Settings s, JsonObject report) {
         if (s.shadow()) {
             report.addProperty("shadow", true);
             append(escalationsLog, report);

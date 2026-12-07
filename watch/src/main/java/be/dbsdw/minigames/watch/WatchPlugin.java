@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -26,12 +27,19 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class WatchPlugin extends JavaPlugin implements Listener {
     private WatchService service;
     private Recorders recorders;
+    private FlagStream flags;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         recorders = new Recorders(this, getConfig().getInt("recording-seconds", 30));
         ContextTracker tracker = new ContextTracker(recorders);
+        BlockCapture blocks = new BlockCapture(this);
+        // The flag archive (cheats.dbsdw.com) gets every flag; the service is set right below, before any flag.
+        flags = new FlagStream(getDataFolder().toPath().resolve("flags-backlog.jsonl"),
+                getConfig().getInt("archive.backlog-batches", 200), () -> service.settings().decider(),
+                () -> service.settings().server(), getLogger());
+        boolean archive = getConfig().getBoolean("archive.enabled", true);
         WatchService.Hooks hooks = new WatchService.Hooks() {
             @Override
             public void levelChanged(UUID id, WatchLevel before, WatchLevel after) {
@@ -46,6 +54,18 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
             @Override
             public void command(JsonObject command) {
                 runCommand(command);
+            }
+
+            @Override
+            public CompletableFuture<JsonObject> blocks(UUID id, JsonArray recording) {
+                return blocks.capture(id, recording);
+            }
+
+            @Override
+            public void flag(UUID id, String name, Flag flag) {
+                if (archive) {
+                    flags.add(id, name, flag);
+                }
             }
         };
         service = new WatchService(settings(getConfig()), getDataFolder().toPath(),
@@ -72,6 +92,7 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> service.tick(), 5, 5, TimeUnit.SECONDS);
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> service.retryQueue(), 60, 60, TimeUnit.SECONDS);
         getServer().getAsyncScheduler().runAtFixedRate(this, t -> service.pollCommands(), 15, 15, TimeUnit.SECONDS);
+        getServer().getAsyncScheduler().runAtFixedRate(this, t -> flags.flush(), 2, 2, TimeUnit.SECONDS);
         getLogger().info("Watching Vulcan flags; decider " + service.settings().decider().describe()
                 + (service.settings().shadow() ? " (shadow mode)" : ""));
     }
@@ -81,6 +102,13 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
         getServer().getAsyncScheduler().cancelTasks(this);
         if (recorders != null) {
             recorders.stopAll();
+        }
+        if (flags != null && flags.waiting() > 0) {
+            try {
+                flags.flush().get(5, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                getLogger().warning("Could not send the last " + flags.waiting() + " flags on shutdown: " + e);
+            }
         }
     }
 
@@ -128,6 +156,10 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
 
     WatchService service() {
         return service;
+    }
+
+    FlagStream flags() {
+        return flags;
     }
 
     void reload() {

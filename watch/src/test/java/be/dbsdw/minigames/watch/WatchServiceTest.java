@@ -26,6 +26,8 @@ class WatchServiceTest {
     private final AtomicLong now = new AtomicLong(1_000_000);
     private final List<String> levels = new ArrayList<>();
     private final List<JsonObject> commands = new ArrayList<>();
+    private final List<String> archived = new ArrayList<>();
+    private CompletableFuture<JsonObject> blocks = CompletableFuture.completedFuture(null);
 
     private final class FakeDecider implements Decider {
         final List<JsonObject> checkpoints = new ArrayList<>();
@@ -92,6 +94,16 @@ class WatchServiceTest {
             public void command(JsonObject command) {
                 commands.add(command);
             }
+
+            @Override
+            public CompletableFuture<JsonObject> blocks(UUID id, JsonArray recording) {
+                return blocks;
+            }
+
+            @Override
+            public void flag(UUID id, String name, Flag flag) {
+                archived.add(name + ":" + flag.check());
+            }
         };
         return new WatchService(new WatchService.Settings("survival", decider, Cadence.defaults(),
                 Escalation.defaults(), shadow), dir, 10, Logger.getLogger("test"), now::get, hooks);
@@ -137,6 +149,47 @@ class WatchServiceTest {
         }
         assertEquals(1, d.escalations.size());
         assertEquals(1, d.escalations.getFirst().getAsJsonArray("recording").size());
+    }
+
+    @Test
+    void theCaseCarriesTheBlockSnapshotOnceItIsTaken() {
+        FakeDecider d = new FakeDecider();
+        d.answer = answer(0.02, 0.97, 0.01, WatchLevel.ALERT);
+        blocks = new CompletableFuture<>();
+        WatchService s = service(d, false);
+        UUID id = UUID.randomUUID();
+        for (int i = 0; i < 2; i++) {
+            s.onFlag(id, "Steve", flag(now.get(), "KillAura A"));
+        }
+        assertEquals(0, d.escalations.size(), "waits for the snapshot");
+        JsonObject snapshot = new JsonObject();
+        snapshot.addProperty("world", "world");
+        blocks.complete(snapshot);
+        assertEquals(1, d.escalations.size());
+        assertEquals("world", d.escalations.getFirst().getAsJsonObject("blocks").get("world").getAsString());
+    }
+
+    @Test
+    void aFailedSnapshotStillSendsTheCase() {
+        FakeDecider d = new FakeDecider();
+        d.answer = answer(0.02, 0.97, 0.01, WatchLevel.ALERT);
+        blocks = CompletableFuture.failedFuture(new IllegalStateException("region"));
+        WatchService s = service(d, false);
+        UUID id = UUID.randomUUID();
+        for (int i = 0; i < 2; i++) {
+            s.onFlag(id, "Steve", flag(now.get(), "KillAura A"));
+        }
+        assertEquals(1, d.escalations.size());
+        assertTrue(!d.escalations.getFirst().has("blocks"));
+    }
+
+    @Test
+    void everyFlagGoesToTheArchive() {
+        WatchService s = service(new FakeDecider(), true);
+        UUID id = UUID.randomUUID();
+        s.onFlag(id, "Steve", flag(now.get(), "Jump A"));
+        s.onFlag(id, "Steve", flag(now.get(), "Speed B"));
+        assertEquals(List.of("Steve:Jump A", "Steve:Speed B"), archived);
     }
 
     @Test
