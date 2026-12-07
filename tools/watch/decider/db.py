@@ -98,6 +98,18 @@ MIGRATIONS: list[str] = [
 
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
     """,
+    # 2: staff notes on players and cases
+    """
+    CREATE TABLE notes (
+        id INTEGER PRIMARY KEY,
+        t INTEGER NOT NULL,
+        user TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        target TEXT NOT NULL,
+        text TEXT NOT NULL
+    );
+    CREATE INDEX notes_target ON notes (kind, target, t);
+    """,
 ]
 
 

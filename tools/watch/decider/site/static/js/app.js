@@ -2,7 +2,7 @@
 import { get, post } from "./api.js";
 import { bars, hideTip, weather } from "./charts.js";
 import {
-  ago, avatar, btn, categoryOf, checkTag, clock, confirmDialog, empty, fixed, h, linkDialog, num, pct, spinner,
+  ago, avatar, btn, categoryOf, checkTag, clock, confirmDialog, copy, empty, fixed, h, linkDialog, num, pct, spinner,
   statusTag, svg, toast, verdict, when, whenSec,
 } from "./ui.js";
 
@@ -87,12 +87,12 @@ async function overview() {
   const sky = h("section", { class: "panel" }, h("h2", {}, "Flag-weer", h("small", {}, "per uur, laatste 7 dagen. Tik een uur om die flags te zien.")),
     weather(d.hours, (start) => go(`/flags?since=${start}&until=${start + 3600000}`)));
   const caseList = h("ul", { class: "rows" }, d.cases.length ? d.cases.map((c) => h("li", {},
-    h("a", { href: `/cases/${c.id}` }, avatar(c.player), h("span", { class: "grow" }, h("b", {}, c.player), " ", h("span", { class: "muted" }, ago(c.time))),
+    h("a", { href: `/cases/${c.id}` }, avatar(c.player, c.uuid), h("span", { class: "grow" }, h("b", {}, c.player), " ", h("span", { class: "muted" }, ago(c.time))),
       verdict(c.real_cheat, c.false_alarm), statusTag(c.status_group, c.status))))
     : h("li", {}, empty("Nog geen cases", "Als het model iemand als cheater ziet, verschijnt die hier en in Discord.")));
   const maxP = Math.max(1, ...d.top_players.map((p) => p.count));
   const topPlayers = h("ul", { class: "rows" }, d.top_players.length ? d.top_players.map((p) => h("li", {},
-    h("a", { href: `/players/${p.uuid}` }, avatar(p.name), h("span", { class: "grow" }, p.name, h("span", { class: "faint" }, ` · ${p.checks} checks`)),
+    h("a", { href: `/players/${p.uuid}` }, avatar(p.name, p.uuid), h("span", { class: "grow" }, p.name, h("span", { class: "faint" }, ` · ${p.checks} checks`)),
       meterBar(p.count / maxP), h("span", { class: "num" }, num(p.count)))))
     : h("li", {}, empty("Rustig", "Geen flags in de laatste 24 uur.")));
   const maxC = Math.max(1, ...d.top_checks.map((c) => c.count));
@@ -100,13 +100,48 @@ async function overview() {
     h("a", { href: `/flags?check=${encodeURIComponent(c.name)}` }, h("span", { class: "grow" }, checkTag(c.name, c.category), h("span", { class: "faint" }, ` · ${c.players} spelers`)),
       meterBar(c.count / maxC, categoryOf(c.name, c.category)), h("span", { class: "num" }, num(c.count)))))
     : h("li", {}, empty("Rustig", "Geen flags in de laatste 24 uur.")));
-  page("Overzicht", null, tally, sky,
+  const live = liveFeed();
+  page("Overzicht", null, tally, sky, live.el,
     h("div", { class: "grid-3" },
       h("section", { class: "panel" }, h("h2", {}, "Laatste cases", h("small", {}, h("a", { href: "/cases" }, "alle cases"))), caseList),
       h("section", { class: "panel" }, h("h2", {}, "Meest geflagd", h("small", {}, "24 u")), topPlayers),
       h("section", { class: "panel" }, h("h2", {}, "Checks", h("small", {}, "24 u")), topChecks)));
   const timer = setInterval(() => { if (document.visibilityState === "visible" && location.pathname === "/") get("/api/overview").then((x) => setBadge(x.open_cases)).catch(() => {}); }, 60000);
-  cleanup.push(() => clearInterval(timer));
+  cleanup.push(() => clearInterval(timer), live.stop);
+}
+
+// The newest flags as they come in (polls every 4 s while the tab is visible).
+function liveFeed() {
+  const list = h("ul", { class: "rows live-list" });
+  const state = h("span", { class: "live-dot", title: "Live" });
+  const el = h("section", { class: "panel" }, h("h2", {}, state, "Live", h("small", {}, "nieuwste flags, ververst vanzelf"),
+    h("small", { class: "push" }, h("a", { href: "/flags" }, "alle flags"))), list);
+  let after = null, stopped = false, timer = null;
+  const row = (f, fresh) => h("li", { class: fresh ? "new" : "" }, h("a", { href: `/players/${f.uuid}` },
+    avatar(f.player, f.uuid), h("span", { class: "grow" }, h("b", {}, f.player), " ", checkTag(f.check, f.category),
+      h("span", { class: "faint hide-s" }, f.info ? ` ${f.info}` : "")),
+    h("span", { class: "muted nowrap" }, `VL ${f.vl ?? "?"}`), h("span", { class: "faint nowrap" }, clock(f.t))));
+  async function tick(first) {
+    if (stopped) return;
+    if (document.visibilityState === "visible") {
+      try {
+        const d = await get("/api/flags", after ? { after, limit: 50 } : { limit: 12 });
+        if (d.flags.length) {
+          after = d.flags[0].id;
+          list.prepend(...d.flags.map((f) => row(f, !first)));
+          while (list.children.length > 12) list.lastChild.remove();
+        } else if (first) {
+          list.replaceChildren(h("li", {}, empty("Nog stil", "Nieuwe flags verschijnen hier meteen.")));
+          after = 0;
+        }
+        if (list.querySelector(".empty") && list.children.length > 1) list.querySelector(".empty").closest("li").remove();
+        state.classList.remove("off");
+      } catch { state.classList.add("off"); }
+    }
+    timer = setTimeout(() => tick(false), 4000);
+  }
+  tick(true);
+  return { el, stop: () => { stopped = true; clearTimeout(timer); } };
 }
 
 function meterBar(f, cat) {
@@ -181,7 +216,7 @@ async function casePage(id, threeD) {
   }
   renderDecision(c);
 
-  const head = h("header", { class: "case-head" }, avatar(c.player),
+  const head = h("header", { class: "case-head" }, avatar(c.player, c.uuid, true),
     h("div", {}, h("h1", {}, c.player),
       h("div", { class: "meta" }, verdict(c.real_cheat, c.false_alarm), statusTag(c.status_group, c.status),
         h("span", {}, c.server), h("span", {}, when(c.time)), h("a", { href: `/players/${c.uuid}` }, "spelerspagina"))),
@@ -203,11 +238,16 @@ async function casePage(id, threeD) {
   const flagsPanel = h("section", { class: "panel flush" }, h("h2", {}, "Flags in deze case", h("small", {}, `${c.checkpoint_flags.length}`)), flagTable);
 
   const p = page(c.player, null);
-  p.replaceChildren(head, decision, h("section", {}, tabs.el), h("div", { class: "grid-2" }, model, flagsPanel));
+  p.replaceChildren(head, decision, h("section", {}, tabs.el), h("div", { class: "grid-2" }, model, flagsPanel), notesPanel("case", id));
   if (c.has_recording) {
     const { mountReplay } = await import(`./viewer.js?v=${document.body.dataset.v}`);
     const data = await get(`/api/cases/${id}/replay`);
-    const viewer = mountReplay(replayBox, data, { onFull: (on) => history.replaceState({}, "", on ? `/cases/${id}/3d` : `/cases/${id}`) });
+    const startT = Number(new URLSearchParams(location.search).get("t"));
+    const viewer = mountReplay(replayBox, data, {
+      start: Number.isFinite(startT) && startT > 0 ? startT * 1000 : null,
+      onFull: (on) => history.replaceState({}, "", (on ? `/cases/${id}/3d` : `/cases/${id}`) + location.search),
+      onShare: (ms) => copy(`${location.origin}/cases/${id}/3d?t=${(ms / 1000).toFixed(1)}`, "Link naar dit moment gekopieerd"),
+    });
     cleanup.push(() => viewer.destroy());
     tabs.onShow = (k) => viewer.setActive(k === "3d");
   } else {
@@ -234,6 +274,32 @@ function tabSet(items, active) {
   }
   show(active);
   return api;
+}
+
+// ---------------------------------------------------------------- staff notes
+function notesPanel(kind, target, title = "Notities") {
+  const list = h("ul", { class: "rows notes" });
+  const text = h("textarea", { rows: "2", maxlength: "2000", placeholder: kind === "case" ? "Wat zag je in de replay?" : "Iets dat andere staff moet weten over deze speler", "aria-label": "Nieuwe notitie" });
+  const form = h("form", { class: "note-form", onsubmit: async (e) => {
+    e.preventDefault();
+    if (!text.value.trim()) return;
+    try { await post("/api/notes", { kind, target, text: text.value }); text.value = ""; load(); } catch (x) { toast(x.message, true); }
+  } }, text, h("button", { class: "btn primary", type: "submit" }, "Notitie bewaren"));
+  text.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) form.requestSubmit(); });
+  const count = h("small", {});
+  async function load() {
+    const d = await get("/api/notes", { kind, target });
+    count.textContent = d.notes.length ? String(d.notes.length) : "";
+    list.replaceChildren(...(d.notes.length ? d.notes.map((n) => h("li", {}, h("div", { class: "row note" },
+      avatar(n.user), h("div", { class: "grow wrap" }, h("div", {}, h("b", {}, n.user), h("span", { class: "faint" }, ` · ${when(n.t)}`)), h("p", {}, n.text)),
+      (n.user.toLowerCase() === ME.user.toLowerCase() || can("admin")) ? btn("Wissen", { kind: "ghost small", onclick: async () => {
+        if (!(await confirmDialog({ title: "Notitie wissen?", text: n.text.slice(0, 140), ok: "Wissen", kind: "danger" }))) return;
+        try { await post(`/api/notes/${n.id}/delete`); load(); } catch (x) { toast(x.message, true); }
+      } }) : null)))
+      : [h("li", {}, h("p", { class: "muted" }, "Nog geen notities."))]));
+  }
+  load();
+  return h("section", { class: "panel" }, h("h2", {}, title, count), list, can("staff") ? form : null);
 }
 
 // ---------------------------------------------------------------- flags
@@ -282,6 +348,7 @@ function flagDetail(f, cols) {
 async function flagsPage() {
   const params = new URLSearchParams(location.search);
   const facets = await get("/api/facets");
+  let liveBtn, liveTimer = null;
   const state = Object.fromEntries(["player", "check", "category", "situation", "since", "until"].map((k) => [k, params.get(k) || ""]));
   const sel = (name, label, options) => h("label", {}, label, h("select", { name, onchange: (e) => update(name, e.target.value) },
     h("option", { value: "" }, "alle"), options.map(([v, l]) => h("option", { value: v, selected: v === state[name] }, l))));
@@ -300,7 +367,10 @@ async function flagsPage() {
     sel("situation", "Situatie", facets.situations.map((s) => [s.name, `${s.name} (${num(s.count)})`])),
     range,
     state.since && state.until ? h("span", { class: "chip" }, `${when(Number(state.since))} – ${clock(Number(state.until))}`) : null,
-    Object.values(state).some(Boolean) ? btn("Wissen", { kind: "ghost", onclick: () => go("/flags", true) }) : null);
+    Object.values(state).some(Boolean) ? btn("Wissen", { kind: "ghost", onclick: () => go("/flags", true) }) : null,
+    h("span", { class: "spacer" }),
+    liveBtn = btn("Live", { kind: "ghost", title: "Nieuwe flags vanzelf bovenaan tonen", onclick: () => toggleLive() }),
+    h("a", { class: "btn ghost", href: "/api/flags.csv?" + new URLSearchParams(Object.entries(state).filter(([, v]) => v)), download: "" }, "CSV"));
   function update(k, v) { state[k] = v; apply(); }
   function apply() {
     const q = new URLSearchParams(Object.entries(state).filter(([, v]) => v));
@@ -311,13 +381,36 @@ async function flagsPage() {
   page("Flags", "Elke Vulcan-flag op survival, met wat er rond de speler gebeurde. Tik een rij voor alle details.", filters, panel, pager);
   let next = null;
   let all = [];
+  function draw() {
+    panel.replaceChildren(h("h2", {}, "Resultaten", h("small", {}, `${num(all.length)}${next ? "+" : ""}`)), flagRows(all));
+  }
   async function load(before) {
     const d = await get("/api/flags", { ...state, before, limit: 100 });
     all = all.concat(d.flags);
     next = d.next;
-    panel.replaceChildren(h("h2", {}, "Resultaten", h("small", {}, `${num(all.length)}${next ? "+" : ""}`)), flagRows(all));
+    draw();
     pager.replaceChildren(next ? btn("Meer laden", { onclick: () => load(next) }) : h("span", { class: "faint" }, all.length ? "Einde van de lijst" : ""));
   }
+  async function poll() {
+    if (document.visibilityState === "visible") {
+      try {
+        const d = await get("/api/flags", { ...state, after: all.length ? all[0].id : 0, limit: 200 });
+        if (d.flags.length) {
+          all = d.flags.concat(all);
+          draw();
+          panel.querySelectorAll("tbody tr").forEach((tr, i) => { if (i < d.flags.length) tr.classList.add("new"); });
+        }
+      } catch { /* next round */ }
+    }
+    liveTimer = setTimeout(poll, 4000);
+  }
+  function toggleLive() {
+    const on = liveTimer === null;
+    if (on) poll(); else { clearTimeout(liveTimer); liveTimer = null; }
+    liveBtn.setAttribute("aria-pressed", String(on));
+    liveBtn.classList.toggle("on", on);
+  }
+  cleanup.push(() => { clearTimeout(liveTimer); liveTimer = null; });
   await load();
 }
 
@@ -365,8 +458,24 @@ async function playerPage(uuid) {
         h("section", { class: "panel" }, h("h2", {}, "Situaties"), d.situations.length
           ? h("div", { class: "chips" }, d.situations.map(([s, n]) => h("a", { class: "chip", href: `/flags?player=${encodeURIComponent(p.name)}&situation=${encodeURIComponent(s)}` }, `${s} ×${num(n)}`)))
           : h("p", { class: "muted" }, "Geen bijzondere situaties.")))),
-    h("section", { class: "panel flush" }, h("h2", {}, "Laatste flags", h("small", {}, h("a", { href: `/flags?player=${encodeURIComponent(p.name)}` }, "alle flags"))), flagRows(d.recent, { player: false })));
-  pg.querySelector(".page-head h1").before(avatar(p.name));
+    can("staff") ? levelPanel(p) : null,
+    notesPanel("player", p.uuid, "Notities over deze speler"),
+    h("section", { class: "panel flush" }, h("h2", {}, "Laatste flags", h("small", {}, h("a", { href: `/flags?player=${encodeURIComponent(p.name)}` }, "alle flags"),
+      " · ", h("a", { href: `/api/flags.csv?uuid=${p.uuid}`, download: "" }, "CSV"))), flagRows(d.recent, { player: false })));
+  pg.querySelector(".page-head").prepend(avatar(p.name, p.uuid, true));
+  pg.querySelector(".page-head").classList.add("with-avatar");
+}
+
+function levelPanel(p) {
+  const levels = [["rest", "Rust", "pas na 10 flags of 15 min"], ["normal", "Normaal", "8 flags of 10 min"],
+    ["alert", "Alert", "4 flags of 2 min, met opname"], ["close", "Close", "elke minuut, opname bewaard"]];
+  const seg = h("div", { class: "segmented", role: "group", "aria-label": "Volgniveau" }, levels.map(([k, l, hint]) =>
+    h("button", { type: "button", title: hint, onclick: async () => {
+      if (!(await confirmDialog({ title: `${p.name} op ${l.toLowerCase()} zetten?`, text: `DbsdwWatch kijkt dan ${hint}. Het model kan dit later zelf weer aanpassen.`, ok: `Zet op ${l.toLowerCase()}` }))) return;
+      try { const r = await post(`/api/players/${p.uuid}/level`, { level: k }); toast(r.message); } catch (x) { toast(x.message, true); }
+    } }, l)));
+  return h("section", { class: "panel" }, h("h2", {}, "Volgen", h("small", {}, "hoe vaak het model naar deze speler kijkt")), seg,
+    h("p", { class: "faint small" }, "Alert en close nemen de bewegingen op; een case krijgt dan een 3D-replay."));
 }
 
 // ---------------------------------------------------------------- accounts
@@ -413,7 +522,8 @@ async function audit() {
   const d = await get("/api/audit", { limit: 300 });
   const label = { login: "ingelogd", logout: "uitgelogd", login_failed: "inloggen mislukt", login_blocked: "inloggen geblokkeerd", setup_done: "wachtwoord ingesteld",
     password_change: "wachtwoord gewijzigd", user_add: "account gemaakt", user_reset: "setup-link gemaakt", user_role: "rol gewijzigd", user_remove: "account verwijderd",
-    case_approve: "ban goedgekeurd", case_deny: "vals alarm", case_more: "meer info gevraagd" };
+    case_approve: "ban goedgekeurd", case_deny: "vals alarm", case_more: "meer info gevraagd", note_add: "notitie geschreven",
+    note_delete: "notitie gewist", player_level: "volgniveau gezet", flags_export: "flags geëxporteerd" };
   page("Logboek", "Logins, accountwijzigingen en beslissingen op de site.",
     h("section", { class: "panel flush" }, h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Tijd"), h("th", {}, "Wie"), h("th", {}, "Wat"), h("th", {}, "Waarop"), h("th", { class: "hide-s" }, "IP"))),

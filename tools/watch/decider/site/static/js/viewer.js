@@ -49,12 +49,13 @@ export function mountReplay(host, data, opts = {}) {
   const timeEl = h("span", { class: "time" });
   const speedBar = h("div", { class: "speed", role: "group", "aria-label": "Snelheid" });
   const clipBtn = btn("Clipmoment", { kind: "ghost", title: "Naar het stuk dat in de video staat", onclick: () => { seek(times[Math.min(win.start, ticks.length - 1)]); } });
+  const shareBtn = opts.onShare ? btn("", { kind: "icon ghost", icon: "link", aria: "Link naar dit moment kopiëren", title: "Link naar dit moment kopiëren", onclick: () => opts.onShare(current) }) : null;
   const lanesCanvas = h("canvas", { "aria-hidden": "true" });
   const lanes = h("div", { class: "lanes", role: "slider", tabindex: "0", "aria-label": "Tijdlijn", "aria-valuemin": "0", "aria-valuemax": String(Math.round(duration / 100) / 10) }, lanesCanvas);
   const legend = h("div", { class: "lane-legend" },
     ...[["#7fb6ea", "movement-flag"], ["#ef7f6c", "combat-flag"], ["#f2b544", "setback"], ["#ffffff", "hit"], ["#3d5446", "clip in de video"]].map(([c, l]) => { const i = h("i"); i.style.background = c; return h("span", {}, i, l); }));
   const transport = h("div", { class: "transport" },
-    h("div", { class: "transport-row" }, backBtn, playBtn, fwdBtn, timeEl, h("span", { class: "spacer" }), speedBar, clipBtn), lanes, legend);
+    h("div", { class: "transport-row" }, backBtn, playBtn, fwdBtn, timeEl, h("span", { class: "spacer" }), speedBar, shareBtn, clipBtn), lanes, legend);
   const root = h("div", { class: "replay" }, canvasHost, transport);
 
   const eventList = h("ul", { class: "rows event-list" });
@@ -185,7 +186,7 @@ export function mountReplay(host, data, opts = {}) {
 
   // ------------------------------------------------------------------ state
   const win = data.window || { start: 0, end: ticks.length };
-  let current = times[Math.min(win.start, ticks.length - 1)] || 0;
+  let current = typeof opts.start === "number" ? Math.max(0, Math.min(duration, opts.start)) : (times[Math.min(win.start, ticks.length - 1)] || 0);
   let playing = false, speed = 1, cam = "follow", full = false, active = true, visible = true, dirty = true;
   let raf = 0, last = 0, lastTarget = null;
   const layers = { path: true, flags: true, setbacks: true, hits: true, look: true, labels: true };

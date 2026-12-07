@@ -153,8 +153,8 @@ class Archive:
     def flags(self, player: str | None = None, uuid: str | None = None, check: str | None = None,
               category: str | None = None, situation: str | None = None, server: str | None = None,
               since: int | None = None, until: int | None = None, before_id: int | None = None,
-              limit: int = 100) -> dict:
-        """Flags newest first, with a cursor for the next page."""
+              after_id: int | None = None, limit: int = 100) -> dict:
+        """Flags newest first, with a cursor for the next page (before_id) or only newer ones (after_id, live)."""
         where, params = [], []
         if uuid:
             where.append("uuid = ?")
@@ -183,6 +183,9 @@ class Archive:
         if before_id is not None:
             where.append("id < ?")
             params.append(int(before_id))
+        if after_id is not None:
+            where.append("id > ?")
+            params.append(int(after_id))
         limit = max(1, min(500, int(limit)))
         sql = "SELECT * FROM flags" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ?"
         rows = [row_dict(r) for r in self.db.query(sql, (*params, limit + 1))]
@@ -273,6 +276,51 @@ class Archive:
                 "client": {"brand": info["brand"], "protocol": info["protocol"],
                            "ping": round(info["ping"]) if info["ping"] is not None else None} if info else None,
                 "situations": sorted(situations.items(), key=lambda kv: -kv[1])[:12]}
+
+    def export(self, limit: int = 50_000, **filters):
+        """Rows for a CSV download, newest first, with the same filters as flags()."""
+        before = None
+        left = max(1, min(200_000, int(limit)))
+        while left > 0:
+            page = self.flags(before_id=before, limit=min(500, left), **filters)
+            yield from page["flags"]
+            left -= len(page["flags"])
+            if not page["next"]:
+                return
+            before = page["next"]
+
+    def last_server(self, uuid: str) -> str | None:
+        row = self.db.one("SELECT server FROM flags WHERE uuid = ? ORDER BY id DESC LIMIT 1", (uuid.lower(),))
+        return row["server"] if row else None
+
+    # -- staff notes ------------------------------------------------------------------------------------------
+    def notes(self, kind: str, target: str) -> list[dict]:
+        return [dict(r) for r in self.db.query("SELECT * FROM notes WHERE kind = ? AND target = ? ORDER BY t DESC",
+                                               (kind, target.lower() if kind == "player" else target))]
+
+    def add_note(self, kind: str, target: str, user: str, text: str) -> dict:
+        if kind not in ("player", "case"):
+            raise ValueError("kind must be player or case")
+        text = "".join(ch for ch in str(text) if ch.isprintable() or ch == "\n").strip()
+        if not text:
+            raise ValueError("Een lege notitie bewaar ik niet.")
+        if len(text) > 2000:
+            raise ValueError("Notitie te lang (max 2000 tekens).")
+        target = target.lower() if kind == "player" else target
+        with self.db.write() as c:
+            cur = c.execute("INSERT INTO notes (t, user, kind, target, text) VALUES (?, ?, ?, ?, ?)",
+                            (now_ms(), user, kind, target, text))
+        return dict(self.db.one("SELECT * FROM notes WHERE id = ?", (cur.lastrowid,)))
+
+    def delete_note(self, note_id: int, user: str, admin: bool) -> bool:
+        row = self.db.one("SELECT user FROM notes WHERE id = ?", (int(note_id),))
+        if row is None:
+            return False
+        if row["user"].lower() != user.lower() and not admin:
+            raise PermissionError("Alleen de schrijver of een admin mag deze notitie wissen.")
+        with self.db.write() as c:
+            c.execute("DELETE FROM notes WHERE id = ?", (int(note_id),))
+        return True
 
     def flags_between(self, uuid: str, start: int, end: int) -> list[dict]:
         """Flags of one player in a time window (for the 3D replay)."""

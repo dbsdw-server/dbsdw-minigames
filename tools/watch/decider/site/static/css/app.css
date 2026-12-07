@@ -331,3 +331,25 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wra
 }
 @media (min-width: 761px) { .show-s { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- live feed, notes, small bits ---------- */
+.push { margin-left: auto; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--clear); display: inline-block; align-self: center; box-shadow: 0 0 0 0 rgba(108, 192, 139, .6); animation: pulse 2s infinite; }
+.live-dot.off { background: var(--faint); animation: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(108, 192, 139, .55); } 70% { box-shadow: 0 0 0 8px rgba(108, 192, 139, 0); } 100% { box-shadow: 0 0 0 0 rgba(108, 192, 139, 0); } }
+.live-list li.new, tbody tr.new td { animation: flash 2.4s ease-out; }
+@keyframes flash { from { background: var(--lantern-soft); } to { background: transparent; } }
+.filters .spacer { flex: 1; }
+.btn.on { border-color: var(--clear); color: var(--clear); }
+.btn.on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--clear); }
+.btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.small { font-size: 13px; }
+.avatar.big { width: 56px; height: 56px; border-radius: 10px; font-size: 24px; }
+.page-head.with-avatar { justify-content: flex-start; align-items: center; }
+.notes .note { align-items: flex-start; }
+.notes p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.grow.wrap { white-space: normal; overflow: visible; }
+.note-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
+textarea { flex: 1; background: var(--spruce); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px 10px; resize: vertical; min-height: 42px; font: inherit; color: var(--text); }
+textarea:focus { border-color: var(--lantern); outline: none; box-shadow: 0 0 0 3px var(--lantern-soft); }
+@media (max-width: 760px) { .note-form { flex-direction: column; align-items: stretch; } }

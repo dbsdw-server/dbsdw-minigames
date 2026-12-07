@@ -10,15 +10,19 @@ Routes
          -> the app shell (app.html); the browser renders the page from the JSON API
     GET  /api/me, /api/overview, /api/facets, /api/flags, /api/players, /api/players/<uuid>, /api/cases,
          /api/cases/<id>, /api/cases/<id>/replay, /api/users (admin), /api/audit (admin)
-    POST /api/cases/<id>/approve|deny|more (staff), /api/users (admin), /api/account/password
-    GET  /media/<case>.mp4  (with Range, for Safari/iOS)
+    GET  /api/flags.csv (same filters as /api/flags), /api/notes?kind=player|case&target=...
+    POST /api/cases/<id>/approve|deny|more (staff), /api/users (admin), /api/account/password,
+         /api/notes (staff), /api/notes/<id>/delete (writer or admin), /api/players/<uuid>/level (staff)
+    GET  /media/<case>.mp4  (with Range, for Safari/iOS), /avatar/<uuid>.png (cached Minecraft head)
     GET  /static/...
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import hmac
 import html
+import io
 import json
 import mimetypes
 import os
@@ -34,12 +38,17 @@ from urllib.parse import parse_qs, quote, urlparse
 import accounts as acc
 import archive as arch
 import replay
+from avatars import Avatars
 
 SITE_DIR = Path(__file__).with_name("site")
 STATIC_DIR = SITE_DIR / "static"
 MAX_BODY = 64 * 1024
 SAFE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 UUID_RE = re.compile(r"^[0-9a-fA-F-]{32,36}$")
+LEVELS = ("rest", "normal", "alert", "close")
+CSV_COLUMNS = ("t", "time", "server", "player", "uuid", "check", "category", "vl", "max_vl", "experimental", "info",
+               "ping", "tping", "tps", "brand", "protocol", "gamemode", "situation", "speed", "max_speed", "dy",
+               "ground", "reach", "cps", "yaw_snap", "world", "x", "y", "z", "source")
 PAGES = re.compile(r"^/(|flags|players|players/[0-9a-fA-F-]{32,36}|cases|cases/[A-Za-z0-9_.-]{1,80}(/3d)?|users|account|audit)$")
 
 CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -61,8 +70,9 @@ class Site:
     """Everything the handler needs, shared by all request threads."""
 
     def __init__(self, store, archive: arch.Archive, accounts: acc.Accounts, review=None,
-                 insecure: bool = False, trust_proxy: bool = True):
+                 insecure: bool = False, trust_proxy: bool = True, avatars: Avatars | None = None):
         self.store, self.archive, self.accounts, self.review = store, archive, accounts, review
+        self.avatars = avatars or Avatars(store.root / "avatars")
         self.insecure, self.trust_proxy = insecure, trust_proxy
         self.cookie = "cheats_sid" if insecure else "__Host-cheats"
         self.limiter = acc.Limiter()
@@ -289,6 +299,15 @@ def make_handler(site: Site):
                 if sess is None:
                     return self.send_json(401, {"error": "login"})
                 return self.media(path[len("/media/"):])
+            m = re.match(r"^/avatar/([0-9a-fA-F-]{32,36})\.png$", path)
+            if m:
+                if sess is None:
+                    return self.send_json(401, {"error": "login"})
+                row = site.archive.db.one("SELECT name FROM players WHERE uuid = ?", (m.group(1).lower(),))
+                data = site.avatars.get(m.group(1), row["name"] if row else None)
+                if data is None:
+                    return self.send_bytes(404, b"", "image/png", "private, max-age=3600")
+                return self.send_bytes(200, data, "image/png", "private, max-age=86400")
             if PAGES.match(path):
                 if sess is None:
                     return self.redirect("/login?next=" + quote(path))
@@ -306,12 +325,16 @@ def make_handler(site: Site):
             if path == "/api/facets":
                 return self.send_json(200, site.archive.facets())
             if path == "/api/flags":
-                return self.send_json(200, site.archive.flags(
-                    player=q.get("player") or None, uuid=q.get("uuid") if UUID_RE.match(q.get("uuid", "")) else None,
-                    check=q.get("check") or None, category=q.get("category") or None,
-                    situation=q.get("situation") or None, server=q.get("server") or None,
-                    since=as_int(q.get("since")), until=as_int(q.get("until")), before_id=as_int(q.get("before")),
-                    limit=as_int(q.get("limit")) or 100))
+                return self.send_json(200, site.archive.flags(**flag_filters(q), before_id=as_int(q.get("before")),
+                                                              after_id=as_int(q.get("after")),
+                                                              limit=as_int(q.get("limit")) or 100))
+            if path == "/api/flags.csv":
+                return self.flags_csv(q, sess)
+            if path == "/api/notes":
+                kind, target = q.get("kind", ""), q.get("target", "")
+                if kind not in ("player", "case") or not SAFE_ID.match(target):
+                    return self.send_json(400, {"error": "bad target"})
+                return self.send_json(200, {"notes": site.archive.notes(kind, target)})
             if path == "/api/players":
                 return self.send_json(200, site.archive.players(q.get("q") or None, q.get("sort") or "recent",
                                                                 as_int(q.get("limit")) or 50, as_int(q.get("offset")) or 0))
@@ -343,6 +366,21 @@ def make_handler(site: Site):
                     return self.send_json(403, {"error": "admin only"})
                 return self.send_json(200, {"audit": site.accounts.audit_log(as_int(q.get("limit")) or 200)})
             self.send_json(404, {"error": "not found"})
+
+        def flags_csv(self, q: dict, sess: dict):
+            buf = io.StringIO()
+            w = csv.writer(buf)
+            w.writerow(CSV_COLUMNS)
+            n = 0
+            for f in site.archive.export(limit=as_int(q.get("limit")) or 50_000, **flag_filters(q)):
+                f = dict(f, time=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(f["t"] / 1000)),
+                         situation=",".join(f.get("situation") or []))
+                w.writerow(["" if f.get(c) is None else f.get(c) for c in CSV_COLUMNS])
+                n += 1
+            site.accounts.audit(sess["user"], "flags_export", detail=f"{n} flags", ip=self.ip())
+            name = "flags-" + time.strftime("%Y%m%d-%H%M") + ".csv"
+            self.send_bytes(200, ("\ufeff" + buf.getvalue()).encode(), "text/csv; charset=utf-8",
+                            extra={"Content-Disposition": f'attachment; filename="{name}"'})
 
         def static(self, rel: str):
             target = (STATIC_DIR / rel).resolve()
@@ -450,11 +488,46 @@ def make_handler(site: Site):
                 if req.get("action") == "remove" and str(req.get("user", "")).lower() == sess["user"].lower():
                     return self.send_json(400, {"error": "Je kunt jezelf niet verwijderen."})
                 return self.send_json(200, site.accounts.command(req))
+            if path == "/api/notes":
+                if not acc.can(sess["role"], "staff"):
+                    return self.send_json(403, {"error": "Alleen staff mag notities schrijven."})
+                kind, target = str(data.get("kind", "")), str(data.get("target", ""))
+                if not SAFE_ID.match(target):
+                    return self.send_json(400, {"error": "bad target"})
+                note = site.archive.add_note(kind, target, sess["user"], str(data.get("text", "")))
+                site.accounts.audit(sess["user"], "note_add", target, ip=self.ip())
+                return self.send_json(200, note)
+            m = re.match(r"^/api/notes/(\d{1,12})/delete$", path)
+            if m:
+                ok = site.archive.delete_note(int(m.group(1)), sess["user"], acc.can(sess["role"], "admin"))
+                if ok:
+                    site.accounts.audit(sess["user"], "note_delete", m.group(1), ip=self.ip())
+                return self.send_json(200 if ok else 404, {"ok": ok})
+            m = re.match(r"^/api/players/([0-9a-fA-F-]{32,36})/level$", path)
+            if m:
+                return self.set_level(sess, m.group(1), str(data.get("level", "")))
             if path == "/api/account/password":
                 site.accounts.change_password(sess["user"], str(data.get("old", "")), str(data.get("new", "")),
                                               sess["id_hash"], self.ip())
                 return self.send_json(200, {"ok": True, "message": "Wachtwoord gewijzigd; andere sessies zijn uitgelogd."})
             self.send_json(404, {"error": "not found"})
+
+        def set_level(self, sess: dict, uuid: str, level: str):
+            """Staff choose how closely DbsdwWatch follows a player; the plugin picks the command up within 15 s."""
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff mag dit instellen."})
+            if level not in LEVELS:
+                return self.send_json(400, {"error": "level must be rest, normal, alert or close"})
+            p = site.archive.player(uuid)
+            if p is None:
+                return self.send_json(404, {"error": "unknown player"})
+            server = site.archive.last_server(uuid) or "survival"
+            import uuid as uuidlib
+            site.store.push_command(server, {"id": uuidlib.uuid4().hex, "type": "level", "uuid": p["player"]["uuid"],
+                                             "player": p["player"]["name"], "level": level})
+            site.accounts.audit(sess["user"], "player_level", p["player"]["name"], level, ip=self.ip())
+            return self.send_json(200, {"ok": True, "message": f"{p['player']['name']} wordt nu gevolgd op niveau {level} "
+                                                              "(de server neemt het binnen 15 s over)."})
 
         def case_action(self, sess: dict, case_id: str, action: str):
             if not acc.can(sess["role"], "staff"):
@@ -507,6 +580,13 @@ def make_handler(site: Site):
             self.redirect("/", {"Set-Cookie": self.cookie_header(sid, acc.SESSION_DAYS * 86400)})
 
     return Handler
+
+
+def flag_filters(q: dict) -> dict:
+    return dict(player=q.get("player") or None, uuid=q.get("uuid") if UUID_RE.match(q.get("uuid", "")) else None,
+                check=q.get("check") or None, category=q.get("category") or None,
+                situation=q.get("situation") or None, server=q.get("server") or None,
+                since=as_int(q.get("since")), until=as_int(q.get("until")))
 
 
 def safe_next(n) -> str:

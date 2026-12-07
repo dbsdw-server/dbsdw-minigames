@@ -100,8 +100,19 @@ export function statusTag(group, status) {
   return h("span", { class: "status " + group }, label);
 }
 
-export function avatar(name) {
-  return h("span", { class: "avatar", "aria-hidden": "true" }, (name || "?").replace(/^[._]/, "").slice(0, 1).toUpperCase());
+// A player's Minecraft head (proxied and cached by the site), or the first letter when there is none.
+export function avatar(name, uuid, big = false) {
+  const letter = (name || "?").replace(/^[._]/, "").slice(0, 1).toUpperCase();
+  const box = h("span", { class: "avatar" + (big ? " big" : ""), "aria-hidden": "true" }, letter);
+  if (uuid && /^[0-9a-fA-F-]{32,36}$/.test(uuid) && !/^0{8}/.test(uuid)) {
+    const img = h("img", { alt: "", loading: "lazy", decoding: "async", src: `/avatar/${uuid}.png` });
+    img.addEventListener("load", () => box.replaceChildren(img), { once: true });
+  }
+  return box;
+}
+
+export async function copy(text, done = "Gekopieerd") {
+  try { await navigator.clipboard.writeText(text); toast(done); } catch { prompt("Kopieer deze link:", text); }
 }
 
 export function empty(title, text) {

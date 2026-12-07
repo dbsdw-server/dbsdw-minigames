@@ -16,6 +16,7 @@ import accounts as acc
 import archive as arch
 import replay
 import web
+from avatars import Avatars
 from app import Store
 from db import Database
 
@@ -196,7 +197,10 @@ class WebTest(unittest.TestCase):
         cls.archive = arch.Archive(db)
         cls.accounts = acc.Accounts(db, "http://localhost")
         cls.review = FakeReview(cls.store)
-        cls.site = web.Site(cls.store, cls.archive, cls.accounts, cls.review, insecure=True, trust_proxy=True)
+        cls.fetched = []
+        cls.site = web.Site(cls.store, cls.archive, cls.accounts, cls.review, insecure=True, trust_proxy=True,
+                            avatars=Avatars(cls.dir / "avatars", fetch=lambda u: cls.fetched.append(u) or (b"\x89PNG\r\n\x1a\nfake")))
+        cls.archive.add({"server": "survival", "flags": [flag(arch.now_ms() - i * 1000) for i in range(5)]})
         cls.server = web.Server(("127.0.0.1", 0), web.make_handler(cls.site))
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
@@ -342,6 +346,68 @@ class WebTest(unittest.TestCase):
         self.assertEqual(web.safe_next("https://evil.example/"), "/")
         self.assertEqual(web.safe_next("/cases/survival-abc-1"), "/cases/survival-abc-1")
         self.assertEqual(web.safe_next("/api/users"), "/")
+
+
+class WebExtrasTest(WebTest):
+    """Live polling, CSV, notes, watch levels and avatars (reuses WebTest's server; its own tests are skipped)."""
+
+    def test_live_polling_returns_only_newer_flags(self):
+        cookie, _ = self.login("Viewer1")
+        _, data = self.req("GET", "/api/flags?limit=2", cookie=cookie)
+        top = json.loads(data)["flags"][0]["id"]
+        _, data = self.req("GET", f"/api/flags?after={top}", cookie=cookie)
+        self.assertEqual(json.loads(data)["flags"], [])
+        self.archive.add({"server": "survival", "flags": [flag(arch.now_ms() + 5, "Fly A")]})
+        _, data = self.req("GET", f"/api/flags?after={top}", cookie=cookie)
+        self.assertEqual([f["check"] for f in json.loads(data)["flags"]], ["Fly A"])
+
+    def test_csv_export(self):
+        cookie, _ = self.login("Viewer1")
+        r, data = self.req("GET", f"/api/flags.csv?uuid={U1}", cookie=cookie)
+        self.assertEqual(r.status, 200)
+        self.assertIn("attachment", r.getheader("Content-Disposition"))
+        lines = data.decode("utf-8-sig").strip().splitlines()
+        self.assertTrue(lines[0].startswith("t,time,server,player"))
+        self.assertGreaterEqual(len(lines), 6)
+        r, _ = self.req("GET", "/api/flags.csv")
+        self.assertEqual(r.status, 401)
+
+    def test_notes(self):
+        cookie, csrf = self.login("Staff1")
+        r, data = self.req("POST", "/api/notes", {"kind": "player", "target": U1, "text": "Fly bij spawn, zie case"},
+                           {"X-CSRF": csrf}, cookie=cookie)
+        self.assertEqual(r.status, 200, data)
+        note = json.loads(data)
+        _, data = self.req("GET", f"/api/notes?kind=player&target={U1.upper()}", cookie=cookie)
+        self.assertEqual([n["text"] for n in json.loads(data)["notes"]], ["Fly bij spawn, zie case"])
+        vcookie, vcsrf = self.login("Viewer1")
+        r, _ = self.req("POST", "/api/notes", {"kind": "player", "target": U1, "text": "x"}, {"X-CSRF": vcsrf}, cookie=vcookie)
+        self.assertEqual(r.status, 403)
+        acookie, acsrf = self.login("Admin1")
+        r, _ = self.req("POST", f"/api/notes/{note['id']}/delete", {}, {"X-CSRF": acsrf}, cookie=acookie)
+        self.assertEqual(r.status, 200)
+        r, _ = self.req("POST", "/api/notes", {"kind": "player", "target": U1, "text": "   "}, {"X-CSRF": csrf}, cookie=cookie)
+        self.assertEqual(r.status, 400)
+
+    def test_staff_sets_the_watch_level(self):
+        cookie, csrf = self.login("Staff1")
+        r, data = self.req("POST", f"/api/players/{U1}/level", {"level": "close"}, {"X-CSRF": csrf}, cookie=cookie)
+        self.assertEqual(r.status, 200, data)
+        cmds = self.store.pop_commands("survival")
+        self.assertEqual((cmds[-1]["type"], cmds[-1]["level"], cmds[-1]["player"]), ("level", "close", "Steve"))
+        r, _ = self.req("POST", f"/api/players/{U1}/level", {"level": "ban"}, {"X-CSRF": csrf}, cookie=cookie)
+        self.assertEqual(r.status, 400)
+
+    def test_avatars_are_cached_and_need_a_login(self):
+        cookie, _ = self.login("Viewer1")
+        r, _ = self.req("GET", f"/avatar/{U1}.png")
+        self.assertEqual(r.status, 401)
+        for _ in range(2):
+            r, data = self.req("GET", f"/avatar/{U1}.png", cookie=cookie)
+            self.assertEqual((r.status, r.getheader("Content-Type")), (200, "image/png"))
+        self.assertEqual(len(self.fetched), 1)
+        r, _ = self.req("GET", "/avatar/00000000-0000-0000-0009-01f2a3b4c5d6.png", cookie=cookie)
+        self.assertEqual(r.status, 404)  # Bedrock: no Java head
 
 
 class ReplayTest(unittest.TestCase):
