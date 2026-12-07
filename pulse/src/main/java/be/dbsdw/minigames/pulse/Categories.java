@@ -87,7 +87,8 @@ final class Categories {
 
     /**
      * The kind of kick from its reason text, so the analysis can tell an anticheat kick from a staff ban without
-     * storing the full text: anticheat, ban, staff, afk, restart or other.
+     * storing the full text: anticheat, ban, staff, afk, restart, client (the server refused the client's packets) or
+     * other.
      */
     static String kickClass(String reason) {
         String r = reason == null ? "" : reason.toLowerCase(Locale.ROOT);
@@ -96,6 +97,10 @@ final class Categories {
         }
         if (r.contains("banned") || r.contains("verbannen") || r.contains("ban ")) {
             return "ban";
+        }
+        if (r.contains("invalid") && (r.contains("packet") || r.contains("move")) || r.contains("illegal characters")
+                || r.contains("too many packets")) {
+            return "client";
         }
         if (r.contains("afk") || r.contains("idle")) {
             return "afk";

@@ -32,6 +32,7 @@ class CategoriesTest {
         assertEquals("restart", Categories.kickClass("Server is restarting"));
         assertEquals("afk", Categories.kickClass("Kicked for being AFK"));
         assertEquals("staff", Categories.kickClass("Kicked by an operator."));
+        assertEquals("client", Categories.kickClass("Invalid move player packet received"));
         assertEquals("other", Categories.kickClass(null));
     }
 }
