@@ -86,7 +86,8 @@ class ReviewTest(unittest.TestCase):
 
     def test_new_case_is_rendered_once(self):
         self.decider.escalate(case_body())
-        self.assertEqual(self.decider.escalate(case_body()).get("duplicate"), True)
+        # the same id again while the case is open is evidence for it, never a second post
+        self.assertEqual(self.decider.escalate(case_body()).get("appended"), True)
         self.assertEqual(self.review.process_new(), 1)
         case = self.store.load_case("survival-abcd1234-7")
         self.assertEqual(case["status"], "rendered")
@@ -159,6 +160,61 @@ class ReviewTest(unittest.TestCase):
                 act("survival-abcd1234-7", "999")
         self.assertEqual(self.store.pop_commands("survival"), [])
         self.assertIn("refused", (Path(self.dir.name) / "review-log.jsonl").read_text())
+
+    def test_a_reused_id_of_a_decided_case_is_a_new_case_not_dropped(self):
+        self.decider.escalate(case_body())
+        self.review.deny("survival-abcd1234-7", "111")
+        out = self.decider.escalate(case_body())
+        self.assertNotEqual(out["case"], "survival-abcd1234-7")
+        self.assertTrue(out["case"].startswith("survival-abcd1234-7-r"))
+        self.assertEqual(self.store.load_case(out["case"])["status"], "new")
+
+    def test_follows_adds_evidence_to_the_open_case(self):
+        self.decider.escalate(case_body())
+        later = case_body()
+        later["checkpoint"]["id"] = "survival-abcd1234-8"
+        later["follows"] = "survival-abcd1234-7"
+        self.assertEqual(self.decider.escalate(later), {"case": "survival-abcd1234-7", "appended": True})
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual(case["evidence"][0]["id"], "survival-abcd1234-8")
+        self.assertFalse(self.store.has_case("survival-abcd1234-8"))
+        names = [k for k, _ in review.embed_fields(case)["fields"]]
+        self.assertIn("More evidence", names)
+
+    def test_threshold_case_holds_and_deny_releases(self):
+        body = case_body()
+        body["checkpoint"]["trip"] = {"score": 312, "threshold": 150, "window_seconds": 120}
+        body["answer"] = {"false_alarm": 0, "real_cheat": 1.0, "unsure": 0, "model": "threshold"}
+        body["hold"] = {"uuid": "u-1", "player": "Speedy", "case": "survival-abcd1234-7", "kinds": ["movement"],
+                        "trip": True, "since": 1, "server": "survival", "active": True}
+        self.decider.escalate(body)
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual(case["hold"]["state"], "active")
+        e = review.embed_fields(case)
+        self.assertTrue(e["title"].startswith("AUTO threshold"))
+        self.assertIn("model was skipped", dict(e["fields"])["Real cheat"])
+        self.assertIn("ACTIVE", dict(e["fields"])["Hold"])
+        self.assertIn("THRESHOLD 312", review.caption(case)[0])
+        case = self.review.deny("survival-abcd1234-7", "111")
+        cmd = self.store.pop_commands("survival")[0]
+        self.assertEqual((cmd["type"], cmd["uuid"], cmd["staff"]), ("release", "u-1", "MineBird3"))
+        self.assertEqual(case["hold"]["state"], "release_sent")
+        self.review.command_result({"id": cmd["id"], "case": cmd["case"], "type": "release", "ok": True})
+        self.assertEqual(self.store.load_case("survival-abcd1234-7")["hold"]["state"], "released")
+
+    def test_site_release_without_deciding_and_reminder_after_a_day(self):
+        body = case_body()
+        body["hold"] = {"uuid": "u-1", "player": "Speedy", "kinds": ["combat"], "trip": False, "since": 1,
+                        "server": "survival", "active": True}
+        self.decider.escalate(body)
+        self.assertEqual(self.review.remind_holds(), 1)
+        self.assertEqual(self.review.remind_holds(), 0, "one reminder per case")
+        self.assertIn("Speedy", self.store.pop_notices()[0]["text"])
+        case = self.review.release_site("survival-abcd1234-7", "blowiek3008")
+        self.assertEqual(case["status"], "new")
+        self.assertEqual(self.store.pop_commands("survival")[0]["type"], "release")
+        with self.assertRaises(ValueError):
+            self.review.release_site("survival-abcd1234-7", "blowiek3008")
 
     def test_deny_labels_false_alarm_and_more_info_watches_closely(self):
         self.decider.escalate(case_body())

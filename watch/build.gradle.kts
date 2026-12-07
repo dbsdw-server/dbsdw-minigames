@@ -12,6 +12,9 @@ dependencies {
     compileOnly(vulcanStub.output)
     testImplementation(vulcanStub.output)
     compileOnly(libs.viaversion.api) { isTransitive = false }
+    compileOnly(project(":lang"))
+    compileOnly(project(":core"))
+    testImplementation(project(":lang"))
 }
 
 tasks.jar {

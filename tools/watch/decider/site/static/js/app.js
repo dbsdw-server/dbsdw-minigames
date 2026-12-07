@@ -196,6 +196,19 @@ async function casePage(id, threeD) {
         btn("Ban…", { kind: "danger", onclick: () => act("approve") }));
     }
     decision.replaceChildren();
+    const hl = holdLine(x.hold);
+    if (hl) {
+      const activeHold = x.hold && (x.hold.state === "active" || x.hold.state === "release_failed");
+      decision.append(h("div", { class: "decision" }, h("span", { class: activeHold ? "verdict cheat" : "muted" }, hl),
+        activeHold && can("staff") ? h("span", { class: "decision-actions" }, btn("Beperkingen opheffen", { kind: "ghost small", onclick: release })) : null));
+    }
+    if (x.trip) {
+      decision.append(h("div", { class: "decision" }, h("span", { class: "verdict cheat" },
+        `AUTO: drempel overschreden, ${x.trip.score} gewogen flags in ${x.trip.window_seconds} s (grens ${x.trip.threshold}); het model is overgeslagen`)));
+    }
+    if (x.evidence) {
+      decision.append(h("div", { class: "decision" }, h("span", { class: "muted" }, `${x.evidence} latere checkpoint(s) met een hoge score bij deze case gevoegd`)));
+    }
     if (x.status_group !== "open") {
       decision.append(h("div", { class: "decision" }, statusTag(x.status_group, x.status),
         h("span", {}, `door ${x.decided_by || "?"}${x.decided_via ? ` via ${x.decided_via === "site" ? "de site" : "Discord"}` : ""}, ${when(x.decided_at)}`),
@@ -203,6 +216,15 @@ async function casePage(id, threeD) {
         x.status_group === "approved" ? h("span", { class: "decision-actions" }, banButtons(id, x, (y) => { Object.assign(c, y); renderDecision(y); })) : null));
     }
   };
+  async function release() {
+    if (!(await confirmDialog({ title: `Beperkingen van ${c.player} opheffen?`, text: "De speler kan weer alles (of gaat uit de reviewbox terug naar de lobby). De case blijft open.", ok: "Opheffen", kind: "good" }))) return;
+    try {
+      const x = await post(`/api/cases/${id}/release`, {});
+      Object.assign(c, x);
+      renderDecision(x);
+      toast("Opheffen verstuurd");
+    } catch (e) { toast(e.message, true); }
+  }
   async function act(kind) {
     let body = {};
     if (kind === "approve") {
@@ -266,7 +288,7 @@ async function casePage(id, threeD) {
 }
 
 function dutch(k) {
-  return { Server: "Server", Checks: "Checks", "Ping / TPS": "Ping / TPS", Client: "Client", Clip: "Clip" }[k] || k;
+  return { Server: "Server", Checks: "Checks", "Ping / TPS": "Ping / TPS", Client: "Client", Clip: "Clip", Hold: "Beperking", "More evidence": "Meer bewijs" }[k] || k;
 }
 
 function tabSet(items, active) {
@@ -284,6 +306,17 @@ function tabSet(items, active) {
   }
   show(active);
   return api;
+}
+
+// ---------------------------------------------------------------- holds
+const KIND_NL = { combat: "geen PvP, naar spawn", movement: "geen elytra/pearls", packet: "geen kisten/droppen/pay/sell" };
+function holdLine(hold) {
+  if (!hold) return null;
+  const state = { active: "Beperkt", shadow: "Shadow (niet toegepast)", release_sent: "Opheffen wordt uitgevoerd…",
+    released: `Beperkingen opgeheven${hold.release && hold.release.by ? ` door ${hold.release.by}` : ""}`, release_failed: "Opheffen MISLUKT" }[hold.state] || hold.state;
+  const box = hold.server && hold.server !== "survival" && hold.trip;
+  const what = box ? "uit het spel, in de reviewbox" : [...(hold.kinds || []).map((k) => KIND_NL[k] || k), "geen /tpa"].join(", ");
+  return `${state}: ${what}`;
 }
 
 // ---------------------------------------------------------------- bans
@@ -585,7 +618,7 @@ async function audit() {
   const d = await get("/api/audit", { limit: 300 });
   const label = { login: "ingelogd", logout: "uitgelogd", login_failed: "inloggen mislukt", login_blocked: "inloggen geblokkeerd", setup_done: "wachtwoord ingesteld",
     password_change: "wachtwoord gewijzigd", user_add: "account gemaakt", user_reset: "setup-link gemaakt", user_role: "rol gewijzigd", user_remove: "account verwijderd",
-    case_approve: "ban goedgekeurd", case_deny: "vals alarm", case_more: "meer info gevraagd", case_unban: "unban",
+    case_approve: "ban goedgekeurd", case_deny: "vals alarm", case_more: "meer info gevraagd", case_unban: "unban", case_release: "beperkingen opgeheven",
     case_ban_length: "bantijd gewijzigd", note_add: "notitie geschreven",
     note_delete: "notitie gewist", player_level: "volgniveau gezet", flags_export: "flags geëxporteerd" };
   page("Logboek", "Logins, accountwijzigingen en beslissingen op de site.",

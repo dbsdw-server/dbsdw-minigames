@@ -22,9 +22,20 @@ public final class Checkpoints {
         return server + "-" + player.toString().substring(0, 8) + "-" + sequence;
     }
 
+    /**
+     * The id with the watch's start time in it ({@code survival-86ba85d6-mbx3k2a1-2}): sequences restart at 1 for
+     * every new watch of a player, and a reused id made the decider drop a real case as a duplicate.
+     */
+    public static String id(String server, UUID player, long epoch, int sequence) {
+        if (epoch <= 0) {
+            return id(server, player, sequence);
+        }
+        return server + "-" + player.toString().substring(0, 8) + "-" + Long.toString(epoch, 36) + "-" + sequence;
+    }
+
     public static JsonObject build(String server, UUID id, String name, PlayerWatch.Batch batch, long now) {
         JsonObject root = new JsonObject();
-        root.addProperty("id", id(server, id, batch.sequence()));
+        root.addProperty("id", id(server, id, batch.epoch(), batch.sequence()));
         root.addProperty("server", server);
         root.addProperty("uuid", id.toString());
         root.addProperty("player", name);

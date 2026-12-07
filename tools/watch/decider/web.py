@@ -12,7 +12,7 @@ Routes
     GET  /api/me, /api/overview, /api/facets, /api/flags, /api/players, /api/players/<uuid>, /api/cases,
          /api/cases/<id>, /api/cases/<id>/replay, /api/users (admin), /api/audit (admin)
     GET  /api/flags.csv (same filters as /api/flags), /api/notes?kind=player|case&target=...
-    POST /api/cases/<id>/approve|deny|more|unban|ban-length (staff; approve and ban-length take {"duration"}),
+    POST /api/cases/<id>/approve|deny|more|unban|ban-length|release (staff; approve and ban-length take {"duration"}),
          /api/users (admin), /api/account/password,
          /api/notes (staff), /api/notes/<id>/delete (writer or admin), /api/players/<uuid>/level (staff)
     GET  /pulse, /pulse/players, /pulse/players/<uuid>, /pulse/insights, /pulse/reports[/<week>] -> app shell
@@ -159,6 +159,9 @@ def summarise(case_id: str, case: dict, store) -> dict:
         "video": bool(clip and (store.root / "cases" / clip).exists()),
         "has_recording": bool(case.get("recording")), "has_blocks": bool(case.get("blocks")),
         "shadow": bool(case.get("shadow")),
+        "trip": cp.get("trip"),
+        "hold": case.get("hold"),
+        "evidence": len(case.get("evidence") or []),
     }
 
 
@@ -557,7 +560,7 @@ def make_handler(site: Site):
                 site.accounts.end_session(self.sid())
                 site.accounts.audit(sess["user"], "logout", ip=self.ip())
                 return self.redirect("/login", {"Set-Cookie": self.cookie_header("", 0)})
-            m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more|unban|ban-length)$", path)
+            m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more|unban|ban-length|release)$", path)
             if m:
                 return self.case_action(sess, m.group(1), m.group(2), data)
             if path == "/api/users":
@@ -661,6 +664,11 @@ def make_handler(site: Site):
                 detail = str(duration)
             elif action == "unban":
                 case = r.unban_site(case_id, user)
+            elif action == "release":
+                try:
+                    case = r.release_site(case_id, user)
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
             else:
                 case = {"deny": r.deny_site, "more": r.more_info_site}[action](case_id, user)
             site.accounts.audit(user, "case_" + action.replace("-", "_"), case_id, detail, ip=self.ip())

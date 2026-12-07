@@ -46,13 +46,26 @@ public final class WatchService {
         /** Every flag, as it comes in, for the flag archive. */
         default void flag(UUID id, String name, Flag flag) {
         }
+
+        /** Whether the player is held until review; their flags then only go to the archive. */
+        default boolean held(UUID id) {
+            return false;
+        }
+
+        /** A case put the player on hold (survival limits or the minigames review box). */
+        default void hold(Hold hold) {
+        }
     }
 
     /** How long an escalation waits for the block snapshot before it goes without one. */
     static final long BLOCKS_WAIT_SECONDS = 10;
 
     /** Settings that a reload may change. */
-    public record Settings(String server, Decider decider, Cadence cadence, Escalation escalation, boolean shadow) {
+    public record Settings(String server, Decider decider, Cadence cadence, Escalation escalation, boolean shadow,
+                           Trip trip, boolean holdOnModelCase) {
+        public Settings(String server, Decider decider, Cadence cadence, Escalation escalation, boolean shadow) {
+            this(server, decider, cadence, escalation, shadow, Trip.defaults(), true);
+        }
     }
 
     private final Map<UUID, PlayerWatch> watches = new ConcurrentHashMap<>();
@@ -99,6 +112,9 @@ public final class WatchService {
     /** A Vulcan flag with its context. */
     public void onFlag(UUID id, String name, Flag flag) {
         hooks.flag(id, name, flag);
+        if (hooks.held(id)) {
+            return; // already waiting for review: the model is skipped, the archive has every flag
+        }
         long now = clock.getAsLong();
         PlayerWatch watch = watches.get(id);
         if (watch == null) {
@@ -109,9 +125,48 @@ public final class WatchService {
                 hooks.levelChanged(id, null, created.level());
             }
         }
-        if (watch.add(flag, now, settings.cadence())) {
+        boolean due = watch.add(flag, now, settings.cadence());
+        if (watch.tripped(now, settings.trip())) {
+            trip(watch, now);
+        } else if (due) {
             checkpoint(watch);
         }
+    }
+
+    /** The hard threshold: a case at once, without the model, and the player is held until review. */
+    private void trip(PlayerWatch watch, long now) {
+        Settings s = settings;
+        long score = watch.tripScore(now, s.trip());
+        PlayerWatch.Batch batch = watch.tripBatch(now, s.trip());
+        JsonObject checkpoint = Checkpoints.build(s.server(), watch.id(), watch.name(), batch, now);
+        JsonObject trip = new JsonObject();
+        trip.addProperty("score", score);
+        trip.addProperty("threshold", s.trip().score());
+        trip.addProperty("window_seconds", s.trip().windowMillis() / 1000);
+        checkpoint.add("trip", trip);
+        Answer answer = new Answer(0, 1, 0, Map.of(WatchLevel.CLOSE, 1.0), "threshold");
+        String caseId = checkpoint.get("id").getAsString();
+        Hold hold = new Hold(watch.id(), watch.name(), caseId, HoldKind.from(batch.flags()), true, now);
+        log.warning(watch.name() + " crossed the cheat threshold (" + score + " weighted flags in "
+                + s.trip().windowMillis() / 1000 + " s): case " + caseId + ", held until review "
+                + hold.kinds());
+        JsonObject line = new JsonObject();
+        line.addProperty("id", caseId);
+        line.addProperty("time", now);
+        line.addProperty("player", watch.name());
+        line.addProperty("uuid", watch.id().toString());
+        line.addProperty("before", batch.level().key());
+        line.addProperty("after", WatchLevel.CLOSE.key());
+        line.add("answer", toJson(answer));
+        line.addProperty("escalate", true);
+        line.add("trip", trip);
+        line.add("summary", checkpoint.get("summary"));
+        append(decisionsLog, line);
+        if (!s.shadow()) {
+            hooks.hold(hold);
+        }
+        watch.opened(caseId, now);
+        escalate(watch, checkpoint, answer, s, hold, null);
     }
 
     /** Staff set a level by hand (command or review bot). */
@@ -175,14 +230,60 @@ public final class WatchService {
             hooks.levelChanged(watch.id(), outcome.before(), outcome.after());
         }
         if (outcome.escalate()) {
-            escalate(watch, checkpoint, answer, s);
+            long now = clock.getAsLong();
+            String follows = watch.openCase(now);
+            if (follows != null) {
+                // the player already has a case: this checkpoint is more evidence for it
+                escalate(watch, checkpoint, answer, s, null, follows);
+                return;
+            }
+            String caseId = checkpoint.get("id").getAsString();
+            watch.opened(caseId, now);
+            Hold hold = null;
+            if (s.holdOnModelCase() && !hooks.held(watch.id())) {
+                hold = new Hold(watch.id(), watch.name(), caseId, kindsOf(checkpoint), false, now);
+                if (!s.shadow()) {
+                    hooks.hold(hold);
+                }
+            }
+            escalate(watch, checkpoint, answer, s, hold, null);
         }
     }
 
-    private void escalate(PlayerWatch watch, JsonObject checkpoint, Answer answer, Settings s) {
+    /** The hold kinds of a checkpoint, from its per-check summary (the flags themselves are gone by now). */
+    static java.util.Set<HoldKind> kindsOf(JsonObject checkpoint) {
+        List<Flag> flags = new java.util.ArrayList<>();
+        JsonObject checks = checkpoint.getAsJsonObject("summary").getAsJsonObject("checks");
+        if (checks != null) {
+            for (Map.Entry<String, JsonElement> e : checks.entrySet()) {
+                JsonObject c = e.getValue().getAsJsonObject();
+                int count = c.has("count") ? c.get("count").getAsInt() : 1;
+                String category = c.has("category") ? c.get("category").getAsString() : "";
+                for (int i = 0; i < Math.min(count, 50); i++) {
+                    flags.add(new Flag(0, e.getKey(), category, 0, 0, false, "", FlagContext.unknown()));
+                }
+            }
+        }
+        return HoldKind.from(flags);
+    }
+
+    private void escalate(PlayerWatch watch, JsonObject checkpoint, Answer answer, Settings s, Hold hold,
+                          String follows) {
         JsonObject report = new JsonObject();
         report.add("checkpoint", checkpoint);
         report.add("answer", toJson(answer));
+        if (hold != null) {
+            JsonObject h = hold.toJson();
+            h.addProperty("server", s.server());
+            h.addProperty("active", !s.shadow());
+            report.add("hold", h);
+        }
+        if (follows != null) {
+            // more evidence for an open case: no video or blocks, the case already has them
+            report.addProperty("follows", follows);
+            send(watch, checkpoint, answer, s, report);
+            return;
+        }
         JsonArray recording = hooks.recording(watch.id());
         report.add("recording", recording);
         CompletableFuture<JsonObject> blocks;
@@ -216,7 +317,9 @@ public final class WatchService {
                 log.warning("Could not send the case of " + watch.name() + " on; kept in escalations.jsonl: "
                         + error.getMessage());
             } else {
-                log.info("Escalated " + watch.name() + " to staff review (" + checkpoint.get("id").getAsString() + ")");
+                log.info((report.has("follows") ? "More evidence for the case of " : "Escalated ") + watch.name()
+                        + " to staff review (" + checkpoint.get("id").getAsString()
+                        + (report.has("follows") ? " -> " + report.get("follows").getAsString() : "") + ")");
             }
         });
     }

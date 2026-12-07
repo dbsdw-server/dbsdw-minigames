@@ -166,6 +166,7 @@ class Review:
         case.update(status="approved", decided_by=staff, decided_at=now(),
                     ban={"command": command["id"], "state": "sent", "duration": duration, "by": staff, "at": now()},
                     **ref)
+        self._release(case_id, case, staff)  # banned: the hold record goes (the ban kicks)
         self.store.save_case(case_id, case)
         self._label(case_id, case, "approved", staff, ref.get("decided_discord", "site"))
         return case
@@ -234,9 +235,51 @@ class Review:
         if case.get("status") in ("approved", "denied"):
             return case
         case.update(status="denied", decided_by=staff, decided_at=now(), **ref)
+        self._release(case_id, case, staff)
         self.store.save_case(case_id, case)
         self._label(case_id, case, "denied", staff, ref.get("decided_discord", "site"))
         return case
+
+    def release_site(self, case_id: str, user: str) -> dict:
+        """Lifts the hold (survival limits or the minigames review box) without deciding the case."""
+        case = self.store.load_case(case_id)
+        hold = case.get("hold") or {}
+        if hold.get("state") not in ("active", "release_failed"):
+            raise ValueError("Deze speler is niet (meer) beperkt.")
+        self._release(case_id, case, user)
+        case["needs_update"] = True
+        self.store.save_case(case_id, case)
+        self.store.append("review-log.jsonl", {"time": now(), "case": case_id, "staff": user, "action": "release"})
+        return case
+
+    def _release(self, case_id: str, case: dict, staff: str) -> None:
+        """Sends the plugin the command to end the player's hold, when there is one."""
+        hold = case.get("hold") or {}
+        if hold.get("state") not in ("active", "release_failed") or not hold.get("uuid"):
+            return
+        server = str(hold.get("server") or (case.get("checkpoint") or {}).get("server", "survival"))
+        command = {"id": uuid.uuid4().hex, "type": "release", "case": case_id, "uuid": hold["uuid"],
+                   "player": hold.get("player"), "staff": staff}
+        self.store.push_command(server, command)
+        hold.update(state="release_sent", release={"command": command["id"], "by": staff, "at": now()})
+        case["hold"] = hold
+
+    def remind_holds(self, after_ms: int = 24 * 3600 * 1000) -> int:
+        """A notice in the review channel for every player held longer than a day without a decision."""
+        n = 0
+        for case_id in self.store.case_ids():
+            case = self.store.load_case(case_id)
+            hold = case.get("hold") or {}
+            if (hold.get("state") != "active" or case.get("status") in ("approved", "denied")
+                    or case.get("hold_reminded") or now() - int(hold.get("since") or case.get("received") or now()) < after_ms):
+                continue
+            where = "in the review box" if hold.get("trip") and hold.get("server") != "survival" else "limited on survival"
+            self.store.push_notice(f"Reminder: {hold.get('player')} is still {where} for case {case_id} "
+                                   f"(over 24 h). Please Approve or Deny.")
+            case["hold_reminded"] = now()
+            self.store.save_case(case_id, case)
+            n += 1
+        return n
 
     def more_info(self, case_id: str, discord_id: str) -> dict:
         return self._more_info(case_id, self._require(discord_id, case_id, "more_info"))
@@ -261,6 +304,17 @@ class Review:
         if not case_id or not self.store.has_case(case_id):
             return None
         case = self.store.load_case(case_id)
+        if result.get("type") == "release":
+            hold = case.get("hold") or {}
+            if (hold.get("release") or {}).get("command") != result.get("id"):
+                return None
+            hold["state"] = "released" if result.get("ok") else "release_failed"
+            hold["release"]["detail"] = str(result.get("detail", ""))[:200]
+            hold["release"]["done_at"] = now()
+            case["hold"] = hold
+            case["needs_update"] = True
+            self.store.save_case(case_id, case)
+            return case_id
         ban = case.get("ban") or {}
         if ban.get("command") != result.get("id"):
             return None
@@ -305,7 +359,10 @@ def caption(case: dict) -> list[str]:
     more = f" +{len(top) - 5}" if len(top) > 5 else ""
     ping = s.get("ping_avg")
     ping = f"{round(ping)} ms" if isinstance(ping, (int, float)) else "?"
-    line1 = f"{cp.get('player')} on {cp.get('server')} · real cheat {round(100 * a.get('real_cheat', 0))}% · case {cp.get('id')}"
+    trip = cp.get("trip")
+    score = (f"THRESHOLD {trip.get('score')} flags/{trip.get('window_seconds')} s" if trip
+             else f"real cheat {round(100 * a.get('real_cheat', 0))}%")
+    line1 = f"{cp.get('player')} on {cp.get('server')} · {score} · case {cp.get('id')}"
     line2 = f"{checks}{more} · ping {ping} · client {s.get('brand', '?')}"
     return [line1, line2]
 
@@ -329,11 +386,25 @@ def embed_fields(case: dict) -> dict:
         footer = f"Denied by {case.get('decided_by')}: confirmed false alarm"
     else:
         footer = "Approve bans (after a second click) in the name of the staff member who confirms."
+    trip = cp.get("trip")
+    fields = []
+    if trip:
+        fields.append(("Real cheat", f"threshold: {trip.get('score')} weighted flags in {trip.get('window_seconds')} s "
+                                     f"(limit {trip.get('threshold')}); the model was skipped"))
+    else:
+        fields.append(("Real cheat", f"{round(100 * a.get('real_cheat', 0))}% (false alarm {round(100 * a.get('false_alarm', 0))}%)"))
+    hold_text = hold_line(case.get("hold"))
+    if hold_text:
+        fields.append(("Hold", hold_text))
+    evidence = case.get("evidence") or []
+    if evidence:
+        last = evidence[-1]
+        fields.append(("More evidence", f"{len(evidence)} later checkpoint(s), {sum(e.get('flags') or 0 for e in evidence)} "
+                                        f"flags; last {round(100 * ((last.get('answer') or {}).get('real_cheat') or 0))}%"))
     return {
-        "title": f"Possible cheater: {cp.get('player')}",
+        "title": ("AUTO threshold: " if trip else "Possible cheater: ") + str(cp.get("player")),
         "description": "\n".join(lines[:8]) or "No findings.",
-        "fields": [
-            ("Real cheat", f"{round(100 * a.get('real_cheat', 0))}% (false alarm {round(100 * a.get('false_alarm', 0))}%)"),
+        "fields": fields + [
             ("Server", str(cp.get("server"))),
             ("Checks", ", ".join(f"{k} ×{v.get('count')} (VL {v.get('max_vl')}/{v.get('punish_vl')})"
                                  for k, v in (s.get("checks") or {}).items())[:1000] or "-"),
@@ -346,6 +417,23 @@ def embed_fields(case: dict) -> dict:
         "closed": status in ("approved", "denied"),
         "case": cp.get("id"),
     }
+
+
+KIND_TEXT = {"combat": "no PvP, sent to spawn", "movement": "no elytra/pearls", "packet": "no containers/drops/pay/sell"}
+
+
+def hold_line(hold: dict | None) -> str | None:
+    """What the player cannot do now, for the embed and the site."""
+    if not hold:
+        return None
+    state = {"active": "ACTIVE", "shadow": "shadow mode (not applied)", "release_sent": "lifting...",
+             "released": f"lifted by {(hold.get('release') or {}).get('by', '?')}",
+             "release_failed": "lift FAILED"}.get(hold.get("state"), hold.get("state") or "?")
+    if hold.get("server") not in (None, "survival") and (hold.get("trip") or hold.get("box")):
+        what = "out of the game, in the review box"
+    else:
+        what = ", ".join(KIND_TEXT.get(k, k) for k in hold.get("kinds") or []) + ", no /tpa"
+    return f"{state}: {what}"
 
 
 def load_staff(path: Path) -> dict:

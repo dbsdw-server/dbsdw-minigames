@@ -1,5 +1,6 @@
 package be.dbsdw.minigames.watch;
 
+import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.watch.api.DecisionModel;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -29,10 +30,16 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
     private WatchService service;
     private Recorders recorders;
     private FlagStream flags;
+    private Holds holds;
+    private HoldEnforcer enforcer;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        holds = new Holds(getDataFolder().toPath().resolve("holds.json"), getLogger());
+        enforcer = new HoldEnforcer(this, holds, LangMessages.load(this));
+        enforcer.configure(getConfig().getConfigurationSection("hold"));
+        getServer().getPluginManager().registerEvents(enforcer, this);
         recorders = new Recorders(this, getConfig().getInt("recording-seconds", 60));
         ContextTracker tracker = new ContextTracker(recorders);
         BlockCapture blocks = new BlockCapture(this);
@@ -67,6 +74,17 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
                 if (archive) {
                     flags.add(id, name, flag);
                 }
+            }
+
+            @Override
+            public boolean held(UUID id) {
+                return holds.held(id);
+            }
+
+            @Override
+            public void hold(Hold hold) {
+                boolean fresh = !holds.held(hold.id());
+                enforcer.apply(holds.put(hold), fresh);
             }
         };
         service = new WatchService(settings(getConfig()), getDataFolder().toPath(),
@@ -115,9 +133,13 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
         }
     }
 
-    /** A staff command from the review bot or the staff site that needs the server: a ban or an unban. */
+    /** A staff command from the review bot or the staff site that needs the server: a ban, unban or release. */
     private void runCommand(JsonObject command) {
         String type = command.has("type") ? command.get("type").getAsString() : "";
+        if (type.equals("release")) {
+            release(command);
+            return;
+        }
         if (!type.equals("ban") && !type.equals("unban")) {
             getLogger().warning("Ignoring an unknown command from the decider: " + type);
             return;
@@ -157,6 +179,52 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
         });
     }
 
+    /** Staff decided (Deny, Approve or the site's release button): the hold ends. */
+    private void release(JsonObject command) {
+        String id = command.has("id") ? command.get("id").getAsString() : "";
+        String caseId = command.has("case") ? command.get("case").getAsString() : "";
+        String staff = command.has("staff") ? command.get("staff").getAsString() : "staff";
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(command.get("uuid").getAsString());
+        } catch (RuntimeException e) {
+            getLogger().warning("Refusing a malformed release command from the decider: " + command);
+            return;
+        }
+        Hold hold = release(uuid, staff);
+        JsonObject result = new JsonObject();
+        result.addProperty("id", id);
+        result.addProperty("case", caseId);
+        result.addProperty("type", "release");
+        result.addProperty("ok", true);
+        result.addProperty("detail", hold == null ? "was not held" : "released");
+        service.settings().decider().result(result).exceptionally(e -> null);
+    }
+
+    /** Ends a hold; returns it, or null when the player was not held. */
+    Hold release(UUID uuid, String by) {
+        Hold hold = holds.remove(uuid);
+        if (hold != null) {
+            getLogger().info(hold.name() + " released from the review hold by " + by + " (case " + hold.caseId() + ")");
+            enforcer.released(uuid);
+        }
+        return hold;
+    }
+
+    /** Staff hold a player by hand ({@code /watch hold}). */
+    Hold holdByHand(UUID uuid, String name, java.util.Set<HoldKind> kinds, String by) {
+        Hold hold = new Hold(uuid, name, "manual-" + by, kinds, false, System.currentTimeMillis());
+        boolean fresh = !holds.held(uuid);
+        Hold merged = holds.put(hold);
+        enforcer.apply(merged, fresh);
+        getLogger().info(name + " held by hand by " + by + " " + kinds);
+        return merged;
+    }
+
+    Holds holds() {
+        return holds;
+    }
+
     WatchService service() {
         return service;
     }
@@ -168,6 +236,7 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
     void reload() {
         reloadConfig();
         service.reconfigure(settings(getConfig()));
+        enforcer.configure(getConfig().getConfigurationSection("hold"));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -196,10 +265,13 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
                     Cadence.minutes(s.getDouble("minutes", d.millis() / 60_000.0))));
         }
         Cadence cadence = new Cadence(steps, Cadence.minutes(config.getDouble("decay-minutes", 30)));
-        Escalation escalation = new Escalation(config.getDouble("escalation.twice", 0.6),
-                config.getDouble("escalation.once", 0.8));
+        Escalation escalation = new Escalation(config.getDouble("escalation.twice", 0.5),
+                config.getDouble("escalation.once", 0.7));
+        Trip trip = new Trip(config.getBoolean("trip.enabled", true), config.getInt("trip.score", 150),
+                Math.round(config.getDouble("trip.window-seconds", 120) * 1000), config.getInt("trip.min-checks", 2));
+        boolean minigames = "minigames".equalsIgnoreCase(config.getString("hold.mode", "survival"));
         return new WatchService.Settings(config.getString("server", "survival"), decider, cadence, escalation,
-                config.getBoolean("shadow", true));
+                config.getBoolean("shadow", true), trip, config.getBoolean("hold.on-model-case", !minigames));
     }
 
     static Answer stubAnswer(ConfigurationSection stub) {

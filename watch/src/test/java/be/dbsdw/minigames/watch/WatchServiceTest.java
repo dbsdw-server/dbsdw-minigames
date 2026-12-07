@@ -3,6 +3,7 @@ package be.dbsdw.minigames.watch;
 import static be.dbsdw.minigames.watch.TestFlags.answer;
 import static be.dbsdw.minigames.watch.TestFlags.flag;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
@@ -147,8 +148,10 @@ class WatchServiceTest {
         for (int i = 0; i < 8; i++) {
             s.onFlag(id, "Steve", flag(now.get(), "KillAura A"));
         }
-        assertEquals(1, d.escalations.size());
+        // one new case with the recording; the later high answers are evidence for it, without a recording
+        assertEquals(1, d.escalations.stream().filter(e -> !e.has("follows")).count());
         assertEquals(1, d.escalations.getFirst().getAsJsonArray("recording").size());
+        d.escalations.stream().skip(1).forEach(e -> assertFalse(e.has("recording")));
     }
 
     @Test

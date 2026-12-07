@@ -69,6 +69,7 @@ class ReviewBot(discord.Client):
         channel = self.get_channel(self.channel_id) or await self.fetch_channel(self.channel_id)
         while not self.is_closed():
             try:
+                self.review.remind_holds()
                 for notice in self.store.pop_notices():
                     await channel.send(notice["text"], allowed_mentions=discord.AllowedMentions.none())
                 await self.post_new(channel)

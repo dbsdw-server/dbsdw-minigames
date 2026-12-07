@@ -77,14 +77,62 @@ final class WatchCommand implements BasicCommand {
                 sender.sendMessage("DbsdwWatch config reloaded.");
             }
             case "site" -> site(sender, service, args);
-            default -> sender.sendMessage("Usage: /watch [status [player] | level <player> <level> | reload | site]");
+            case "holds" -> {
+                var all = plugin.holds().all();
+                if (all.isEmpty()) {
+                    sender.sendMessage("Nobody is held for review.");
+                }
+                long now = System.currentTimeMillis();
+                all.forEach(h -> sender.sendMessage(h.name() + ": " + (h.trip() ? "threshold" : "case") + " "
+                        + h.caseId() + ", " + h.kinds().stream().map(HoldKind::key).toList() + ", "
+                        + (now - h.since()) / 60_000 + " min"));
+            }
+            case "hold" -> {
+                if (args.length < 2) {
+                    sender.sendMessage("Usage: /watch hold <player> [combat,movement,packet|all]");
+                    return;
+                }
+                OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
+                if (target == null) {
+                    sender.sendMessage("Unknown player " + args[1] + ".");
+                    return;
+                }
+                java.util.Set<HoldKind> kinds = java.util.EnumSet.noneOf(HoldKind.class);
+                String spec = args.length >= 3 ? args[2] : "all";
+                for (String k : spec.split(",")) {
+                    if (k.equalsIgnoreCase("all")) {
+                        kinds.addAll(java.util.EnumSet.allOf(HoldKind.class));
+                    } else if (HoldKind.byKey(k) != null) {
+                        kinds.add(HoldKind.byKey(k));
+                    }
+                }
+                if (kinds.isEmpty()) {
+                    sender.sendMessage("Kinds: combat, movement, packet or all.");
+                    return;
+                }
+                String name = target.getName() == null ? args[1] : target.getName();
+                Hold h = plugin.holdByHand(target.getUniqueId(), name, kinds, sender.getName());
+                sender.sendMessage(name + " is held for review: " + h.kinds().stream().map(HoldKind::key).toList()
+                        + ". /watch release " + name + " lifts it.");
+            }
+            case "release" -> {
+                if (args.length < 2) {
+                    sender.sendMessage("Usage: /watch release <player>");
+                    return;
+                }
+                OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
+                Hold h = target == null ? null : plugin.release(target.getUniqueId(), sender.getName());
+                sender.sendMessage(h == null ? args[1] + " was not held." : h.name() + " is released.");
+            }
+            default -> sender.sendMessage("Usage: /watch [status [player] | level <player> <level> | holds | "
+                    + "hold <player> [kinds] | release <player> | reload | site]");
         }
     }
 
     @Override
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         if (args.length <= 1) {
-            return List.of("status", "level", "reload", "site");
+            return List.of("status", "level", "holds", "hold", "release", "reload", "site");
         }
         if (args[0].equalsIgnoreCase("site")) {
             if (args.length == 2) {
@@ -95,8 +143,14 @@ final class WatchCommand implements BasicCommand {
             }
             return args.length == 3 ? Bukkit.getOnlinePlayers().stream().map(Player::getName).toList() : List.of();
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("release")) {
+            return plugin.holds().all().stream().map(Hold::name).toList();
+        }
         if (args.length == 2) {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("hold")) {
+            return List.of("all", "combat", "movement", "packet");
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("level")) {
             return List.of("rest", "normal", "alert", "close");

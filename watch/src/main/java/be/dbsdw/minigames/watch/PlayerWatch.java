@@ -16,8 +16,10 @@ public final class PlayerWatch {
     static final int MAX_PENDING = 200;
     /** The flag history window for the 1/5/30 minute rates. */
     static final long HISTORY_MILLIS = Cadence.minutes(30);
-    /** After an escalation, the same player is not sent to staff again for this long. */
+    /** After an escalation, new high answers within this time are added to that case instead of a new one. */
     static final long ESCALATION_COOLDOWN = Cadence.minutes(30);
+    /** Flags kept for the hard threshold's window; beyond this the oldest go (their weight stays counted). */
+    static final int MAX_RECENT = 400;
     /** A level staff set by hand is a floor for this long: the model's answers cannot lower it. */
     static final long FORCE_HOLD = Cadence.minutes(10);
     /** Checks a normal client almost never trips; one such flag counts as this many toward a checkpoint. */
@@ -27,6 +29,11 @@ public final class PlayerWatch {
 
     private final UUID id;
     private final String name;
+    /** When this watch began; part of every case id, so a later watch of the same player never reuses one. */
+    private final long epoch;
+    private final Deque<Flag> recent = new ArrayDeque<>();
+    private final Deque<long[]> recentWeights = new ArrayDeque<>();
+    private String lastCase;
     private WatchLevel level = WatchLevel.NORMAL;
     private final List<Flag> pending = new ArrayList<>();
     private int droppedFlags;
@@ -47,11 +54,16 @@ public final class PlayerWatch {
         this.name = name;
         this.lastCheckpoint = now;
         this.lastFlag = now;
+        this.epoch = now;
     }
 
     /** The flags of one checkpoint, taken out of the watch. */
     public record Batch(int sequence, WatchLevel level, List<Flag> flags, int droppedFlags,
-                        int lastMinute, int last5Minutes, int last30Minutes) {
+                        int lastMinute, int last5Minutes, int last30Minutes, long epoch) {
+        public Batch(int sequence, WatchLevel level, List<Flag> flags, int droppedFlags,
+                     int lastMinute, int last5Minutes, int last30Minutes) {
+            this(sequence, level, flags, droppedFlags, lastMinute, last5Minutes, last30Minutes, 0);
+        }
     }
 
     /** What changed after an answer. */
@@ -85,7 +97,13 @@ public final class PlayerWatch {
             droppedFlags++;
         }
         pending.add(flag);
-        weight += weight(flag.check());
+        int w = weight(flag.check());
+        weight += w;
+        recent.addLast(flag);
+        recentWeights.addLast(new long[] {now, w, flag.check().hashCode()});
+        if (recent.size() > MAX_RECENT) {
+            recent.removeFirst();
+        }
         history.addLast(now);
         lastFlag = now;
         trim(now);
@@ -108,7 +126,7 @@ public final class PlayerWatch {
         lastCheckpoint = now;
         sequence++;
         Batch batch = new Batch(sequence, level, List.copyOf(pending), droppedFlags,
-                countSince(now - Cadence.minutes(1)), countSince(now - Cadence.minutes(5)), history.size());
+                countSince(now - Cadence.minutes(1)), countSince(now - Cadence.minutes(5)), history.size(), epoch);
         pending.clear();
         droppedFlags = 0;
         weight = 0;
@@ -126,10 +144,11 @@ public final class PlayerWatch {
             next = level.up();
         }
         double rc = answer.realCheat();
-        boolean escalate = rule.escalate(rc, previousHigh) && now - escalatedAt >= ESCALATION_COOLDOWN;
+        // No cooldown: a high answer always goes on. Within ESCALATION_COOLDOWN of the last case it is added to
+        // that case as new evidence (see openCase), so staff never miss flags and never get a flood of posts.
+        boolean escalate = rule.escalate(rc, previousHigh);
         previousHigh = rule.high(rc) && !escalate;
         if (escalate) {
-            escalatedAt = now;
             next = WatchLevel.CLOSE;
         }
         if (now < forcedUntil && next.ordinal() < forced.ordinal()) {
@@ -137,6 +156,67 @@ public final class PlayerWatch {
         }
         level = next;
         return new Outcome(before, next, escalate);
+    }
+
+    /** The weighted flag score within the trip window, and whether it crossed the hard threshold. */
+    public synchronized boolean tripped(long now, Trip trip) {
+        if (!trip.enabled()) {
+            return false;
+        }
+        while (!recentWeights.isEmpty() && recentWeights.peekFirst()[0] < now - trip.windowMillis()) {
+            recentWeights.removeFirst();
+        }
+        long score = 0;
+        java.util.Set<Long> checks = new java.util.HashSet<>();
+        for (long[] r : recentWeights) {
+            score += r[1];
+            checks.add(r[2]);
+        }
+        return score >= trip.score() && checks.size() >= trip.minChecks();
+    }
+
+    /** The weighted score in the window, for logs and the case. */
+    public synchronized long tripScore(long now, Trip trip) {
+        long score = 0;
+        for (long[] r : recentWeights) {
+            if (r[0] >= now - trip.windowMillis()) {
+                score += r[1];
+            }
+        }
+        return score;
+    }
+
+    /**
+     * Takes the flags of the trip window (and anything pending) out for a threshold case. A model checkpoint
+     * that is in flight stays in flight; its answer only adds evidence later.
+     */
+    public synchronized Batch tripBatch(long now, Trip trip) {
+        trim(now);
+        sequence++;
+        List<Flag> flags = new ArrayList<>(recent);
+        if (flags.isEmpty()) {
+            flags.addAll(pending);
+        }
+        Batch batch = new Batch(sequence, WatchLevel.CLOSE, List.copyOf(flags), Math.max(0, history.size() - flags.size()),
+                countSince(now - Cadence.minutes(1)), countSince(now - Cadence.minutes(5)), history.size(), epoch);
+        pending.clear();
+        droppedFlags = 0;
+        weight = 0;
+        recent.clear();
+        recentWeights.clear();
+        level = WatchLevel.CLOSE;
+        return batch;
+    }
+
+    /** A case was opened for this player. */
+    public synchronized void opened(String caseId, long now) {
+        lastCase = caseId;
+        escalatedAt = now;
+    }
+
+    /** The case that new evidence belongs to: the last one, if it is recent; otherwise null (a new case). */
+    public synchronized String openCase(long now) {
+        return lastCase != null && now - escalatedAt < ESCALATION_COOLDOWN ? lastCase : null;
     }
 
     /** The checkpoint could not be answered (it is queued elsewhere); the level stays. */

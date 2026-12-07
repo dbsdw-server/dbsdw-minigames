@@ -11,10 +11,10 @@ public record Escalation(double twice, double once) {
         }
     }
 
-    /** 0.6 twice in a row or 0.8 once. The small model is rarely more sure than that, and staff would rather
+    /** 0.5 twice in a row or 0.7 once. The small model is rarely more sure than that, and staff would rather
      * see an extra case than miss a cheater. */
     public static Escalation defaults() {
-        return new Escalation(0.6, 0.8);
+        return new Escalation(0.5, 0.7);
     }
 
     /** Whether {@code realCheat} on this checkpoint counts toward the two-in-a-row rule. */

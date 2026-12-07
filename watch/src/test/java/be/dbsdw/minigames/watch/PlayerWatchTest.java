@@ -58,9 +58,12 @@ class PlayerWatchTest {
         PlayerWatch.Outcome second = round(w, 0.86, 20);
         assertTrue(second.escalate());
         assertEquals(WatchLevel.CLOSE, second.after());
-        // cooldown: another very high answer soon after does not go to staff again
-        assertFalse(round(w, 0.99, 30).escalate());
+        // no cooldown: every very high answer goes on; within 30 min it is evidence for the open case
+        w.opened("case-1", 20);
+        assertTrue(round(w, 0.99, 30).escalate());
+        assertEquals("case-1", w.openCase(30));
         assertTrue(round(w, 0.99, 31 * MIN + 20).escalate());
+        assertEquals(null, w.openCase(31 * MIN + 20), "after 30 min a new case");
 
         PlayerWatch fresh = new PlayerWatch(UUID.randomUUID(), "b", 0);
         assertTrue(round(fresh, 0.96, 10).escalate());

@@ -33,8 +33,31 @@ decay-minutes: 30
 
 escalation:
   # A case goes on when "real cheat" scores at least `twice` on two checkpoints in a row, or `once` once.
-  twice: 0.6
-  once: 0.8
+  # Staff would rather see a case too many than miss a cheater.
+  twice: 0.5
+  once: 0.7
+
+# The hard threshold: this many weighted flags (combat checks count 4) within the window, over at least
+# `min-checks` different checks, make a case at once without asking the model, and the player is held until
+# staff review it. Vulcan is tuned very sensitive, so this is high on purpose (a fair player peaked at 78).
+trip:
+  enabled: true
+  score: 150
+  window-seconds: 120
+  min-checks: 2
+
+# What a case does to the player until staff decide. Deny lifts it, Approve bans.
+hold:
+  # survival: limits by cheat kind (combat: spawn + no PvP; movement: no elytra/pearls; packets: no containers,
+  #           drops, pickups, /pay or /sell; always: no /tpa).
+  # minigames: out of the game into the review box (only on a threshold case unless on-model-case is true).
+  mode: survival
+  # Whether a case the model escalated (not the hard threshold) also holds the player.
+  on-model-case: true
+  # Where combat cheaters are sent (survival). Unset: the first world's spawn.
+  # spawn: { world: world, x: 0.5, y: 64, z: 0.5, yaw: 0 }
+  # The review box centre (minigames): a glass room is built around it on start.
+  # box: { world: lobby, x: 0, y: 120, z: 0 }
 
 # Checkpoints kept on disk while the decider cannot be reached.
 queue-max: 500

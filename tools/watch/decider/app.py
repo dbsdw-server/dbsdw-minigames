@@ -208,13 +208,46 @@ class Decider:
         case_id = str(cp.get("id", ""))
         if not SAFE_ID.match(case_id):
             raise ValueError("bad case id")
+        follows = str(case.get("follows") or "")
+        if follows and SAFE_ID.match(follows) and self.store.has_case(follows):
+            target = self.store.load_case(follows)
+            if target.get("status") not in ("approved", "denied"):
+                return self.add_evidence(follows, target, case)
+        case.pop("follows", None)
         if self.store.has_case(case_id):
-            return {"case": case_id, "duplicate": True}
+            # Never drop a case: an older plugin reused ids after a restart (the 2026-12-07 cheat test was lost
+            # that way). A same-id case that is still open gets this as evidence, a decided one gets a new id.
+            old = self.store.load_case(case_id)
+            if old.get("status") not in ("approved", "denied") and not old.get("evidence_of"):
+                return self.add_evidence(case_id, old, case)
+            case_id = f"{case_id}-r{int(time.time() * 1000):x}"
+            cp["id"] = case_id
         case["received"] = int(time.time() * 1000)
         case["status"] = "new"
+        if isinstance(case.get("hold"), dict):
+            case["hold"]["state"] = "active" if case["hold"].get("active", True) else "shadow"
         self.store.save_case(case_id, case)
-        print(f"decider: case {case_id} for {cp.get('player')} stored", file=sys.stderr)
+        kind = "threshold case" if cp.get("trip") else "case"
+        print(f"decider: {kind} {case_id} for {cp.get('player')} stored", file=sys.stderr)
         return {"case": case_id}
+
+    def add_evidence(self, case_id: str, target: dict, case: dict) -> dict:
+        """A later high answer (or threshold trip) for a player whose case is still open: kept on that case, so
+        staff see it got worse instead of a second post."""
+        cp = case.get("checkpoint") or {}
+        s = cp.get("summary") or {}
+        ev = {"id": cp.get("id"), "time": cp.get("time") or int(time.time() * 1000), "answer": case.get("answer"),
+              "flags": s.get("flags"), "checks": {k: v.get("count") for k, v in (s.get("checks") or {}).items()},
+              "trip": cp.get("trip")}
+        evidence = target.setdefault("evidence", [])
+        evidence.append(ev)
+        del evidence[:-200]
+        if isinstance(case.get("hold"), dict) and not target.get("hold"):
+            target["hold"] = dict(case["hold"], state="active" if case["hold"].get("active", True) else "shadow")
+        target["needs_update"] = True
+        self.store.save_case(case_id, target)
+        print(f"decider: more evidence for case {case_id} ({cp.get('id')})", file=sys.stderr)
+        return {"case": case_id, "appended": True}
 
 
 LEVELS = ("rest", "normal", "alert", "close")

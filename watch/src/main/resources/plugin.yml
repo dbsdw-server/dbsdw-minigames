@@ -4,7 +4,8 @@ main: be.dbsdw.minigames.watch.WatchPlugin
 api-version: '26.3'
 folia-supported: true
 description: Batches Vulcan flags and asks a local decision model whether they are false alarms; shares that model with other DBSDW plugins.
-softdepend: [Vulcan, ViaVersion]
+depend: [DbsdwLang]
+softdepend: [Vulcan, ViaVersion, MinigameCore]
 permissions:
   dbsdw.watch.admin:
     description: Use /watch to see and set watch levels.
