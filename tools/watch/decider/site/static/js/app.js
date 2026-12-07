@@ -172,7 +172,7 @@ async function cases() {
   const table = d.cases.length ? h("div", { class: "table-wrap" }, h("table", {},
     h("thead", {}, h("tr", {}, h("th", {}, "Speler"), h("th", {}, "Oordeel"), h("th", { class: "hide-s" }, "Checks"), h("th", {}, "Status"), h("th", { class: "hide-s" }, "Wanneer"))),
     h("tbody", {}, d.cases.map((c) => h("tr", { class: "click", onclick: () => go(`/cases/${c.id}`) },
-      h("td", {}, h("a", { href: `/cases/${c.id}` }, h("b", {}, c.player)), c.has_blocks ? h("span", { class: "chip", title: "3D met blokken" }, svg("M12 2 3 7v10l9 5 9-5V7z"), "3D") : null),
+      h("td", {}, h("span", { class: "name-cell" }, h("a", { href: `/cases/${c.id}` }, h("b", {}, c.player)), c.has_blocks ? h("span", { class: "chip", title: "3D met blokken" }, svg("M12 2 3 7v10l9 5 9-5V7z"), "3D") : null)),
       h("td", {}, verdict(c.real_cheat, c.false_alarm)),
       h("td", { class: "hide-s" }, h("div", { class: "chips" }, c.checks.slice(0, 4).map(([k, n]) => h("span", { class: "chip" }, `${k} ×${n}`)))),
       h("td", {}, statusTag(c.status_group, c.status), c.decided_by ? h("div", { class: "faint" }, c.decided_by) : null),
