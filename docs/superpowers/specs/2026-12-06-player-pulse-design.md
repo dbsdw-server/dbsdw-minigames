@@ -1,6 +1,7 @@
 # Player Pulse: why players stay, why they stop (design)
 
-Date: 2026-12-06. Status: draft for owner approval. Nothing is built yet. Owner decisions are marked
+Date: 2026-12-06, updated 2026-12-07. Status: approved by the owner on 2026-12-07 and built (branch `pulse`);
+operations in `docs/pulse.md`. Owner decisions are marked
 **(owner)**; everything else is a call by the author that the owner can overturn.
 
 Companion to `2026-12-06-anticheat-review-design.md`. Both share one local Jev-style decider on node1.
@@ -146,21 +147,15 @@ from "stopped because of the server".
 
 ## 2. Storage
 
-Own database `dbsdw_pulse` on the node1 MariaDB, own user with rights on that database only (same pattern as
-`survival_plan`, password file under `/root/dbsdw-db/`).
+Built differently from the first draft (no MariaDB): the plugin sends sessions over HTTP to the decider container
+(the same container, token and network as DbsdwWatch), which keeps them in its own SQLite file
+`/opt/dbsdw-watch/data/pulse.db` next to the site database. One store, no extra database credentials, and the site,
+the numbers and the model all read it locally. Tables: `players`, `sessions`, `counters`, `moments`, `social`,
+`snapshots`, `firsts` (first time a player did each thing), `verdicts`, `labels`, `reports`, `meta`. Each upload
+carries a session's running totals, so repeats overwrite and nothing counts twice; a finished session is frozen.
 
-| Table | Content |
-|---|---|
-| `player` | uuid, first seen, last seen, opt-out flag |
-| `session` | one row per session: server, times, quit cause, client, ping, TPS, active/AFK |
-| `session_counter` | (session, key, value): commands, blocks, money, deaths, … |
-| `moment` | timestamped notable events: deaths, kicks, rage quits, firsts, dialogs |
-| `social_edge` | (player, partner, day, minutes near, messages, matches) |
-| `daily_player` | daily rollup per player |
-| `verdict` | model answers per player per run |
-| `label` | answers from players (welcome-back dialog) and staff |
-
-Retention: raw sessions, counters and moments 90 days; daily rollups kept, anonymised after 90 days.
+Retention: raw sessions, moments and verdicts 90 days; the player record (name, first and last seen) 365 days after
+the last visit; `/pulse optout` deletes everything at once.
 
 ## 3. What the plugin computes (no model)
 
@@ -297,15 +292,20 @@ Many players are students and likely minors.
 
 Phase 1–2 do not need the decider and can start before the anticheat decider exists.
 
-## Author calls (owner can overturn)
+## Owner decisions (2026-12-07)
 
-- Servers: Folia survival and minigames (one player picture across both).
-- Staff see per-player cards; the report names at-risk players.
-- The welcome-back dialog is included.
-- 90-day retention.
+- Data is collected by our own plugin (commands and much more); the Plan plugin is not a source.
+- Servers: survival 4 and minigames 5.
+- Weekly report in a new staff channel #pulse; staff see per-player cards.
+- The welcome-back question is included.
+- The pages live on one staff site, **staff.dbsdw.com** (Cheats + Pulse); cheats.dbsdw.com redirects; every site
+  account may read Pulse.
 
 ## Still open
 
-- Which Discord channel gets the weekly report, and which day.
-- School holiday and exam dates for the calendar.
-- Whether chat counts should be kept at all.
+- Exam weeks for the calendar (the Flemish school holidays 2026-2027 are in the image).
+- Tips: a `PulseMoments` call when the Welcome or tutorial is finished (the Tips plugin has no hook yet), for the
+  "Welcome finished" funnel step.
+- Minigame stats per session need the MinigameCore build that registers `StatsStore` as a service (on branch pulse,
+  not yet on server 5).
+- Whether chat counts should be kept at all (only the number of messages is recorded today).
