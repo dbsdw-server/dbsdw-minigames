@@ -34,8 +34,11 @@ final class Sessions implements PulseMoments {
     private final Logger log;
     private final AtomicBoolean down = new AtomicBoolean();
     private volatile long sent;
+    private final List<String> ignored;
 
-    Sessions(String server, PulseClient client, Outbox outbox, Logger log) {
+    /** {@code ignored}: player names never recorded (bots); a trailing * matches any name that starts with it. */
+    Sessions(String server, PulseClient client, Outbox outbox, Logger log, List<String> ignored) {
+        this.ignored = ignored.stream().map(s -> s.toLowerCase(java.util.Locale.ROOT)).toList();
         this.server = server;
         this.client = client;
         this.outbox = outbox;
@@ -66,8 +69,18 @@ final class Sessions implements PulseMoments {
         }
     }
 
+    boolean ignored(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        for (String p : ignored) {
+            if (p.endsWith("*") ? n.startsWith(p.substring(0, p.length() - 1)) : n.equals(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     Session begin(Player player, long now) {
-        if (optedOut.contains(player.getUniqueId())) {
+        if (optedOut.contains(player.getUniqueId()) || ignored(player.getName())) {
             return null;
         }
         Session s = new Session(server + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20),

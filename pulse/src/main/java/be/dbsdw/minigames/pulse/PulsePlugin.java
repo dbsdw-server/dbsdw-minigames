@@ -54,7 +54,8 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         client = url.isEmpty() ? null : new PulseClient(url, config.getString("decider.token", ""));
         siteUrl = config.getString("site-url", "https://staff.dbsdw.com").replaceAll("/+$", "");
         sessions = new Sessions(config.getString("server", "survival"), client,
-                new Outbox(getDataFolder().toPath().resolve("outbox.jsonl"), config.getInt("outbox-max", 2000)), getLogger());
+                new Outbox(getDataFolder().toPath().resolve("outbox.jsonl"), config.getInt("outbox-max", 2000)), getLogger(),
+                config.getStringList("ignore-players"));
         sampler = new Sampler(this, sessions, config.getLong("afk-minutes", 3) * 60_000L, config.getDouble("near-blocks", 32));
         ConfigurationSection snaps = config.getConfigurationSection("snapshots");
         if (snaps != null) {

@@ -23,6 +23,9 @@ afk-minutes: 3
 # Players within this many blocks of each other count as playing together.
 near-blocks: 32
 
+# Players never recorded: the test and paintball bots. A trailing * matches every name that starts with it.
+ignore-players: ["PaintBot*", "Swarm*", "CheatBot*"]
+
 # Ask players who come back after 14+ days why they were away (one click, skippable).
 welcome-back: true
 

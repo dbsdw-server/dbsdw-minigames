@@ -100,6 +100,7 @@ final class Sampler implements ActivityListener.Activity {
         st.pitch = loc.getPitch();
         boolean afk = now - st.lastTouch >= afkMillis;
         boolean alone = Bukkit.getOnlinePlayers().size() <= 1;
+        s.brandIfMissing(player.getClientBrandName());
         s.sample(now, player.getPing(), tps, afk, alone);
         positions.put(player.getUniqueId(), new Pos(loc.getWorld().getName(), loc.getX(), loc.getZ(), player.getName()));
     }

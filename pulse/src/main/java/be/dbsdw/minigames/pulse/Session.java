@@ -24,6 +24,8 @@ final class Session {
     static final long LAST_TEN = 10 * 60_000L;
     static final long RAGE_WINDOW = 120_000L;
     static final long CONFUSED_WINDOW = 5 * 60_000L;
+    /** Ping and tick timing are unreliable right after a join (the client is still loading): not judged yet. */
+    static final long SETTLE = 30_000L;
 
     record Moment(long t, String kind, String detail) {}
 
@@ -137,15 +139,28 @@ final class Session {
         this.host = host;
     }
 
+    /** The client brand arrives after the join; the sampler fills it in once it is known. */
+    synchronized void brandIfMissing(String brand) {
+        if (this.brand == null && brand != null && !brand.isBlank()) {
+            this.brand = brand.length() > 60 ? brand.substring(0, 60) : brand;
+        }
+    }
+
     /** A 10-second sample from the sampler. Returns true when this sample is a lag spike worth a moment. */
     synchronized boolean sample(long now, int ping, double tps, boolean afk, boolean alone) {
+        (afk ? afkSeconds : activeSeconds).addAndGet(10);
+        if (now - start < SETTLE) {
+            if (alone) {
+                aloneSeconds.addAndGet(10);
+            }
+            return false;
+        }
         pingSum += ping;
         pingSamples++;
         pingMax = Math.max(pingMax, ping);
         if (!Double.isNaN(tps)) {
             tpsMin = Double.isNaN(tpsMin) ? tps : Math.min(tpsMin, tps);
         }
-        (afk ? afkSeconds : activeSeconds).addAndGet(10);
         if (alone) {
             aloneSeconds.addAndGet(10);
             if (aloneSince < 0) {

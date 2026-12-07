@@ -56,9 +56,10 @@ class SessionTest {
     @Test
     void lagBeforeLeavingAndKicks() {
         Session s = session();
-        assertTrue(s.sample(T0, 700, 19.9, false, false));
-        assertFalse(s.sample(T0 + 10_000, 800, 19.9, false, false)); // one lag moment per 2 minutes
-        s.finish(T0 + 30_000, "quit", null);
+        assertFalse(s.sample(T0 + 10_000, 2900, 19.9, false, false)); // right after the join: not judged
+        assertTrue(s.sample(T0 + 40_000, 700, 19.9, false, false));
+        assertFalse(s.sample(T0 + 50_000, 800, 19.9, false, false)); // one lag moment per 2 minutes
+        s.finish(T0 + 70_000, "quit", null);
         assertEquals(List.of("lag_spike", "lag_quit"), kinds(s.toJson(true)));
         Session k = session();
         k.finish(T0, "kick", "anticheat");
@@ -85,6 +86,9 @@ class SessionTest {
         }
         assertEquals(List.of("alone"), kinds(s.toJson(false)));
         assertEquals(710, s.toJson(false).get("alone_s").getAsLong());
+        s.brandIfMissing("fabric");
+        s.brandIfMissing("vanilla");
+        assertEquals("fabric", s.toJson(false).get("brand").getAsString());
     }
 
     @Test
@@ -100,8 +104,8 @@ class SessionTest {
         s.messaged(friend, "Alex");
         s.snapshotStart(Map.of("quests_claimed", "3"));
         s.snapshotEnd(Map.of("quests_claimed", "5", "rank", "skilled"));
-        s.sample(T0, 50, 20, false, false);
-        s.sample(T0 + 10_000, 70, 15, true, false);
+        s.sample(T0 + 40_000, 50, 20, false, false);
+        s.sample(T0 + 50_000, 70, 15, true, false);
         JsonObject j = s.toJson(false);
         JsonObject c = j.getAsJsonObject("counters");
         assertEquals(3, c.get("cmd:quests").getAsLong());
