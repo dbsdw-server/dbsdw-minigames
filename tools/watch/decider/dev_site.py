@@ -117,7 +117,9 @@ def main(argv):
     archive.import_cases(store)
     if not accounts.user("dev"):
         print(accounts.add("dev", "admin", "console:dev")["link"])
-    web.start(web.Site(store, archive, accounts, None, insecure=True, trust_proxy=False), port)
+    import review as reviews
+    review = reviews.Review(store, None, None, staff={})  # decisions work; commands just queue in the data dir
+    web.start(web.Site(store, archive, accounts, review, insecure=True, trust_proxy=False), port)
     while True:
         time.sleep(3600)
 

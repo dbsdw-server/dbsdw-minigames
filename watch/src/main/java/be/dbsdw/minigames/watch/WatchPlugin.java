@@ -112,16 +112,16 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
         }
     }
 
-    /** A staff command from the review bot that needs the server: today only an approved ban. */
+    /** A staff command from the review bot or the staff site that needs the server: a ban or an unban. */
     private void runCommand(JsonObject command) {
         String type = command.has("type") ? command.get("type").getAsString() : "";
-        if (!type.equals("ban")) {
+        if (!type.equals("ban") && !type.equals("unban")) {
             getLogger().warning("Ignoring an unknown command from the decider: " + type);
             return;
         }
         BanCommand ban = BanCommand.parse(command);
         if (ban == null) {
-            getLogger().warning("Refusing a malformed ban command from the decider: " + command);
+            getLogger().warning("Refusing a malformed " + type + " command from the decider: " + command);
             return;
         }
         if (!getServer().getPluginManager().isPluginEnabled("LiteBans")) {
@@ -133,11 +133,11 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
             try {
                 ok = getServer().dispatchCommand(getServer().getConsoleSender(), ban.commandLine());
             } catch (RuntimeException e) {
-                getLogger().warning("Ban command failed: " + e);
+                getLogger().warning((ban.unban() ? "Unban" : "Ban") + " command failed: " + e);
                 ok = false;
             }
-            getLogger().info("Review bot ban (case " + ban.caseId() + ", approved by " + ban.staff() + "): "
-                    + ban.commandLine() + (ok ? "" : " [FAILED]"));
+            getLogger().info("Staff " + (ban.unban() ? "unban" : "ban") + " (case " + ban.caseId() + ", by "
+                    + ban.staff() + "): " + ban.commandLine() + (ok ? "" : " [FAILED]"));
             report(ban, ok, ok ? ban.commandLine() : "the server refused the command");
         });
     }

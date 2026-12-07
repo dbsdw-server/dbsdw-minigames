@@ -101,30 +101,75 @@ class Review:
         staff = self._require(discord_id, case_id, "approve")
         return self._approve(case_id, staff, {"decided_discord": str(discord_id)})
 
-    def approve_site(self, case_id: str, user: str) -> dict:
-        """Confirmed Approve on cheats.dbsdw.com by a staff account (its name is the ban's sender)."""
-        case = self._approve(case_id, user, {"decided_via": "site"})
+    def approve_site(self, case_id: str, user: str, duration: str | None = None) -> dict:
+        """Confirmed Approve on cheats.dbsdw.com by a staff account (its name is the ban's sender), optionally with
+        its own ban length."""
+        case = self._approve(case_id, user, {"decided_via": "site"}, check_duration(duration or self.ban_duration))
         case["needs_update"] = True
         self.store.save_case(case_id, case)
         return case
 
-    def _approve(self, case_id: str, staff: str, ref: dict) -> dict:
+    def _approve(self, case_id: str, staff: str, ref: dict, duration: str | None = None) -> dict:
         case = self.store.load_case(case_id)
         if case.get("status") in ("approved", "denied"):
             return case
+        duration = duration or self.ban_duration
+        command = self._ban_command(case_id, case, staff, "ban", duration, self.ban_reason.format(case=case_id))
+        case.update(status="approved", decided_by=staff, decided_at=now(),
+                    ban={"command": command["id"], "state": "sent", "duration": duration, "by": staff, "at": now()},
+                    **ref)
+        self.store.save_case(case_id, case)
+        self._label(case_id, case, "approved", staff, ref.get("decided_discord", "site"))
+        return case
+
+    def change_ban_site(self, case_id: str, user: str, duration: str) -> dict:
+        """A new ban length for an approved case: LiteBans replaces the active ban with a new one (or bans again
+        after an unban). The old ban stays in the case's ban history."""
+        duration = check_duration(duration)
+        case = self.store.load_case(case_id)
+        if case.get("status") != "approved":
+            raise ValueError("Alleen een goedgekeurde case heeft een ban om aan te passen.")
+        command = self._ban_command(case_id, case, user, "ban", duration,
+                                    f"Cheating, ban length changed to {duration} by staff (case {case_id})")
+        self._replace_ban(case, {"command": command["id"], "state": "sent", "duration": duration, "by": user,
+                                 "at": now(), "kind": "change"})
+        self.store.save_case(case_id, case)
+        self.store.append("review-log.jsonl", {"time": now(), "case": case_id, "staff": user, "action": "ban_change",
+                                               "duration": duration})
+        return case
+
+    def unban_site(self, case_id: str, user: str) -> dict:
+        """Lifts the ban of an approved case, in the staff member's name. The label stays: the case was judged a
+        cheat; an unban is mercy or a mistake, written to the review log either way."""
+        case = self.store.load_case(case_id)
+        if case.get("status") != "approved":
+            raise ValueError("Alleen een goedgekeurde case heeft een ban om op te heffen.")
+        if (case.get("ban") or {}).get("state") in ("unban_sent", "unbanned"):
+            return case
+        command = self._ban_command(case_id, case, user, "unban", "", f"Unbanned by staff on the staff site (case {case_id})")
+        self._replace_ban(case, {"command": command["id"], "state": "unban_sent", "by": user, "at": now(), "kind": "unban"})
+        self.store.save_case(case_id, case)
+        self.store.append("review-log.jsonl", {"time": now(), "case": case_id, "staff": user, "action": "unban"})
+        return case
+
+    def _ban_command(self, case_id: str, case: dict, staff: str, kind: str, duration: str, reason: str) -> dict:
         cp = case.get("checkpoint") or {}
         player, server = str(cp.get("player", "")), str(cp.get("server", "survival"))
         if not NAME.match(player) or not NAME.match(staff):
             raise ValueError("bad player or staff name")
-        reason = re.sub(r"[^A-Za-z0-9 ,.()_:'-]", "", self.ban_reason.format(case=case_id))[:100]
-        command = {"id": uuid.uuid4().hex, "type": "ban", "case": case_id, "player": player, "staff": staff,
-                   "duration": self.ban_duration, "reason": reason}
+        command = {"id": uuid.uuid4().hex, "type": kind, "case": case_id, "player": player, "staff": staff,
+                   "reason": re.sub(r"[^A-Za-z0-9 ,.()_:'-]", "", reason)[:100]}
+        if kind == "ban":
+            command["duration"] = duration
         self.store.push_command(server, command)
-        case.update(status="approved", decided_by=staff, decided_at=now(),
-                    ban={"command": command["id"], "state": "sent"}, **ref)
-        self.store.save_case(case_id, case)
-        self._label(case_id, case, "approved", staff, ref.get("decided_discord", "site"))
-        return case
+        return command
+
+    @staticmethod
+    def _replace_ban(case: dict, ban: dict) -> None:
+        if case.get("ban"):
+            case.setdefault("ban_history", []).append(case["ban"])
+        case["ban"] = ban
+        case["needs_update"] = True
 
     def deny(self, case_id: str, discord_id: str) -> dict:
         staff = self._require(discord_id, case_id, "deny")
@@ -171,8 +216,10 @@ class Review:
         ban = case.get("ban") or {}
         if ban.get("command") != result.get("id"):
             return None
-        ban.update(state="done" if result.get("ok") else "failed", detail=str(result.get("detail", ""))[:200],
-                   at=now())
+        unban = ban.get("kind") == "unban"
+        ok = bool(result.get("ok"))
+        ban.update(state=("unbanned" if ok else "unban_failed") if unban else ("done" if ok else "failed"),
+                   detail=str(result.get("detail", ""))[:200], done_at=now())
         case["ban"] = ban
         case["needs_update"] = True
         self.store.save_case(case_id, case)
@@ -192,6 +239,13 @@ class Review:
                "staff": staff, "discord": str(discord_id), "answer": case.get("answer"), "summary": cp.get("summary")}
         self.store.append("labels.jsonl", row)
         self.store.append("review-log.jsonl", {"time": now(), "case": case_id, "staff": staff, "action": label})
+
+
+def check_duration(duration: str) -> str:
+    d = str(duration or "").strip()
+    if not DURATION.match(d):
+        raise ValueError("Bantijd: een getal met s, m, h, d, w, M of y (bv. 7d, 30d, 1y), of permanent.")
+    return d
 
 
 def caption(case: dict) -> list[str]:
@@ -217,8 +271,12 @@ def embed_fields(case: dict) -> dict:
     status = case.get("status")
     if status == "approved":
         ban = case.get("ban") or {}
-        state = {"sent": "ban sent to the server", "done": "ban done", "failed": f"ban FAILED: {ban.get('detail', '')}"}
-        footer = f"Approved by {case.get('decided_by')} · {state.get(ban.get('state'), '')}"
+        length = f" ({ban['duration']})" if ban.get("duration") else ""
+        state = {"sent": f"ban{length} sent to the server", "done": f"banned{length}",
+                 "failed": f"ban FAILED: {ban.get('detail', '')}", "unban_sent": "unban sent to the server",
+                 "unbanned": f"unbanned by {ban.get('by')}", "unban_failed": f"unban FAILED: {ban.get('detail', '')}"}
+        changed = f" · length changed by {ban.get('by')}" if ban.get("kind") == "change" else ""
+        footer = f"Approved by {case.get('decided_by')} · {state.get(ban.get('state'), '')}{changed}"
     elif status == "denied":
         footer = f"Denied by {case.get('decided_by')}: confirmed false alarm"
     else:

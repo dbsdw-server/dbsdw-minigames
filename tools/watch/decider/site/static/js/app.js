@@ -2,7 +2,8 @@
 import { get, post } from "./api.js";
 import { bars, hideTip, weather } from "./charts.js";
 import {
-  ago, avatar, btn, categoryOf, checkTag, clock, confirmDialog, copy, empty, fixed, h, linkDialog, num, pct, spinner,
+  ago, avatar, banEnds, btn, categoryOf, checkTag, clock, confirmDialog, copy, empty, fixed, h, lengthDialog, lengthLabel,
+  linkDialog, num, pct, spinner,
   statusTag, svg, toast, verdict, when, whenSec,
 } from "./ui.js";
 
@@ -189,29 +190,35 @@ async function casePage(id, threeD) {
       actions.append(
         btn("Meer info", { kind: "ghost", title: "Speler extra goed volgen; een nieuwe case komt als hij blijft flaggen", onclick: () => act("more") }),
         btn("Vals alarm", { kind: "good", onclick: () => act("deny") }),
-        btn(`Ban ${x.ban_duration || ""}`.trim(), { kind: "danger", onclick: () => act("approve") }));
+        btn("Ban…", { kind: "danger", onclick: () => act("approve") }));
     }
     decision.replaceChildren();
     if (x.status_group !== "open") {
-      const ban = x.ban || {};
-      const banText = { sent: "ban verstuurd naar de server", done: "ban uitgevoerd", failed: `ban MISLUKT: ${ban.detail || ""}` }[ban.state];
       decision.append(h("div", { class: "decision" }, statusTag(x.status_group, x.status),
         h("span", {}, `door ${x.decided_by || "?"}${x.decided_via ? ` via ${x.decided_via === "site" ? "de site" : "Discord"}` : ""}, ${when(x.decided_at)}`),
-        banText ? h("span", { class: "muted" }, banText) : null));
+        x.status_group === "approved" ? banLine(x.ban) : null,
+        x.status_group === "approved" ? h("span", { class: "decision-actions" }, banButtons(id, x, (y) => { Object.assign(c, y); renderDecision(y); })) : null));
     }
   };
   async function act(kind) {
-    const text = {
-      approve: [`${c.player} bannen?`, `Dit bant ${c.player} voor ${c.ban_duration} in jouw naam (${ME.user}) via LiteBans.`, `Ban ${c.player}`, "danger"],
-      deny: ["Vals alarm?", `De case wordt gesloten als vals alarm. Het model leert hiervan voor ${c.player}.`, "Vals alarm", "good"],
-      more: ["Meer info vragen?", `${c.player} wordt de komende checks extra goed gevolgd. Blijft hij flaggen, dan komt er een nieuwe case.`, "Extra volgen", "primary"],
-    }[kind];
-    if (!(await confirmDialog({ title: text[0], text: text[1], ok: text[2], kind: text[3] }))) return;
+    let body = {};
+    if (kind === "approve") {
+      const duration = await lengthDialog({ title: `${c.player} bannen?`, initial: c.ban_duration || "30d", ok: `Ban ${c.player}`,
+        text: `De ban gaat via LiteBans in jouw naam (${ME.user}). Je kunt de bantijd later nog wijzigen of de ban opheffen.` });
+      if (!duration) return;
+      body = { duration };
+    } else {
+      const text = {
+        deny: ["Vals alarm?", `De case wordt gesloten als vals alarm. Het model leert hiervan voor ${c.player}.`, "Vals alarm", "good"],
+        more: ["Meer info vragen?", `${c.player} wordt de komende checks extra goed gevolgd. Blijft hij flaggen, dan komt er een nieuwe case.`, "Extra volgen", "primary"],
+      }[kind];
+      if (!(await confirmDialog({ title: text[0], text: text[1], ok: text[2], kind: text[3] }))) return;
+    }
     try {
-      const x = await post(`/api/cases/${id}/${kind}`);
+      const x = await post(`/api/cases/${id}/${kind}`, body);
       Object.assign(c, x);
       renderDecision(x);
-      toast(kind === "approve" ? "Ban verstuurd" : kind === "deny" ? "Gesloten als vals alarm" : "Speler wordt extra gevolgd");
+      toast(kind === "approve" ? `Ban (${lengthLabel(body.duration)}) verstuurd` : kind === "deny" ? "Gesloten als vals alarm" : "Speler wordt extra gevolgd");
     } catch (e) { toast(e.message, true); }
   }
   renderDecision(c);
@@ -274,6 +281,52 @@ function tabSet(items, active) {
   }
   show(active);
   return api;
+}
+
+// ---------------------------------------------------------------- bans
+function banLine(ban) {
+  ban = ban || {};
+  const len = lengthLabel(ban.duration);
+  const ends = banEnds(ban.done_at || ban.at, ban.duration);
+  const by = ban.by ? ` door ${ban.by}` : "";
+  const text = {
+    sent: ban.duration ? `ban (${len}) wordt uitgevoerd…` : "ban wordt uitgevoerd…",
+    done: !ban.duration ? "gebanned" : ban.duration === "permanent" ? "permanent gebanned"
+      : `gebanned voor ${len}${ends ? `, tot ${when(ends)}` : ""}${ban.kind === "change" ? ` (gewijzigd${by})` : ""}`,
+    failed: `ban MISLUKT: ${ban.detail || ""}`,
+    unban_sent: "unban wordt uitgevoerd…",
+    unbanned: `ban opgeheven${by}, ${when(ban.done_at || ban.at)}`,
+    unban_failed: `unban MISLUKT: ${ban.detail || ""}`,
+  }[ban.state];
+  if (!text) return null;
+  const bad = ban.state === "failed" || ban.state === "unban_failed";
+  return h("span", { class: bad ? "verdict cheat" : "muted" }, text);
+}
+
+/** Unban / change length / ban again for an approved case, for staff. onDone(caseDetail) after a change. */
+function banButtons(caseId, x, onDone) {
+  if (!can("staff")) return [];
+  const ban = x.ban || {};
+  // waiting for the server (it polls every 15 s); after two minutes staff may try again
+  const busy = (ban.state === "sent" || ban.state === "unban_sent") && Date.now() - (ban.at || 0) < 120000;
+  const run = async (path, body, msg) => {
+    try { const y = await post(`/api/cases/${caseId}/${path}`, body); toast(msg); onDone(y); } catch (e) { toast(e.message, true); }
+  };
+  const length = async (again) => {
+    const duration = await lengthDialog({
+      title: again ? `${x.player} opnieuw bannen?` : `Bantijd van ${x.player} wijzigen`,
+      text: again ? `Een nieuwe ban via LiteBans, in jouw naam (${ME.user}).`
+        : `LiteBans vervangt de huidige ban door een nieuwe met deze lengte, vanaf nu, in jouw naam (${ME.user}).`,
+      ok: again ? "Opnieuw bannen" : "Bantijd opslaan", initial: ban.duration || "30d" });
+    if (duration) run("ban-length", { duration }, `Nieuwe bantijd (${lengthLabel(duration)}) verstuurd`);
+  };
+  const unban = async () => {
+    if (!(await confirmDialog({ title: `${x.player} unbannen?`, text: `De ban wordt opgeheven via LiteBans, in jouw naam (${ME.user}). De case blijft als cheat gemarkeerd.`, ok: "Unban", kind: "good" }))) return;
+    run("unban", {}, "Unban verstuurd");
+  };
+  if (ban.state === "unbanned") return [btn("Opnieuw bannen…", { kind: "ghost small", onclick: () => length(true) })];
+  return [btn("Bantijd wijzigen…", { kind: "ghost small", disabled: busy, onclick: () => length(false) }),
+    btn("Unban", { kind: "good small", disabled: busy, onclick: unban })];
 }
 
 // ---------------------------------------------------------------- staff notes
@@ -443,9 +496,16 @@ async function playerPage(uuid) {
     h("a", { href: `/flags?player=${encodeURIComponent(p.name)}&check=${encodeURIComponent(c.name)}` },
       h("span", { class: "grow" }, checkTag(c.name, c.category), h("span", { class: "faint" }, ` · max VL ${c.max_vl ?? "–"} · ${ago(c.last)}`)),
       meterBar(c.count / maxC, categoryOf(c.name, c.category)), h("span", { class: "num" }, num(c.count))))));
-  const caseRows = d.cases.length ? h("ul", { class: "rows" }, d.cases.map((c) => h("li", {},
-    h("a", { href: `/cases/${c.id}` }, h("span", { class: "grow" }, when(c.time)), verdict(c.real_cheat, c.false_alarm), statusTag(c.status_group, c.status)))))
-    : h("p", { class: "muted" }, "Geen cases.");
+  const caseRow = (c) => {
+    const li = h("li");
+    const draw = (x) => li.replaceChildren(
+      h("a", { href: `/cases/${x.id}` }, h("span", { class: "grow" }, when(x.time)), verdict(x.real_cheat, x.false_alarm), statusTag(x.status_group, x.status)),
+      x.status_group === "approved" ? h("div", { class: "ban-row" }, banLine(x.ban), h("span", { class: "decision-actions" },
+        banButtons(x.id, x, (y) => draw(Object.assign(x, { ban: y.ban, status: y.status, status_group: y.status_group }))))) : null);
+    draw(c);
+    return li;
+  };
+  const caseRows = d.cases.length ? h("ul", { class: "rows" }, d.cases.map(caseRow)) : h("p", { class: "muted" }, "Geen cases.");
   const c = d.client || {};
   const client = [c.brand ? `${c.brand}${c.protocol ? ` (protocol ${c.protocol})` : ""}` : null, c.ping !== null && c.ping !== undefined ? `ping ±${c.ping} ms` : null].filter(Boolean).join(", ");
   const pg = page(p.name, [`${num(p.flags)} flags`, `eerst ${when(p.first_seen)}`, `laatst ${ago(p.last_seen)}`, client].filter(Boolean).join(" · "),
@@ -522,7 +582,8 @@ async function audit() {
   const d = await get("/api/audit", { limit: 300 });
   const label = { login: "ingelogd", logout: "uitgelogd", login_failed: "inloggen mislukt", login_blocked: "inloggen geblokkeerd", setup_done: "wachtwoord ingesteld",
     password_change: "wachtwoord gewijzigd", user_add: "account gemaakt", user_reset: "setup-link gemaakt", user_role: "rol gewijzigd", user_remove: "account verwijderd",
-    case_approve: "ban goedgekeurd", case_deny: "vals alarm", case_more: "meer info gevraagd", note_add: "notitie geschreven",
+    case_approve: "ban goedgekeurd", case_deny: "vals alarm", case_more: "meer info gevraagd", case_unban: "unban",
+    case_ban_length: "bantijd gewijzigd", note_add: "notitie geschreven",
     note_delete: "notitie gewist", player_level: "volgniveau gezet", flags_export: "flags geëxporteerd" };
   page("Logboek", "Logins, accountwijzigingen en beslissingen op de site.",
     h("section", { class: "panel flush" }, h("div", { class: "table-wrap" }, h("table", {},

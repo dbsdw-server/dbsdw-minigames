@@ -11,7 +11,8 @@ Routes
     GET  /api/me, /api/overview, /api/facets, /api/flags, /api/players, /api/players/<uuid>, /api/cases,
          /api/cases/<id>, /api/cases/<id>/replay, /api/users (admin), /api/audit (admin)
     GET  /api/flags.csv (same filters as /api/flags), /api/notes?kind=player|case&target=...
-    POST /api/cases/<id>/approve|deny|more (staff), /api/users (admin), /api/account/password,
+    POST /api/cases/<id>/approve|deny|more|unban|ban-length (staff; approve and ban-length take {"duration"}),
+         /api/users (admin), /api/account/password,
          /api/notes (staff), /api/notes/<id>/delete (writer or admin), /api/players/<uuid>/level (staff)
     GET  /media/<case>.mp4  (with Range, for Safari/iOS), /avatar/<uuid>.png (cached Minecraft head)
     GET  /static/...
@@ -150,6 +151,7 @@ def case_detail(site: Site, case_id: str, case: dict) -> dict:
         "more_info": case.get("more_info") or [], "embed": reviews.embed_fields(case)["fields"],
         "message_id": str(case["message_id"]) if case.get("message_id") else None,
         "ban_duration": site.review.ban_duration if site.review else None,
+        "ban_history": case.get("ban_history") or [],
     })
     return d
 
@@ -477,9 +479,9 @@ def make_handler(site: Site):
                 site.accounts.end_session(self.sid())
                 site.accounts.audit(sess["user"], "logout", ip=self.ip())
                 return self.redirect("/login", {"Set-Cookie": self.cookie_header("", 0)})
-            m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more)$", path)
+            m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more|unban|ban-length)$", path)
             if m:
-                return self.case_action(sess, m.group(1), m.group(2))
+                return self.case_action(sess, m.group(1), m.group(2), data)
             if path == "/api/users":
                 if not acc.can(sess["role"], "admin"):
                     return self.send_json(403, {"error": "admin only"})
@@ -529,15 +531,24 @@ def make_handler(site: Site):
             return self.send_json(200, {"ok": True, "message": f"{p['player']['name']} wordt nu gevolgd op niveau {level} "
                                                               "(de server neemt het binnen 15 s over)."})
 
-        def case_action(self, sess: dict, case_id: str, action: str):
+        def case_action(self, sess: dict, case_id: str, action: str, data: dict):
             if not acc.can(sess["role"], "staff"):
                 return self.send_json(403, {"error": "Alleen staff mag beslissen."})
             if site.review is None or not site.store.has_case(case_id):
                 return self.send_json(404, {"error": "unknown case"})
-            fn = {"approve": site.review.approve_site, "deny": site.review.deny_site,
-                  "more": site.review.more_info_site}[action]
-            case = fn(case_id, sess["user"])
-            site.accounts.audit(sess["user"], "case_" + action, case_id, ip=self.ip())
+            r, user, duration = site.review, sess["user"], data.get("duration")
+            detail = None
+            if action == "approve":
+                case = r.approve_site(case_id, user, str(duration) if duration else None)
+                detail = (case.get("ban") or {}).get("duration")
+            elif action == "ban-length":
+                case = r.change_ban_site(case_id, user, str(duration or ""))
+                detail = str(duration)
+            elif action == "unban":
+                case = r.unban_site(case_id, user)
+            else:
+                case = {"deny": r.deny_site, "more": r.more_info_site}[action](case_id, user)
+            site.accounts.audit(user, "case_" + action.replace("-", "_"), case_id, detail, ip=self.ip())
             return self.send_json(200, case_detail(site, case_id, case))
 
         def login(self):

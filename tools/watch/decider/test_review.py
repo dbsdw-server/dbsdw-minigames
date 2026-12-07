@@ -120,7 +120,7 @@ class ReviewTest(unittest.TestCase):
         case = self.store.load_case("survival-abcd1234-7")
         self.assertEqual(case["ban"]["state"], "done")
         self.assertTrue(case["needs_update"])
-        self.assertIn("ban done", review.embed_fields(case)["footer"])
+        self.assertIn("banned (30d)", review.embed_fields(case)["footer"])
 
     def test_strangers_cannot_act(self):
         self.decider.escalate(case_body())
@@ -139,6 +139,44 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(case["status"], "denied")
         self.assertIn("false alarm", review.embed_fields(case)["footer"])
         self.assertEqual(self.store.staff_history("u-1"), {"approved": 0, "denied": 1})
+
+    def test_site_ban_with_own_length_then_change_then_unban(self):
+        self.decider.escalate(case_body())
+        case = self.review.approve_site("survival-abcd1234-7", "blowiek3008", "7d")
+        first = self.store.pop_commands("survival")[0]
+        self.assertEqual((first["type"], first["duration"], first["staff"]), ("ban", "7d", "blowiek3008"))
+        self.assertEqual(case["decided_via"], "site")
+        self.review.command_result({"id": first["id"], "case": first["case"], "ok": True})
+        case = self.review.change_ban_site("survival-abcd1234-7", "MineBird3", "permanent")
+        change = self.store.pop_commands("survival")[0]
+        self.assertEqual((change["type"], change["duration"], change["staff"]), ("ban", "permanent", "MineBird3"))
+        self.assertEqual([b["duration"] for b in case["ban_history"]], ["7d"])
+        self.assertEqual((case["ban"]["state"], case["ban"]["kind"]), ("sent", "change"))
+        self.review.command_result({"id": change["id"], "case": change["case"], "ok": True})
+        case = self.review.unban_site("survival-abcd1234-7", "MineBird3")
+        unban = self.store.pop_commands("survival")[0]
+        self.assertEqual((unban["type"], unban["player"], unban["staff"]), ("unban", "Speedy", "MineBird3"))
+        self.assertNotIn("duration", unban)
+        self.review.unban_site("survival-abcd1234-7", "MineBird3")  # pressing twice sends one unban
+        self.assertEqual(self.store.pop_commands("survival"), [])
+        self.review.command_result({"id": unban["id"], "case": unban["case"], "ok": True})
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual((case["status"], case["ban"]["state"]), ("approved", "unbanned"))
+        self.assertIn("unbanned by MineBird3", review.embed_fields(case)["footer"])
+        log = (Path(self.dir.name) / "review-log.jsonl").read_text()
+        self.assertIn('"action":"ban_change"', log)
+        self.assertIn('"action":"unban"', log)
+
+    def test_ban_changes_need_an_approved_case_and_a_valid_length(self):
+        self.decider.escalate(case_body())
+        with self.assertRaises(ValueError):
+            self.review.unban_site("survival-abcd1234-7", "MineBird3")
+        self.review.approve_site("survival-abcd1234-7", "MineBird3")
+        for bad in ("", "30 days", "forever", "99999d"):
+            with self.assertRaises(ValueError):
+                self.review.change_ban_site("survival-abcd1234-7", "MineBird3", bad)
+        with self.assertRaises(ValueError):
+            self.review.approve_site("survival-abcd1234-7", "MineBird3", "soon")
 
     def test_bad_ban_duration_is_refused(self):
         with self.assertRaises(ValueError):
