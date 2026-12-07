@@ -53,6 +53,25 @@ FEATURES = [
 ]
 
 
+KEY_NAMES = {"has:quests_claimed": "Een quest geclaimd", "has:collections_discovered": "Een collection ontdekt",
+             "server:minigames": "Minigames gespeeld", "server:survival": "Survival gespeeld", "active_10m": "10 min actief"}
+
+
+def key_label(key: str) -> str:
+    """A readable Dutch name for a firsts key (predictors, report)."""
+    if key in KEY_NAMES:
+        return KEY_NAMES[key]
+    if key.startswith("cmd:"):
+        return f"/{key[4:]} gebruikt"
+    if key.startswith("has:mg:"):
+        return f"{key.split(':')[2].capitalize()} gespeeld"
+    if key.startswith("world:"):
+        return f"In de {key[6:]} geweest"
+    if key.startswith("menu:"):
+        return f"Menu {key[5:]} geopend"
+    return key
+
+
 # ---------------------------------------------------------------------- day helpers
 def to_date(d: int) -> date:
     return date(d // 10000, d // 100 % 100, d % 100)
@@ -316,7 +335,7 @@ def predictors(store: PulseStore, now: int) -> dict:
             continue
         r_d = len(users & retained) / n_d
         r_n = len((set(pool) - users) & retained) / n_n
-        rows.append({"key": key, "did": n_d, "did_rate": round(r_d, 3), "not": n_n, "not_rate": round(r_n, 3),
+        rows.append({"key": key, "label": key_label(key), "did": n_d, "did_rate": round(r_d, 3), "not": n_n, "not_rate": round(r_n, 3),
                      "lift": round(r_d / r_n, 2) if r_n else None, "diff": round(r_d - r_n, 3)})
     rows.sort(key=lambda r: -r["diff"])
     return {"pool": len(pool), "retained": len(retained), "enough": True,
@@ -381,7 +400,7 @@ def at_risk(store: PulseStore, now: int, limit: int = 15) -> list:
             continue
         r = risk_of(v)
         status = d.status(u)[0]
-        if r is None or status == "stopped" or r < 0.5:
+        if r is None or status == "stopped" or r < 0.55:
             continue
         out.append({"uuid": u, "name": d.players[u]["name"], "risk": r, "status": status,
                     "suggestion": v["top"].get("suggestion"), "stop_reason": v["top"].get("stop_reason")})

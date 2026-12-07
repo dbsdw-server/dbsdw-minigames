@@ -287,3 +287,73 @@ class ReportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PulseWebTest(unittest.TestCase):
+    """The Pulse part of the staff site: everything behind a login, labels for staff, the model run for admins."""
+
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        import accounts as acc
+        import archive as arch
+        import web
+        from app import Store
+        from db import Database
+        from test_site import WebTest
+        cls.dir = Path(tempfile.mkdtemp())
+        store = Store(cls.dir)
+        db = Database(cls.dir / "site.db")
+        cls.accounts = acc.Accounts(db, "http://localhost")
+        cls.pulse = PulseStore(cls.dir / "pulse.db", Clock(NOW))
+        cls.pulse.ingest({"server": "survival", "sessions": [session(i, 1 + i % 3, NOW - i * DAY_MS) for i in range(20)]})
+        cls.model = pm.PulseModel(cls.pulse, Scheduler(engines.FakeEngine(), idle=lambda: 100.0), "fake-rules", cls.dir)
+        cls.model.batch()
+        site = web.Site(store, arch.Archive(db), cls.accounts, None, insecure=True, trust_proxy=True, pulse=cls.pulse,
+                        pulse_model=cls.model, pulse_report=pr.Reporter(cls.pulse))
+        cls.server = web.Server(("127.0.0.1", 0), web.make_handler(site))
+        cls.port = cls.server.server_address[1]
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        for name, role in (("Viewer1", "viewer"), ("Staff1", "staff"), ("Admin1", "admin")):
+            link = cls.accounts.add(name, role, "console")["link"]
+            cls.accounts.finish_setup(link.rsplit("/", 1)[1], "long enough password")
+        cls.req, cls.login = WebTest.req, WebTest.login
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        shutil.rmtree(cls.dir)
+
+    def test_pages_need_a_login_and_every_role_can_read(self):
+        r, _ = self.req("GET", "/pulse")
+        self.assertEqual(r.status, 303)
+        r, _ = self.req("GET", "/api/pulse/overview")
+        self.assertEqual(r.status, 401)
+        cookie, _ = self.login("Viewer1")
+        for path in ("/api/pulse/overview", "/api/pulse/players", f"/api/pulse/players/{uid(1)}", "/api/pulse/insights",
+                     "/api/pulse/reports"):
+            r, data = self.req("GET", path, cookie=cookie)
+            self.assertEqual(r.status, 200, path)
+        r, _ = self.req("GET", "/pulse/players/" + uid(1), cookie=cookie)
+        self.assertEqual(r.status, 200)
+
+    def test_labels_are_for_staff_and_the_run_for_admins(self):
+        cookie, csrf = self.login("Viewer1")
+        body = {"field": "stop_reason", "value": "frustration"}
+        r, _ = self.req("POST", f"/api/pulse/players/{uid(1)}/label", body, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(r.status, 403)
+        cookie, csrf = self.login("Staff1")
+        r, _ = self.req("POST", f"/api/pulse/players/{uid(1)}/label", body, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(r.status, 200)
+        r, _ = self.req("POST", f"/api/pulse/players/{uid(1)}/label", {"field": "stop_reason", "value": "nope"},
+                        {"X-CSRF": csrf}, cookie)
+        self.assertEqual(r.status, 400)
+        r, _ = self.req("POST", "/api/pulse/run", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(r.status, 403)
+        cookie, csrf = self.login("Admin1")
+        r, _ = self.req("POST", "/api/pulse/run", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(r.status, 200)
+        r, _ = self.req("POST", "/api/pulse/reports/rebuild", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(r.status, 200)
+        r, data = self.req("GET", "/api/pulse/reports", cookie=cookie)
+        self.assertEqual(len(json.loads(data)["reports"]), 1)

@@ -24,7 +24,7 @@ def main(argv: list[str]) -> int:
     request = {"action": action, "by": "console:siteadmin", "user": rest[0] if rest else "",
                "role": rest[1] if len(rest) > 1 else None}
     db = Database(Path(os.environ.get("WATCH_DATA", "data")) / "site.db")
-    accounts = acc.Accounts(db, os.environ.get("WATCH_SITE_URL", "https://cheats.dbsdw.com"))
+    accounts = acc.Accounts(db, os.environ.get("WATCH_SITE_URL", "https://staff.dbsdw.com"))
     try:
         answer = accounts.command(request)
     except acc.AccountError as e:

@@ -353,3 +353,54 @@ dialog .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wra
 textarea { flex: 1; background: var(--spruce); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px 10px; resize: vertical; min-height: 42px; font: inherit; color: var(--text); }
 textarea:focus { border-color: var(--lantern); outline: none; box-shadow: 0 0 0 3px var(--lantern-soft); }
 @media (max-width: 760px) { .note-form { flex-direction: column; align-items: stretch; } }
+
+/* ---------- Pulse (player analysis) ---------- */
+.rail-section { margin: 14px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.rail .brand + .rail-section { margin-top: 0; }
+.subnav { margin-bottom: 4px; }
+.subnav a { padding: 6px 12px; border-radius: var(--radius-s); text-decoration: none; color: var(--muted); font-weight: 500; }
+.subnav a[aria-current="page"] { background: var(--bark); color: var(--text); }
+.small { font-size: 13px; }
+.hbars { display: grid; gap: 8px; }
+.hbar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(60px, 2fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { height: 8px; border-radius: 4px; background: var(--bark); overflow: hidden; }
+.hbar-track i { display: block; height: 100%; background: var(--clear); border-radius: 4px; }
+.hbar.warn .hbar-track i { background: var(--lantern); }
+.hbar.warn .hbar-label { color: var(--lantern); }
+.hbar.ruled .hbar-track i { background: linear-gradient(90deg, var(--clear), var(--unsure)); }
+.hbar.ruled .hbar-label::after { content: " •"; color: var(--unsure); }
+.hbar-num { color: var(--muted); font-size: 13px; white-space: nowrap; min-width: 4ch; text-align: right; }
+.pstatus { display: inline-flex; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--bark); color: var(--muted); }
+.pstatus.new { background: rgba(127, 182, 234, .15); color: var(--sky); }
+.pstatus.active { background: rgba(108, 192, 139, .15); color: var(--clear); }
+.pstatus.cooling_off { background: rgba(242, 181, 68, .15); color: var(--lantern); }
+.pstatus.stopped { background: rgba(229, 84, 75, .16); color: var(--cheat); }
+.pstatus.back_after_break { background: rgba(201, 166, 240, .16); color: var(--unsure); }
+.prisk { font-weight: 600; }
+.prisk.high { color: var(--cheat); }
+.prisk.mid { color: var(--lantern); }
+.prisk.low { color: var(--clear); }
+.answers { display: grid; gap: 16px; }
+.answer h3, .panel h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; }
+.panel h3 { margin-top: 14px; }
+.findings { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; display: grid; gap: 4px; }
+.label-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.label-bar select { max-width: 100%; }
+.mtag { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--bark); color: var(--muted); white-space: nowrap; }
+.mtag.rage_quit, .mtag.death_loss, .mtag.kicked, .mtag.banned { color: var(--coral); background: rgba(239, 127, 108, .14); }
+.mtag.lag_quit, .mtag.lag_spike, .mtag.confused { color: var(--lantern); background: var(--lantern-soft); }
+.mtag.rank_up, .mtag.advancement { color: var(--clear); background: rgba(108, 192, 139, .14); }
+.timeline .row { gap: 10px; }
+.chip.bad { color: var(--coral); }
+.report .report-field { margin-top: 12px; }
+.report .report-field p { margin: 2px 0; }
+.report h2 a { text-decoration: none; }
+@media (max-width: 760px) {
+  .rail-section, .rail a[data-nav="pulse-players"], .rail a[data-nav="pulse-insights"], .rail a[data-nav="pulse-reports"] { display: none; }
+  .hbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .hbar-track { grid-column: 1 / -1; grid-row: 2; }
+}
+a.chip { text-decoration: none; }
+a.chip:hover { border-color: var(--line); background: var(--bark); }
+.nowrap { white-space: nowrap; }

@@ -117,7 +117,22 @@ def main(argv):
     archive.import_cases(store)
     if not accounts.user("dev"):
         print(accounts.add("dev", "admin", "console:dev")["link"])
-    web.start(web.Site(store, archive, accounts, None, insecure=True, trust_proxy=False), port)
+    import engine as engines
+    import pulse_model
+    import pulse_report
+    from pulse_store import PulseStore
+    from scheduler import Scheduler
+    pulse = PulseStore(root / "pulse.db")
+    reporter = pulse_report.Reporter(pulse)
+    model = pulse_model.PulseModel(pulse, Scheduler(engines.FakeEngine(), idle=lambda: 100.0), "fake-rules", root, reporter)
+    if "--fake-pulse" in argv and pulse.db.one("SELECT COUNT(*) AS n FROM sessions")["n"] == 0:
+        import pulse_fake
+        now = int(time.time() * 1000)
+        print(f"pulse: {pulse_fake.generate(pulse, now)} fake sessions", file=sys.stderr)
+        model.batch()
+        reporter.make(now)
+    web.start(web.Site(store, archive, accounts, None, insecure=True, trust_proxy=False, pulse=pulse,
+                       pulse_model=model, pulse_report=reporter), port)
     while True:
         time.sleep(3600)
 

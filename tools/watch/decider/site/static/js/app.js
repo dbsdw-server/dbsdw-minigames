@@ -1,5 +1,6 @@
-// cheats.dbsdw.com app: a tiny History-API router and one function per page.
+// staff.dbsdw.com app: a tiny History-API router and one function per page (Cheats here, Pulse in pulse.js).
 import { get, post } from "./api.js";
+import { pulseRoutes } from "./pulse.js";
 import { bars, hideTip, weather } from "./charts.js";
 import {
   ago, avatar, btn, categoryOf, checkTag, clock, confirmDialog, copy, empty, fixed, h, linkDialog, num, pct, spinner,
@@ -24,6 +25,8 @@ const routes = [
   [/^\/audit$/, audit, "users"],
   [/^\/account$/, account, "account"],
 ];
+// Pulse pages get the shared helpers here (no import cycle).
+routes.push(...pulseRoutes({ page, go, can, notesPanel }));
 
 export function go(url, replace = false) {
   if (url === location.pathname + location.search) return render();
@@ -68,7 +71,7 @@ window.addEventListener("popstate", render);
 function page(title, sub, ...content) {
   const p = h("div", { class: "page" }, h("header", { class: "page-head" }, h("div", {}, h("h1", {}, title), sub ? h("p", {}, sub) : null)), ...content);
   main.replaceChildren(p);
-  document.title = `${title} · DBSDW Cheats`;
+  document.title = `${title} · DBSDW Staff`;
   return p;
 }
 

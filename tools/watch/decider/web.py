@@ -1,4 +1,5 @@
-"""cheats.dbsdw.com: the staff website, served from the decider container on its own port (8780).
+"""staff.dbsdw.com (formerly cheats.dbsdw.com): the staff website, served from the decider container on its own
+port (8780). Two parts: Cheats (DbsdwWatch flags and cases) and Pulse (DbsdwPulse player analysis).
 
 Separate from the plugin API on 8765 (token only, internal). nginx on node1 terminates TLS and proxies here;
 the port is published on 127.0.0.1 only. Every page, JSON answer and video needs a staff session, except the
@@ -13,6 +14,10 @@ Routes
     GET  /api/flags.csv (same filters as /api/flags), /api/notes?kind=player|case&target=...
     POST /api/cases/<id>/approve|deny|more (staff), /api/users (admin), /api/account/password,
          /api/notes (staff), /api/notes/<id>/delete (writer or admin), /api/players/<uuid>/level (staff)
+    GET  /pulse, /pulse/players, /pulse/players/<uuid>, /pulse/insights, /pulse/reports[/<week>] -> app shell
+    GET  /api/pulse/overview, /api/pulse/players, /api/pulse/players/<uuid>, /api/pulse/insights,
+         /api/pulse/reports, /api/pulse/reports/<week>
+    POST /api/pulse/players/<uuid>/label (staff), /api/pulse/run (admin), /api/pulse/reports/rebuild (admin)
     GET  /media/<case>.mp4  (with Range, for Safari/iOS), /avatar/<uuid>.png (cached Minecraft head)
     GET  /static/...
 """
@@ -49,7 +54,10 @@ LEVELS = ("rest", "normal", "alert", "close")
 CSV_COLUMNS = ("t", "time", "server", "player", "uuid", "check", "category", "vl", "max_vl", "experimental", "info",
                "ping", "tping", "tps", "brand", "protocol", "gamemode", "situation", "speed", "max_speed", "dy",
                "ground", "reach", "cps", "yaw_snap", "world", "x", "y", "z", "source")
-PAGES = re.compile(r"^/(|flags|players|players/[0-9a-fA-F-]{32,36}|cases|cases/[A-Za-z0-9_.-]{1,80}(/3d)?|users|account|audit)$")
+PAGES = re.compile(r"^/(|flags|players|players/[0-9a-fA-F-]{32,36}|cases|cases/[A-Za-z0-9_.-]{1,80}(/3d)?|users|account|audit"
+                   r"|pulse|pulse/players|pulse/players/[0-9a-fA-F-]{32,36}|pulse/insights|pulse/reports"
+                   r"|pulse/reports/\d{4}-W\d{2})$")
+PULSE_CACHE_S = 60
 
 CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; "
        "media-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; "
@@ -70,8 +78,11 @@ class Site:
     """Everything the handler needs, shared by all request threads."""
 
     def __init__(self, store, archive: arch.Archive, accounts: acc.Accounts, review=None,
-                 insecure: bool = False, trust_proxy: bool = True, avatars: Avatars | None = None):
+                 insecure: bool = False, trust_proxy: bool = True, avatars: Avatars | None = None,
+                 pulse=None, pulse_model=None, pulse_report=None):
         self.store, self.archive, self.accounts, self.review = store, archive, accounts, review
+        self.pulse, self.pulse_model, self.pulse_report = pulse, pulse_model, pulse_report
+        self._pulse_cache: dict[str, tuple[float, object]] = {}
         self.avatars = avatars or Avatars(store.root / "avatars")
         self.insecure, self.trust_proxy = insecure, trust_proxy
         self.cookie = "cheats_sid" if insecure else "__Host-cheats"
@@ -101,6 +112,20 @@ class Site:
         with self._lock:
             self._summaries[case_id] = (mtime, s)
         return s
+
+    def pulse_cached(self, key: str, make):
+        """Pulse numbers are recomputed at most once a minute: node1's CPU belongs to the game servers."""
+        now = time.time()
+        with self._lock:
+            hit = self._pulse_cache.get(key)
+        if hit and now - hit[0] < PULSE_CACHE_S:
+            return hit[1]
+        value = make()
+        with self._lock:
+            self._pulse_cache[key] = (now, value)
+            if len(self._pulse_cache) > 200:
+                self._pulse_cache.clear()
+        return value
 
     def cases(self, status: str | None = None, uuid: str | None = None) -> list[dict]:
         out = []
@@ -315,6 +340,8 @@ def make_handler(site: Site):
             self.send_json(404, {"error": "not found"})
 
         def api_get(self, path: str, q: dict, sess: dict):
+            if path.startswith("/api/pulse/"):
+                return self.pulse_get(path, q)
             if path == "/api/me":
                 return self.send_json(200, {"user": sess["user"], "role": sess["role"], "csrf": sess["csrf"]})
             if path == "/api/overview":
@@ -366,6 +393,57 @@ def make_handler(site: Site):
                     return self.send_json(403, {"error": "admin only"})
                 return self.send_json(200, {"audit": site.accounts.audit_log(as_int(q.get("limit")) or 200)})
             self.send_json(404, {"error": "not found"})
+
+        def pulse_get(self, path: str, q: dict):
+            import pulse_report
+            import pulse_stats as ps
+            store = site.pulse
+            if store is None:
+                return self.send_json(503, {"error": "Pulse draait niet."})
+            now = int(time.time() * 1000)
+            if path == "/api/pulse/overview":
+                def make():
+                    data = ps.overview(store, now)
+                    data["at_risk"] = ps.at_risk(store, now)
+                    data["gone"] = ps.churn(store, now)
+                    data["reasons"] = ps.reasons(store, now)
+                    data["funnel"] = ps.funnel(store, now)
+                    data["frustration"] = ps.frustration(store, now)
+                    last = store.db.meta("last_batch")
+                    data["last_batch"] = json.loads(last) if last else None
+                    return data
+                return self.send_json(200, site.pulse_cached("overview", make))
+            if path == "/api/pulse/players":
+                key = "players:" + json.dumps([q.get("q", ""), q.get("sort", ""), q.get("status", "")])
+                return self.send_json(200, site.pulse_cached(key, lambda: ps.players(
+                    store, now, (q.get("q") or "")[:32], q.get("sort") or "recent", q.get("status") or "",
+                    min(500, as_int(q.get("limit")) or 200))))
+            m = re.match(r"^/api/pulse/players/([0-9a-fA-F-]{32,36})$", path)
+            if m:
+                p = ps.player(store, now, m.group(1).lower())
+                if p is None:
+                    return self.send_json(404, {"error": "Onbekende speler (of uitgeschreven met /pulse optout)."})
+                p["names"] = {"stop_reason": ps.STOP_REASONS, "stay_reason": ps.STAY_REASONS, "status": ps.STATUSES}
+                return self.send_json(200, p)
+            if path == "/api/pulse/insights":
+                def make():
+                    return {"funnel": ps.funnel(store, now), "cohorts": ps.cohorts(store, now),
+                            "features": ps.features(store, now), "predictors": ps.predictors(store, now),
+                            "frustration": ps.frustration(store, now), "reasons": ps.reasons(store, now)}
+                return self.send_json(200, site.pulse_cached("insights", make))
+            if path == "/api/pulse/reports":
+                reps = site.pulse_report.list() if site.pulse_report else []
+                return self.send_json(200, {"reports": [{"week": r["week"], "t": r["t"], "posted": r["posted"],
+                                                         **pulse_report.text_parts(r["data"])} for r in reps]})
+            m = re.match(r"^/api/pulse/reports/(\d{4}-W\d{2})$", path)
+            if m:
+                rows = [r for r in (site.pulse_report.list(200) if site.pulse_report else []) if r["week"] == m.group(1)]
+                if not rows:
+                    return self.send_json(404, {"error": "Geen rapport voor die week."})
+                r = rows[0]
+                return self.send_json(200, {"week": r["week"], "t": r["t"], "posted": r["posted"],
+                                            **pulse_report.text_parts(r["data"]), "data": r["data"]})
+            return self.send_json(404, {"error": "not found"})
 
         def flags_csv(self, q: dict, sess: dict):
             buf = io.StringIO()
@@ -506,11 +584,48 @@ def make_handler(site: Site):
             m = re.match(r"^/api/players/([0-9a-fA-F-]{32,36})/level$", path)
             if m:
                 return self.set_level(sess, m.group(1), str(data.get("level", "")))
+            m = re.match(r"^/api/pulse/players/([0-9a-fA-F-]{32,36})/label$", path)
+            if m:
+                return self.pulse_label(sess, m.group(1).lower(), data)
+            if path == "/api/pulse/run":
+                if not acc.can(sess["role"], "admin"):
+                    return self.send_json(403, {"error": "Alleen admins."})
+                if site.pulse_model is None:
+                    return self.send_json(503, {"error": "Pulse draait niet."})
+                site.pulse_model.run_now()
+                site.accounts.audit(sess["user"], "pulse_run", ip=self.ip())
+                return self.send_json(200, {"ok": True, "message": "Het model bekijkt de spelers die aan de beurt zijn "
+                                                                  "(laagste prioriteit; dit kan even duren)."})
+            if path == "/api/pulse/reports/rebuild":
+                if not acc.can(sess["role"], "admin"):
+                    return self.send_json(403, {"error": "Alleen admins."})
+                if site.pulse_report is None:
+                    return self.send_json(503, {"error": "Pulse draait niet."})
+                r = site.pulse_report.make(int(time.time() * 1000), replace=True)
+                site.accounts.audit(sess["user"], "pulse_report", r["week"], ip=self.ip())
+                return self.send_json(200, {"ok": True, "week": r["week"],
+                                            "message": f"Rapport {r['week']} opnieuw gemaakt; de bot post het in #pulse."})
             if path == "/api/account/password":
                 site.accounts.change_password(sess["user"], str(data.get("old", "")), str(data.get("new", "")),
                                               sess["id_hash"], self.ip())
                 return self.send_json(200, {"ok": True, "message": "Wachtwoord gewijzigd; andere sessies zijn uitgelogd."})
             self.send_json(404, {"error": "not found"})
+
+        def pulse_label(self, sess: dict, uuid: str, data: dict):
+            """Staff say why a player stopped, or whether the model's last verdict was right."""
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff mag dit aanduiden."})
+            if site.pulse is None:
+                return self.send_json(503, {"error": "Pulse draait niet."})
+            field, value = str(data.get("field", "")), str(data.get("value", ""))
+            verdict = as_int(data.get("verdict"))
+            from pulse_store import PulseError
+            try:
+                lid = site.pulse.label(uuid, value, "staff", field, sess["user"], verdict)
+            except PulseError as e:
+                return self.send_json(400, {"error": str(e)})
+            site.accounts.audit(sess["user"], "pulse_label", uuid, f"{field}={value}", ip=self.ip())
+            return self.send_json(200, {"ok": True, "label": lid})
 
         def set_level(self, sess: dict, uuid: str, level: str):
             """Staff choose how closely DbsdwWatch follows a player; the plugin picks the command up within 15 s."""

@@ -302,8 +302,8 @@ def findings(f: dict) -> tuple[list[str], dict]:
             hint("stay_reason", "friends", 0.4)
             hint("player_type", "socialiser", 0.3)
         main = f["social"][0]
-        if main["partner_last"] and last and main["partner_last"] < (last["end"] or last["last"]) - 3 * DAY_MS \
-                and f["now"] - main["partner_last"] > 7 * DAY_MS:
+        if f["status"] in ("cooling_off", "stopped") and main["partner_last"] and last \
+                and main["partner_last"] < (last["end"] or last["last"]) - 3 * DAY_MS and f["now"] - main["partner_last"] > 7 * DAY_MS:
             lines.append(f"Their main partner {main['name'] or 'someone'} stopped playing "
                          f"{int((f['now'] - main['partner_last']) / DAY_MS)} days ago, before this player.")
             hint("stop_reason", "friends_left", 0.55)

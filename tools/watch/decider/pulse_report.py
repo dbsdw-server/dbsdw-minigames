@@ -107,7 +107,7 @@ def text_parts(r: dict) -> dict:
             for x in r["gone"][:6])))
     if r["predictors"]:
         fields.append(("Wie dit in week 1 doet, blijft vaker", "\n".join(
-            f"{p['key']}: {round(100 * p['did_rate'])}% vs {round(100 * p['not_rate'])}% ({p['did']} vs {p['not']} spelers)"
+            f"{p['label']}: {round(100 * p['did_rate'])}% vs {round(100 * p['not_rate'])}% ({p['did']} vs {p['not']} spelers)"
             for p in r["predictors"]) + "\n_Samenhang, geen bewijs van oorzaak._"))
     fields = [(n, v[:1024]) for n, v in fields][:25]
     # Discord refuses an embed over 6000 characters in total: drop the last fields until it fits.
