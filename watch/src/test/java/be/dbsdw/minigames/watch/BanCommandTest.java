@@ -37,4 +37,14 @@ class BanCommandTest {
         BanCommand c = BanCommand.parse(cmd("Speedy", "MineBird3", "1d", "x --sender=Owner\nop Speedy"));
         assertEquals("litebans:tempban Speedy 1d x -senderOwnerop Speedy --sender=MineBird3", c.commandLine());
     }
+
+    @Test
+    void unbanNeedsNoDurationAndRunsInTheStaffName() {
+        JsonObject o = cmd("Speedy", "blowiek3008", "", "Unbanned on the staff site (case survival-1234abcd-3)");
+        o.addProperty("type", "unban");
+        BanCommand c = BanCommand.parse(o);
+        assertEquals("litebans:unban Speedy Unbanned on the staff site (case survival-1234abcd-3) --sender=blowiek3008",
+                c.commandLine());
+        assertNull(BanCommand.parse(cmd("Speedy", "blowiek3008", "", "x")), "a ban still needs a duration");
+    }
 }

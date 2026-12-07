@@ -178,6 +178,16 @@ class FakeReview:
 
     deny_site = more_info_site = approve_site
 
+    def unban_site(self, case_id, user):
+        self.calls.append(("unban", case_id, user))
+        return self.store.load_case(case_id)
+
+    def change_ban_site(self, case_id, user, duration):
+        if duration != "7d":
+            raise ValueError("Bantijd: ...")
+        self.calls.append(("ban-length", case_id, user, duration))
+        return self.store.load_case(case_id)
+
 
 class WebTest(unittest.TestCase):
     @classmethod
@@ -294,6 +304,20 @@ class WebTest(unittest.TestCase):
         self.assertEqual(r.status, 200, data)
         self.assertEqual(self.review.calls[-1][1:], ("survival-abc-1", "Staff1"))
         self.assertEqual(self.accounts.audit_log()[0]["action"], "case_more")
+
+    def test_unban_and_ban_length_routes(self):
+        cookie, csrf = self.login("Staff1")
+        r, _ = self.req("POST", "/api/cases/survival-abc-1/unban", {}, {"X-CSRF": csrf}, cookie=cookie)
+        self.assertEqual(r.status, 200)
+        self.assertEqual(self.review.calls[-1], ("unban", "survival-abc-1", "Staff1"))
+        r, _ = self.req("POST", "/api/cases/survival-abc-1/ban-length", {"duration": "7d"}, {"X-CSRF": csrf}, cookie=cookie)
+        self.assertEqual(r.status, 200)
+        self.assertEqual(self.review.calls[-1], ("ban-length", "survival-abc-1", "Staff1", "7d"))
+        r, data = self.req("POST", "/api/cases/survival-abc-1/ban-length", {"duration": "lang"}, {"X-CSRF": csrf}, cookie=cookie)
+        self.assertEqual(r.status, 400)
+        vcookie, vcsrf = self.login("Viewer1")
+        r, _ = self.req("POST", "/api/cases/survival-abc-1/unban", {}, {"X-CSRF": vcsrf}, cookie=vcookie)
+        self.assertEqual(r.status, 403)
 
     def test_admin_manages_users(self):
         cookie, csrf = self.login("Admin1")

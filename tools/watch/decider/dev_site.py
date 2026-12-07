@@ -117,6 +117,8 @@ def main(argv):
     archive.import_cases(store)
     if not accounts.user("dev"):
         print(accounts.add("dev", "admin", "console:dev")["link"])
+    import review as reviews
+    review = reviews.Review(store, None, None, staff={})  # decisions work; commands just queue in the data dir
     import engine as engines
     import pulse_model
     import pulse_report
@@ -131,7 +133,7 @@ def main(argv):
         print(f"pulse: {pulse_fake.generate(pulse, now)} fake sessions", file=sys.stderr)
         model.batch()
         reporter.make(now)
-    web.start(web.Site(store, archive, accounts, None, insecure=True, trust_proxy=False, pulse=pulse,
+    web.start(web.Site(store, archive, accounts, review, insecure=True, trust_proxy=False, pulse=pulse,
                        pulse_model=model, pulse_report=reporter), port)
     while True:
         time.sleep(3600)

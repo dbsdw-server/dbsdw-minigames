@@ -159,3 +159,43 @@ export function linkDialog(title, text, link) {
   d.showModal();
   input.select();
 }
+
+// ---------- ban lengths ----------
+export const BAN_LENGTHS = [["1d", "1 dag"], ["3d", "3 dagen"], ["7d", "1 week"], ["14d", "2 weken"], ["30d", "30 dagen"],
+  ["90d", "3 maanden"], ["180d", "6 maanden"], ["1y", "1 jaar"], ["permanent", "permanent"]];
+const UNIT_MS = { s: 1e3, m: 6e4, h: 36e5, d: 864e5, w: 6048e5, M: 2592e6, y: 31536e6 };
+
+export function lengthLabel(d) {
+  const hit = BAN_LENGTHS.find(([k]) => k === d);
+  return hit ? hit[1] : d || "?";
+}
+
+/** When a ban of this length, started at t, ends; null for permanent or unknown. */
+export function banEnds(t, d) {
+  const m = /^(\d{1,4})([smhdwMy])$/.exec(d || "");
+  return m && t ? t + Number(m[1]) * UNIT_MS[m[2]] : null;
+}
+
+/** Asks for a ban length; resolves to e.g. "30d" or "permanent", or null when cancelled. */
+export function lengthDialog({ title, text, ok, initial = "30d", kind = "danger" }) {
+  return new Promise((resolve) => {
+    const known = BAN_LENGTHS.some(([k]) => k === initial);
+    const select = h("select", { "aria-label": "Bantijd" }, BAN_LENGTHS.map(([k, l]) => h("option", { value: k, selected: k === initial }, l)),
+      h("option", { value: "custom", selected: !known }, "anders…"));
+    const custom = h("input", { value: known ? "" : initial, placeholder: "bv. 45d, 12h, 2w", "aria-label": "Eigen bantijd", hidden: known });
+    const err = h("p", { class: "form-error", role: "alert" });
+    select.addEventListener("change", () => { custom.hidden = select.value !== "custom"; if (!custom.hidden) custom.focus(); });
+    const value = () => (select.value === "custom" ? custom.value.trim() : select.value);
+    const d = h("dialog", {}, h("h2", {}, title), h("p", {}, text),
+      h("div", { class: "stack" }, h("label", {}, "Bantijd", select), custom, err),
+      h("div", { class: "row" },
+        btn("Annuleren", { kind: "ghost", onclick: () => d.close("no") }),
+        btn(ok, { kind, onclick: () => {
+          if (!/^(permanent|\d{1,4}[smhdwMy])$/.test(value())) { err.textContent = "Gebruik een getal met s, m, h, d, w, M of y (bv. 45d), of permanent."; return; }
+          d.close("yes");
+        } })));
+    d.addEventListener("close", () => { resolve(d.returnValue === "yes" ? value() : null); d.remove(); });
+    document.body.append(d);
+    d.showModal();
+  });
+}
