@@ -4,6 +4,8 @@
     POST /v1/decide    any plugin: {"client", "priority": "normal"|"low", "state", "questions"} -> answers
     POST /escalate     an escalated case (checkpoint, answer, recording) -> stored for the renderer and bot
     POST /commands/result   the plugin ran a command (e.g. a ban): {"id", "case", "ok", "detail"}
+    POST /flags        a batch of raw Vulcan flags for the archive behind cheats.dbsdw.com
+    POST /site/users   account admin for cheats.dbsdw.com (/watch site ...)
     GET  /commands?server=survival   staff commands waiting for that server (then cleared)
     GET  /health       no token needed
 
@@ -126,6 +128,8 @@ class Decider:
         self.store = store
         self.scheduler = Scheduler(engine, notify=self._cpu_notice)
         self.review = None  # set by main(): review.Review
+        self.archive = None  # set by main(): archive.Archive
+        self.accounts = None  # set by main(): accounts.Accounts
 
     def _cpu_notice(self, kind: str, info: dict) -> None:
         if kind == "busy":
@@ -319,6 +323,18 @@ def make_handler(decider: Decider, token: str):
                     return self._send(200, decider.generic(body))
                 if self.path == "/escalate":
                     return self._send(200, decider.escalate(body))
+                if self.path == "/flags":
+                    if decider.archive is None:
+                        return self._send(503, {"error": "no archive"})
+                    return self._send(200, decider.archive.add(body))
+                if self.path == "/site/users":
+                    if decider.accounts is None:
+                        return self._send(503, {"error": "no site"})
+                    import accounts as acc
+                    try:
+                        return self._send(200, decider.accounts.command(body))
+                    except acc.AccountError as e:
+                        return self._send(400, {"error": str(e)})
                 if self.path == "/commands/result":
                     decider.store.append("command-results.jsonl", body)
                     case = decider.review.command_result(body) if decider.review else None
@@ -333,6 +349,27 @@ def make_handler(decider: Decider, token: str):
                 self._send(503, {"error": "engine failed"})
 
     return Handler
+
+
+def start_site(store: Store, decider: Decider) -> None:
+    """The flag archive, the accounts and the cheats.dbsdw.com website (port WATCH_SITE_PORT, 0 = off)."""
+    import accounts as acc
+    import archive as arch
+    from db import Database
+    db = Database(store.root / "site.db")
+    decider.archive = arch.Archive(db)
+    decider.accounts = acc.Accounts(db, os.environ.get("WATCH_SITE_URL", "https://cheats.dbsdw.com"))
+    try:
+        n = decider.archive.import_cases(store)
+        if n:
+            print(f"site: imported {n} flags from older cases", file=sys.stderr)
+    except Exception as e:
+        print(f"site: case import failed: {e!r}", file=sys.stderr)
+    port = int(os.environ.get("WATCH_SITE_PORT", "8780"))
+    if port:
+        import web
+        web.start(web.Site(store, decider.archive, decider.accounts, decider.review,
+                           insecure=os.environ.get("WATCH_SITE_INSECURE") == "1"), port)
 
 
 def main():
@@ -354,6 +391,7 @@ def main():
             time.sleep(10)
 
     threading.Thread(target=render_loop, name="render", daemon=True).start()
+    start_site(store, decider)
     if os.environ.get("DISCORD_TOKEN_FILE") and Path(os.environ["DISCORD_TOKEN_FILE"]).is_file():
         import discord_bot
         discord_bot.start(decider.review, store)

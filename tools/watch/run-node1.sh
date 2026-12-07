@@ -6,7 +6,7 @@
 # swap, 2 CPUs and the lowest CPU priority: the minimum CPU share, nice 19 and idle disk I/O, so the
 # game servers always come first. The decider also waits while node1's CPU is busy (see scheduler.py). If it hits the cap Docker kills only this container.
 set -eu
-IMAGE=${IMAGE:-dbsdw-watch:0.5}
+IMAGE=${IMAGE:-dbsdw-watch:0.6}
 TOKEN_FILE=/opt/dbsdw-watch/token
 [ -s "$TOKEN_FILE" ] || { umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$TOKEN_FILE"; }
 # The review bot starts only when /opt/dbsdw-watch/discord-token exists (mode 600) and discord.env sets
@@ -18,9 +18,12 @@ if [ -s /opt/dbsdw-watch/discord-token ] && [ -s /opt/dbsdw-watch/discord.env ];
 fi
 docker rm -f dbsdw-watch >/dev/null 2>&1 || true
 docker run -d --name dbsdw-watch --restart unless-stopped \
-  --memory 900m --memory-swap 900m --cpus 2 --cpu-shares 2 --pids-limit 128 \
-  --network pterodactyl_nw \
+  --memory 900m --memory-swap 900m --cpus 2 --cpu-shares 2 --pids-limit 256 \
+  --network pterodactyl_nw -p 127.0.0.1:8780:8780 \
   -e WATCH_TOKEN="$(cat "$TOKEN_FILE")" -e WATCH_THREADS=2 -e WATCH_N_CTX=4096 \
+  -e WATCH_SITE_URL=https://cheats.dbsdw.com -e WATCH_SITE_PORT=8780 \
   -v /opt/dbsdw-watch/model:/model:ro -v /opt/dbsdw-watch/data:/data $BOT \
   "$IMAGE" ionice -c3 nice -n 19 python app.py
-echo "decider started; plugin url: http://dbsdw-watch:8765/"
+echo "decider started; plugin url: http://dbsdw-watch:8765/, site on 127.0.0.1:8780 (nginx: cheats.dbsdw.com)"
+# Site accounts: /watch site add <name> [viewer|staff|admin] in game, or
+#   docker exec dbsdw-watch python siteadmin.py add <name> admin

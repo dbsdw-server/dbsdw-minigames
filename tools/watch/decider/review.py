@@ -96,13 +96,19 @@ class Review:
         return self.staff.get(str(discord_id))
 
     def approve(self, case_id: str, discord_id: str) -> dict:
-        """Confirmed Approve: label + ban command. Returns the updated case. Raises PermissionError for
-        someone not on the staff list."""
-        staff = self.staff_name(discord_id)
-        if staff is None:
-            self.store.append("review-log.jsonl", {"time": now(), "case": case_id, "discord": str(discord_id),
-                                                   "action": "approve", "refused": "not on the staff list"})
-            raise PermissionError("not on the staff list")
+        """Confirmed Approve from Discord: label + ban command. Returns the updated case. Raises PermissionError
+        for someone not on the staff list."""
+        staff = self._require(discord_id, case_id, "approve")
+        return self._approve(case_id, staff, {"decided_discord": str(discord_id)})
+
+    def approve_site(self, case_id: str, user: str) -> dict:
+        """Confirmed Approve on cheats.dbsdw.com by a staff account (its name is the ban's sender)."""
+        case = self._approve(case_id, user, {"decided_via": "site"})
+        case["needs_update"] = True
+        self.store.save_case(case_id, case)
+        return case
+
+    def _approve(self, case_id: str, staff: str, ref: dict) -> dict:
         case = self.store.load_case(case_id)
         if case.get("status") in ("approved", "denied"):
             return case
@@ -114,24 +120,38 @@ class Review:
         command = {"id": uuid.uuid4().hex, "type": "ban", "case": case_id, "player": player, "staff": staff,
                    "duration": self.ban_duration, "reason": reason}
         self.store.push_command(server, command)
-        case.update(status="approved", decided_by=staff, decided_discord=str(discord_id), decided_at=now(),
-                    ban={"command": command["id"], "state": "sent"})
+        case.update(status="approved", decided_by=staff, decided_at=now(),
+                    ban={"command": command["id"], "state": "sent"}, **ref)
         self.store.save_case(case_id, case)
-        self._label(case_id, case, "approved", staff, discord_id)
+        self._label(case_id, case, "approved", staff, ref.get("decided_discord", "site"))
         return case
 
     def deny(self, case_id: str, discord_id: str) -> dict:
         staff = self._require(discord_id, case_id, "deny")
+        return self._deny(case_id, staff, {"decided_discord": str(discord_id)})
+
+    def deny_site(self, case_id: str, user: str) -> dict:
+        case = self._deny(case_id, user, {"decided_via": "site"})
+        case["needs_update"] = True
+        self.store.save_case(case_id, case)
+        return case
+
+    def _deny(self, case_id: str, staff: str, ref: dict) -> dict:
         case = self.store.load_case(case_id)
         if case.get("status") in ("approved", "denied"):
             return case
-        case.update(status="denied", decided_by=staff, decided_discord=str(discord_id), decided_at=now())
+        case.update(status="denied", decided_by=staff, decided_at=now(), **ref)
         self.store.save_case(case_id, case)
-        self._label(case_id, case, "denied", staff, discord_id)
+        self._label(case_id, case, "denied", staff, ref.get("decided_discord", "site"))
         return case
 
     def more_info(self, case_id: str, discord_id: str) -> dict:
-        staff = self._require(discord_id, case_id, "more_info")
+        return self._more_info(case_id, self._require(discord_id, case_id, "more_info"))
+
+    def more_info_site(self, case_id: str, user: str) -> dict:
+        return self._more_info(case_id, user)
+
+    def _more_info(self, case_id: str, staff: str) -> dict:
         case = self.store.load_case(case_id)
         cp = case.get("checkpoint") or {}
         self.store.push_command(str(cp.get("server", "survival")), {

@@ -6,6 +6,7 @@ Settings (environment):
     DISCORD_CHANNEL_ID      the staff-only review channel
     DISCORD_STAFF_ROLE_ID   optional: only members with this role may press buttons
     DISCORD_PING            optional: mentions put on every new case, e.g. "<@123> <@456>"
+    WATCH_SITE_URL          optional: cheats.dbsdw.com; posts get a "3D replay" link button to the case page
 The staff list (data/staff.json: {"<discord user id>": "<minecraft name>"}) decides who may act and in whose
 name a ban runs; a press by anyone else does nothing and is logged.
 """
@@ -35,8 +36,14 @@ def make_embed(case: dict) -> discord.Embed:
     return e
 
 
+SITE_URL = os.environ.get("WATCH_SITE_URL", "").rstrip("/")
+
+
 def buttons(case_id: str, closed: bool) -> discord.ui.View:
     v = discord.ui.View(timeout=None)
+    if SITE_URL:
+        v.add_item(discord.ui.Button(label="3D replay", style=discord.ButtonStyle.link, url=f"{SITE_URL}/cases/{case_id}/3d",
+                                     emoji="🧊"))
     v.add_item(discord.ui.Button(label="Approve", style=discord.ButtonStyle.danger,
                                  custom_id=f"watch:approve:{case_id}", disabled=closed))
     v.add_item(discord.ui.Button(label="Deny", style=discord.ButtonStyle.success,
@@ -78,16 +85,27 @@ class ReviewBot(discord.Client):
             msg = await channel.send(content=ping or None, embed=make_embed(case), view=buttons(case_id, False),
                                      files=files, allowed_mentions=discord.AllowedMentions(users=True))
             case = self.store.load_case(case_id)
-            case.update(status="posted", message_id=msg.id)
+            case.update(status="posted", message_id=msg.id, site_link=bool(SITE_URL))
             self.store.save_case(case_id, case)
 
     async def refresh(self, channel):
         for case_id in self.store.case_ids():
             case = self.store.load_case(case_id)
-            if case.get("needs_update") and case.get("message_id"):
-                msg = await channel.fetch_message(case["message_id"])
-                await msg.edit(embed=make_embed(case), view=buttons(case_id, True))
+            if not case.get("message_id"):
+                continue
+            # needs_update: a decision changed the post; site_link: posts from before the site get the 3D button
+            stale_link = bool(SITE_URL) and not case.get("site_link")
+            if case.get("needs_update") or stale_link:
+                try:
+                    msg = await channel.fetch_message(case["message_id"])
+                except discord.NotFound:  # the post was deleted: stop trying
+                    msg = None
+                closed = case.get("status") in ("approved", "denied")
+                if msg is not None:
+                    await msg.edit(embed=make_embed(case), view=buttons(case_id, closed))
+                case = self.store.load_case(case_id)
                 case["needs_update"] = False
+                case["site_link"] = bool(SITE_URL)
                 self.store.save_case(case_id, case)
 
     def allowed(self, member) -> bool:

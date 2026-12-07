@@ -38,6 +38,7 @@ ENV LD_LIBRARY_PATH=/opt/jev/lib JEV_SCORE_BIN=/opt/jev/jev-score WATCH_MODEL_DI
 RUN useradd -u 10001 -m watch && mkdir -p /model /data && chown watch /model /data
 USER watch
 WORKDIR /app
-EXPOSE 8765
+# 8765: plugin API (token, internal network only). 8780: cheats.dbsdw.com (published on 127.0.0.1 for nginx).
+EXPOSE 8765 8780
 # Lowest priority on a host shared with game servers.
 CMD ["ionice", "-c3", "nice", "-n", "19", "python", "app.py"]

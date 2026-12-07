@@ -1,0 +1,534 @@
+"""cheats.dbsdw.com: the staff website, served from the decider container on its own port (8780).
+
+Separate from the plugin API on 8765 (token only, internal). nginx on node1 terminates TLS and proxies here;
+the port is published on 127.0.0.1 only. Every page, JSON answer and video needs a staff session, except the
+login page, setup links and static files.
+
+Routes
+    GET  /login, POST /login, POST /logout, GET|POST /setup/<token>
+    GET  /, /flags, /players, /players/<uuid>, /cases, /cases/<id>, /cases/<id>/3d, /users, /account, /audit
+         -> the app shell (app.html); the browser renders the page from the JSON API
+    GET  /api/me, /api/overview, /api/facets, /api/flags, /api/players, /api/players/<uuid>, /api/cases,
+         /api/cases/<id>, /api/cases/<id>/replay, /api/users (admin), /api/audit (admin)
+    POST /api/cases/<id>/approve|deny|more (staff), /api/users (admin), /api/account/password
+    GET  /media/<case>.mp4  (with Range, for Safari/iOS)
+    GET  /static/...
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import html
+import json
+import mimetypes
+import os
+import re
+import sys
+import threading
+import time
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlparse
+
+import accounts as acc
+import archive as arch
+import replay
+
+SITE_DIR = Path(__file__).with_name("site")
+STATIC_DIR = SITE_DIR / "static"
+MAX_BODY = 64 * 1024
+SAFE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+UUID_RE = re.compile(r"^[0-9a-fA-F-]{32,36}$")
+PAGES = re.compile(r"^/(|flags|players|players/[0-9a-fA-F-]{32,36}|cases|cases/[A-Za-z0-9_.-]{1,80}(/3d)?|users|account|audit)$")
+
+CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; "
+       "media-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; "
+       "object-src 'none'")
+
+
+def static_version() -> str:
+    h = hashlib.sha256()
+    for p in sorted(STATIC_DIR.rglob("*")):
+        if p.is_file():
+            h.update(p.name.encode())
+            h.update(str(p.stat().st_size).encode())
+            h.update(str(int(p.stat().st_mtime)).encode())
+    return h.hexdigest()[:10]
+
+
+class Site:
+    """Everything the handler needs, shared by all request threads."""
+
+    def __init__(self, store, archive: arch.Archive, accounts: acc.Accounts, review=None,
+                 insecure: bool = False, trust_proxy: bool = True):
+        self.store, self.archive, self.accounts, self.review = store, archive, accounts, review
+        self.insecure, self.trust_proxy = insecure, trust_proxy
+        self.cookie = "cheats_sid" if insecure else "__Host-cheats"
+        self.limiter = acc.Limiter()
+        self.version = static_version()
+        self._summaries: dict[str, tuple[float, dict]] = {}
+        self._lock = threading.Lock()
+        self.templates = {n: (SITE_DIR / f"{n}.html").read_text(encoding="utf-8") for n in ("app", "login", "setup")}
+
+    # -- cases --------------------------------------------------------------------------------------------------
+    def case_summary(self, case_id: str) -> dict | None:
+        """The list view of a case, cached by file mtime (case files hold the recording and blocks)."""
+        path = self.store.root / "cases" / f"{case_id}.json"
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            return None
+        with self._lock:
+            hit = self._summaries.get(case_id)
+        if hit and hit[0] == mtime:
+            return hit[1]
+        try:
+            case = self.store.load_case(case_id)
+        except (OSError, ValueError):
+            return None
+        s = summarise(case_id, case, self.store)
+        with self._lock:
+            self._summaries[case_id] = (mtime, s)
+        return s
+
+    def cases(self, status: str | None = None, uuid: str | None = None) -> list[dict]:
+        out = []
+        for cid in reversed(self.store.case_ids()):
+            s = self.case_summary(cid)
+            if s is None or (status and s["status_group"] != status) or (uuid and s["uuid"] != uuid.lower()):
+                continue
+            out.append(s)
+        return out
+
+
+def summarise(case_id: str, case: dict, store) -> dict:
+    cp = case.get("checkpoint") or {}
+    a = case.get("answer") or {}
+    s = cp.get("summary") or {}
+    status = case.get("status", "new")
+    group = "approved" if status == "approved" else "denied" if status == "denied" else "open"
+    clip = case.get("clip")
+    return {
+        "id": case_id, "player": cp.get("player"), "uuid": str(cp.get("uuid", "")).lower(), "server": cp.get("server"),
+        "time": cp.get("time") or case.get("received"), "received": case.get("received"),
+        "status": status, "status_group": group,
+        "real_cheat": a.get("real_cheat"), "false_alarm": a.get("false_alarm"), "unsure": a.get("unsure"),
+        "checks": sorted(((k, v.get("count"), v.get("max_vl"), v.get("punish_vl")) for k, v in
+                          (s.get("checks") or {}).items()), key=lambda c: -(c[1] or 0)),
+        "flags": len(cp.get("flags") or []),
+        "decided_by": case.get("decided_by"), "decided_at": case.get("decided_at"),
+        "decided_via": case.get("decided_via") or ("discord" if case.get("decided_discord") else None),
+        "ban": case.get("ban"),
+        "video": bool(clip and (store.root / "cases" / clip).exists()),
+        "has_recording": bool(case.get("recording")), "has_blocks": bool(case.get("blocks")),
+        "shadow": bool(case.get("shadow")),
+    }
+
+
+def case_detail(site: Site, case_id: str, case: dict) -> dict:
+    import prompt
+    import review as reviews
+    cp = case.get("checkpoint") or {}
+    s = cp.get("summary") or {}
+    lines, strong, weak = prompt.findings(s, None)
+    d = summarise(case_id, case, site.store)
+    d.update({
+        "findings": lines, "strong": strong, "weak": weak,
+        "summary": s, "answer": case.get("answer"), "checkpoint_flags": cp.get("flags") or [],
+        "window": case.get("window"), "clip_error": case.get("clip_error"),
+        "more_info": case.get("more_info") or [], "embed": reviews.embed_fields(case)["fields"],
+        "message_id": str(case["message_id"]) if case.get("message_id") else None,
+        "ban_duration": site.review.ban_duration if site.review else None,
+    })
+    return d
+
+
+def make_handler(site: Site):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "cheats"
+        sys_version = ""
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *args):
+            pass
+
+        # -- plumbing -------------------------------------------------------------------------------------------
+        def ip(self) -> str:
+            if site.trust_proxy:
+                real = self.headers.get("X-Real-IP") or ""
+                if re.match(r"^[0-9a-fA-F:.]{3,45}$", real):
+                    return real
+            return self.client_address[0]
+
+        def headers_common(self, cache: str = "no-store") -> None:
+            self.send_header("Content-Security-Policy", CSP)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "same-origin")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+            self.send_header("Cache-Control", cache)
+            if not site.insecure:
+                self.send_header("Strict-Transport-Security", "max-age=31536000")
+
+        def send_bytes(self, status: int, body: bytes, ctype: str, cache: str = "no-store", extra=None) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.headers_common(cache)
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+
+        def send_json(self, status: int, obj) -> None:
+            self.send_bytes(status, json.dumps(obj, separators=(",", ":")).encode(), "application/json; charset=utf-8")
+
+        def send_html(self, status: int, text: str, extra=None) -> None:
+            self.send_bytes(status, text.encode(), "text/html; charset=utf-8", extra=extra)
+
+        def redirect(self, to: str, extra=None) -> None:
+            self.send_response(303)
+            self.send_header("Location", to)
+            self.send_header("Content-Length", "0")
+            self.headers_common()
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+
+        def sid(self) -> str | None:
+            c = SimpleCookie()
+            try:
+                c.load(self.headers.get("Cookie") or "")
+            except Exception:
+                return None
+            m = c.get(site.cookie)
+            return m.value if m else None
+
+        def session(self):
+            return site.accounts.session(self.sid())
+
+        def cookie_header(self, value: str, max_age: int) -> str:
+            flags = "Path=/; HttpOnly; SameSite=Strict" + ("" if site.insecure else "; Secure")
+            return f"{site.cookie}={value}; Max-Age={max_age}; {flags}"
+
+        def read_body(self) -> bytes:
+            """Reads the whole body before anything else, so a refused request never leaves bytes on a
+            keep-alive connection."""
+            n = int(self.headers.get("Content-Length") or 0)
+            if n < 0 or n > MAX_BODY:
+                self.close_connection = True
+                raise ValueError("body too large")
+            return self.rfile.read(n) if n else b""
+
+        def form(self) -> dict:
+            raw = self._raw
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            if ctype == "application/json":
+                data = json.loads(raw or b"{}")
+                return data if isinstance(data, dict) else {}
+            return {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "replace"), keep_blank_values=True).items()}
+
+        def same_origin(self) -> bool:
+            """POSTs must come from our own pages (on top of SameSite=Strict and the CSRF token)."""
+            origin = self.headers.get("Origin")
+            if origin is None:
+                return True
+            host = self.headers.get("Host", "")
+            return urlparse(origin).netloc == host
+
+        def page(self, name: str, **values) -> str:
+            text = site.templates[name].replace("{{v}}", site.version)
+            for k, v in values.items():
+                text = text.replace("{{" + k + "}}", html.escape(str(v), quote=True))
+            return text
+
+        # -- GET ------------------------------------------------------------------------------------------------
+        def do_HEAD(self):
+            self.do_GET()
+
+        def do_GET(self):
+            try:
+                self.route_get()
+            except BrokenPipeError:
+                pass
+            except Exception as e:  # never leak a trace to the browser
+                print(f"site: GET {self.path.split('?')[0]} failed: {e!r}", file=sys.stderr)
+                try:
+                    self.send_json(500, {"error": "server error"})
+                except Exception:
+                    pass
+
+        def route_get(self):
+            url = urlparse(self.path)
+            path, q = url.path, {k: v[0] for k, v in parse_qs(url.query).items()}
+            if path.startswith("/static/"):
+                return self.static(path[len("/static/"):])
+            if path == "/favicon.ico":
+                return self.static("favicon.svg")
+            if path == "/healthz":
+                return self.send_json(200, {"ok": True})
+            if path == "/login":
+                if self.session():
+                    return self.redirect(safe_next(q.get("next")))
+                return self.send_html(200, self.page("login", next=safe_next(q.get("next")), error="", user=""))
+            m = re.match(r"^/setup/([A-Za-z0-9_-]{20,100})$", path)
+            if m:
+                u = site.accounts.setup_user(m.group(1))
+                return self.send_html(200 if u else 410, self.page(
+                    "setup", user=u["name"] if u else "", error="" if u else
+                    "Deze setup-link is ongeldig of verlopen. Vraag een admin om een nieuwe (/watch site reset).",
+                    token=m.group(1), state="ok" if u else "gone"))
+            sess = self.session()
+            if path.startswith("/api/"):
+                if sess is None:
+                    return self.send_json(401, {"error": "login"})
+                return self.api_get(path, q, sess)
+            if path.startswith("/media/"):
+                if sess is None:
+                    return self.send_json(401, {"error": "login"})
+                return self.media(path[len("/media/"):])
+            if PAGES.match(path):
+                if sess is None:
+                    return self.redirect("/login?next=" + quote(path))
+                return self.send_html(200, self.page("app", user=sess["user"], role=sess["role"], csrf=sess["csrf"]))
+            self.send_json(404, {"error": "not found"})
+
+        def api_get(self, path: str, q: dict, sess: dict):
+            if path == "/api/me":
+                return self.send_json(200, {"user": sess["user"], "role": sess["role"], "csrf": sess["csrf"]})
+            if path == "/api/overview":
+                data = site.archive.overview()
+                data["cases"] = site.cases()[:8]
+                data["open_cases"] = sum(1 for c in site.cases() if c["status_group"] == "open")
+                return self.send_json(200, data)
+            if path == "/api/facets":
+                return self.send_json(200, site.archive.facets())
+            if path == "/api/flags":
+                return self.send_json(200, site.archive.flags(
+                    player=q.get("player") or None, uuid=q.get("uuid") if UUID_RE.match(q.get("uuid", "")) else None,
+                    check=q.get("check") or None, category=q.get("category") or None,
+                    situation=q.get("situation") or None, server=q.get("server") or None,
+                    since=as_int(q.get("since")), until=as_int(q.get("until")), before_id=as_int(q.get("before")),
+                    limit=as_int(q.get("limit")) or 100))
+            if path == "/api/players":
+                return self.send_json(200, site.archive.players(q.get("q") or None, q.get("sort") or "recent",
+                                                                as_int(q.get("limit")) or 50, as_int(q.get("offset")) or 0))
+            m = re.match(r"^/api/players/([0-9a-fA-F-]{32,36})$", path)
+            if m:
+                p = site.archive.player(m.group(1))
+                if p is None:
+                    return self.send_json(404, {"error": "unknown player"})
+                p["cases"] = site.cases(uuid=m.group(1))
+                p["recent"] = site.archive.flags(uuid=m.group(1), limit=50)["flags"]
+                return self.send_json(200, p)
+            if path == "/api/cases":
+                status = q.get("status") if q.get("status") in ("open", "approved", "denied") else None
+                return self.send_json(200, {"cases": site.cases(status)})
+            m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})(/replay)?$", path)
+            if m:
+                if not site.store.has_case(m.group(1)):
+                    return self.send_json(404, {"error": "unknown case"})
+                case = site.store.load_case(m.group(1))
+                if m.group(2):
+                    return self.send_json(200, replay.build(m.group(1), case, site.archive))
+                return self.send_json(200, case_detail(site, m.group(1), case))
+            if path == "/api/users":
+                if not acc.can(sess["role"], "admin"):
+                    return self.send_json(403, {"error": "admin only"})
+                return self.send_json(200, {"users": site.accounts.list()})
+            if path == "/api/audit":
+                if not acc.can(sess["role"], "admin"):
+                    return self.send_json(403, {"error": "admin only"})
+                return self.send_json(200, {"audit": site.accounts.audit_log(as_int(q.get("limit")) or 200)})
+            self.send_json(404, {"error": "not found"})
+
+        def static(self, rel: str):
+            target = (STATIC_DIR / rel).resolve()
+            if STATIC_DIR.resolve() not in target.parents or not target.is_file():
+                return self.send_json(404, {"error": "not found"})
+            ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            if target.suffix in (".js", ".mjs"):
+                ctype = "text/javascript"
+            if ctype.startswith("text/") or ctype in ("image/svg+xml", "application/json"):
+                ctype += "; charset=utf-8"
+            cache = "public, max-age=31536000, immutable" if "v=" in (urlparse(self.path).query or "") \
+                else "public, max-age=300"
+            self.send_bytes(200, target.read_bytes(), ctype, cache)
+
+        def media(self, name: str):
+            m = re.match(r"^([A-Za-z0-9_.-]{1,80})\.mp4$", name)
+            if not m or not site.store.has_case(m.group(1)):
+                return self.send_json(404, {"error": "not found"})
+            clip = site.store.load_case(m.group(1)).get("clip")
+            path = site.store.root / "cases" / clip if clip else None
+            if not path or not path.is_file():
+                return self.send_json(404, {"error": "no video"})
+            size = path.stat().st_size
+            start, end = 0, size - 1
+            rng = self.headers.get("Range")
+            status = 200
+            if rng:
+                r = re.match(r"^bytes=(\d*)-(\d*)$", rng.strip())
+                if not r or (r.group(1) == "" and r.group(2) == ""):
+                    return self.send_bytes(416, b"", "video/mp4", extra={"Content-Range": f"bytes */{size}"})
+                if r.group(1) == "":
+                    start = max(0, size - int(r.group(2)))
+                else:
+                    start = int(r.group(1))
+                    end = min(size - 1, int(r.group(2))) if r.group(2) else size - 1
+                if start > end or start >= size:
+                    return self.send_bytes(416, b"", "video/mp4", extra={"Content-Range": f"bytes */{size}"})
+                status = 206
+            self.send_response(status)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            if status == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.headers_common("private, max-age=3600")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(65536, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+
+        # -- POST -----------------------------------------------------------------------------------------------
+        def do_POST(self):
+            self._raw = b""
+            try:
+                self._raw = self.read_body()
+                if not self.same_origin():
+                    return self.send_json(403, {"error": "cross-origin request refused"})
+                self.route_post()
+            except acc.AccountError as e:
+                self.send_json(400, {"error": str(e)})
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
+                self.send_json(400, {"error": str(e)[:200]})
+            except PermissionError as e:
+                self.send_json(403, {"error": str(e)})
+            except BrokenPipeError:
+                pass
+            except Exception as e:
+                print(f"site: POST {self.path} failed: {e!r}", file=sys.stderr)
+                self.send_json(500, {"error": "server error"})
+
+        def route_post(self):
+            path = urlparse(self.path).path
+            if path == "/login":
+                return self.login()
+            m = re.match(r"^/setup/([A-Za-z0-9_-]{20,100})$", path)
+            if m:
+                return self.setup_account(m.group(1))
+            sess = self.session()
+            if sess is None:
+                return self.send_json(401, {"error": "login"})
+            data = self.form()
+            token = self.headers.get("X-CSRF") or data.get("csrf") or ""
+            if not token or not hmac.compare_digest(str(token), sess["csrf"]):
+                return self.send_json(403, {"error": "csrf"})
+            if path == "/logout":
+                site.accounts.end_session(self.sid())
+                site.accounts.audit(sess["user"], "logout", ip=self.ip())
+                return self.redirect("/login", {"Set-Cookie": self.cookie_header("", 0)})
+            m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more)$", path)
+            if m:
+                return self.case_action(sess, m.group(1), m.group(2))
+            if path == "/api/users":
+                if not acc.can(sess["role"], "admin"):
+                    return self.send_json(403, {"error": "admin only"})
+                req = {k: data.get(k) for k in ("action", "user", "role")}
+                req["by"] = "site:" + sess["user"]
+                if req.get("action") == "remove" and str(req.get("user", "")).lower() == sess["user"].lower():
+                    return self.send_json(400, {"error": "Je kunt jezelf niet verwijderen."})
+                return self.send_json(200, site.accounts.command(req))
+            if path == "/api/account/password":
+                site.accounts.change_password(sess["user"], str(data.get("old", "")), str(data.get("new", "")),
+                                              sess["id_hash"], self.ip())
+                return self.send_json(200, {"ok": True, "message": "Wachtwoord gewijzigd; andere sessies zijn uitgelogd."})
+            self.send_json(404, {"error": "not found"})
+
+        def case_action(self, sess: dict, case_id: str, action: str):
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff mag beslissen."})
+            if site.review is None or not site.store.has_case(case_id):
+                return self.send_json(404, {"error": "unknown case"})
+            fn = {"approve": site.review.approve_site, "deny": site.review.deny_site,
+                  "more": site.review.more_info_site}[action]
+            case = fn(case_id, sess["user"])
+            site.accounts.audit(sess["user"], "case_" + action, case_id, ip=self.ip())
+            return self.send_json(200, case_detail(site, case_id, case))
+
+        def login(self):
+            data = self.form()
+            user, pw = str(data.get("user", "")).strip()[:32], str(data.get("password", ""))
+            nxt = safe_next(data.get("next"))
+            ip = self.ip()
+            wait = site.limiter.blocked("ip:" + ip, "user:" + user.lower())
+            if wait:
+                site.accounts.audit(user or None, "login_blocked", ip=ip)
+                return self.send_html(429, self.page("login", next=nxt, user=user, error=
+                                      f"Te veel mislukte pogingen. Probeer opnieuw over {max(1, wait // 60)} min."))
+            u = site.accounts.verify(user, pw)
+            if u is None:
+                site.limiter.fail("ip:" + ip, "user:" + user.lower())
+                site.accounts.audit(user or None, "login_failed", ip=ip)
+                return self.send_html(401, self.page("login", next=nxt, user=user,
+                                                     error="Gebruikersnaam of wachtwoord klopt niet."))
+            site.limiter.clear("user:" + user.lower())
+            sid, _ = site.accounts.create_session(u["name"], ip, self.headers.get("User-Agent"))
+            site.accounts.audit(u["name"], "login", ip=ip)
+            self.redirect(nxt, {"Set-Cookie": self.cookie_header(sid, acc.SESSION_DAYS * 86400)})
+
+        def setup_account(self, token: str):
+            data = self.form()
+            pw, again = str(data.get("password", "")), str(data.get("again", ""))
+            u = site.accounts.setup_user(token)
+            if u is None:
+                return self.send_html(410, self.page("setup", user="", token=token, state="gone",
+                                                     error="Deze setup-link is ongeldig of verlopen."))
+            if pw != again:
+                return self.send_html(400, self.page("setup", user=u["name"], token=token, state="ok",
+                                                     error="De twee wachtwoorden zijn niet gelijk."))
+            try:
+                name = site.accounts.finish_setup(token, pw, self.ip())
+            except acc.AccountError as e:
+                return self.send_html(400, self.page("setup", user=u["name"], token=token, state="ok", error=str(e)))
+            sid, _ = site.accounts.create_session(name, self.ip(), self.headers.get("User-Agent"))
+            site.accounts.audit(name, "login", detail="after setup", ip=self.ip())
+            self.redirect("/", {"Set-Cookie": self.cookie_header(sid, acc.SESSION_DAYS * 86400)})
+
+    return Handler
+
+
+def safe_next(n) -> str:
+    n = str(n or "/")
+    return n if PAGES.match(urlparse(n).path) and n.startswith("/") and not n.startswith("//") else "/"
+
+
+def as_int(v):
+    try:
+        return int(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 64
+
+
+def start(site: Site, port: int) -> threading.Thread:
+    server = Server(("0.0.0.0", port), make_handler(site))
+    t = threading.Thread(target=server.serve_forever, name="site", daemon=True)
+    t.start()
+    print(f"site: listening on {port} (static {site.version})", file=sys.stderr)
+    return t

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17201b">
+<meta name="robots" content="noindex, nofollow">
+<title>Account instellen · DBSDW Cheats</title>
+<link rel="icon" href="/static/favicon.svg?v={{v}}" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css?v={{v}}">
+</head>
+<body class="gate">
+<main class="gate-card" data-state="{{state}}">
+  <svg class="gate-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 4 8v8c0 7 5 11.5 12 13 7-1.5 12-6 12-13V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11 16.5l3.5 3.5L21 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Welkom, {{user}}</h1>
+  <p class="gate-sub when-ok">Kies een wachtwoord van minstens 10 tekens. Daarna log je in met <b>{{user}}</b>.</p>
+  <form method="post" action="/setup/{{token}}" class="stack when-ok">
+    <input name="user" value="{{user}}" autocomplete="username" hidden readonly>
+    <label>Nieuw wachtwoord<input name="password" type="password" minlength="10" autocomplete="new-password" required autofocus></label>
+    <label>Nog eens<input name="again" type="password" minlength="10" autocomplete="new-password" required></label>
+    <p class="form-error" role="alert">{{error}}</p>
+    <button class="btn primary wide" type="submit">Wachtwoord opslaan</button>
+  </form>
+  <p class="form-error when-gone" role="alert">{{error}}</p>
+  <a class="btn wide when-gone" href="/login">Naar inloggen</a>
+</main>
+</body>
+</html>
