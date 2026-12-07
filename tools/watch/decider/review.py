@@ -33,12 +33,17 @@ def mem_available_mb() -> int:
     return 1 << 20
 
 
+NO_RECORDING = "This case escalated before the plugin recorded the player's motion; new cases always have one."
+
+
 class Review:
     def __init__(self, store, scheduler, render_fn, staff: dict | None = None,
-                 ban_duration: str | None = None, ban_reason: str | None = None, mem=mem_available_mb):
+                 ban_duration: str | None = None, ban_reason: str | None = None, mem=mem_available_mb,
+                 timeline_fn=None):
         self.store = store
         self.scheduler = scheduler
         self.render_fn = render_fn
+        self.timeline_fn = timeline_fn  # the video for a case without a motion recording
         self.staff = staff if staff is not None else load_staff(store.root / "staff.json")
         self.ban_duration = ban_duration or os.environ.get("WATCH_BAN_DURATION", "30d")
         self.ban_reason = ban_reason or os.environ.get("WATCH_BAN_REASON", "Cheating (staff review, case {case})")
@@ -58,21 +63,61 @@ class Review:
             try:
                 self._render(case_id, case)
                 done += 1
-            except Exception as e:  # keep the case; staff can still judge it without a clip
+            except Exception as e:  # the motion clip failed: every case still gets a video, the flag timeline
+                print(f"review: clip for {case_id} failed: {e!r}", file=sys.stderr)
+                case = self.store.load_case(case_id)
                 case["status"] = "rendered"
+                self._timeline(case_id, case, f"The motion clip could not be made ({type(e).__name__}).")
                 case["clip_error"] = repr(e)[:300]
                 self.store.save_case(case_id, case)
-                print(f"review: clip for {case_id} failed: {e!r}", file=sys.stderr)
         return done
 
-    def _render(self, case_id: str, case: dict) -> None:
+    def backfill(self) -> int:
+        """Gives every case without a video one (cases from before every case got a video); returns how many."""
+        done = 0
+        for case_id in self.store.case_ids(None):
+            case = self.store.load_case(case_id)
+            if case.get("status") == "new" or (case.get("clip") and (self.store.root / "cases" / case["clip"]).exists()):
+                continue
+            if self.mem() < MIN_FREE_MB:
+                break
+            try:
+                if len(case.get("recording") or []) >= 2:
+                    self._render(case_id, case, keep_status=True)
+                else:
+                    self._timeline(case_id, case, NO_RECORDING)
+                    self.store.save_case(case_id, case)
+                case["needs_update"] = True
+                case["video_unposted"] = bool(case.get("message_id"))  # the bot adds it to the Discord post
+                self.store.save_case(case_id, case)
+                done += 1
+            except Exception as e:
+                print(f"review: backfill video for {case_id} failed: {e!r}", file=sys.stderr)
+        return done
+
+    def _timeline(self, case_id: str, case: dict, reason: str) -> None:
+        if self.timeline_fn is None:
+            return
+        cp = case.get("checkpoint") or {}
+        out = self.store.root / "cases" / f"{case_id}.mp4"
+        try:
+            self.timeline_fn(cp.get("flags") or [], (cp.get("summary") or {}).get("checks") or {}, caption(case),
+                             reason, out)
+            case.update(clip=out.name, clip_kind="timeline")
+        except Exception as e:
+            case["timeline_error"] = repr(e)[:300]
+            print(f"review: timeline video for {case_id} failed: {e!r}", file=sys.stderr)
+
+    def _render(self, case_id: str, case: dict, keep_status: bool = False) -> None:
         rec = case.get("recording") or []
         cp = case.get("checkpoint") or {}
         flag_times = [f.get("t") for f in cp.get("flags") or [] if isinstance(f.get("t"), int)]
-        ws = clips.windows(rec, flag_times)
+        ws = clips.windows(rec, flag_times) if len(rec) >= 2 else []
         if not ws:
-            case["status"] = "rendered"
-            case["clip_error"] = "no recording (the player was not at alert or close yet)"
+            if not keep_status:
+                case["status"] = "rendered"
+            case["clip_error"] = "no motion recording"
+            self._timeline(case_id, case, NO_RECORDING)
             self.store.save_case(case_id, case)
             return
         pick = clips.fallback_pick(ws)
@@ -88,7 +133,10 @@ class Review:
         w = ws[pick]
         out = self.store.root / "cases" / f"{case_id}.mp4"
         self.render_fn(rec[w["start"]:w["end"]], flag_times, caption(case), out)
-        case.update(status="rendered", clip=out.name, window=w)
+        case.update(clip=out.name, window=w, clip_kind="motion")
+        case.pop("clip_error", None)
+        if not keep_status:
+            case["status"] = "rendered"
         self.store.save_case(case_id, case)
 
     # -- staff actions ---------------------------------------------------------------------------------------
@@ -291,7 +339,8 @@ def embed_fields(case: dict) -> dict:
                                  for k, v in (s.get("checks") or {}).items())[:1000] or "-"),
             ("Ping / TPS", f"{round(s['ping_avg']) if isinstance(s.get('ping_avg'), (int, float)) else '?'} ms / {s.get('tps_min', '?')}"),
             ("Client", f"{s.get('brand', '?')} (protocol {s.get('protocol', '?')})"),
-            ("Clip", (case.get("window") or {}).get("summary") or case.get("clip_error") or "-"),
+            ("Clip", "flag timeline (no motion recording)" if case.get("clip_kind") == "timeline"
+             else (case.get("window") or {}).get("summary") or case.get("clip_error") or "-"),
         ],
         "footer": footer,
         "closed": status in ("approved", "denied"),

@@ -69,8 +69,15 @@ class ReviewTest(unittest.TestCase):
             out.write_bytes(b"mp4")
             return out
 
+        self.timelines = []
+
+        def fake_timeline(flags, checks, caption, reason, out):
+            self.timelines.append((len(flags), sorted(checks), reason))
+            out.write_bytes(b"mp4")
+            return out
+
         self.review = review.Review(self.store, scheduler.Scheduler(engine.FakeEngine(), idle=lambda: 100.0), fake_render,
-                                    staff=dict(STAFF), ban_duration="30d", mem=lambda: 4000)
+                                    staff=dict(STAFF), ban_duration="30d", mem=lambda: 4000, timeline_fn=fake_timeline)
         self.decider = app.Decider(engine.FakeEngine(), self.store)
         self.decider.review = self.review
 
@@ -94,12 +101,35 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(self.review.process_new(), 0)
         self.assertEqual(self.store.load_case("survival-abcd1234-7")["status"], "new")
 
-    def test_case_without_recording_still_reaches_staff(self):
+    def test_case_without_recording_gets_the_flag_timeline_video(self):
         self.decider.escalate(case_body(rec=[]))
         self.review.process_new()
         case = self.store.load_case("survival-abcd1234-7")
         self.assertEqual(case["status"], "rendered")
-        self.assertIn("no recording", case["clip_error"])
+        self.assertEqual((case["clip"], case["clip_kind"]), ("survival-abcd1234-7.mp4", "timeline"))
+        self.assertEqual(len(self.timelines), 1)
+        self.assertIn("flag timeline", dict(review.embed_fields(case)["fields"])["Clip"])
+
+    def test_failed_motion_clip_falls_back_to_the_timeline(self):
+        def broken(*a):
+            raise RuntimeError("ffmpeg died")
+        self.review.render_fn = broken
+        self.decider.escalate(case_body())
+        self.review.process_new()
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual((case["status"], case["clip_kind"]), ("rendered", "timeline"))
+        self.assertIn("ffmpeg died", case["clip_error"])
+
+    def test_backfill_gives_old_cases_a_video_and_marks_the_post(self):
+        self.decider.escalate(case_body(rec=[]))
+        case = self.store.load_case("survival-abcd1234-7")
+        case.update(status="posted", message_id=42, clip_error="no recording")
+        self.store.save_case("survival-abcd1234-7", case)
+        self.assertEqual(self.review.backfill(), 1)
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual((case["status"], case["clip_kind"]), ("posted", "timeline"))
+        self.assertTrue(case["video_unposted"] and case["needs_update"])
+        self.assertEqual(self.review.backfill(), 0)  # it has a video now
 
     def test_approve_queues_ban_in_staff_name_and_labels(self):
         self.decider.escalate(case_body())
@@ -195,6 +225,17 @@ class RenderTest(unittest.TestCase):
             self.assertGreater(size, 10_000)
             self.assertLess(size, 8_000_000)
             render.Clip(rec, [rec[150][0]], ["a", "b"]).frame(150).save(Path(d) / "f.png")
+
+    def test_timeline_video(self):
+        import render
+        flags = [{"t": 1000 + i * 700, "check": ("Speed B", "Flight C")[i % 2], "vl": i, "info": "x=1"}
+                 for i in range(12)]
+        checks = {"Speed B": {"count": 6, "max_vl": 11, "punish_vl": 20}, "Flight C": {"count": 6, "max_vl": 10, "punish_vl": 30}}
+        with tempfile.TemporaryDirectory() as d:
+            out = render.render_timeline(flags, checks, ["Speedy · real cheat 90%", "Speed B 11/20"], "no recording",
+                                         Path(d) / "t.mp4")
+            self.assertGreater(out.stat().st_size, 5_000)
+            render.render_timeline([], checks, ["a"], "none", Path(d) / "e.mp4")  # summary only
 
 
 if __name__ == "__main__":

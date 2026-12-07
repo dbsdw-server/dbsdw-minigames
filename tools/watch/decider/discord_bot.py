@@ -104,10 +104,16 @@ class ReviewBot(discord.Client):
                 except discord.NotFound:  # the post was deleted: stop trying
                     msg = None
                 closed = case.get("status") in ("approved", "denied")
+                clip = case.get("clip")
+                path = self.store.root / "cases" / clip if clip else None
+                extra = {}
+                if case.get("video_unposted") and path and path.exists():  # a video made after the post
+                    extra["attachments"] = [discord.File(path, filename=f"{case_id}.mp4")]
                 if msg is not None:
-                    await msg.edit(embed=make_embed(case), view=buttons(case_id, closed))
+                    await msg.edit(embed=make_embed(case), view=buttons(case_id, closed), **extra)
                 case = self.store.load_case(case_id)
                 case["needs_update"] = False
+                case.pop("video_unposted", None)
                 case["site_link"] = bool(SITE_URL)
                 self.store.save_case(case_id, case)
 

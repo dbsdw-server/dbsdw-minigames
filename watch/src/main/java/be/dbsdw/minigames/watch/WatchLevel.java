@@ -6,11 +6,6 @@ import java.util.Locale;
 public enum WatchLevel {
     REST, NORMAL, ALERT, CLOSE;
 
-    /** True when the player's motion is recorded at this level. */
-    public boolean records() {
-        return this == ALERT || this == CLOSE;
-    }
-
     public WatchLevel up() {
         return this == CLOSE ? CLOSE : values()[ordinal() + 1];
     }

@@ -12,7 +12,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
-/** Motion recording for players at alert or close, sampled every tick on the player's own scheduler. */
+/**
+ * Motion recording for every online player, sampled every tick on the player's own scheduler, so every case
+ * has a video: a case can escalate from the very first checkpoint, before any level change. A recording is
+ * kept after a quit while the player is still watched, so a case that escalates after the quit has its video.
+ */
 public final class Recorders {
     private final Plugin plugin;
     private final int capacity;
@@ -24,18 +28,23 @@ public final class Recorders {
         this.capacity = Math.max(20, seconds * 20);
     }
 
-    /** Follows a level change: record at alert and close, stop below, forget when the watch is dropped. */
+    /** Follows a level change: a dropped watch forgets the recording of a player who is no longer online. */
     public synchronized void level(UUID id, WatchLevel after) {
-        if (after != null && after.records()) {
+        if (after != null) {
             start(id);
-        } else {
-            ScheduledTask task = tasks.remove(id);
-            if (task != null) {
-                task.cancel();
-            }
-            if (after == null) {
-                recorders.remove(id);
-            }
+        } else if (!tasks.containsKey(id)) {
+            recorders.remove(id);
+        }
+    }
+
+    /** The player left: stop sampling; keep the recording only while {@code watched} (a case may follow). */
+    public synchronized void quit(UUID id, boolean watched) {
+        ScheduledTask task = tasks.remove(id);
+        if (task != null) {
+            task.cancel();
+        }
+        if (!watched) {
+            recorders.remove(id);
         }
     }
 

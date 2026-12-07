@@ -17,6 +17,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -32,7 +33,7 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        recorders = new Recorders(this, getConfig().getInt("recording-seconds", 30));
+        recorders = new Recorders(this, getConfig().getInt("recording-seconds", 60));
         ContextTracker tracker = new ContextTracker(recorders);
         BlockCapture blocks = new BlockCapture(this);
         // The flag archive (cheats.dbsdw.com) gets every flag; the service is set right below, before any flag.
@@ -81,6 +82,8 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
             getServer().getPluginManager().registerEvents(tracker, this);
             getServer().getPluginManager().registerEvents(new FlagListener(this, service, tracker, via), this);
             getServer().getPluginManager().registerEvents(this, this);
+            // Every online player is recorded (a /reload or late enable starts the ones already here).
+            getServer().getOnlinePlayers().forEach(p -> recorders.start(p.getUniqueId()));
         } else {
             getLogger().info("Not watching Vulcan flags here (" + (vulcan ? "watch-flags: false" : "no Vulcan")
                     + "); only sharing the decision model.");
@@ -169,10 +172,13 @@ public final class WatchPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        PlayerWatch watch = service.watch(event.getPlayer().getUniqueId());
-        if (watch != null && watch.level().records()) {
-            recorders.start(watch.id());
-        }
+        recorders.start(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        recorders.quit(id, service.watch(id) != null);
     }
 
     static WatchService.Settings settings(FileConfiguration config) {

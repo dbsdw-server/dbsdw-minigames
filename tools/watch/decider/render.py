@@ -231,3 +231,134 @@ def render(rec: list, flag_times: list[int], caption: list[str], out: Path, ffmp
         proc.kill()
         raise
     return out
+
+
+# -- flag timeline: the video for a case without a motion recording ------------------------------------------
+TIMELINE_SECONDS = 12
+ROW_COLORS = [(255, 92, 92), (255, 150, 40), (90, 180, 255), (170, 120, 255), (120, 210, 140), (255, 214, 92)]
+
+
+class Timeline:
+    """Every flag of the checkpoint on a time axis, one row per check, with a playhead that runs over it and
+    the check table (count, highest VL against the punish VL) next to it. Used when the case has no motion
+    recording (it escalated before recording started, or the recording failed), so staff still get a video."""
+
+    def __init__(self, flags: list[dict], checks: dict, caption: list[str], reason: str):
+        self.flags = sorted((f for f in flags if isinstance(f.get("t"), (int, float))), key=lambda f: f["t"])
+        self.checks = checks or {}
+        self.caption = caption
+        self.reason = reason
+        self.f_big, self.f, self.f_small = _font(22), _font(16), _font(13)
+        names = list(dict.fromkeys(f.get("check", "?") for f in self.flags))
+        for name in sorted(self.checks, key=lambda k: -self.checks[k].get("count", 0)):
+            if name not in names:
+                names.append(name)
+        self.rows = names[:12]
+        if self.flags:
+            self.t0, self.t1 = self.flags[0]["t"], self.flags[-1]["t"]
+        else:
+            self.t0, self.t1 = 0, 0
+        self.span = max(1000, self.t1 - self.t0)
+        self.area = (200, TOP + 70, SPLIT - 30, H - 70)
+        self.base = self._background()
+
+    def x_at(self, t: float) -> float:
+        x0, _, x1, _ = self.area
+        return x0 + (x1 - x0) * (t - self.t0) / self.span
+
+    def row_y(self, i: int) -> float:
+        _, y0, _, y1 = self.area
+        return y0 + (y1 - y0) * (i + 0.5) / max(1, len(self.rows))
+
+    def _background(self) -> Image.Image:
+        img = Image.new("RGB", (W, H), BG)
+        d = ImageDraw.Draw(img)
+        x0, y0, x1, y1 = self.area
+        d.rectangle([20, TOP + 20, SPLIT - 10, H - 40], fill=PANEL)
+        d.text((32, TOP + 28), "Vulcan flags over time (no motion recording for this case)", font=self.f, fill=TEXT)
+        d.text((32, TOP + 48), self.reason[:110], font=self.f_small, fill=DIM)
+        for i, name in enumerate(self.rows):
+            y = self.row_y(i)
+            d.line([(x0, y), (x1, y)], fill=GRID)
+            d.text((32, y - 9), name[:20], font=self.f, fill=ROW_COLORS[i % len(ROW_COLORS)])
+        secs = self.span / 1000
+        step = next(s for s in (1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1e9) if secs / s <= 10)
+        s = 0.0
+        while s <= secs + 1e-6:
+            x = self.x_at(self.t0 + s * 1000)
+            d.line([(x, y0), (x, y1)], fill=GRID_MAJOR)
+            d.text((x - 8, y1 + 6), f"{s:g}s", font=self.f_small, fill=DIM)
+            s += step
+        if not self.flags:
+            d.text((x0, (y0 + y1) / 2 - 10), "The single flags were not kept for this case; the table shows them.",
+                   font=self.f, fill=DIM)
+        # check table
+        d.rectangle([SPLIT + 10, TOP + 20, W - 20, H - 40], fill=PANEL)
+        for x, head in ((SPLIT + 24, "check"), (SPLIT + 200, "flags"), (SPLIT + 270, "max VL / punish")):
+            d.text((x, TOP + 28), head, font=self.f, fill=TEXT)
+        y = TOP + 60
+        for name, c in sorted(self.checks.items(), key=lambda kv: -(kv[1].get("max_vl", 0) or 0) /
+                              max(1, kv[1].get("punish_vl") or 1))[:16]:
+            vl, pvl = c.get("max_vl", "?"), c.get("punish_vl") or "?"
+            hot = isinstance(vl, (int, float)) and isinstance(pvl, (int, float)) and vl >= pvl * 0.5
+            d.text((SPLIT + 24, y), str(name)[:18], font=self.f, fill=FLAG if hot else TEXT)
+            d.text((SPLIT + 200, y), str(c.get("count", "?")), font=self.f, fill=DIM)
+            d.text((SPLIT + 270, y), f"{vl} / {pvl}", font=self.f, fill=DIM)
+            y += 26
+        d.rectangle([0, 0, W, TOP - 6], fill=(12, 13, 16))
+        d.text((20, 8), self.caption[0], font=self.f_big, fill=TEXT)
+        if len(self.caption) > 1:
+            d.text((20, 42), self.caption[1][:150], font=self.f, fill=DIM)
+        d.text((20, H - 28), "Built from Vulcan's flags only; the 3D replay and the flag list on the site have the details.",
+               font=self.f_small, fill=DIM)
+        return img
+
+    def frame(self, i: int, n: int) -> Image.Image:
+        img = self.base.copy()
+        d = ImageDraw.Draw(img)
+        now = self.t0 + self.span * i / max(1, n - 1)
+        x0, y0, x1, y1 = self.area
+        latest = None
+        for f in self.flags:
+            if f["t"] > now:
+                break
+            row = self.rows.index(f.get("check", "?")) if f.get("check", "?") in self.rows else None
+            if row is None:
+                continue
+            x, y = self.x_at(f["t"]), self.row_y(row)
+            r = 5 + min(6, (f.get("vl") or 0) / 4)
+            fresh = now - f["t"] < self.span / 20
+            d.ellipse([x - r, y - r, x + r, y + r], fill=ROW_COLORS[row % len(ROW_COLORS)] if fresh else GRID_MAJOR,
+                      outline=ROW_COLORS[row % len(ROW_COLORS)], width=2)
+            latest = f
+        if self.flags:
+            px = self.x_at(now)
+            d.line([(px, y0 - 6), (px, y1)], fill=ME, width=2)
+            shown = sum(1 for f in self.flags if f["t"] <= now)
+            d.text((x1 - 220, TOP + 28), f"t = {(now - self.t0) / 1000:5.1f} s   flags {shown}/{len(self.flags)}",
+                   font=self.f, fill=TEXT)
+        if latest is not None:
+            text = f"{latest.get('check', '?')} VL {latest.get('vl', '?')}  {latest.get('info', '')}"
+            d.text((x0, y1 + 26), text[:95], font=self.f_small, fill=ME)
+        return img
+
+
+def render_timeline(flags: list[dict], checks: dict, caption: list[str], reason: str, out: Path,
+                    ffmpeg: str = "ffmpeg") -> Path:
+    tl = Timeline(flags, checks, caption, reason)
+    n = TIMELINE_SECONDS * FPS
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28",
+           "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", "1", str(out)]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    try:
+        for i in range(n):
+            proc.stdin.write(tl.frame(i, n).tobytes())
+        proc.stdin.close()
+        if proc.wait(timeout=300) != 0:
+            raise RuntimeError(f"ffmpeg failed with {proc.returncode}")
+    except BaseException:
+        proc.kill()
+        raise
+    return out

@@ -45,8 +45,9 @@ archive:
   enabled: true
   backlog-batches: 200
 
-# Motion recording for players at alert or close: seconds kept in memory, 20 samples a second.
-recording-seconds: 30
+# Motion recording for every online player (each case gets a video): seconds kept in memory, 20 samples
+# a second (60 s is about 150 KB per player).
+recording-seconds: 60
 
 # Answer used in stub mode (no decider url).
 stub:

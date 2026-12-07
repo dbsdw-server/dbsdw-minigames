@@ -426,10 +426,16 @@ def main():
     store = Store(Path(os.environ.get("WATCH_DATA", "data")))
     decider = Decider(engines.load(os.environ.get("WATCH_MODEL_DIR")), store)
     import review as reviews
-    from render import render
-    decider.review = reviews.Review(store, decider.scheduler, render)
+    from render import render, render_timeline
+    decider.review = reviews.Review(store, decider.scheduler, render, timeline_fn=render_timeline)
 
     def render_loop():
+        try:
+            n = decider.review.backfill()  # every case has a video, also the ones from before
+            if n:
+                print(f"review: made videos for {n} older cases", file=sys.stderr)
+        except Exception as e:
+            print(f"review: backfill error {e!r}", file=sys.stderr)
         while True:
             try:
                 decider.review.process_new()
