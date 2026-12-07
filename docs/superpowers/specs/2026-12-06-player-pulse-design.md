@@ -301,6 +301,17 @@ Phase 1–2 do not need the decider and can start before the anticheat decider e
 - The pages live on one staff site, **staff.dbsdw.com** (Cheats + Pulse); cheats.dbsdw.com redirects; every site
   account may read Pulse.
 
+## Addendum 2026-12-07: Pulse in Plan
+
+Owner: "Plan neemt data van Pulse door aan Plan over de API, geen webpagina-nesting." Pulse stays the data source
+(Plan is never read); Plan only displays Pulse's values, through Plan's DataExtension API, as its own "Pulse" tab on
+the player and server pages. Approaches weighed: (1) DataExtension tab — chosen; (2) PageExtension, a page of ours
+served inside Plan's web server — rejected by the owner (no nesting), and Plan's React menu cannot list it anyway;
+(3) reading Plan's history into Pulse — not asked for, Plan is not the source. Calls made in the build: values only
+from server 4 (shared Plan database), per-player removal through hidden conditions, short labels only (50-character
+cells), Plan's `player` web group loses `page.player.plugins` so players never see their own risk. Operations in
+`docs/pulse.md`.
+
 ## Still open
 
 - Exam weeks for the calendar (the Flemish school holidays 2026-2027 are in the image).

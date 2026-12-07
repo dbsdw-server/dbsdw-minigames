@@ -109,7 +109,7 @@ class ServerTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.store = app.Store(Path(self.dir.name))
-        decider = app.Decider(engine.FakeEngine(), self.store)
+        self.decider = decider = app.Decider(engine.FakeEngine(), self.store)
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(decider, TOKEN))
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
@@ -129,6 +129,20 @@ class ServerTest(unittest.TestCase):
 
     def test_health_needs_no_token(self):
         self.assertTrue(self.call("/health", token=None)["ok"])
+
+    def test_pulse_plan_routes(self):
+        from pulse_store import PulseStore
+        self.decider.pulse = PulseStore(self.store.root / "pulse.db")
+        self.assertEqual(self.call("/pulse/plan/player?uuid=00000000-0000-0000-0000-000000000009"), {"found": False})
+        self.assertIn("statuses", self.call("/pulse/plan/server"))
+        self.assertEqual(self.call("/pulse/plan/changed?since=0")["players"], [])
+        for bad in ("/pulse/plan/player?uuid=x", "/pulse/plan/changed?since=-1", "/pulse/plan/nope"):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.call(bad)
+            self.assertIn(e.exception.code, (400, 404), bad)
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.call("/pulse/plan/server", token="nope")
+        self.assertEqual(e.exception.code, 401)
 
     def test_wrong_token_is_refused(self):
         with self.assertRaises(urllib.error.HTTPError) as e:

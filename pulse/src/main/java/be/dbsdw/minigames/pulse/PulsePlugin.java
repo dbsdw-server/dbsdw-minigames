@@ -42,6 +42,8 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
     private boolean progress;
     private boolean minigames;
     private String siteUrl;
+    /** The Pulse tab in Plan, or null when Plan is missing or plan.enabled is false. */
+    private PlanLink plan;
     /** Kick reasons seen just before the quit event, so the quit knows it was a kick. */
     private final Map<UUID, String> kicks = new ConcurrentHashMap<>();
 
@@ -84,6 +86,13 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
                 new PulseCommand(this, messages)));
         long flush = Math.max(1, config.getLong("flush-minutes", 5));
         var async = getServer().getAsyncScheduler();
+        if (client != null && config.getBoolean("plan.enabled", true) && pm.isPluginEnabled("Plan")) {
+            plan = PlanPulse.register(this, client);
+            if (plan != null) {
+                long hours = Math.max(1, config.getLong("plan.changed-hours", 3));
+                async.runAtFixedRate(this, t -> plan.refreshChanged(), 5, hours * 60, TimeUnit.MINUTES);
+            }
+        }
         async.runAtFixedRate(this, t -> sessions.flushRunning(), flush, flush, TimeUnit.MINUTES);
         async.runAtFixedRate(this, t -> sessions.retryOutbox(), 1, 2, TimeUnit.MINUTES);
         async.runAtFixedRate(this, t -> sampler.pairUp(), 10, 10, TimeUnit.SECONDS);
@@ -93,7 +102,7 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         getLogger().info("Recording player sessions as '" + sessions.server() + "'"
                 + (client == null ? " in stub mode (no decider url: finished sessions stay in outbox.jsonl)"
                 : " for " + client.describe()) + "; PlaceholderAPI " + papi + ", DbsdwProgress " + progress
-                + ", MinigameCore " + minigames + ".");
+                + ", MinigameCore " + minigames + ", Plan tab " + (plan != null) + ".");
     }
 
     @Override
@@ -117,6 +126,14 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
 
     String siteUrl() {
         return siteUrl;
+    }
+
+    /** Plan shows the player's new values (or none after an opt-out); a no-op without the Plan tab. */
+    void refreshPlan(UUID player, String name, long delaySeconds) {
+        if (plan != null) {
+            getServer().getAsyncScheduler().runDelayed(this, t -> plan.refresh(player, name),
+                    Math.max(1, delaySeconds), TimeUnit.SECONDS);
+        }
     }
 
     void optOut(Player player, boolean out) {
@@ -201,6 +218,7 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         CompletableFuture<Map<String, String>> mg = minigames ? Hooks.Minigames.read(player)
                 : CompletableFuture.completedFuture(Map.of());
         s.finish(now, quit, "kick".equals(quit) ? kick : null);
+        refreshPlan(player.getUniqueId(), player.getName(), 60); // once the finished session has reached the decider
         // The minigame stats come from MinigameCore's database thread; wait for them (at most 3 s), then send.
         mg.completeOnTimeout(Map.of(), 3, TimeUnit.SECONDS).exceptionally(e -> Map.of()).thenAccept(values -> {
             s.snapshotEnd(values);

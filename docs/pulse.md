@@ -13,6 +13,7 @@ Discord. Nothing acts on a player by itself. Spec: `docs/superpowers/specs/2026-
 | Data | `/opt/dbsdw-watch/data/pulse.db` (SQLite, own migrations) |
 | Site | staff.dbsdw.com (cheats.dbsdw.com redirects there, path kept) |
 | Report | every Monday 09:00 for the week before, posted to #pulse (`PULSE_CHANNEL_ID` in `/opt/dbsdw-watch/discord.env`) |
+| Plan | a "Pulse" tab on Plan's player and server pages (plan.dbsdw.com), from server 4 only (`plan.enabled`) |
 
 ## What the plugin records
 
@@ -42,6 +43,30 @@ Other plugins can add counters and moments through `be.dbsdw.minigames.pulse.api
   `/opt/dbsdw-watch/data/pulse-calendar.json` (same format) to add exam weeks; it replaces the default.
 - Welcome-back: a player away 14+ days gets one question at their first move or command after joining; answers are
   labels for the model's accuracy (Inzichten -> "Klopt het model?").
+
+## Plan (plan.dbsdw.com)
+
+DbsdwPulse registers a Plan DataExtension (`PlanPulse.java`, the only class that imports Plan; API
+`com.djrapitops:plan-api` from repo.playeranalytics.net). Plan shows its values in its own "Pulse" plugin tab;
+there is no page of ours inside Plan.
+
+- Player page, tabs Status / Gedrag / Sociaal: rule status and why, the model's risk, stop and stay reason, player
+  type, staff suggestion and check date; sessions, active time, frustration moments, kicks, AFK and alone share,
+  ping, lowest TPS, client; tables of frustration moments, commands, failed commands and play partners.
+- Server page: players today/7 d/30 d, new players, stickiness, active hours, median session, latest weekly report;
+  tables of statuses, players at risk, regulars who stopped, frustration this and last week, the newcomer funnel.
+- Values come from the decider (`GET /pulse/plan/player|server|changed`, `pulse_plan.py`), fetched on Plan's own
+  threads (cached 30 s per player). Decider down: Plan keeps the old values, one warning per 10 minutes.
+- Refresh: Plan's join and periodic server calls, one minute after a quit, right after `/pulse optout|optin`, and
+  every `plan.changed-hours` (3) for players whose values changed without joining (a new model verdict, or the rule
+  status moved on to "Gestopt").
+- Plan cells stop at 50 characters, so the model's long findings stay on staff.dbsdw.com.
+- Removal per player uses hidden conditions (`pulseData`, `pulseVerdict`, `pulseRisk`, `pulseRecent`): Plan's
+  own invalidation removes a value for every player at once, so it is never used. Renaming a provider method
+  changes its storage key in Plan; add `@InvalidateMethod` for the old name when you do.
+- The values are network-wide; servers 4 and 5 share Plan's database, so only server 4 has `plan.enabled: true`.
+- Plan web group `player` has no `page.player.plugins`, so a player who registers on plan.dbsdw.com never sees
+  their own Pulse tab (risk, stop reason). Staff groups (`admin`, `read_all`) see it.
 
 ## Privacy
 

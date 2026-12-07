@@ -100,9 +100,13 @@ final class PulseCommand implements BasicCommand {
         body.addProperty("uuid", player.getUniqueId().toString());
         body.addProperty("name", player.getName());
         body.addProperty("on", out);
-        client.post("pulse/optout", body).whenComplete((r, e) -> player.getScheduler().run(plugin, t ->
-                player.sendMessage(messages.get(player, e != null ? "pulse.optout-failed"
-                        : out ? "pulse.optout-done" : "pulse.optin-done")), null));
+        client.post("pulse/optout", body).whenComplete((r, e) -> {
+            if (e == null) {
+                plugin.refreshPlan(player.getUniqueId(), player.getName(), 1); // removes (or brings back) the Plan tab
+            }
+            player.getScheduler().run(plugin, t -> player.sendMessage(messages.get(player, e != null
+                    ? "pulse.optout-failed" : out ? "pulse.optout-done" : "pulse.optin-done")), null);
+        });
     }
 
     private void card(CommandSender sender, String name) {

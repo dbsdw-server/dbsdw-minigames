@@ -8,7 +8,9 @@ dependencies {
     compileOnly(project(":progress"))
     compileOnly(project(":core"))
     compileOnly(libs.placeholderapi) { isTransitive = false }
+    compileOnly(libs.plan.api) { isTransitive = false }
     testImplementation(project(":lang"))
+    testImplementation(libs.plan.api) { isTransitive = false }
 }
 
 tasks.jar {

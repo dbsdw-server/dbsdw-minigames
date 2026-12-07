@@ -34,6 +34,10 @@ dependencyResolutionManagement {
             forRepository { maven("https://repo.extendedclip.com/releases/") { name = "extendedclip" } }
             filter { includeGroup("me.clip") }
         }
+        exclusiveContent {
+            forRepository { maven("https://repo.playeranalytics.net/releases/") { name = "playeranalytics" } }
+            filter { includeGroup("com.djrapitops") }
+        }
     }
 }
 

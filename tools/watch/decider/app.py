@@ -11,6 +11,8 @@
     POST /pulse/label      DbsdwPulse: the player's answer in the welcome-back dialog
     POST /pulse/optout     DbsdwPulse: /pulse optout (deletes the player's data) or /pulse optin
     GET  /pulse/card?player=name   DbsdwPulse: the short player card for /pulse <player> in game
+    GET  /pulse/plan/player?uuid=, /pulse/plan/server, /pulse/plan/changed?since=ms   DbsdwPulse: values for Plan's
+         "Pulse" tab (see pulse_plan.py)
     GET  /commands?server=survival   staff commands waiting for that server (then cleared)
     GET  /health       no token needed
 
@@ -32,7 +34,7 @@ from urllib.parse import parse_qs, urlparse
 
 import engine as engines
 import prompt
-from pulse_store import PulseError
+from pulse_store import UUID_RE, PulseError
 from scheduler import Busy, Scheduler
 
 MAX_BODY = 4 * 1024 * 1024
@@ -319,6 +321,8 @@ def make_handler(decider: Decider, token: str):
                 card = pulse_stats.card(decider.pulse, int(time.time() * 1000),
                                         (parse_qs(url.query).get("player") or [""])[0])
                 return self._send(200 if card else 404, card or {"error": "unknown player"})
+            if url.path.startswith("/pulse/plan/"):
+                return self._pulse_plan(url.path, parse_qs(url.query))
             if url.path == "/commands":
                 server = (parse_qs(url.query).get("server") or [""])[0]
                 if not SAFE_ID.match(server):
@@ -365,6 +369,25 @@ def make_handler(decider: Decider, token: str):
             except Exception as e:  # the engine failed: the plugin queues and retries
                 print(f"decider: error {e!r}", file=sys.stderr)
                 self._send(503, {"error": "engine failed"})
+
+        def _pulse_plan(self, path: str, q: dict):
+            if decider.pulse is None:
+                return self._send(503, {"error": "no pulse"})
+            import pulse_plan
+            now = int(time.time() * 1000)
+            if path == "/pulse/plan/player":
+                uuid = (q.get("uuid") or [""])[0].lower()
+                if not UUID_RE.match(uuid):
+                    return self._send(400, {"error": "bad uuid"})
+                return self._send(200, pulse_plan.player(decider.pulse, now, uuid))
+            if path == "/pulse/plan/server":
+                return self._send(200, pulse_plan.server(decider.pulse, now))
+            if path == "/pulse/plan/changed":
+                since = (q.get("since") or [""])[0]
+                if not since.isdigit():
+                    return self._send(400, {"error": "bad since"})
+                return self._send(200, pulse_plan.changed(decider.pulse, now, int(since)))
+            self._send(404, {"error": "not found"})
 
         def _pulse(self, body):
             store = decider.pulse

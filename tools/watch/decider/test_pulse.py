@@ -257,6 +257,74 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(pm.Calendar(self.dir / "pulse-calendar.json").at(day_of(NOW)), ["the December exams"])
 
 
+class PlanTest(unittest.TestCase):
+    """The values DbsdwPulse hands to the Plan plugin's "Pulse" tab."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.store = PulseStore(self.dir / "pulse.db", Clock(NOW))
+        rows = []
+        for day in range(13, 33, 2):
+            rows.append(session(day, 1, NOW - day * DAY_MS, counters={"cmd:quests": 2, "cmdfail:hme": 1},
+                                social={uid(2): {"name": "Player2", "near_s": 2400, "msgs": 4}}))
+        last = NOW - 12 * DAY_MS
+        rows.append(session(99, 1, last, minutes=30, moments=[
+            {"t": last + 29 * 60000, "kind": "death_loss", "detail": "lava, 23 items", "last10": True},
+            {"t": last + 30 * 60000, "kind": "rage_quit", "detail": "40 s after death", "last10": True}]))
+        for day in range(1, 20, 3):
+            rows.append(session(200 + day, 2, NOW - day * DAY_MS, brand="fabric"))
+        # Player 3 played last 10.25 days ago: still "active" yesterday, "stopped" (10+ days away) today.
+        for day in range(10, 30, 4):
+            rows.append(session(300 + day, 3, NOW - day * DAY_MS - 6 * 3600_000, minutes=30))
+        self.store.ingest({"server": "survival", "sessions": rows})
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_player_values(self):
+        import pulse_plan as pp
+        v = pp.player(self.store, NOW, uid(1))
+        self.assertTrue(v["found"])
+        self.assertEqual(v["status"], "Gestopt")
+        self.assertEqual(v["frustration_30"], 2)
+        self.assertEqual(v["commands"], [["/quests", 20]])  # 9 sessions in the last 30 days and the last one
+        self.assertEqual(v["failed"], [["/hme", 9]])
+        self.assertEqual(v["friends"][0]["name"], "Player2")
+        self.assertIsNone(v["checked"])  # no model verdict yet
+        self.assertAlmostEqual(v["afk_share"], 10 / 60, places=2)
+        self.assertEqual(pp.player(self.store, NOW, uid(2))["brand"], "fabric")
+        self.assertEqual(pp.player(self.store, NOW, uid(9)), {"found": False})
+        self.store.optout(uid(1), "Player1", True)
+        self.assertEqual(pp.player(self.store, NOW, uid(1)), {"found": False})
+
+    def test_values_fit_plans_cells(self):
+        import pulse_plan as pp
+        self.assertEqual(len(pp.clip("x" * 80)), 50)
+        self.assertEqual(pp.clip("kort"), "kort")
+        for label, _, _ in pp.server(self.store, NOW)["frustration"]:
+            self.assertLessEqual(len(label), 50)
+
+    def test_server_values(self):
+        import pulse_plan as pp
+        v = pp.server(self.store, NOW)
+        self.assertEqual([x[0] for x in v["statuses"]], list(ps.STATUSES.values()))
+        self.assertEqual(len(v["frustration"]), len(ps.FRUSTRATION))
+        self.assertEqual(len(v["funnel"]), len(ps.FUNNEL))
+        self.assertIn("Player1", [x["name"] for x in v["churn"]])
+        self.assertIsNone(v["report_week"])
+
+    def test_changed_lists_new_verdicts_and_status_moves(self):
+        import pulse_plan as pp
+        names = [x["name"] for x in pp.changed(self.store, NOW, NOW - DAY_MS)["players"]]
+        self.assertEqual(names, ["Player3"])
+        model = pm.PulseModel(self.store, Scheduler(engines.FakeEngine(), idle=lambda: 100.0), "fake-rules", self.dir,
+                              clock=Clock(NOW))
+        model.batch()
+        names = [x["name"] for x in pp.changed(self.store, NOW + 1, NOW - 3600_000)["players"]]
+        self.assertIn("Player1", names)
+        self.assertIsNotNone(pp.player(self.store, NOW, uid(1))["checked"])
+
+
 class ReportTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())

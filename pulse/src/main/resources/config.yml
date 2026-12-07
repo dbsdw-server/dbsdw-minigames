@@ -26,6 +26,13 @@ near-blocks: 32
 # Players never recorded: the test and paintball bots. A trailing * matches every name that starts with it.
 ignore-players: ["PaintBot*", "Swarm*", "CheatBot*"]
 
+# The "Pulse" tab on Plan's player and server pages (plan.dbsdw.com), when Plan runs on this server. The values are
+# network-wide, so only one server of a shared Plan database should show them: on for survival, off for minigames.
+plan:
+  enabled: true
+  # How often players whose values changed without joining (a new model verdict, now "Gestopt") are refreshed.
+  changed-hours: 3
+
 # Ask players who come back after 14+ days why they were away (one click, skippable).
 welcome-back: true
 
