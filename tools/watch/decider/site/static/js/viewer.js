@@ -368,24 +368,60 @@ export function mountReplay(host, data, opts = {}) {
   function placeLabels() {
     if (!layers.labels) return;
     const w = canvasHost.clientWidth, hgt = canvasHost.clientHeight;
+    const shown = []; // [el, x, y] in screen pixels; stacked afterwards so tags never sit on top of each other
     const place = (el, v) => {
       const p = v.clone().project(camera);
       const on = p.z < 1 && p.x > -1.1 && p.x < 1.1 && p.y > -1.1 && p.y < 1.1;
       el.hidden = !on;
-      if (on) el.style.transform = `translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * hgt}px) translate(-50%, -100%)`;
+      if (on) shown.push([el, ((p.x + 1) / 2) * w, ((1 - p.y) / 2) * hgt]);
     };
-    nameTag.style.left = nameTag.style.top = "0";
     if (cam !== "eyes") place(nameTag, player.group.position.clone().add(new THREE.Vector3(0, 2.25, 0))); else nameTag.hidden = true;
+    // all flags of this moment in one tag: one line per check (newest VL, how many fired), at the newest flag
+    const byCheck = new Map();
+    let at = -1;
     flagObjs.forEach((o, k) => {
-      const d = current - (o.e.t - t0), t = flagTags[k];
-      if (d >= -50 && d < 1500 && layers.flags) { t.style.left = t.style.top = "0"; place(t, o.ring.position.clone().add(new THREE.Vector3(0, 2.7 + (k % 3) * 0.35, 0))); }
-      else t.hidden = true;
+      flagTags[k].hidden = true;
+      const d = current - (o.e.t - t0);
+      if (!(d >= -50 && d < 1500 && layers.flags)) return;
+      const prev = byCheck.get(o.e.check);
+      byCheck.delete(o.e.check);
+      byCheck.set(o.e.check, { n: (prev ? prev.n : 0) + 1, vl: Math.max(prev ? prev.vl : 0, o.e.vl ?? 0), combat: categoryOf(o.e.check, o.e.category) === "combat" });
+      at = k;
     });
+    if (at >= 0) {
+      const lines = [...byCheck].reverse();
+      const t = flagTags[at];
+      t.replaceChildren(...lines.slice(0, 3).map(([check, { n, vl }]) => h("div", {}, `${check} · VL ${vl || "?"}${n > 1 ? ` (${n}×)` : ""}`)),
+        ...(lines.length > 3 ? [h("div", { class: "more" }, `+${lines.length - 3} meer`)] : []));
+      t.className = "tag flag " + (lines.some(([, v]) => v.combat) ? "combat" : "movement");
+      place(t, flagObjs[at].ring.position.clone().add(new THREE.Vector3(0, 2.7, 0)));
+    }
+    let sb = -1;
     setbackObjs.forEach((o, k) => {
-      const d = current - (o.e.t - t0), t = sbTags[k];
-      if (d >= -200 && d < 2500 && layers.setbacks) { t.style.left = t.style.top = "0"; place(t, P(...o.e.to).add(new THREE.Vector3(0, 2.1, 0))); }
-      else t.hidden = true;
+      sbTags[k].hidden = true;
+      const d = current - (o.e.t - t0);
+      if (d >= -200 && d < 2500 && layers.setbacks) sb = k;
     });
+    if (sb >= 0) place(sbTags[sb], P(...setbackObjs[sb].e.to).add(new THREE.Vector3(0, 2.1, 0)));
+    // push overlapping tags upwards, bottom one first
+    shown.sort((a, b) => b[2] - a[2]);
+    const placed = [];
+    for (const s of shown) {
+      const [el, x] = s;
+      const tw = el.offsetWidth || 120, th = (el.offsetHeight || 22) + 3;
+      let y = s[2];
+      for (let moved = true; moved;) {
+        moved = false;
+        for (const q of placed) {
+          if (Math.abs(q.x - x) < (q.w + tw) / 2 && y > q.y - th && y < q.y + q.h) { y = q.y - th; moved = true; }
+        }
+      }
+      const minY = th + 52; // keep clear of the camera bar
+      if (y < minY) y = Math.max(minY, ...placed.filter((q) => Math.abs(q.x - x) < (q.w + tw) / 2).map((q) => q.y + th));
+      placed.push({ x, y, w: tw, h: th });
+      el.style.left = el.style.top = "0";
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    }
   }
 
   // ------------------------------------------------------------------ timeline lanes
@@ -540,6 +576,7 @@ export function mountReplay(host, data, opts = {}) {
   syncPlay();
   update();
   resize();
+  if (opts.full) setFull(true);
 
   return {
     setActive(on) { active = on; if (on) { resize(); kick(); } else { playing = false; syncPlay(); } },

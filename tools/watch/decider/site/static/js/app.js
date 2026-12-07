@@ -247,6 +247,13 @@ async function casePage(id, threeD) {
     } catch (e) { toast(e.message, true); }
   }
   renderDecision(c);
+  // a ban/unban/release waits for the server (it polls every 15 s): refresh until it is done
+  const pending = (x) => (x.ban && (x.ban.state === "sent" || x.ban.state === "unban_sent")) || (x.hold && x.hold.state === "release_sent");
+  const poll = setInterval(async () => {
+    if (!pending(c) || document.visibilityState !== "visible") return;
+    try { const x = await get(`/api/cases/${id}`); Object.assign(c, x); renderDecision(x); } catch { /* next round */ }
+  }, 5000);
+  cleanup.push(() => clearInterval(poll));
 
   const head = h("header", { class: "case-head" }, avatar(c.player, c.uuid, true),
     h("div", {}, h("h1", {}, c.player),
@@ -277,6 +284,7 @@ async function casePage(id, threeD) {
     const startT = Number(new URLSearchParams(location.search).get("t"));
     const viewer = mountReplay(replayBox, data, {
       start: Number.isFinite(startT) && startT > 0 ? startT * 1000 : null,
+      full: !!threeD,
       onFull: (on) => history.replaceState({}, "", (on ? `/cases/${id}/3d` : `/cases/${id}`) + location.search),
       onShare: (ms) => copy(`${location.origin}/cases/${id}/3d?t=${(ms / 1000).toFixed(1)}`, "Link naar dit moment gekopieerd"),
     });
@@ -312,11 +320,11 @@ function tabSet(items, active) {
 const KIND_NL = { combat: "geen PvP, naar spawn", movement: "geen elytra/pearls", packet: "geen kisten/droppen/pay/sell" };
 function holdLine(hold) {
   if (!hold) return null;
-  const state = { active: "Beperkt", shadow: "Shadow (niet toegepast)", release_sent: "Opheffen wordt uitgevoerd…",
+  const state = { active: "Beperkt", shadow: "Shadow (niet toegepast)", release_sent: "Beperkingen worden opgeheven…",
     released: `Beperkingen opgeheven${hold.release && hold.release.by ? ` door ${hold.release.by}` : ""}`, release_failed: "Opheffen MISLUKT" }[hold.state] || hold.state;
   const box = hold.server && hold.server !== "survival" && hold.trip;
   const what = box ? "uit het spel, in de reviewbox" : [...(hold.kinds || []).map((k) => KIND_NL[k] || k), "geen /tpa"].join(", ");
-  return `${state}: ${what}`;
+  return hold.state === "active" || hold.state === "shadow" ? `${state}: ${what}` : `${state} (${what})`;
 }
 
 // ---------------------------------------------------------------- bans
