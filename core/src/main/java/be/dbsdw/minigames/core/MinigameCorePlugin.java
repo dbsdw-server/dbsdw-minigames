@@ -123,6 +123,9 @@ public final class MinigameCorePlugin extends JavaPlugin {
         getServer().getServicesManager().register(EventHooks.class,
                 new EventHooksImpl(gates, manager, stats, pack, signature, travel, getLogger()), this,
                 ServicePriority.Normal);
+        // DbsdwWatch pulls a player who trips the cheat threshold out of every game until staff review the case.
+        getServer().getServicesManager().register(be.dbsdw.minigames.core.api.ReviewHolds.class, manager, this,
+                ServicePriority.Normal);
         GameNpc npc = new GameNpc(games::game, manager::openModes);
         StatsCommands statsCommands = new StatsCommands(this, stats, games, messages);
         Leaderboards boards = new Leaderboards(this, stats, games, messages);
