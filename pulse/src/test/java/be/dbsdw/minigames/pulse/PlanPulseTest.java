@@ -93,7 +93,8 @@ class PlanPulseTest {
         assertEquals(3_600_000L, plan.active30(KNOWN));
         Table friends = plan.friends(KNOWN);
         assertEquals(1, friends.getRows().size());
-        assertEquals(40 * 60_000L, friends.getRows().get(0)[1]);
+        assertEquals("40 min", friends.getRows().get(0)[1]);
+        assertEquals("1 u 25 min", PlanPulse.duration(85));
         assertEquals("/hme", plan.failedCommands(KNOWN).getRows().get(0)[0]);
         assertEquals(1, calls.get()); // one fetch serves all of the player's providers
     }
