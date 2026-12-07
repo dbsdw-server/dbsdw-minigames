@@ -1,0 +1,12 @@
+name: DbsdwPulse
+version: '${version}'
+main: be.dbsdw.minigames.pulse.PulsePlugin
+api-version: '26.3'
+folia-supported: true
+depend: [DbsdwLang]
+softdepend: [PlaceholderAPI, DbsdwProgress, MinigameCore, DbsdwQuests, DbsdwCollections]
+description: Records what players do (sessions, commands, progress, friends, frustrations) for the staff's player analysis.
+permissions:
+  dbsdw.pulse.staff:
+    description: See a player's Pulse card with /pulse <player> and the plugin status.
+    default: op

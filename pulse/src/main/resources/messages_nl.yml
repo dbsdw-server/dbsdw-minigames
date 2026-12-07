@@ -1,0 +1,35 @@
+# Berichten voor spelers (MiniMessage-formaat), Nederlands.
+# Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
+version: 1
+
+pulse:
+  usage: "<gray>/pulse optout</gray> <dark_gray>-</dark_gray> <gray>zet de anonieme speelstatistieken uit waarmee staff de server beter maakt (en wist die van jou). <white>/pulse optin</white> zet ze weer aan."
+  usage-staff: "<gray>/pulse [naam]</gray> <dark_gray>-</dark_gray> <gray>de Pulse-kaart van een speler · <white>/pulse status</white> · <white>/pulse optout|optin</white>"
+  optout-done: "<#D9C78F>Gedaan.</#D9C78F> <gray>Je speelstatistieken zijn gewist en worden niet meer bijgehouden. <white>/pulse optin</white> zet ze weer aan."
+  optin-done: "<#D9C78F>Bedankt!</#D9C78F> <gray>Je speelstatistieken helpen staff de server beter te maken."
+  optout-failed: "<red>Dat lukte nu niet; probeer het over een minuutje opnieuw."
+  card:
+    head: "<#D9C78F>Pulse · <white><player></white></#D9C78F> <gray>· <status> (<why>)"
+    play: "<gray>Speelde <white><days></white> van de laatste 14 dagen, <white><hours></white> u in 30 dagen · risico volgende week <white><risk></white>"
+    stop: "<gray>Waarom minder of gestopt: <white><reason>"
+    stay: "<gray>Wat ze vasthoudt: <white><reason>"
+    friends: "<gray>Speelt met: <white><friends>"
+    link: "<#7FB6EA><u>Openen op staff.dbsdw.com</u>"
+    unknown: "<gray>Geen Pulse-gegevens over <white><player></white> (nooit gezien, of uitgeschreven)."
+    failed: "<red>De Pulse-kaart kon nu niet geladen worden."
+welcome-back:
+  title: "Welkom terug!"
+  text: "Je was <days> dagen weg. Fijn je weer te zien!\n\nWaarom was je weg? Eén klik helpt ons de server beter te maken. Overslaan mag."
+  thanks: "<#D9C78F>Bedankt!</#D9C78F> <gray>Staff ziet wat spelers zeggen en probeert het op te lossen."
+  skip: "Overslaan"
+  reason:
+    progress_wall: "Niks meer te doen"
+    friends_left: "Mijn vrienden stopten"
+    frustration: "Iets frustrerends"
+    lag_or_technical: "Lag of bugs"
+    false_alarm_kick: "Onterecht gekickt"
+    losing_streak: "Steeds verloren"
+    confused_start: "Snapte niet hoe het werkt"
+    outside_game: "School, examens, vakantie"
+    sanction: "Een ban of mute"
+    other: "Iets anders"

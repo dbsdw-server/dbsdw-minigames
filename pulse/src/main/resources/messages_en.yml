@@ -1,0 +1,35 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 1
+
+pulse:
+  usage: "<gray>/pulse optout</gray> <dark_gray>-</dark_gray> <gray>stop the anonymous play statistics staff use to improve the server (and delete yours). <white>/pulse optin</white> turns them back on."
+  usage-staff: "<gray>/pulse [name]</gray> <dark_gray>-</dark_gray> <gray>a player's Pulse card · <white>/pulse status</white> · <white>/pulse optout|optin</white>"
+  optout-done: "<#D9C78F>Done.</#D9C78F> <gray>Your play statistics are deleted and no longer recorded. <white>/pulse optin</white> turns them back on."
+  optin-done: "<#D9C78F>Thanks!</#D9C78F> <gray>Your play statistics help staff make the server better."
+  optout-failed: "<red>That did not work right now; try again in a minute."
+  card:
+    head: "<#D9C78F>Pulse · <white><player></white></#D9C78F> <gray>· <status> (<why>)"
+    play: "<gray>Played <white><days></white> of the last 14 days, <white><hours></white> h in 30 days · risk next week <white><risk></white>"
+    stop: "<gray>Why less or stopped: <white><reason>"
+    stay: "<gray>What keeps them: <white><reason>"
+    friends: "<gray>Plays with: <white><friends>"
+    link: "<#7FB6EA><u>Open on staff.dbsdw.com</u>"
+    unknown: "<gray>No Pulse data for <white><player></white> (never seen, or opted out)."
+    failed: "<red>The Pulse card could not be loaded right now."
+welcome-back:
+  title: "Welcome back!"
+  text: "You were away for <days> days. Good to see you!\n\nWhat kept you away? One click helps us make the server better. You can skip it."
+  thanks: "<#D9C78F>Thanks!</#D9C78F> <gray>Staff will see what players say and try to fix it."
+  skip: "Skip"
+  reason:
+    progress_wall: "Nothing left to do"
+    friends_left: "My friends stopped"
+    frustration: "Something frustrating"
+    lag_or_technical: "Lag or bugs"
+    false_alarm_kick: "Kicked unfairly"
+    losing_streak: "Kept losing"
+    confused_start: "Didn't get how it works"
+    outside_game: "School, exams, holidays"
+    sanction: "A ban or mute"
+    other: "Something else"

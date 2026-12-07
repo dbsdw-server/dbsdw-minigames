@@ -1,0 +1,39 @@
+# DbsdwPulse: records what players do on this server for the staff's player analysis (staff.dbsdw.com, Pulse).
+# It never changes the game. No chat or private message text is recorded, only counts and partners.
+
+# The server name sent with every session: survival or minigames.
+server: survival
+
+decider:
+  # The decider container (the same one as DbsdwWatch), e.g. http://dbsdw-watch:8765/.
+  # Empty = stub mode: finished sessions are only written to plugins/DbsdwPulse/outbox.jsonl.
+  url: ""
+  # The same token as DbsdwWatch (decider.token there). Keep it out of git.
+  token: ""
+
+# Where /pulse <player> links to.
+site-url: https://staff.dbsdw.com
+
+# Running sessions are uploaded this often; finished sessions go at once (or wait in the outbox).
+flush-minutes: 5
+outbox-max: 2000
+
+# No movement, turning, chat, command or menu for this long = AFK.
+afk-minutes: 3
+# Players within this many blocks of each other count as playing together.
+near-blocks: 32
+
+# Ask players who come back after 14+ days why they were away (one click, skippable).
+welcome-back: true
+
+# Commands whose first word is kept as well (only plain words), e.g. "/quests daily" -> cmd:quests daily.
+subcommands: [quests, collections, tips, tutorial, profile, bazaar, shop, museum, party, queue, room, paintball, warp, kit]
+# Commands never recorded (password-like commands such as /login and /register are never recorded anyway).
+ignore-commands: []
+
+# Values read at join and at quit through PlaceholderAPI (when installed). The difference shows what happened in a
+# session; the analysis uses quests_claimed and collections_discovered by these names.
+snapshots:
+  quests_claimed: "%dbsdwquests_claimed%"
+  collections_discovered: "%dbsdwcollections_discovered%"
+  balance: "%vault_eco_balance%"

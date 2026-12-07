@@ -86,6 +86,10 @@ public final class MinigameCorePlugin extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new ArrivalListener(verifier, messages, getLogger(), pack), this);
         stats = StatsStore.open(getDataFolder().toPath().resolve("stats.db"), getLogger());
+        if (stats != null) {
+            // Read-only use by other plugins, e.g. DbsdwPulse's wins and losses per session.
+            getServer().getServicesManager().register(StatsStore.class, stats, this, ServicePriority.Normal);
+        }
 
         ArenaStore store = new ArenaStore(getDataFolder().toPath().resolve("arenas"), getLogger());
         List<ArenaDefinition> arenas;
