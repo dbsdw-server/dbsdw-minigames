@@ -114,8 +114,10 @@ MIGRATIONS: list[str] = [
 
 
 class Database:
-    def __init__(self, path: Path | str):
+    def __init__(self, path: Path | str, migrations: list[str] | None = None):
+        """``migrations`` defaults to the site schema; another file (pulse.db) passes its own list."""
         self.path = str(path)
+        self.migrations = MIGRATIONS if migrations is None else migrations
         self._local = threading.local()
         self.write_lock = threading.RLock()
         self._migrate()
@@ -157,7 +159,7 @@ class Database:
         with self.write_lock:
             c = self.conn()
             version = c.execute("PRAGMA user_version").fetchone()[0]
-            for i, script in enumerate(MIGRATIONS[version:], start=version + 1):
+            for i, script in enumerate(self.migrations[version:], start=version + 1):
                 c.executescript("BEGIN;" + script + f";PRAGMA user_version={i};COMMIT;")
 
     def meta(self, key: str) -> str | None:

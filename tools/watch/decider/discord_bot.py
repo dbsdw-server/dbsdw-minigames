@@ -6,7 +6,8 @@ Settings (environment):
     DISCORD_CHANNEL_ID      the staff-only review channel
     DISCORD_STAFF_ROLE_ID   optional: only members with this role may press buttons
     DISCORD_PING            optional: mentions put on every new case, e.g. "<@123> <@456>"
-    WATCH_SITE_URL          optional: cheats.dbsdw.com; posts get a "3D replay" link button to the case page
+    WATCH_SITE_URL          optional: staff.dbsdw.com; posts get a "3D replay" link button to the case page
+    PULSE_CHANNEL_ID        optional: the staff channel #pulse for the weekly player report (pulse_report.py)
 The staff list (data/staff.json: {"<discord user id>": "<minecraft name>"}) decides who may act and in whose
 name a ban runs; a press by anyone else does nothing and is logged.
 """
@@ -54,10 +55,11 @@ def buttons(case_id: str, closed: bool) -> discord.ui.View:
 
 
 class ReviewBot(discord.Client):
-    def __init__(self, review: reviews.Review, store, channel_id: int, role_id: int | None):
+    def __init__(self, review: reviews.Review, store, channel_id: int, role_id: int | None, pulse=None):
         super().__init__(intents=discord.Intents.default())
         self.review, self.store = review, store
         self.channel_id, self.role_id = channel_id, role_id
+        self.pulse = pulse  # pulse_report.Reporter or None
 
     async def setup_hook(self):
         self.loop.create_task(self.poll())
@@ -71,6 +73,7 @@ class ReviewBot(discord.Client):
                     await channel.send(notice["text"], allowed_mentions=discord.AllowedMentions.none())
                 await self.post_new(channel)
                 await self.refresh(channel)
+                await self.post_pulse()
             except Exception as e:
                 print(f"bot: poll error {e!r}", file=sys.stderr)
             await asyncio.sleep(15)
@@ -107,6 +110,30 @@ class ReviewBot(discord.Client):
                 case["needs_update"] = False
                 case["site_link"] = bool(SITE_URL)
                 self.store.save_case(case_id, case)
+
+    async def post_pulse(self):
+        """Posts weekly Pulse reports that are not posted yet to #pulse (PULSE_CHANNEL_ID)."""
+        import pulse_report
+        target = pulse_report.channel_id()
+        if self.pulse is None or target is None:
+            return
+        pending = self.pulse.pending()
+        if not pending:
+            return
+        channel = self.get_channel(target) or await self.fetch_channel(target)
+        for rep in pending:
+            parts = pulse_report.text_parts(rep["data"])
+            e = discord.Embed(title=parts["title"], description=parts["description"], color=0x5B8C5A)
+            for name, value in parts["fields"]:
+                e.add_field(name=name, value=value or "-", inline=False)
+            e.set_footer(text="DbsdwPulse · cijfers van de plugin, redenen van het lokale model · niets gebeurt automatisch")
+            view = None
+            if SITE_URL:
+                view = discord.ui.View(timeout=None)
+                view.add_item(discord.ui.Button(label="Open Pulse", style=discord.ButtonStyle.link,
+                                                url=f"{SITE_URL}/pulse/reports/{rep['week']}", emoji="📈"))
+            msg = await channel.send(embed=e, view=view, allowed_mentions=discord.AllowedMentions.none())
+            self.pulse.mark_posted(rep["id"], msg.id)
 
     def allowed(self, member) -> bool:
         if self.role_id is None:
@@ -157,11 +184,11 @@ class ReviewBot(discord.Client):
             await msg.edit(embed=make_embed(case), view=buttons(case_id, True))
 
 
-def start(review: reviews.Review, store) -> threading.Thread:
+def start(review: reviews.Review, store, pulse=None) -> threading.Thread:
     token = Path(os.environ["DISCORD_TOKEN_FILE"]).read_text(encoding="utf-8").strip()
     channel = int(os.environ["DISCORD_CHANNEL_ID"])
     role = int(os.environ["DISCORD_STAFF_ROLE_ID"]) if os.environ.get("DISCORD_STAFF_ROLE_ID") else None
-    bot = ReviewBot(review, store, channel, role)
+    bot = ReviewBot(review, store, channel, role, pulse)
 
     def run():
         try:

@@ -5,7 +5,12 @@
     POST /escalate     an escalated case (checkpoint, answer, recording) -> stored for the renderer and bot
     POST /commands/result   the plugin ran a command (e.g. a ban): {"id", "case", "ok", "detail"}
     POST /flags        a batch of raw Vulcan flags for the archive behind cheats.dbsdw.com
-    POST /site/users   account admin for cheats.dbsdw.com (/watch site ...)
+    POST /site/users   account admin for staff.dbsdw.com (/watch site ...)
+    POST /pulse/sessions   DbsdwPulse: a batch of player sessions (see pulse_store.py)
+    POST /pulse/join       DbsdwPulse: a player joined: welcome-back dialog due? opted out?
+    POST /pulse/label      DbsdwPulse: the player's answer in the welcome-back dialog
+    POST /pulse/optout     DbsdwPulse: /pulse optout (deletes the player's data) or /pulse optin
+    GET  /pulse/card?player=name   DbsdwPulse: the short player card for /pulse <player> in game
     GET  /commands?server=survival   staff commands waiting for that server (then cleared)
     GET  /health       no token needed
 
@@ -27,6 +32,7 @@ from urllib.parse import parse_qs, urlparse
 
 import engine as engines
 import prompt
+from pulse_store import PulseError
 from scheduler import Busy, Scheduler
 
 MAX_BODY = 4 * 1024 * 1024
@@ -130,6 +136,7 @@ class Decider:
         self.review = None  # set by main(): review.Review
         self.archive = None  # set by main(): archive.Archive
         self.accounts = None  # set by main(): accounts.Accounts
+        self.pulse = None  # set by main(): pulse_store.PulseStore
 
     def _cpu_notice(self, kind: str, info: dict) -> None:
         if kind == "busy":
@@ -305,6 +312,13 @@ def make_handler(decider: Decider, token: str):
                                         "waiting": decider.scheduler.waiting()})
             if not self._authorised():
                 return
+            if url.path == "/pulse/card":
+                if decider.pulse is None:
+                    return self._send(503, {"error": "no pulse"})
+                import pulse_stats
+                card = pulse_stats.card(decider.pulse, int(time.time() * 1000),
+                                        (parse_qs(url.query).get("player") or [""])[0])
+                return self._send(200 if card else 404, card or {"error": "unknown player"})
             if url.path == "/commands":
                 server = (parse_qs(url.query).get("server") or [""])[0]
                 if not SAFE_ID.match(server):
@@ -335,6 +349,8 @@ def make_handler(decider: Decider, token: str):
                         return self._send(200, decider.accounts.command(body))
                     except acc.AccountError as e:
                         return self._send(400, {"error": str(e)})
+                if self.path.startswith("/pulse/"):
+                    return self._pulse(body)
                 if self.path == "/commands/result":
                     decider.store.append("command-results.jsonl", body)
                     case = decider.review.command_result(body) if decider.review else None
@@ -342,13 +358,42 @@ def make_handler(decider: Decider, token: str):
                 self._send(404, {"error": "not found"})
             except Busy as e:
                 self._send(429, {"error": str(e)})
+            except PulseError as e:
+                self._send(422, {"error": str(e)})
             except (ValueError, KeyError, TypeError) as e:
                 self._send(400, {"error": str(e)})
             except Exception as e:  # the engine failed: the plugin queues and retries
                 print(f"decider: error {e!r}", file=sys.stderr)
                 self._send(503, {"error": "engine failed"})
 
+        def _pulse(self, body):
+            store = decider.pulse
+            if store is None:
+                return self._send(503, {"error": "no pulse"})
+            if self.path == "/pulse/sessions":
+                return self._send(200, store.ingest(body))
+            if self.path == "/pulse/join":
+                return self._send(200, store.join(body))
+            if self.path == "/pulse/label":
+                lid = store.label(str(body.get("uuid", "")), str(body.get("value", "")), "welcome_back")
+                return self._send(200, {"label": lid})
+            if self.path == "/pulse/optout":
+                return self._send(200, store.optout(str(body.get("uuid", "")), body.get("name"), bool(body.get("on"))))
+            self._send(404, {"error": "not found"})
+
     return Handler
+
+
+def start_pulse(store: Store, decider: Decider) -> None:
+    """DbsdwPulse: player sessions in pulse.db, the nightly model batch and the weekly report."""
+    import pulse_model
+    import pulse_report
+    from pulse_store import PulseStore
+    decider.pulse = PulseStore(store.root / "pulse.db")
+    decider.pulse_report = pulse_report.Reporter(decider.pulse)
+    decider.pulse_model = pulse_model.PulseModel(decider.pulse, decider.scheduler, decider.engine.name, store.root,
+                                                 decider.pulse_report)
+    decider.pulse_model.start()
 
 
 def start_site(store: Store, decider: Decider) -> None:
@@ -358,7 +403,7 @@ def start_site(store: Store, decider: Decider) -> None:
     from db import Database
     db = Database(store.root / "site.db")
     decider.archive = arch.Archive(db)
-    decider.accounts = acc.Accounts(db, os.environ.get("WATCH_SITE_URL", "https://cheats.dbsdw.com"))
+    decider.accounts = acc.Accounts(db, os.environ.get("WATCH_SITE_URL", "https://staff.dbsdw.com"))
     try:
         n = decider.archive.import_cases(store)
         if n:
@@ -369,7 +414,9 @@ def start_site(store: Store, decider: Decider) -> None:
     if port:
         import web
         web.start(web.Site(store, decider.archive, decider.accounts, decider.review,
-                           insecure=os.environ.get("WATCH_SITE_INSECURE") == "1"), port)
+                           insecure=os.environ.get("WATCH_SITE_INSECURE") == "1",
+                           pulse=getattr(decider, "pulse", None), pulse_model=getattr(decider, "pulse_model", None),
+                           pulse_report=getattr(decider, "pulse_report", None)), port)
 
 
 def main():
@@ -391,10 +438,11 @@ def main():
             time.sleep(10)
 
     threading.Thread(target=render_loop, name="render", daemon=True).start()
+    start_pulse(store, decider)
     start_site(store, decider)
     if os.environ.get("DISCORD_TOKEN_FILE") and Path(os.environ["DISCORD_TOKEN_FILE"]).is_file():
         import discord_bot
-        discord_bot.start(decider.review, store)
+        discord_bot.start(decider.review, store, decider.pulse_report)
     else:
         print("decider: no Discord token, the review bot is off (clips stay in data/cases)", file=sys.stderr)
     port = int(os.environ.get("WATCH_PORT", "8765"))

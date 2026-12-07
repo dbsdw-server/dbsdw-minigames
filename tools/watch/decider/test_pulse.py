@@ -1,0 +1,289 @@
+"""Tests for DbsdwPulse in the container: ingest, numbers, model job and weekly report."""
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import unittest
+import uuid as uuidlib
+from datetime import datetime
+from pathlib import Path
+
+import engine as engines
+import pulse_model as pm
+import pulse_report as pr
+import pulse_stats as ps
+from pulse_store import DAY_MS, LOCAL, PulseError, PulseStore, day_of
+from scheduler import Scheduler
+
+# Wednesday 2026-12-09 12:00 local
+NOW = int(datetime(2026, 12, 9, 12, 0, tzinfo=LOCAL).timestamp() * 1000)
+
+
+def uid(n: int) -> str:
+    return str(uuidlib.UUID(int=n))
+
+
+class Clock:
+    def __init__(self, t=NOW):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+def session(n, player, start, minutes=60, final=True, server="survival", **extra):
+    s = {"id": f"s{n}", "uuid": uid(player), "name": f"Player{player}", "server": server, "start": start,
+         "end": start + minutes * 60000 if final else None, "final": final, "quit": "quit" if final else None,
+         "active_s": minutes * 50, "afk_s": minutes * 10, "alone_s": 0, "ping_avg": 40, "ping_max": 90, "tps_min": 19.8,
+         "counters": {"cmd:quests": 2, "stat:walk_cm": 100000 * minutes}, "moments": [], "social": {}, "snapshots": {}}
+    s.update(extra)
+    if s["end"] is not None and s["end"] > NOW:
+        s["end"] = NOW  # a session that would end in the future ends now
+    return s
+
+
+class StoreTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.clock = Clock()
+        self.store = PulseStore(self.dir / "pulse.db", self.clock)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_partial_uploads_merge_and_a_final_session_is_frozen(self):
+        start = NOW - 3600_000
+        a = session(1, 1, start, final=False, counters={"cmd:quests": 1, "death": 1})
+        self.assertEqual(self.store.ingest({"server": "survival", "sessions": [a]})["stored"], 1)
+        b = session(1, 1, start, final=True, counters={"cmd:quests": 3, "cmd:home": 2, "death": 1})
+        self.store.ingest({"server": "survival", "sessions": [b]})
+        rows = {r["key"]: r["value"] for r in self.store.db.query("SELECT key, value FROM counters WHERE session = 's1'")}
+        self.assertEqual(rows, {"cmd:quests": 3, "cmd:home": 2, "death": 1})
+        late = session(1, 1, start, final=True, counters={"cmd:quests": 99})
+        self.store.ingest({"server": "survival", "sessions": [late]})
+        self.assertEqual(self.store.db.one("SELECT value FROM counters WHERE session='s1' AND key='cmd:quests'")["value"], 3)
+        firsts = {r["key"] for r in self.store.db.query("SELECT key FROM firsts")}
+        self.assertIn("cmd:home", firsts)
+        self.assertIn("server:survival", firsts)
+
+    def test_bad_sessions_are_skipped_and_named(self):
+        bad = session(2, 2, NOW - 1000)
+        bad["uuid"] = "nope"
+        out = self.store.ingest({"server": "survival", "sessions": [bad, session(3, 3, NOW - 5000)]})
+        self.assertEqual(out["stored"], 1)
+        self.assertEqual(out["skipped"][0]["error"], "bad uuid")
+        with self.assertRaises(PulseError):
+            self.store.ingest({"server": "Survival!", "sessions": []})
+
+    def test_another_players_session_id_cannot_be_overwritten(self):
+        self.store.ingest({"server": "survival", "sessions": [session(1, 1, NOW - 9000, final=False)]})
+        self.store.ingest({"server": "survival", "sessions": [session(1, 2, NOW - 9000, final=False, counters={"x:y": 5})]})
+        self.assertEqual(self.store.db.one("SELECT uuid FROM sessions WHERE id='s1'")["uuid"], uid(1))
+        self.assertIsNone(self.store.db.one("SELECT 1 FROM counters WHERE key='x:y'"))
+
+    def test_welcome_back_once_per_break(self):
+        self.store.ingest({"server": "survival", "sessions": [session(1, 1, NOW - 20 * DAY_MS)]})
+        first = self.store.join({"uuid": uid(1)})
+        self.assertTrue(first["welcome_back"])
+        self.assertEqual(first["away_days"], 19)
+        self.assertFalse(self.store.join({"uuid": uid(1)})["welcome_back"])
+        self.assertEqual(self.store.label(uid(1), "outside_game", "welcome_back") > 0, True)
+        with self.assertRaises(PulseError):
+            self.store.label(uid(1), "made_up", "welcome_back")
+        self.store.ingest({"server": "survival", "sessions": [session(2, 1, NOW - 2 * DAY_MS)]})
+        self.assertFalse(self.store.join({"uuid": uid(1)})["welcome_back"])
+
+    def test_optout_deletes_everything_and_refuses_new_data(self):
+        friend = session(2, 2, NOW - 7200_000, social={uid(1): {"name": "Player1", "near_s": 600, "msgs": 2}})
+        self.store.ingest({"server": "survival", "sessions": [session(1, 1, NOW - 7200_000), friend]})
+        self.store.optout(uid(1), "Player1", True)
+        self.assertEqual(self.store.db.one("SELECT COUNT(*) AS n FROM sessions WHERE uuid = ?", (uid(1),))["n"], 0)
+        self.assertEqual(self.store.db.one("SELECT COUNT(*) AS n FROM social WHERE partner = ?", (uid(1),))["n"], 0)
+        out = self.store.ingest({"server": "survival", "sessions": [session(3, 1, NOW - 100_000)]})
+        self.assertEqual(out["optout"], 1)
+        self.assertTrue(self.store.join({"uuid": uid(1)})["optout"])
+        self.store.optout(uid(1), "Player1", False)
+        self.assertEqual(self.store.ingest({"server": "survival", "sessions": [session(4, 1, NOW - 100_000)]})["stored"], 1)
+
+    def test_purge_drops_old_sessions_then_old_players(self):
+        self.store.ingest({"server": "survival", "sessions": [session(1, 1, NOW - 95 * DAY_MS)]})
+        self.store.ingest({"server": "survival", "sessions": [session(2, 2, NOW - DAY_MS)]})
+        self.assertEqual(self.store.purge()["sessions"], 1)
+        self.assertIsNotNone(self.store.find_player("Player1"))
+        self.clock.t = NOW + 400 * DAY_MS
+        self.assertEqual(self.store.purge()["players"], 2)
+
+
+class StatsTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.store = PulseStore(self.dir / "pulse.db", Clock(NOW + 10 * DAY_MS))
+        # Player 1: plays daily for 40 days. Player 2: regular, stops 12 days ago. Player 3: new, 2 days.
+        # Players 10-29: joined 60-40 days ago; the even ones used collections in week 1 and stayed.
+        rows, n = [], 0
+        for day in range(40):
+            n += 1
+            rows.append(session(n, 1, NOW - day * DAY_MS - 3 * 3600_000))
+        for day in range(12, 40, 2):
+            n += 1
+            rows.append(session(n, 2, NOW - day * DAY_MS))
+        for day in (0, 1):
+            n += 1
+            rows.append(session(n, 3, NOW - day * DAY_MS, minutes=8, counters={"cmdfail:unknown:spawn": 3}))
+        for p in range(10, 30):
+            first = NOW - (40 + p) * DAY_MS
+            n += 1
+            extra = {"counters": {"cmd:collections": 1}} if p % 2 == 0 else {}
+            rows.append(session(n, p, first, **extra))
+            if p % 2 == 0:
+                for later in (2, 10, 30, 31):
+                    n += 1
+                    rows.append(session(n, p, first + later * DAY_MS))
+        self.store.clock = Clock(NOW)
+        for i in range(0, len(rows), 50):
+            out = self.store.ingest({"server": "survival", "sessions": rows[i:i + 50]})
+            self.assertEqual(out["skipped"], [])
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_status_rules(self):
+        d = ps.Data(self.store, NOW, 90)
+        self.assertEqual(d.status(uid(1))[0], "active")
+        self.assertEqual(d.status(uid(2))[0], "stopped")
+        self.assertEqual(d.status(uid(3))[0], "new")
+
+    def test_status_cooling_and_back(self):
+        today = day_of(NOW)
+        cooling = {ps.add_days(today, -x) for x in (3, 15, 16, 17, 18, 20, 22)}
+        self.assertEqual(ps.status_of(NOW - 60 * DAY_MS, cooling, NOW - 3 * DAY_MS, NOW)[0], "cooling_off")
+        back = {ps.add_days(today, -x) for x in (1, 30, 31)}
+        self.assertEqual(ps.status_of(NOW - 60 * DAY_MS, back, NOW - DAY_MS, NOW)[0], "back_after_break")
+
+    def test_overview_and_features(self):
+        ov = ps.overview(self.store, NOW)
+        self.assertEqual(ov["today"], 2)  # players 1 and 3
+        self.assertEqual(ov["new_week"], 1)
+        self.assertEqual(len(ov["series"]), 30)
+        self.assertEqual(len(ov["hours"]), 7 * 24)
+        f = ps.features(self.store, NOW, 14)
+        self.assertEqual(dict(f["failed"])["unknown:spawn"], 1)
+        self.assertEqual(next(x for x in f["features"] if x["label"] == "Quests")["users"], 2)
+
+    def test_predictors_find_collections(self):
+        pr_ = ps.predictors(self.store, NOW)
+        self.assertTrue(pr_["enough"])
+        top = pr_["rows"][0]
+        self.assertEqual(top["key"], "cmd:collections")
+        self.assertEqual(top["did_rate"], 1.0)
+        self.assertLess(top["not_rate"], 0.1)  # only player 1 stayed without it
+
+    def test_funnel_and_cohorts(self):
+        fun = ps.funnel(self.store, NOW, 120)
+        self.assertEqual(fun["steps"][0]["passed"], fun["newcomers"])
+        self.assertEqual(fun["steps"][6]["passed"], 12)  # 3rd session: the 10 even players plus players 1 and 2
+        coh = ps.cohorts(self.store, NOW, 12)
+        self.assertTrue(any(c["w1"]["eligible"] for c in coh))
+
+    def test_churn_lists_the_regular_who_stopped(self):
+        names = [x["name"] for x in ps.churn(self.store, NOW)]
+        self.assertIn("Player2", names)
+        self.assertNotIn("Player1", names)
+
+    def test_player_and_card(self):
+        p = ps.player(self.store, NOW, uid(1))
+        self.assertEqual(p["status"], "active")
+        self.assertEqual(len(p["per_day"]), 30)
+        c = ps.card(self.store, NOW, "player1")
+        self.assertEqual(c["name"], "Player1")
+        self.assertIsNone(ps.card(self.store, NOW, "nobody"))
+
+
+class ModelTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.store = PulseStore(self.dir / "pulse.db", Clock(NOW))
+        rows = []
+        for day in range(20, 40, 2):
+            rows.append(session(day, 1, NOW - day * DAY_MS,
+                                social={uid(2): {"name": "Player2", "near_s": 2400, "msgs": 4}}))
+        last = NOW - 12 * DAY_MS
+        rows.append(session(99, 1, last, minutes=30, quit="quit", moments=[
+            {"t": last + 29 * 60000, "kind": "death_loss", "detail": "lava, 23 items", "last10": True},
+            {"t": last + 30 * 60000, "kind": "rage_quit", "detail": "40 s after death", "last10": True}]))
+        for day in range(25, 45, 2):
+            rows.append(session(200 + day, 2, NOW - day * DAY_MS))
+        self.store.ingest({"server": "survival", "sessions": rows})
+        self.sched = Scheduler(engines.FakeEngine(), idle=lambda: 100.0)
+        self.model = pm.PulseModel(self.store, self.sched, "fake-rules", self.dir, clock=Clock(NOW))
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_findings_explain_the_stop(self):
+        d = ps.Data(self.store, NOW, 60)
+        facts = pm.player_facts(self.store, d, uid(1), NOW)
+        lines, rule = pm.findings(facts)
+        self.assertEqual(facts["status"], "stopped")
+        self.assertTrue(any("bad moment" in x for x in lines))
+        self.assertTrue(any("main partner Player2 stopped" in x for x in lines), lines)
+        self.assertGreaterEqual(rule["stop_reason"]["frustration"], 0.5)
+        self.assertGreaterEqual(rule["stop_reason"]["friends_left"], 0.5)
+        self.assertLessEqual(len(" ".join(pm.state_for(lines)["findings"])), pm.MAX_STATE_CHARS)
+
+    def test_blend_keeps_floors_and_proportions(self):
+        out = pm.blend({"a": 0.6, "b": 0.3, "c": 0.1}, {"c": 0.5})
+        self.assertAlmostEqual(out["c"], 0.5)
+        self.assertAlmostEqual(out["a"] / out["b"], 2.0)
+        self.assertAlmostEqual(sum(out.values()), 1.0)
+        self.assertAlmostEqual(sum(pm.blend({"a": 0.5, "b": 0.5}, {"a": 0.9, "b": 0.9}).values()), 1.0)
+        self.assertEqual(pm.score_value({"0": 0, "1": 0, "2": 0, "3": 0, "4": 1}, 5), 1.0)
+
+    def test_batch_stores_verdicts_and_cadence(self):
+        out = self.model.batch()
+        self.assertEqual(out["done"], 2)
+        v = ps.latest_verdicts(self.store, 0)[uid(1)]
+        self.assertEqual(v["status"], "stopped")
+        self.assertIn("stop_reason", v["answers"])
+        self.assertNotIn("risk_next_week", v["answers"])
+        self.assertEqual(v["top"]["stop_reason"]["choice"] in ("frustration", "friends_left"), True)
+        self.assertIsNotNone(self.store.db.one("SELECT next_check FROM players WHERE uuid = ?", (uid(1),))["next_check"])
+        self.assertEqual(self.model.batch()["due"], 0)  # nothing due again right away
+
+    def test_calendar(self):
+        (self.dir / "pulse-calendar.json").write_text(json.dumps(
+            [{"from": 20261207, "to": 20261218, "label": "the December exams"}]))
+        self.assertEqual(pm.Calendar(self.dir / "pulse-calendar.json").at(day_of(NOW)), ["the December exams"])
+
+
+class ReportTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.store = PulseStore(self.dir / "pulse.db", Clock(NOW))
+        rows = [session(i, 1 + i % 5, NOW - (i % 20) * DAY_MS) for i in range(60)]
+        self.store.ingest({"server": "survival", "sessions": rows})
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_week_bounds_and_text(self):
+        start, end, week = pr.week_bounds(NOW)
+        self.assertEqual(week, "2026-W49")
+        self.assertEqual(end - start, 7 * DAY_MS)
+        rep = pr.Reporter(self.store)
+        self.assertIsNone(rep.maybe_weekly(NOW))  # Wednesday: not report day
+        monday = int(datetime(2026, 12, 14, 9, 30, tzinfo=LOCAL).timestamp() * 1000)
+        r = rep.maybe_weekly(monday)
+        self.assertEqual(r["week"], "2026-W50")
+        self.assertIsNone(rep.maybe_weekly(monday + 3600_000))
+        parts = pr.text_parts(r)
+        self.assertTrue(parts["title"].startswith("📈 Pulse"))
+        self.assertLessEqual(len(parts["title"]) + len(parts["description"]) + sum(len(a) + len(b) for a, b in parts["fields"]), 5800)
+        self.assertEqual(len(rep.pending()), 1)
+        rep.mark_posted(rep.pending()[0]["id"], 123)
+        self.assertEqual(rep.pending(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
