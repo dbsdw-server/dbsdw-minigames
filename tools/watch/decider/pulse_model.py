@@ -127,15 +127,21 @@ def questions_for(status: str) -> dict:
 
 
 # ---------------------------------------------------------------------- findings
-class Calendar:
-    """School holidays and exams from data/pulse-calendar.json: [{"from": 20261221, "to": 20270103, "label": "..."}]."""
+DEFAULT_CALENDAR = Path(__file__).with_name("pulse-calendar.default.json")
 
-    def __init__(self, path: Path):
-        self.path = path
+
+class Calendar:
+    """School holidays and exams: data/pulse-calendar.json when it exists (staff can add exam weeks there without a new
+    image), else the Flemish school holidays shipped with the image (pulse-calendar.default.json).
+    Format: [{"from": 20261221, "to": 20270103, "label": "the Christmas school holidays"}]."""
+
+    def __init__(self, path: Path, fallback: Path = DEFAULT_CALENDAR):
+        self.path, self.fallback = path, fallback
 
     def periods(self) -> list:
         try:
-            rows = json.loads(self.path.read_text(encoding="utf-8"))
+            path = self.path if self.path.exists() else self.fallback
+            rows = json.loads(path.read_text(encoding="utf-8"))
             return [r for r in rows if isinstance(r, dict) and isinstance(r.get("from"), int) and isinstance(r.get("to"), int)]
         except (OSError, ValueError):
             return []
