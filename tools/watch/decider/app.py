@@ -242,7 +242,11 @@ class Decider:
         evidence = target.setdefault("evidence", [])
         evidence.append(ev)
         del evidence[:-200]
-        if isinstance(case.get("hold"), dict) and not target.get("hold"):
+        old_hold = target.get("hold") or {}
+        if isinstance(case.get("hold"), dict) and old_hold.get("state") != "active":
+            # held again after staff lifted the hold: the case shows the new hold
+            if old_hold:
+                target.setdefault("hold_history", []).append(old_hold)
             target["hold"] = dict(case["hold"], state="active" if case["hold"].get("active", True) else "shadow")
         target["needs_update"] = True
         self.store.save_case(case_id, target)

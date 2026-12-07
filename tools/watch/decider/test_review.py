@@ -202,6 +202,20 @@ class ReviewTest(unittest.TestCase):
         self.review.command_result({"id": cmd["id"], "case": cmd["case"], "type": "release", "ok": True})
         self.assertEqual(self.store.load_case("survival-abcd1234-7")["hold"]["state"], "released")
 
+    def test_evidence_with_a_new_hold_after_a_release_shows_it(self):
+        body = case_body()
+        body["hold"] = {"uuid": "u-1", "player": "Speedy", "kinds": ["combat"], "server": "survival", "active": True}
+        self.decider.escalate(body)
+        self.review.release_site("survival-abcd1234-7", "blowiek3008")
+        later = case_body()
+        later["checkpoint"]["id"] = "survival-abcd1234-9"
+        later["follows"] = "survival-abcd1234-7"
+        later["hold"] = {"uuid": "u-1", "player": "Speedy", "kinds": ["movement"], "server": "survival", "active": True}
+        self.decider.escalate(later)
+        case = self.store.load_case("survival-abcd1234-7")
+        self.assertEqual((case["hold"]["state"], case["hold"]["kinds"]), ("active", ["movement"]))
+        self.assertEqual(case["hold_history"][0]["state"], "release_sent")
+
     def test_site_release_without_deciding_and_reminder_after_a_day(self):
         body = case_body()
         body["hold"] = {"uuid": "u-1", "player": "Speedy", "kinds": ["combat"], "trip": False, "since": 1,

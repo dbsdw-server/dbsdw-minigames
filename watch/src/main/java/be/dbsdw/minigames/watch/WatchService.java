@@ -233,8 +233,16 @@ public final class WatchService {
             long now = clock.getAsLong();
             String follows = watch.openCase(now);
             if (follows != null) {
-                // the player already has a case: this checkpoint is more evidence for it
-                escalate(watch, checkpoint, answer, s, null, follows);
+                // the player already has a case: this checkpoint is more evidence for it. A player whose hold
+                // staff lifted (or denied) and who keeps cheating is held again.
+                Hold again = null;
+                if (s.holdOnModelCase() && !hooks.held(watch.id())) {
+                    again = new Hold(watch.id(), watch.name(), follows, kindsOf(checkpoint), false, now);
+                    if (!s.shadow()) {
+                        hooks.hold(again);
+                    }
+                }
+                escalate(watch, checkpoint, answer, s, again, follows);
                 return;
             }
             String caseId = checkpoint.get("id").getAsString();

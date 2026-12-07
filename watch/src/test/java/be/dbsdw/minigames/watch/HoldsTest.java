@@ -197,6 +197,24 @@ class HoldsTest {
     }
 
     @Test
+    void aPlayerWhoseHoldWasLiftedIsHeldAgainOnNewEvidence() {
+        Fake d = new Fake();
+        d.answer = answer(0.02, 0.95, 0.03, WatchLevel.CLOSE);
+        WatchService s = service(d, true);
+        UUID id = UUID.randomUUID();
+        s.onFlag(id, "Steve", flag(now.get(), "KillAura A", "combat"));
+        s.onFlag(id, "Steve", flag(now.get(), "KillAura A", "combat"));
+        assertEquals(1, holdsMade.size());
+        held.remove(id); // staff lifted the hold
+        now.addAndGet(60_000);
+        s.onFlag(id, "Steve", flag(now.get(), "KillAura A", "combat"));
+        assertEquals(2, holdsMade.size());
+        JsonObject last = d.escalations.getLast();
+        assertTrue(last.has("follows"));
+        assertTrue(last.has("hold"));
+    }
+
+    @Test
     void kindsFollowTheChecks() {
         assertEquals(HoldKind.COMBAT, HoldKind.of("Aim C", "combat"));
         assertEquals(HoldKind.MOVEMENT, HoldKind.of("Flight B", "movement"));
