@@ -375,6 +375,28 @@ class WebTest(unittest.TestCase):
 class WebExtrasTest(WebTest):
     """Live polling, CSV, notes, watch levels and avatars (reuses WebTest's server; its own tests are skipped)."""
 
+    def test_terrain_and_block_textures_need_a_login(self):
+        import gzip
+        (self.dir / "cases" / "survival-abc-1.terrain.json.gz").write_bytes(gzip.compress(b'{"v":1,"levels":[]}'))
+        (self.dir / "mc").mkdir(exist_ok=True)
+        (self.dir / "mc" / "atlas.json").write_text('{"tile":16}')
+        for path in ("/api/cases/survival-abc-1/terrain", "/mc/atlas.json"):
+            r, _ = self.req("GET", path)
+            self.assertEqual(r.status, 401, path)
+        cookie, _ = self.login("Viewer1")
+        r, data = self.req("GET", "/api/cases/survival-abc-1/terrain", cookie=cookie)
+        self.assertEqual((r.status, r.getheader("Content-Encoding")), (200, "gzip"))
+        self.assertEqual(json.loads(gzip.decompress(data))["v"], 1)
+        r, _ = self.req("GET", "/api/cases/nope/terrain", cookie=cookie)
+        self.assertEqual(r.status, 404)
+        r, data = self.req("GET", "/mc/atlas.json", cookie=cookie)
+        self.assertEqual((r.status, json.loads(data)["tile"]), (200, 16))
+        self.assertIn("private", r.getheader("Cache-Control"))
+        r, _ = self.req("GET", "/mc/atlas.png", cookie=cookie)
+        self.assertEqual(r.status, 404)
+        r, _ = self.req("GET", "/mc/../site.db", cookie=cookie)
+        self.assertNotEqual(r.status, 200)
+
     def test_live_polling_returns_only_newer_flags(self):
         cookie, _ = self.login("Viewer1")
         _, data = self.req("GET", "/api/flags?limit=2", cookie=cookie)

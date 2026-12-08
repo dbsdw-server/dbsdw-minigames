@@ -4,6 +4,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
 import { KIND, decode, style } from "./blocks.js";
+import { buildFar, buildNear, loadAtlas, makeMaterials } from "./world3d.js";
 import { ICONS, btn, categoryOf, clock, fixed, h, svg } from "./ui.js";
 
 const T = 0, X = 1, Y = 2, Z = 3, YAW = 4, PITCH = 5, VY = 7, GROUND = 9, ATTACK = 11, TDX = 12, TDY = 13, TDZ = 14;
@@ -11,6 +12,7 @@ const SPEEDS = [0.25, 0.5, 1, 2];
 const COLORS = { movement: 0x7fb6ea, combat: 0xef7f6c, setback: 0xf2b544, hit: 0xef7f6c, path: 0x9aab9f };
 const CAMS = [["follow", "Volgen"], ["free", "Vrij"], ["eyes", "Ogen"], ["top", "Boven"]];
 const EYE = 1.62;
+const SKY = 0x9db8cf;
 
 export function mountReplay(host, data, opts = {}) {
   const ticks = data.ticks || [];
@@ -87,7 +89,7 @@ export function mountReplay(host, data, opts = {}) {
 
   const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
   const blockMats = [];
-  let worldGroup = null, blockInfo = null;
+  let worldGroup = null, blockInfo = null, grid = null;
   if (data.blocks && data.blocks.rle) {
     const built = buildWorld(data.blocks, P, clipPlane, blockMats);
     worldGroup = built.group;
@@ -95,7 +97,7 @@ export function mountReplay(host, data, opts = {}) {
     scene.add(worldGroup);
   } else {
     const minY = Math.min(...ticks.map((r) => r[Y]));
-    const grid = new THREE.GridHelper(80, 80, 0x3d5446, 0x26342c);
+    grid = new THREE.GridHelper(80, 80, 0x3d5446, 0x26342c);
     grid.position.set(0, Math.floor(minY) - oy, 0);
     scene.add(grid);
     note.textContent = "Deze case is van voor de blok-opname: alleen het pad, op een raster.";
@@ -188,7 +190,14 @@ export function mountReplay(host, data, opts = {}) {
   const win = data.window || { start: 0, end: ticks.length };
   let current = typeof opts.start === "number" ? Math.max(0, Math.min(duration, opts.start)) : (times[Math.min(win.start, ticks.length - 1)] || 0);
   let playing = false, speed = 1, cam = "follow", full = false, active = true, visible = true, dirty = true;
-  let raf = 0, last = 0, lastTarget = null;
+  let raf = 0, last = 0, lastTarget = null, destroyed = false, farRadius = 0;
+  // with the far terrain the fog follows the camera's distance, so zooming out shows the whole area
+  function fitFog() {
+    if (!farRadius) return;
+    const d = camera.position.distanceTo(controls.target);
+    scene.fog.near = Math.max(160, d * 0.8);
+    scene.fog.far = d + farRadius * 1.1;
+  }
   const layers = { path: true, flags: true, setbacks: true, hits: true, look: true, labels: true };
 
   // layer toggles, slice and world opacity
@@ -197,19 +206,73 @@ export function mountReplay(host, data, opts = {}) {
     const cb = h("input", { type: "checkbox", checked: true, onchange: (e) => { layers[k] = e.target.checked; applyLayers(); } });
     layersPanel.append(h("label", {}, l, cb));
   }
-  if (worldGroup) {
+  const worldControls = h("div", { class: "world-controls" });
+  layersPanel.append(worldControls);
+  function setupWorldControls(extra) {
+    worldControls.replaceChildren();
+    if (!worldGroup) return;
+    clipPlane.constant = 1e6;
     const maxCut = blockInfo.maxY - oy + 1, minCut = blockInfo.minY - oy;
     const cut = h("input", { type: "range", min: String(minCut), max: String(maxCut), step: "1", "aria-label": "Snijhoogte" });
     cut.value = String(maxCut);
-    cut.addEventListener("input", () => { const v = Number(cut.value); clipPlane.constant = v >= maxCut ? 1e6 : v; dirty = true; });
+    cut.addEventListener("input", () => { const v = Number(cut.value); clipPlane.constant = v >= maxCut ? 1e6 : v; dirty = true; kick(); });
     const ghost = h("input", { type: "range", min: "0.1", max: "1", step: "0.05", "aria-label": "Doorzichtigheid wereld" });
     ghost.value = "1";
     ghost.addEventListener("input", () => {
       const v = Number(ghost.value);
       for (const m of blockMats) { m.transparent = v < 1 || m.userData.baseTransparent; m.opacity = Math.min(m.userData.baseOpacity, v); m.depthWrite = v >= 1 && !m.userData.baseTransparent; m.needsUpdate = true; }
-      dirty = true;
+      dirty = true; kick();
     });
-    layersPanel.append(h("label", {}, "Snijden (bovenkant)"), cut, h("label", {}, "Wereld zichtbaar"), ghost);
+    worldControls.append(h("label", {}, "Snijden (bovenkant)"), cut, h("label", {}, "Wereld zichtbaar"), ghost);
+    if (extra) worldControls.append(h("p", { class: "faint small" }, extra));
+  }
+  setupWorldControls();
+
+  // The full world (real textures, levels of detail, terrain out to 1 km) loads after the first picture.
+  function disposeGroup(g) {
+    g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }
+  function swapWorld(terrain, atlas) {
+    const src = terrain && terrain.near ? terrain.near : data.blocks;
+    if (!src || !src.rle) return;
+    const mats = [];
+    const M = makeMaterials(atlas, clipPlane, mats);
+    const off = { x: ox, y: oy, z: oz };
+    const near = buildNear(src, off, M, atlas);
+    const group = new THREE.Group();
+    group.add(near.group);
+    let extra = null;
+    if (terrain && terrain.levels && terrain.levels.length) {
+      group.add(buildFar(terrain, off, M, atlas, near.rect));
+      const r = terrain.radius || 1024;
+      farRadius = r;
+      scene.background.setHex(SKY);
+      scene.fog.color.setHex(SKY);
+      fitFog();
+      camera.far = r * 3; camera.updateProjectionMatrix();
+      controls.maxDistance = Math.min(900, r);
+      extra = `Omgeving tot ${r} blokken uit de laatste wereldopslag; de blokken dicht bij de speler zijn van het moment van de case.`;
+    }
+    if (worldGroup) { scene.remove(worldGroup); disposeGroup(worldGroup); }
+    if (grid) { scene.remove(grid); grid.geometry.dispose(); grid = null; }
+    for (const m of blockMats) m.dispose();
+    blockMats.length = 0;
+    blockMats.push(...mats);
+    worldGroup = group;
+    blockInfo = near;
+    scene.add(group);
+    if (note.dataset.loading) { note.textContent = ""; delete note.dataset.loading; }
+    setupWorldControls(extra);
+    update();
+    dirty = true; kick();
+  }
+  if (opts.terrain || data.blocks) {
+    if (!data.blocks) { note.textContent = "Wereld laden…"; note.dataset.loading = "1"; }
+    Promise.all([opts.terrain ? opts.terrain.catch(() => null) : null, loadAtlas()]).then(([terrain, atlas]) => {
+      if (destroyed) return;
+      if (terrain || atlas) swapWorld(terrain, atlas);
+      else if (note.dataset.loading) { note.textContent = "Deze case is van voor de blok-opname: alleen het pad, op een raster."; delete note.dataset.loading; }
+    }).catch((e) => console.warn("world", e));
   }
   function applyLayers() {
     futurePath.visible = pastPath.visible = layers.path;
@@ -531,6 +594,7 @@ export function mountReplay(host, data, opts = {}) {
     last = now;
     const moved = controls.enabled ? controls.update() : false;
     if (dirty || moved) {
+      fitFog();
       renderer.render(scene, camera);
       placeLabels();
       dirty = false;
@@ -581,6 +645,7 @@ export function mountReplay(host, data, opts = {}) {
   return {
     setActive(on) { active = on; if (on) { resize(); kick(); } else { playing = false; syncPlay(); } },
     destroy() {
+      destroyed = true;
       cancelAnimationFrame(raf);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("visibilitychange", onVis);

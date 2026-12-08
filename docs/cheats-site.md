@@ -40,11 +40,36 @@ on the Accounts page; the Log page shows logins, decisions, notes, exports and a
   chunk snapshots on the player's region thread. Cases from before 2026-12-07 replay on a grid without blocks.
 - Discord posts have a "3D replay" link button to `/cases/<id>/3d`; `?t=<seconds>` opens a replay at that moment.
 
+## 3D replay: textures, terrain and levels of detail (2026-12-08)
+
+The replay shows the world with Minecraft's own block textures and the surroundings out to 1024 blocks.
+
+- **Terrain builder**: a separate container `dbsdw-terrain` (`tools/watch/run-terrain.sh`, same image, 300 MB cap,
+  1 CPU, lowest priority) so it can never take the decider's memory. It mounts the worlds of server 4 and server 5
+  read-only and reads the saved region files (`anvil.py`), never the running server. For every case without one
+  it writes `data/cases/<id>.terrain.json.gz` (`terrain.py`, about 300 KB):
+  - `near`: every block in 128 x up to 192 x 128 around the recording, with the plugin's live snapshot laid over
+    it (blocks placed after the last world save are as at the case);
+  - `levels`: the surface (top block, height, water depth) in squares that get coarser with distance: 1 block per
+    cell to 128, 2 to 256, 4 to 512, 8 to 1024. Columns that were never generated stay empty.
+  The surface per region file is cached in `data/terrain-cache/` and rebuilt only when that region file changed
+  (first case on a new area about 20 s, later ones under a second). Older cases are filled in on start.
+- **Textures**: on first start the builder downloads the official client jar (`WATCH_MC_VERSION`, sha1 checked
+  against Mojang's manifest) into `data/mc/` and bakes `atlas.png` + `atlas.json` (`mcassets.py`): six tiles per
+  block (and per variant where rotation matters), overlays and fixed plains tints baked in, leaves filled like
+  fast graphics. Mojang's assets are not ours to publish: they are not in git or the image, and the site serves
+  them only to logged-in staff (`/mc/atlas.*`, private cache).
+- **Viewer** (`site/static/js/world3d.js`): the first picture uses the plugin snapshot; the full world replaces it
+  when terrain and atlas have loaded. The near box is meshed per 32x32 column with hidden faces removed; each
+  column switches to a 2x coarser flat-coloured mesh beyond 140 blocks. The ring to 128 is textured, the coarser
+  levels use each texture's average colour. The fog follows the camera distance, so zooming out shows the whole
+  area. Without an atlas everything falls back to flat colours; without terrain to the plugin snapshot.
+
 ## Develop
 
 ```
 cd tools/watch/decider
-python -m unittest test_site test_decider test_review          # in the image: docker run ... dbsdw-watch:0.7
+python -m unittest test_site test_decider test_review test_terrain   # in the image: docker run ... dbsdw-watch:0.7
 WATCH_SITE_INSECURE=1 python dev_site.py ./devdata 8781 --fake-blocks   # site only, made-up landscape for old cases
 ```
 

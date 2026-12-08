@@ -20,6 +20,8 @@ Routes
          /api/pulse/reports, /api/pulse/reports/<week>
     POST /api/pulse/players/<uuid>/label (staff), /api/pulse/run (admin), /api/pulse/reports/rebuild (admin)
     GET  /media/<case>.mp4  (with Range, for Safari/iOS), /avatar/<uuid>.png (cached Minecraft head)
+    GET  /api/cases/<id>/terrain (gzipped: the saved world around the case, terrain.py),
+         /mc/atlas.png, /mc/atlas.json (Minecraft block textures, staff only, mcassets.py)
     GET  /static/...
 """
 from __future__ import annotations
@@ -325,6 +327,16 @@ def make_handler(site: Site):
                 if sess is None:
                     return self.send_json(401, {"error": "login"})
                 return self.api_get(path, q, sess)
+            m = re.match(r"^/mc/(atlas\.png|atlas\.json)$", path)
+            if m:
+                # Minecraft's block textures, baked from the client jar (mcassets.py): staff only, never public
+                if sess is None:
+                    return self.send_json(401, {"error": "login"})
+                target = site.store.root / "mc" / m.group(1)
+                if not target.is_file():
+                    return self.send_json(404, {"error": "no textures"})
+                ctype = "image/png" if m.group(1).endswith(".png") else "application/json; charset=utf-8"
+                return self.send_bytes(200, target.read_bytes(), ctype, "private, max-age=86400")
             if path.startswith("/media/"):
                 if sess is None:
                     return self.send_json(401, {"error": "login"})
@@ -381,6 +393,14 @@ def make_handler(site: Site):
             if path == "/api/cases":
                 status = q.get("status") if q.get("status") in ("open", "approved", "denied") else None
                 return self.send_json(200, {"cases": site.cases(status)})
+            m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/terrain$", path)
+            if m:
+                # built in the background from the saved world (terrain.py); already gzipped on disk
+                target = site.store.root / "cases" / f"{m.group(1)}.terrain.json.gz"
+                if not SAFE_ID.match(m.group(1)) or not target.is_file():
+                    return self.send_json(404, {"error": "no terrain yet"})
+                return self.send_bytes(200, target.read_bytes(), "application/json; charset=utf-8",
+                                       "private, max-age=300", extra={"Content-Encoding": "gzip"})
             m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})(/replay)?$", path)
             if m:
                 if not site.store.has_case(m.group(1)):

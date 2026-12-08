@@ -284,10 +284,13 @@ async function casePage(id, threeD) {
   const p = page(c.player, null);
   p.replaceChildren(head, decision, h("section", {}, tabs.el), h("div", { class: "grid-2" }, model, flagsPanel), notesPanel("case", id));
   if (c.has_recording) {
+    // the far terrain is big (about 0.6 MB): it loads next to the replay and the viewer adds it when it arrives
+    const terrain = fetch(`/api/cases/${id}/terrain`, { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const { mountReplay } = await import(`./viewer.js?v=${document.body.dataset.v}`);
     const data = await get(`/api/cases/${id}/replay`);
     const startT = Number(new URLSearchParams(location.search).get("t"));
     const viewer = mountReplay(replayBox, data, {
+      terrain,
       start: Number.isFinite(startT) && startT > 0 ? startT * 1000 : null,
       full: !!threeD,
       onFull: (on) => history.replaceState({}, "", (on ? `/cases/${id}/3d` : `/cases/${id}`) + location.search),
