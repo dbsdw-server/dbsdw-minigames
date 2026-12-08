@@ -1,0 +1,20 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/menu_shop.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue290"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\uf8e0": -8,
+        "\uf8e1": -169
+      }
+    }
+  ]
+}

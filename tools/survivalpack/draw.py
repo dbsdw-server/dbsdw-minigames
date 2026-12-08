@@ -141,6 +141,75 @@ def background(kind: str, seed: int) -> Image.Image:
     return img
 
 
+# ---- the Bosco Bazaar main menu (/shop, a Skript menu) ---------------------------------------------------------------
+# Skript gives menu titles as plain text, so this background lives in the default font (minecraft:default):
+#  = the 176x222 picture,  = -8 px,  = -169 px. The Skript only uses them once the client
+# reported the pack as loaded; without the pack the shop keeps its glass-pane look.
+# Slots are drawn only where the menu puts buttons (bzOpenMain in bazaar_gui.sk); each row of goods sits on a
+# coloured shelf, the title sits on a hanging sign under a striped awning.
+BOSCO_ORANGE = (255, 138, 91, 255)
+BOSCO_TEAL = (32, 162, 176, 255)
+CREAM = (250, 240, 214, 255)
+GOLD = (232, 184, 74, 255)
+GOLD_DARK = (176, 128, 40, 255)
+RIBBONS = {1: BOSCO_TEAL, 2: GOLD, 3: (232, 96, 80, 255), 4: (150, 110, 200, 255)}  # categories, deals, trending, more
+
+
+def coin_stack(d: ImageDraw.ImageDraw, x: int, y: int, n: int) -> None:
+    """n coins stacked upwards from (x, y): each 7x3 with a dark rim."""
+    for i in range(n):
+        top = y - i * 2
+        d.ellipse([x, top, x + 6, top + 3], fill=GOLD, outline=GOLD_DARK)
+    d.point((x + 2, y - (n - 1) * 2 + 1), fill=(255, 236, 140, 255))
+
+
+def ribbon(d: ImageDraw.ImageDraw, x: int, y: int, colour: tuple) -> None:
+    """A small pennant 8 wide, 14 tall, pointing down; (x, y) is its top-left."""
+    dark = tuple(max(0, c - 60) for c in colour[:3]) + (255,)
+    d.polygon([(x, y), (x + 7, y), (x + 7, y + 13), (x + 3, y + 10), (x, y + 13)], fill=colour, outline=dark)
+    d.line([x + 1, y + 1, x + 6, y + 1], fill=tuple(min(255, c + 50) for c in colour[:3]) + (255,))
+
+
+def shop_background(seed: int) -> Image.Image:
+    rnd = random.Random(seed)
+    img = background("quests", seed)
+    d = ImageDraw.Draw(img)
+    # clear the menu part; the inventory below stays as in every survival menu
+    d.rectangle([5, 4, 170, 127], fill=PARCHMENT)
+    for _ in range(500):
+        x, y = rnd.randrange(5, 171), rnd.randrange(5, 127)
+        d.point((x, y), fill=PARCHMENT_DARK)
+    # striped awning over the title band with a scalloped edge
+    stripes = [BOSCO_ORANGE, CREAM, BOSCO_TEAL, CREAM]
+    for x in range(5, 171):
+        d.line([x, 4, x, 11], fill=stripes[((x - 5) // 8) % 4])
+    for i, x in enumerate(range(5, 171, 8)):
+        d.pieslice([x, 8, x + 7, 15], 0, 180, fill=stripes[i % 4])
+    d.line([4, 3, 171, 3], fill=WOOD_DARK)
+    # hanging sign for the title text (the client draws the title at x 8, y 6, about 7 px tall)
+    d.line([12, 3, 12, 4], fill=INK)
+    d.line([76, 3, 76, 4], fill=INK)
+    d.rounded_rectangle([5, 4, 84, 14], radius=2, fill=WOOD_DARK, outline=(52, 34, 20, 255))
+    # header: gold rim around the slot of the shop star, coin stacks on both sides
+    d.rounded_rectangle([77, 16, 98, 36], radius=2, fill=GOLD, outline=GOLD_DARK)
+    slot(d, 79, 17)
+    for x, n in ((44, 3), (53, 4), (62, 2), (108, 2), (117, 4), (126, 3)):
+        coin_stack(d, x, 30, n)
+    # display case: oak frame around rows 1-4, columns 1-7
+    d.rectangle([22, 32, 153, 108], fill=WOOD, outline=WOOD_DARK)
+    d.rectangle([24, 34, 151, 106], fill=PARCHMENT_DARK)
+    for row in range(1, 5):
+        for col in range(1, 8):
+            slot(d, 7 + col * 18, 17 + row * 18)
+        ribbon(d, 11, 17 + row * 18 + 2, RIBBONS[row])
+        ribbon(d, 157, 17 + row * 18 + 2, RIBBONS[row])
+    # bottom bar of buttons
+    d.rectangle([5, 106, 170, 126], fill=WOOD_LIGHT, outline=WOOD_DARK)
+    for col in range(9):
+        slot(d, 7 + col * 18, 107)
+    return img
+
+
 # ---- small glyphs and item icons -----------------------------------------------------------------------------------
 
 def bar_piece(full: bool) -> Image.Image:
@@ -345,6 +414,10 @@ def main() -> None:
         providers.append({"type": "bitmap", "file": "dbsdw:font/goal_fill.png", "ascent": 13 - (top + 6), "height": 6,
                           "chars": [chr(0xE233 + r)]})
     write_json("font/survival.json", {"providers": providers})
+    save(shop_background(2000), "font/menu_shop.png")
+    write_json("../minecraft/font/default.json", {"providers": [
+        {"type": "bitmap", "file": "dbsdw:font/menu_shop.png", "ascent": 13, "height": 222, "chars": ["\ue290"]},
+        {"type": "space", "advances": {"\uf8e0": -8, "\uf8e1": -169}}]})
 
     icons = dict(ICONS)
     for level, (tier, colour) in enumerate(TIERS.items(), start=1):
