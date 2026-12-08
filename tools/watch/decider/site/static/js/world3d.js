@@ -146,19 +146,132 @@ export function makeMaterials(atlas, clipPlane, mats) {
   };
 }
 
+// ------------------------------------------------------------------ real block models
+// Corners per face direction (atlas order), as top-left, top-right, bottom-right, bottom-left seen from outside;
+// each entry picks [x, y, z] from the element box: 0 = from, 1 = to.
+const CORNERS = [
+  [[1, 1, 1], [1, 1, 0], [1, 0, 0], [1, 0, 1]], // +x east
+  [[0, 1, 0], [0, 1, 1], [0, 0, 1], [0, 0, 0]], // -x west
+  [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]], // +y up
+  [[0, 0, 1], [1, 0, 1], [1, 0, 0], [0, 0, 0]], // -y down
+  [[0, 1, 1], [1, 1, 1], [1, 0, 1], [0, 0, 1]], // +z south
+  [[1, 1, 0], [0, 1, 0], [0, 0, 0], [1, 0, 0]], // -z north
+];
+const rotX = ([x, y, z]) => [x, z, -y]; // x 90: up -> north
+const rotY = ([x, y, z]) => [-z, y, x]; // y 90: north -> east
+const dirIndex = (v) => DIRS.findIndex((d) => d[0] === Math.round(v[0]) && d[1] === Math.round(v[1]) && d[2] === Math.round(v[2]));
+// wall sides default to "none" and the post to up=true; everything else uses DEFAULTS
+const defaultOf = (name, k) => (name.endsWith("_wall") ? (k === "up" ? "true" : ["north", "east", "south", "west"].includes(k) ? "none" : DEFAULTS[k]) : DEFAULTS[k]);
+
+function matches(when, name, props) {
+  if (!when) return true;
+  if (when.OR) return when.OR.some((w) => matches(w, name, props));
+  if (when.AND) return when.AND.every((w) => matches(w, name, props));
+  return Object.entries(when).every(([k, v]) => String(v).split("|").includes(props[k] !== undefined ? props[k] : defaultOf(name, k)));
+}
+
+// The quads of a block state from its real model, in block units (0..1), or null when the model has no geometry
+// (water, lava, chests and other blocks the game draws as entities).
+function modelQuads(atlas, state) {
+  if (!atlas || !atlas.meta.shapes) return null;
+  const { name, props } = parse(state);
+  const sh = atlas.meta.shapes[name];
+  if (!sh) return null;
+  let parts = [];
+  if (sh.v) {
+    let best = null, bestScore = -Infinity;
+    for (const [when, refs] of sh.v) {
+      let sc = 0;
+      for (const [k, v] of Object.entries(when)) sc += (props[k] !== undefined ? props[k] : defaultOf(name, k)) === v ? 4 : -50;
+      if (sc > bestScore) { bestScore = sc; best = refs; }
+    }
+    parts = best || [];
+  } else {
+    parts = sh.m.filter(([when]) => matches(when, name, props)).map(([, m, x, y]) => [m, x, y]);
+  }
+  const quads = [];
+  let full = false;
+  for (const [m, rx, ry] of parts) {
+    const els = atlas.meta.models[m] || [];
+    if (els.length === 1 && els[0][6] === null && els[0][7].length === 6 && els[0].slice(0, 6).join() === "0,0,0,16,16,16") full = true;
+    for (const el of els) {
+      const from = el.slice(0, 3), to = el.slice(3, 6), rot = el[6];
+      for (const [d, tile, u1, v1, u2, v2, frot, cull] of el[7]) {
+        let pts = CORNERS[d].map((c) => [c[0] ? to[0] : from[0], c[1] ? to[1] : from[1], c[2] ? to[2] : from[2]]);
+        if (rot) pts = pts.map((p) => rotateElement(p, rot));
+        // the variant's rotation, around the block centre
+        pts = pts.map((p) => {
+          let v = [p[0] - 8, p[1] - 8, p[2] - 8];
+          for (let k = 0; k < ((rx / 90) & 3); k++) v = rotX(v);
+          for (let k = 0; k < ((ry / 90) & 3); k++) v = rotY(v);
+          return [(v[0] + 8) / 16, (v[1] + 8) / 16, (v[2] + 8) / 16];
+        });
+        let cd = cull;
+        if (cd >= 0) {
+          let v = DIRS[cd];
+          for (let k = 0; k < ((rx / 90) & 3); k++) v = rotX(v);
+          for (let k = 0; k < ((ry / 90) & 3); k++) v = rotY(v);
+          cd = dirIndex(v);
+        }
+        const uvc = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]];
+        const r = ((frot / 90) | 0) & 3;
+        const uv = [0, 1, 2, 3].map((k) => uvc[(k - r + 4) & 3]);
+        quads.push({ pts, uv, tile, cull: cd });
+      }
+    }
+  }
+  if (!quads.length) return null;
+  const alpha = atlas.meta.alpha;
+  const opaque = full && quads.every((q) => alpha[q.tile] === 0);
+  return { quads, full, opaque };
+}
+
+function rotateElement(p, [ox, oy, oz, axis, angle, rescale]) {
+  const a = (angle * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  let x = p[0] - ox, y = p[1] - oy, z = p[2] - oz;
+  const k = rescale ? 1 / Math.cos(Math.abs(a)) : 1;
+  if (axis === 0) { [y, z] = [y * c - z * s, y * s + z * c]; y *= k; z *= k; }
+  else if (axis === 1) { [x, z] = [x * c + z * s, -x * s + z * c]; x *= k; z *= k; }
+  else { [x, y] = [x * c - y * s, x * s + y * c]; x *= k; y *= k; }
+  return [x + ox, y + oy, z + oz];
+}
+
+const P4 = new Float32Array(12), U4 = new Float32Array(8);
+function modelQuad(buf, q, wx, wy, wz, uvTab, col) {
+  // stored top-left, top-right, bottom-right, bottom-left; drawn bottom-left first so the winding faces out
+  const order = [3, 2, 1, 0];
+  const u0 = uvTab[q.tile * 4], v0 = uvTab[q.tile * 4 + 1], du = uvTab[q.tile * 4 + 2] - u0, dv = uvTab[q.tile * 4 + 3] - v0;
+  for (let k = 0; k < 4; k++) {
+    const p = q.pts[order[k]], t = q.uv[order[k]];
+    P4[k * 3] = wx + p[0]; P4[k * 3 + 1] = wy + p[1]; P4[k * 3 + 2] = wz + p[2];
+    U4[k * 2] = u0 + (t[0] / 16) * du; U4[k * 2 + 1] = v0 + (1 - t[1] / 16) * dv;
+  }
+  const ax = P4[3] - P4[0], ay = P4[4] - P4[1], az = P4[5] - P4[2];
+  const bx = P4[9] - P4[0], by = P4[10] - P4[1], bz = P4[11] - P4[2];
+  const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+  const len = Math.hypot(nx, ny, nz) || 1;
+  buf.quad(P4, nx / len, ny / len, nz / len, U4, col);
+}
+
 // ------------------------------------------------------------------ near: every block
 export function buildNear(blocks, off, M, atlas) {
   const [sx, sy, sz] = blocks.size, [bx, by, bz] = blocks.origin;
   const idx = decode(blocks);
   const styles = blocks.palette.map((s) => style(s));
   const looks = blocks.palette.map((s, i) => lookOf(atlas, s, styles[i]));
+  // the real model where there is one (not for water and lava: the game draws fluids itself)
+  const tpls = blocks.palette.map((s, i) => (styles[i].kind === KIND.WATER || styles[i].kind === KIND.LAVA || styles[i].kind === KIND.SKIP ? null : modelQuads(atlas, s)));
   const uvTab = atlas ? atlas.uv : null;
   const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz ? 0 : idx[x + sx * (z + sz * y)]);
-  // a neighbour hides a face when it is an opaque full block, or the same see-through block (leaves, glass, water)
+  const alpha = atlas ? atlas.meta.alpha : null;
+  // a neighbour hides a face when it is an opaque full block, or the same full see-through block (leaves, glass)
   const hides = (self, other) => {
+    const t = tpls[other];
+    if (t) return t.opaque || (other === self && t.full);
     if (other === self) return styles[other].kind !== KIND.CROSS && styles[other].box[4] === 1 && (styles[other].solid || styles[other].kind !== KIND.FULL);
     return looks[other].opaque && styles[other].kind === KIND.FULL;
   };
+  const white = new THREE.Color(1, 1, 1);
   const ax = bx - off.x, ay = by - off.y, az = bz - off.z;
   const group = new THREE.Group();
   const water = new THREE.Color(0.25, 0.45, 0.95);
@@ -171,6 +284,18 @@ export function buildNear(blocks, off, M, atlas) {
       if (st.kind === KIND.SKIP) continue;
       const lk = looks[i];
       const wx = ax + x, wy = ay + y, wz = az + z;
+      const tpl = tpls[i];
+      if (tpl) {
+        for (const q of tpl.quads) {
+          if (q.cull >= 0) {
+            const [dx, dy, dz] = DIRS[q.cull];
+            const n = at(x + dx, y + dy, z + dz);
+            if (n !== 0 && hides(i, n)) continue;
+          }
+          modelQuad(alpha[q.tile] === 2 ? glass : solid, q, wx, wy, wz, uvTab, white);
+        }
+        continue;
+      }
       if (st.kind === KIND.CROSS) { crossQuads(cross, wx, wy, wz, lk.x, uvTab, lk.tint); continue; }
       const b = st.kind === KIND.WATER ? [0, 0, 0, 1, at(x, y + 1, z) === i ? 1 : 0.875, 1] : st.kind === KIND.FULL ? st.box : [0, 0, 0, 1, 1, 1];
       const buf = st.kind === KIND.WATER ? wet : (st.kind === KIND.GLASS || lk.translucent) ? glass : solid;
@@ -182,6 +307,11 @@ export function buildNear(blocks, off, M, atlas) {
           const n = at(x + dx, y + dy, z + dz);
           if (n !== 0 && hides(i, n)) continue;
           if (st.kind === KIND.WATER && n !== 0 && styles[n].kind === KIND.WATER) continue;
+        }
+        if (st.kind === KIND.WATER) {
+          // water only shows where it meets air: inner faces against stairs, slabs and plants made see-through stripes
+          const n = at(x + dx, y + dy, z + dz);
+          if (n !== 0 && styles[n].kind !== KIND.SKIP && !(d === 2 && styles[n].kind !== KIND.WATER && !tpls[n]?.full)) continue;
         }
         face(buf, d, wx + b[0], wy + b[1], wz + b[2], wx + b[3], wy + b[4], wz + b[5], lk.f[d], uvTab, col, wx, wy, wz);
       }

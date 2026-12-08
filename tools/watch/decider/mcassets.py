@@ -286,10 +286,96 @@ def reduce_variants(entries: list[tuple[dict, list]]) -> list[dict]:
     return out
 
 
+AXES = {"x": 0, "y": 1, "z": 2}
+
+
+class Models:
+    """The real block models for the viewer: every element box with its per-face tile, uv, texture rotation and
+    cullface, unrotated (the viewer applies a variant's x/y rotation). Elements with the same box and no rotation
+    (grass block and its tinted overlay) are merged into one baked tile per face, so no two quads overlap."""
+
+    def __init__(self, assets: Assets, atlas: "Atlas"):
+        self.assets = assets
+        self.atlas = atlas
+        self.list: list = []
+        self.index: dict[tuple, int] = {}
+
+    def get(self, ref: str, tint, fill: bool) -> int:
+        key = (Assets._id(ref), tint, fill)
+        if key in self.index:
+            return self.index[key]
+        model = self.assets.model(ref)
+        merged: list[tuple] = []  # (from, to, rotation, {dir: [layers, uv, rot, cull]})
+        for el in model.get("elements") or []:
+            fr, to, rot = tuple(el.get("from", (0, 0, 0))), tuple(el.get("to", (16, 16, 16))), el.get("rotation")
+            faces = {}
+            for d, f in (el.get("faces") or {}).items():
+                if d not in VEC:
+                    continue
+                tex = self.assets.resolve(model["textures"], f.get("texture"))
+                if not tex:
+                    continue
+                faces[d] = [[(tex, "tintindex" in f)], f.get("uv"), int(f.get("rotation", 0)), f.get("cullface")]
+            target = next((m for m in merged if m[0] == fr and m[1] == to and not rot and not m[2]), None)
+            if target is None:
+                merged.append((fr, to, rot, faces))
+            else:
+                for d, f in faces.items():
+                    if d in target[3]:
+                        target[3][d][0] += f[0]
+                    else:
+                        target[3][d] = f
+        out = []
+        for fr, to, rot, faces in merged:
+            r = None
+            if rot and rot.get("angle"):
+                o = rot.get("origin", (8, 8, 8))
+                r = [o[0], o[1], o[2], AXES.get(rot.get("axis", "y"), 1), float(rot["angle"]), 1 if rot.get("rescale") else 0]
+            fl = []
+            for d, (layers, uv, frot, cull) in faces.items():
+                tile = self.atlas.tile(tuple(layers), tint, fill)
+                if uv is None:
+                    uv = default_uv(d, fr, to)
+                fl.append([DIRS.index(d), tile, *[round(float(v), 3) for v in uv], frot,
+                           DIRS.index(cull) if cull in VEC else (DIRS.index("down") if cull == "bottom" else -1)])
+            out.append([*[round(float(v), 3) for v in fr], *[round(float(v), 3) for v in to], r, fl])
+        i = len(self.list)
+        self.list.append(out)
+        self.index[key] = i
+        return i
+
+
+def default_uv(d: str, fr, to) -> list[float]:
+    x1, y1, z1 = fr
+    x2, y2, z2 = to
+    return {"up": [x1, z1, x2, z2], "down": [x1, 16 - z2, x2, 16 - z1], "north": [16 - x2, 16 - y2, 16 - x1, 16 - y1],
+            "south": [x1, 16 - y2, x2, 16 - y1], "west": [z1, 16 - y2, z2, 16 - y1],
+            "east": [16 - z2, 16 - y2, 16 - z1, 16 - y1]}[d]
+
+
+def shapes_of(state: dict, models: Models, tint, fill: bool) -> dict:
+    """{"v": [[when, [[model, x, y], ...]], ...]} for variants, {"m": [[when, model, x, y], ...]} for multipart."""
+    def ref(a):
+        a = a[0] if isinstance(a, list) else a
+        return [models.get(a.get("model", ""), tint, fill), int(a.get("x", 0)), int(a.get("y", 0))]
+    if "variants" in state:
+        out = []
+        for key, v in state["variants"].items():
+            cond = dict(kv.split("=", 1) for kv in key.split(",") if "=" in kv)
+            out.append([cond, [ref(v)]])
+        return {"v": out}
+    out = []
+    for part in state.get("multipart") or []:
+        out.append([part.get("when"), *ref(part["apply"])])
+    return {"m": out}
+
+
 def bake(jar: Path, out_dir: Path) -> dict:
     assets = Assets(jar)
     atlas = Atlas(assets)
+    models = Models(assets, atlas)
     blocks = {}
+    shapes = {}
     for path in sorted(n for n in assets.names if n.startswith("assets/minecraft/blockstates/") and n.endswith(".json")):
         name = path.rsplit("/", 1)[1][:-5]
         tint = tint_of(name)
@@ -299,7 +385,9 @@ def bake(jar: Path, out_dir: Path) -> dict:
             blocks[name] = [{"f": [t] * 6, "x": t}]
             continue
         entries = []
-        for cond, v in variant_list(assets.json(path)):
+        state = assets.json(path)
+        shapes[name] = shapes_of(state, models, tint, fill)
+        for cond, v in variant_list(state):
             model = assets.model(v.get("model", ""))
             rx, ry = int(v.get("x", 0)), int(v.get("y", 0))
             particle = assets.resolve(model["textures"], "#particle")
@@ -319,7 +407,7 @@ def bake(jar: Path, out_dir: Path) -> dict:
     img.save(out_dir / "atlas.png.tmp", format="PNG", optimize=True)
     (out_dir / "atlas.png.tmp").replace(out_dir / "atlas.png")
     meta = {"tile": TILE, "cell": CELL, "cols": COLS, "size": list(img.size), "colours": atlas.colours,
-            "alpha": atlas.alpha, "blocks": blocks}
+            "alpha": atlas.alpha, "blocks": blocks, "models": models.list, "shapes": shapes}
     (out_dir / "atlas.json.tmp").write_text(json.dumps(meta, separators=(",", ":")))
     (out_dir / "atlas.json.tmp").replace(out_dir / "atlas.json")
     return meta
