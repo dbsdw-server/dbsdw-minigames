@@ -23,10 +23,12 @@ const DEFAULTS = { axis: "y", facing: "north", half: "bottom", type: "bottom", s
 // ------------------------------------------------------------------ atlas
 export async function loadAtlas() {
   try {
-    const res = await fetch("/mc/atlas.json", { credentials: "same-origin" });
+    // versioned per deploy: browsers keep the atlas a day, a new viewer may need a newer atlas
+    const v = encodeURIComponent(document.body.dataset.v || "");
+    const res = await fetch(`/mc/atlas.json?v=${v}`, { credentials: "same-origin" });
     if (!res.ok) return null;
     const meta = await res.json();
-    const tex = await new THREE.TextureLoader().loadAsync("/mc/atlas.png");
+    const tex = await new THREE.TextureLoader().loadAsync(`/mc/atlas.png?v=${v}`);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.magFilter = THREE.NearestFilter;
     tex.minFilter = THREE.NearestMipmapLinearFilter;
