@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from clips import ATTACK, GROUND, T, TDX, TDZ, X, Y, YAW, Z, setbacks, speeds, yaw_delta
+from clips import ATTACK, GROUND, T, TDX, TDZ, X, Y, YAW, Z, setbacks, speeds, yaw_delta, smooth_lag
 
 W, H, FPS = 1280, 720, 20
 TOP = 76
@@ -48,6 +48,8 @@ class Clip:
     def __init__(self, rec: list, flag_times: list[int], caption: list[str]):
         if len(rec) < 2:
             raise ValueError("recording too short to render")
+        # one- and two-tick client/server clock jitter would make the figure stutter (replay.py does the same)
+        rec, _ = smooth_lag(rec, max_steps=3)
         self.rec = rec
         self.flags = flag_times
         self.caption = caption

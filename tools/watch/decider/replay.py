@@ -18,7 +18,16 @@ FLAG_MARGIN_MS = 3000
 def build(case_id: str, case: dict, archive=None) -> dict:
     cp = case.get("checkpoint") or {}
     rec = [r for r in case.get("recording") or [] if isinstance(r, list) and len(r) >= 10]
+    # A freeze of one or two ticks followed by a double step is clock jitter between client and server (every player has
+    # it): smoothed always, it made the replay stutter. Freezes of 3+ ticks followed by a catch-up jump are kept as
+    # the server saw them: lag, but maybe a cheat holding packets back (Blink, FakeLag). They become "burst"
+    # events, and the viewer offers them smoothed as a toggle.
+    rec, _ = clips.smooth_lag(rec, max_steps=3)
+    smooth, raw = clips.smooth_lag(rec)
+    smooth_speeds = [round(v, 3) for v in clips.speeds(smooth)]
     ticks = [tick_row(r) for r in rec]
+    for r, t in zip(ticks, clips.even_times([r[0] for r in ticks])):
+        r[0] = t
     times = [r[0] for r in ticks]
     t0, t1 = (times[0], times[-1]) if times else (cp.get("time") or 0, cp.get("time") or 0)
 
@@ -36,6 +45,11 @@ def build(case_id: str, case: dict, archive=None) -> dict:
                        "category": f.get("category") or category_of(str(f.get("check", ""))), "vl": f.get("vl"),
                        "info": f.get("info"), "ping": f.get("ping"), "speed": f.get("speed"),
                        "max_speed": f.get("max_speed"), "situation": f.get("situation")})
+    for start, end in clips.groups(sorted(raw)):
+        jump = end + 1  # the sample where the held-back movement arrived
+        if end - start + 1 >= 3 and jump < len(ticks):
+            events.append({"type": "burst", "t": ticks[jump][0], "tick": jump, "ticks": end - start + 2,
+                           "distance": round(math.dist(ticks[start - 1][1:4], ticks[jump][1:4]), 2)})
     sb = clips.setbacks(rec)
     for i in sb:
         a, b = ticks[i - 1], ticks[i]
@@ -56,6 +70,9 @@ def build(case_id: str, case: dict, archive=None) -> dict:
         "columns": ["t", "x", "y", "z", "yaw", "pitch", "vx", "vy", "vz", "ground", "swing", "attack",
                     "tdx", "tdy", "tdz", "setback"],
         "ticks": ticks, "speeds": speeds, "events": events,
+        "lag": {"smooth": [[i, *[round(float(v), 3) for v in smooth[i][1:4]], round(float(smooth[i][4]), 3),
+                                 round(float(smooth[i][5]), 3)] for i in sorted(raw)],
+                "speeds": smooth_speeds},
         "window": {"start": window.get("start", 0), "end": window.get("end", len(ticks)),
                    "summary": window.get("summary")} if ticks else None,
         "blocks": case.get("blocks"),

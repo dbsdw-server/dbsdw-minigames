@@ -21,6 +21,80 @@ def yaw_delta(a: float, b: float) -> float:
     return d - 360 if d > 180 else d
 
 
+LAG_MAX_TICKS = 12  # a freeze longer than 0.6 s is a real stop, never smoothed
+
+
+def smooth_lag(rec: list, max_steps: int = LAG_MAX_TICKS) -> tuple[list, dict[int, list]]:
+    """Removes network lag freezes from a recording. The plugin samples the server's position every tick, but the
+    client's movement packets often arrive in bursts: the player seems to stand still for a few ticks and then
+    jumps the whole way at once. That looks like stutter in the replay and like a speed spike in the graphs.
+
+    A freeze is smoothed when the player was moving just before it, it lasts at most LAG_MAX_TICKS, and the jump
+    after it covers about the distance the player would have moved in those ticks (a real short stop ends with a
+    small first step). Vulcan setbacks are never touched. Returns (new recording, {index: original
+    [x, y, z, yaw, pitch]}) so the viewer can show the raw server positions too."""
+    out = [list(r) for r in rec]
+    raw: dict[int, list] = {}
+    n = len(out)
+    i = 1
+    while i < n - 1:
+        p = out[i]
+        k = i + 1
+        while k < n and out[k][X] == p[X] and out[k][Y] == p[Y] and out[k][Z] == p[Z]:
+            k += 1
+        steps = k - i  # ticks from the last real position to the jump
+        if k >= n or steps < 2 or steps > max_steps:
+            i = max(k, i + 1)
+            continue
+        prev = math.dist(out[i - 1][X:Z + 1], p[X:Z + 1])
+        jump = math.dist(p[X:Z + 1], out[k][X:Z + 1])
+        marked = len(out[k]) > SETBACK and out[k][SETBACK]
+        if prev > 0.03 and not marked and 0.4 * steps * prev <= jump <= steps * 2.0:
+            q = out[k]
+            dyaw = yaw_delta(p[YAW], q[YAW])
+            for m in range(1, steps):
+                f = m / steps
+                row = out[i + m]
+                raw[i + m] = [row[X], row[Y], row[Z], row[YAW], row[PITCH]]
+                row[X] = p[X] + (q[X] - p[X]) * f
+                row[Y] = p[Y] + (q[Y] - p[Y]) * f
+                row[Z] = p[Z] + (q[Z] - p[Z]) * f
+                row[YAW] = p[YAW] + dyaw * f
+                row[PITCH] = p[PITCH] + (q[PITCH] - p[PITCH]) * f
+        i = k
+    return out, raw
+
+
+def groups(indexes: list[int]) -> list[tuple[int, int]]:
+    """Runs of consecutive indexes as (first, last)."""
+    out = []
+    for i in indexes:
+        if out and out[-1][1] == i - 1:
+            out[-1] = (out[-1][0], i)
+        else:
+            out.append((i, i))
+    return out
+
+
+def even_times(times: list[int], window: int = 10) -> list[int]:
+    """Sample times with the tick-to-tick jitter of the server's scheduler (42..59 ms for 50 ms ticks) averaged
+    out over `window` ticks, so playback moves at an even pace. Real slow-downs (low TPS) stay: only the jitter
+    inside the window is spread."""
+    if len(times) < 3:
+        return list(times)
+    dts = [b - a for a, b in zip(times, times[1:])]
+    out = [times[0]]
+    acc = float(times[0])
+    for i in range(len(dts)):
+        lo, hi = max(0, i - window // 2), min(len(dts), i + window // 2 + 1)
+        acc += sum(dts[lo:hi]) / (hi - lo)
+        out.append(int(round(acc)))
+    # keep the real end time: scale the drift away
+    drift = out[-1] - times[-1]
+    span = max(1, times[-1] - times[0])
+    return [int(round(t - drift * (t - times[0]) / span)) for t in out]
+
+
 def setbacks(rec: list) -> list[int]:
     """Indexes of samples where Vulcan pulled the player back: marked by the plugin, or (older recordings) a
     jump of more than TELEPORT_BLOCKS in one tick."""

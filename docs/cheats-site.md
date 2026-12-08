@@ -64,6 +64,14 @@ The replay shows the world with Minecraft's own block textures and the surroundi
   column switches to a 2x coarser flat-coloured mesh beyond 140 blocks. The ring to 128 is textured, the coarser
   levels use each texture's average colour. The fog follows the camera distance, so zooming out shows the whole
   area. Without an atlas everything falls back to flat colours; without terrain to the plugin snapshot.
+- **Real models**: blocks are built from their Minecraft models (element boxes, uv, rotations, multipart), so
+  lanterns, chains, walls, stairs and fences have their real shape.
+- **Lag in the recording**: the plugin samples the server's position every tick, and client packets arrive with
+  clock jitter, so a player seemed to stand still for a tick and then make a double step. `clips.smooth_lag`
+  smooths freezes of one or two ticks (replay and videos). Freezes of 3+ ticks followed by a catch-up jump stay
+  as the server saw them and show as purple "pakket-burst" events: lag, or a cheat holding packets back
+  (Blink, FakeLag). The viewer's "Lag gladstrijken" toggle smooths those too. Sample times are evened out
+  over 10 ticks (the scheduler gives 42..59 ms for a 50 ms tick).
 
 ## Develop
 

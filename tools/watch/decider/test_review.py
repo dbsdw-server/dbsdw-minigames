@@ -310,3 +310,39 @@ class RenderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LagTest(unittest.TestCase):
+    @staticmethod
+    def walk(xs):
+        return [[1000 + i * 50, x, 64, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0] for i, x in enumerate(xs)]
+
+    def test_one_tick_freeze_with_double_step_is_smoothed(self):
+        rec = self.walk([0, 0.3, 0.6, 0.6, 1.2, 1.5])
+        out, raw = clips.smooth_lag(rec, max_steps=3)
+        self.assertEqual(list(raw), [3])
+        self.assertAlmostEqual(out[3][1], 0.9)
+        self.assertEqual(rec[3][1], 0.6)  # the input is not changed
+
+    def test_real_stop_and_setback_are_kept(self):
+        stop = self.walk([0, 0.3, 0.6, 0.6, 0.6, 0.7])  # stands still, then a small first step
+        self.assertEqual(clips.smooth_lag(stop)[1], {})
+        sb = self.walk([0, 0.3, 0.6, 0.6, 1.2])
+        sb[4][15] = 1
+        self.assertEqual(clips.smooth_lag(sb)[1], {})
+        long = self.walk([0, 0.3] + [0.3] * 20 + [6.6])
+        self.assertEqual(clips.smooth_lag(long)[1], {})
+
+    def test_replay_marks_long_freezes_as_bursts_and_offers_them_smoothed(self):
+        import replay
+        xs = [round(i * 0.3, 3) for i in range(10)] + [2.7] * 6 + [round(2.7 + 0.3 * k, 3) for k in range(7, 15)]
+        rec = self.walk(xs)
+        rec[5][0] += 9  # scheduler jitter
+        d = replay.build("c", {"recording": rec, "checkpoint": {}})
+        bursts = [e for e in d["events"] if e["type"] == "burst"]
+        self.assertEqual([(b["tick"], b["ticks"]) for b in bursts], [(16, 7)])
+        self.assertEqual(d["ticks"][12][1], 2.7)  # shown as the server saw it
+        self.assertEqual(len(d["lag"]["smooth"]), 6)
+        dts = [b[0] - a[0] for a, b in zip(d["ticks"], d["ticks"][1:])]
+        self.assertLess(max(dts) - min(dts), 9)  # timestamps evened out
+        self.assertEqual(clips.groups([1, 2, 3, 7, 9, 10]), [(1, 3), (7, 7), (9, 10)])

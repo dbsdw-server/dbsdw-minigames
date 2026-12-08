@@ -55,7 +55,7 @@ export function mountReplay(host, data, opts = {}) {
   const lanesCanvas = h("canvas", { "aria-hidden": "true" });
   const lanes = h("div", { class: "lanes", role: "slider", tabindex: "0", "aria-label": "Tijdlijn", "aria-valuemin": "0", "aria-valuemax": String(Math.round(duration / 100) / 10) }, lanesCanvas);
   const legend = h("div", { class: "lane-legend" },
-    ...[["#7fb6ea", "movement-flag"], ["#ef7f6c", "combat-flag"], ["#f2b544", "setback"], ["#ffffff", "hit"], ["#3d5446", "clip in de video"]].map(([c, l]) => { const i = h("i"); i.style.background = c; return h("span", {}, i, l); }));
+    ...[["#7fb6ea", "movement-flag"], ["#ef7f6c", "combat-flag"], ["#f2b544", "setback"], ["#b48ef0", "pakket-burst"], ["#ffffff", "hit"], ["#3d5446", "clip in de video"]].map(([c, l]) => { const i = h("i"); i.style.background = c; return h("span", {}, i, l); }));
   const transport = h("div", { class: "transport" },
     h("div", { class: "transport-row" }, backBtn, playBtn, fwdBtn, timeEl, h("span", { class: "spacer" }), speedBar, shareBtn, clipBtn), lanes, legend);
   const root = h("div", { class: "replay" }, canvasHost, transport);
@@ -104,17 +104,39 @@ export function mountReplay(host, data, opts = {}) {
   }
 
   // path, coloured by speed against what is allowed
-  const speeds = data.speeds || ticks.map(() => 0);
+  // the ticks are what the server saw; data.lag.smooth has the same ticks with lag freezes smoothed out
+  // (clips.smooth_lag), offered as a toggle: a freeze can be network lag but also Blink/FakeLag/Timer
+  const rawSpeeds = data.speeds || ticks.map(() => 0);
+  const lag = data.lag || { smooth: [], speeds: null };
+  let speeds = rawSpeeds, smoothShown = false;
   const pathPositions = new Float32Array(ticks.length * 3), pathColors = new Float32Array(ticks.length * 3);
   const sbTicks = new Set(events.filter((e) => e.type === "setback").map((e) => e.tick));
-  ticks.forEach((r, i) => {
-    const v = P(r[X], r[Y] + 0.05, r[Z]);
-    pathPositions.set([v.x, v.y, v.z], i * 3);
-    const allowed = maxAllowed(i) || 0.62;
-    const f = speeds[i] / allowed;
-    const c = new THREE.Color(f > 1.15 ? 0xe5544b : f > 0.9 ? 0xf2b544 : 0x6cc08b);
-    pathColors.set([c.r, c.g, c.b], i * 3);
-  });
+  function fillPath() {
+    ticks.forEach((r, i) => {
+      const v = P(r[X], r[Y] + 0.05, r[Z]);
+      pathPositions.set([v.x, v.y, v.z], i * 3);
+      const allowed = maxAllowed(i) || 0.62;
+      const f = speeds[i] / allowed;
+      const c = new THREE.Color(f > 1.15 ? 0xe5544b : f > 0.9 ? 0xf2b544 : 0x6cc08b);
+      pathColors.set([c.r, c.g, c.b], i * 3);
+    });
+  }
+  fillPath();
+  function showSmooth(on) {
+    if (on === smoothShown) return;
+    smoothShown = on;
+    for (const e of lag.smooth) { // swap the smoothed and the raw values in place
+      const r = ticks[e[0]];
+      if (!r) continue;
+      [r[X], e[1]] = [e[1], r[X]]; [r[Y], e[2]] = [e[2], r[Y]]; [r[Z], e[3]] = [e[3], r[Z]];
+      [r[YAW], e[4]] = [e[4], r[YAW]]; [r[PITCH], e[5]] = [e[5], r[PITCH]];
+    }
+    speeds = on && lag.speeds ? lag.speeds : rawSpeeds;
+    fillPath();
+    pathGeo.attributes.position.needsUpdate = true;
+    pathGeo.attributes.color.needsUpdate = true;
+    update(); drawLanes(); kick();
+  }
   const pathGeo = new THREE.BufferGeometry();
   pathGeo.setAttribute("position", new THREE.BufferAttribute(pathPositions, 3));
   pathGeo.setAttribute("color", new THREE.BufferAttribute(pathColors, 3));
@@ -205,6 +227,10 @@ export function mountReplay(host, data, opts = {}) {
   for (const [k, l] of layerDefs) {
     const cb = h("input", { type: "checkbox", checked: true, onchange: (e) => { layers[k] = e.target.checked; applyLayers(); } });
     layersPanel.append(h("label", {}, l, cb));
+  }
+  if (lag.smooth.length) {
+    const cb = h("input", { type: "checkbox", onchange: (e) => showSmooth(e.target.checked) });
+    layersPanel.append(h("label", { title: `${lag.smooth.length} ticks stil en dan een inhaalsprong. Kan lag zijn, maar ook Blink, FakeLag of Timer: daarom staat dit standaard uit.` }, "Lag gladstrijken", cb));
   }
   const worldControls = h("div", { class: "world-controls" });
   layersPanel.append(worldControls);
@@ -488,7 +514,7 @@ export function mountReplay(host, data, opts = {}) {
   }
 
   // ------------------------------------------------------------------ timeline lanes
-  const LANES = [["speed", 30], ["movement", 14], ["combat", 14], ["setback", 12], ["hit", 12]];
+  const LANES = [["speed", 30], ["movement", 14], ["combat", 14], ["setback", 12], ["burst", 10], ["hit", 12]];
   const laneH = LANES.reduce((a, l) => a + l[1] + 3, 0) + 14;
   function drawLanes() {
     const w = lanes.clientWidth || 600, dpr = window.devicePixelRatio || 1;
@@ -521,7 +547,7 @@ export function mountReplay(host, data, opts = {}) {
         for (const e of events) {
           const lane = e.type === "flag" ? categoryOf(e.check, e.category) : e.type;
           if (lane !== name) continue;
-          g.fillStyle = name === "movement" ? "#7fb6ea" : name === "combat" ? "#ef7f6c" : name === "setback" ? "#f2b544" : "#ffffff";
+          g.fillStyle = name === "movement" ? "#7fb6ea" : name === "combat" ? "#ef7f6c" : name === "setback" ? "#f2b544" : name === "burst" ? "#b48ef0" : "#ffffff";
           g.fillRect(Math.round(xOf(e.t - t0)) - 1, y + 2, 3, lh - 4);
         }
       }
@@ -550,8 +576,10 @@ export function mountReplay(host, data, opts = {}) {
     const off = e.t - t0;
     const what = e.type === "flag" ? h("span", { class: "check " + categoryOf(e.check, e.category) }, `${e.check}`)
       : e.type === "setback" ? h("span", { class: "check other" }, `Setback ${fixed(e.distance, 1)} m`)
+        : e.type === "burst" ? h("span", { class: "check other" }, `Pakket-burst ${e.ticks} ticks`)
         : h("span", { class: "check combat" }, `Hit, reach ${fixed(e.reach, 2)}`);
-    const detail = e.type === "flag" ? `VL ${e.vl ?? "?"}${e.info ? " · " + e.info : ""}` : e.type === "setback" ? "Vulcan zette de speler terug" : "";
+    const detail = e.type === "flag" ? `VL ${e.vl ?? "?"}${e.info ? " · " + e.info : ""}` : e.type === "setback" ? "Vulcan zette de speler terug"
+      : e.type === "burst" ? `${e.ticks - 1} ticks geen beweging, dan ${fixed(e.distance, 1)} m in één keer (lag of Blink/FakeLag)` : "";
     const li = h("li", {}, h("a", { tabindex: "0", onclick: () => { playing = false; syncPlay(); seek(Math.max(0, off - 400)); }, onkeydown: (ev) => { if (ev.key === "Enter") ev.target.click(); } },
       h("span", { class: "num" }, `${(off / 1000).toFixed(1).replace(".", ",")}s`), what, h("span", { class: "grow muted" }, detail)));
     eventList.append(li);
