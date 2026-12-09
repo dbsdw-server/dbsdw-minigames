@@ -8,6 +8,7 @@
     POST /site/users   account admin for staff.dbsdw.com (/watch site ...)
     POST /pulse/sessions   DbsdwPulse: a batch of player sessions (see pulse_store.py)
     POST /pulse/join       DbsdwPulse: a player joined: welcome-back dialog due? opted out?
+    POST /pulse/auth       DbsdwPulse: how a visit ended at the AuthMe login screen (forgotten passwords)
     POST /pulse/label      DbsdwPulse: the player's answer in the welcome-back dialog
     POST /pulse/optout     DbsdwPulse: /pulse optout (deletes the player's data) or /pulse optin
     GET  /pulse/card?player=name   DbsdwPulse: the short player card for /pulse <player> in game
@@ -434,6 +435,8 @@ def make_handler(decider: Decider, token: str):
                 return self._send(200, store.ingest(body))
             if self.path == "/pulse/join":
                 return self._send(200, store.join(body))
+            if self.path == "/pulse/auth":
+                return self._send(200, store.auth(body))
             if self.path == "/pulse/label":
                 lid = store.label(str(body.get("uuid", "")), str(body.get("value", "")), "welcome_back")
                 return self._send(200, {"label": lid})

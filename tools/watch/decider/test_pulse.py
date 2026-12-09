@@ -325,6 +325,94 @@ class PlanTest(unittest.TestCase):
         self.assertIsNotNone(pp.player(self.store, NOW, uid(1))["checked"])
 
 
+def auth(player, t, kind, registered=True, forgot=False, name=None):
+    return {"uuid": uid(player), "name": name or f"Player{player}", "server": "survival", "t": t, "kind": kind,
+            "registered": registered, "forgot": forgot}
+
+
+class LockoutTest(unittest.TestCase):
+    """The forgotten-password detector: AuthMe login attempts from DbsdwPulse's AuthWatch."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.store = PulseStore(self.dir / "pulse.db", Clock(NOW))
+        # Players 1-4 played survival before; 5 is a newcomer who never got in.
+        self.store.ingest({"server": "survival", "sessions": [session(p * 10 + i, p, NOW - (12 + i) * DAY_MS)
+                                                               for p in (1, 2, 3, 4) for i in range(4)]})
+        h = 3600_000
+        for a in [auth(1, NOW - 5 * h, "wrong_password"), auth(1, NOW - 4 * h, "wrong_password", forgot=True),
+                  auth(2, NOW - 5 * DAY_MS, "wrong_password"), auth(2, NOW - 5 * DAY_MS + h, "closed"),
+                  auth(3, NOW - 2 * DAY_MS, "wrong_password"), auth(3, NOW - 2 * DAY_MS + h, "ok"),
+                  auth(4, NOW - h, "closed"),
+                  auth(5, NOW - h, "register_cancel", registered=False), auth(5, NOW - h + 60_000, "closed", registered=False)]:
+            self.assertEqual(self.store.auth(a)["stored"], 1)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_bad_events_are_refused(self):
+        for bad in [auth(1, NOW, "dance"), auth(1, NOW - 40 * DAY_MS, "ok"), dict(auth(1, NOW, "ok"), uuid="x")]:
+            with self.assertRaises(PulseError):
+                self.store.auth(bad)
+        self.store.auth(auth(1, NOW - 5 * 3600_000, "wrong_password"))  # a repeat is stored once
+        self.assertEqual(self.store.db.one("SELECT COUNT(*) AS n FROM auth_events WHERE uuid = ?", (uid(1),))["n"], 2)
+
+    def test_lockouts(self):
+        lk = ps.lockouts(self.store, NOW)
+        by = {r["name"]: r for r in lk["locked"]}
+        self.assertEqual(set(by), {"Player1", "Player2"})  # 3 got back in, 4 closed the screen once (noise)
+        self.assertEqual((by["Player1"]["level"], by["Player1"]["forgot"], by["Player1"]["gave_up"]), ("sure", True, False))
+        self.assertEqual((by["Player2"]["level"], by["Player2"]["gave_up"]), ("sure", True))
+        self.assertEqual((lk["now_locked"], lk["gave_up"], lk["recovered_n"], lk["register_bounce_n"]), (1, 1, 1, 1))
+        self.assertEqual(lk["recovered"][0]["name"], "Player3")
+        # A real session after the failed tries ends the lockout.
+        self.store.ingest({"server": "survival", "sessions": [session(900, 1, NOW - 3 * 3600_000, minutes=30)]})
+        self.assertNotIn("Player1", {r["name"] for r in ps.lockouts(self.store, NOW)["locked"]})
+
+    def test_player_page_card_list_and_model(self):
+        self.assertEqual(ps.player(self.store, NOW, uid(1))["auth"]["lockout"]["wrong"], 2)
+        self.assertEqual(ps.card(self.store, NOW, "Player1")["lockout"], ps.LEVELS["sure"])
+        rows = ps.players(self.store, NOW, status="locked_out")["players"]
+        self.assertEqual({r["name"] for r in rows}, {"Player1", "Player2"})
+        d = ps.Data(self.store, NOW, 60)
+        lines, rule = pm.findings(pm.player_facts(self.store, d, uid(2), NOW))
+        self.assertTrue(lines[1].startswith("Cannot log in: 2 failed logins"), lines)
+        self.assertGreaterEqual(rule["stop_reason"]["forgot_password"], 0.85)
+        self.assertGreaterEqual(rule["suggestion"]["reset_password"], 0.9)
+        model = pm.PulseModel(self.store, Scheduler(engines.FakeEngine(), idle=lambda: 100.0), "fake-rules", self.dir,
+                              clock=Clock(NOW))
+        model.batch()
+        v = ps.latest_verdicts(self.store, 0)[uid(2)]
+        self.assertEqual(v["top"]["stop_reason"]["choice"], "forgot_password")
+        self.assertEqual(v["top"]["suggestion"]["choice"], "reset_password")
+        self.assertEqual(model.batch()["due"], 0)
+        self.store.auth(auth(2, NOW + 60_000, "wrong_password"))  # a new try makes the player due again
+        self.assertIn(uid(2), model.due(ps.Data(self.store, NOW + 120_000, 60), NOW + 120_000))
+
+    def test_alerts_once_then_solved(self):
+        rep = pr.Reporter(self.store)
+        due = rep.lockout_alerts(NOW)
+        self.assertEqual([r["name"] for r in due], ["Player1"])  # Player2's last try is 5 days old
+        self.assertIn("/authme changepassword Player1", pr.lockout_text(due[0]))
+        rep.mark_alert(uid(1), due[0]["since"], 55, NOW)
+        self.assertEqual(rep.lockout_alerts(NOW), [])
+        self.assertEqual(rep.solved_alerts(), [])
+        self.store.auth(auth(1, NOW - 60_000, "ok"))
+        solved = rep.solved_alerts()
+        self.assertEqual((solved[0]["message_id"], solved[0]["back"]), (55, NOW - 60_000))
+        rep.mark_solved(uid(1), due[0]["since"], NOW)
+        self.assertEqual(rep.solved_alerts(), [])
+
+    def test_report_and_optout(self):
+        r = pr.build(self.store, NOW)
+        self.assertEqual(len(r["lockouts"]["locked"]), 2)
+        fields = dict(pr.text_parts(r)["fields"])
+        self.assertTrue(any(k.startswith("Raken niet binnen") for k in fields), fields.keys())
+        self.store.optout(uid(1), "Player1", True)
+        self.assertEqual(self.store.auth(auth(1, NOW, "wrong_password"))["stored"], 0)
+        self.assertNotIn("Player1", {r["name"] for r in ps.lockouts(self.store, NOW)["locked"]})
+
+
 class ReportTest(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())

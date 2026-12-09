@@ -123,4 +123,21 @@ def generate(store, now: int, seed: int = 11) -> int:
                 store.label(uuid, rnd.choice(["outside_game", "friends_left", "progress_wall"]), "welcome_back")
             except ValueError:
                 pass
+    # Login screen (AuthMe): a few who forgot their password, one who got back in, newcomers who left at register.
+    h = 3600_000
+    events = []
+    for i, (uuid, name, kind) in enumerate(p for p in players if p[2] in ("quitter", "casual")):
+        if i >= 4:
+            break
+        base = now - (2 + 3 * i) * h if i < 2 else now - (4 + i) * DAY_MS
+        events += [(uuid, name, base, "wrong_password", True, False), (uuid, name, base + 90_000, "wrong_password", True, i == 0),
+                   (uuid, name, base + 200_000, "closed", True, False)]
+        if i == 3:
+            events.append((uuid, name, base + DAY_MS, "ok", True, False))
+    for k in range(3):
+        u = str(uuidlib.UUID(int=5000 + k))
+        events.append((u, f"Nieuw_{k}", now - (k + 1) * 5 * h, "register_cancel", False, False))
+    for uuid, name, t, kind, reg, forgot in events:
+        store.auth({"uuid": uuid, "name": name, "server": "survival", "t": t, "kind": kind, "registered": reg,
+                    "forgot": forgot, "waited_s": rnd.randint(8, 30)})
     return len(sessions)

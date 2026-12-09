@@ -48,6 +48,18 @@ KEY_RE = re.compile(r"^[a-z0-9_:./ -]{1,80}$")
 KIND_RE = re.compile(r"^[a-z0-9_]{1,40}$")
 SERVER_RE = re.compile(r"^[a-z0-9_-]{1,32}$")
 QUITS = ("quit", "kick", "timeout", "stop")
+# What happened at the AuthMe login screen (DbsdwPulse AuthWatch): one event per visit.
+AUTH_KINDS = {
+    "ok": "Ingelogd",
+    "wrong_password": "Fout wachtwoord",
+    "timeout": "Te lang op het loginscherm",
+    "login_cancel": "Login geannuleerd",
+    "register_cancel": "Registreren geannuleerd",
+    "closed": "Spel gesloten op het loginscherm",
+    "left": "Weg zonder in te loggen",
+    "kicked": "Gekickt voor het inloggen",
+}
+AUTH_FAILS = ("wrong_password", "timeout", "login_cancel", "closed", "left")  # "kicked" (whitelist, ban) is not
 MAX_COUNTERS, MAX_MOMENTS, MAX_SOCIAL, MAX_SNAPSHOTS, MAX_SESSIONS = 800, 300, 100, 60, 200
 
 # Why a player stopped: the options of the welcome-back dialog, the model's stop_reason and staff labels.
@@ -61,6 +73,7 @@ STOP_REASONS = {
     "confused_start": "Begin niet begrepen",
     "outside_game": "Buiten het spel (school, examens, vakantie)",
     "sanction": "Straf (ban, mute)",
+    "forgot_password": "Wachtwoord vergeten (raakt niet binnen)",
     "other": "Iets anders",
 }
 STAY_REASONS = {
@@ -192,6 +205,35 @@ MIGRATIONS: list[str] = [
     );
 
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+    """,
+    # AuthMe login attempts on survival (see AUTH_KINDS): who cannot get in, usually a forgotten password. Kept apart
+    # from sessions: a visit that never got past the login screen is not play time. No players row needed, since a
+    # newcomer who gives up at the register screen never had a session.
+    """
+    CREATE TABLE auth_events (
+        id INTEGER PRIMARY KEY,
+        uuid TEXT NOT NULL,
+        name TEXT NOT NULL,
+        server TEXT NOT NULL,
+        t INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        registered INTEGER NOT NULL DEFAULT 1,
+        forgot INTEGER NOT NULL DEFAULT 0,
+        waited_s INTEGER
+    );
+    CREATE UNIQUE INDEX a_dedupe ON auth_events (uuid, t, kind);
+    CREATE INDEX a_uuid ON auth_events (uuid, t);
+    CREATE INDEX a_t ON auth_events (t);
+
+    CREATE TABLE auth_alerts (
+        uuid TEXT NOT NULL,
+        since INTEGER NOT NULL,
+        t INTEGER NOT NULL,
+        posted INTEGER,
+        message_id INTEGER,
+        resolved INTEGER,
+        PRIMARY KEY (uuid, since)
+    ) WITHOUT ROWID;
     """,
 ]
 
@@ -383,6 +425,37 @@ class PulseStore:
                              ON CONFLICT(uuid, key) DO UPDATE SET t = MIN(firsts.t, excluded.t)""", firsts)
         return True
 
+    # ------------------------------------------------------------------ login attempts (AuthMe)
+    def auth(self, body: dict) -> dict:
+        """One visit's outcome at the AuthMe login screen (POST /pulse/auth). Opted-out players are not kept."""
+        if not isinstance(body, dict):
+            raise PulseError("body must be an object")
+        uuid = str(body.get("uuid", "")).lower()
+        name = str(body.get("name", ""))
+        server = str(body.get("server", ""))
+        kind = str(body.get("kind", ""))
+        if not UUID_RE.match(uuid):
+            raise PulseError("bad uuid")
+        if not NAME_RE.match(name):
+            raise PulseError("bad name")
+        if not SERVER_RE.match(server):
+            raise PulseError("server must be a short lowercase name")
+        if kind not in AUTH_KINDS:
+            raise PulseError("bad kind")
+        now = self.clock()
+        t = _int(body.get("t"))
+        if t is None or t < now - 30 * DAY_MS or t > now + 5 * 60_000:
+            raise PulseError("t out of range")
+        with self.db.write() as c:
+            p = c.execute("SELECT optout FROM players WHERE uuid = ?", (uuid,)).fetchone()
+            if p is not None and p["optout"]:
+                return {"stored": 0, "optout": True}
+            c.execute("""INSERT OR IGNORE INTO auth_events (uuid, name, server, t, kind, registered, forgot, waited_s)
+                         VALUES (?,?,?,?,?,?,?,?)""",
+                      (uuid, name, server, t, kind, 0 if body.get("registered") is False else 1,
+                       1 if body.get("forgot") else 0, _int(body.get("waited_s"), 0, 86400)))
+        return {"stored": 1, "optout": False}
+
     # ------------------------------------------------------------------ join, labels, opt-out
     def join(self, body: dict) -> dict:
         """A player joined a server: should the welcome-back dialog show, and is the player opted out?"""
@@ -437,6 +510,8 @@ class PulseStore:
                 c.execute("DELETE FROM players WHERE uuid = ?", (uuid,))  # cascades to sessions and everything else
                 c.execute("DELETE FROM moments WHERE uuid = ?", (uuid,))
                 c.execute("DELETE FROM social WHERE partner = ?", (uuid,))
+                c.execute("DELETE FROM auth_events WHERE uuid = ?", (uuid,))
+                c.execute("DELETE FROM auth_alerts WHERE uuid = ?", (uuid,))
                 c.execute("INSERT INTO players (uuid, name, first_seen, last_seen, optout) VALUES (?, ?, ?, ?, 1)",
                           (uuid, name if name and NAME_RE.match(name) else "?", now, now))
             else:
@@ -450,6 +525,8 @@ class PulseStore:
             s = c.execute("DELETE FROM sessions WHERE start < ?", (now - RAW_DAYS * DAY_MS,)).rowcount
             c.execute("DELETE FROM moments WHERE t < ?", (now - RAW_DAYS * DAY_MS,))
             c.execute("DELETE FROM verdicts WHERE t < ?", (now - RAW_DAYS * DAY_MS,))
+            c.execute("DELETE FROM auth_events WHERE t < ?", (now - RAW_DAYS * DAY_MS,))
+            c.execute("DELETE FROM auth_alerts WHERE t < ?", (now - RAW_DAYS * DAY_MS,))
             p = c.execute("DELETE FROM players WHERE optout = 0 AND last_seen < ?",
                           (now - RECORD_DAYS * DAY_MS,)).rowcount
         return {"sessions": s, "players": p}

@@ -44,6 +44,8 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
     private String siteUrl;
     /** The Pulse tab in Plan, or null when Plan is missing or plan.enabled is false. */
     private PlanLink plan;
+    /** Who cannot get past AuthMe's login screen (survival only), or null without AuthMe. */
+    private AuthWatch auth;
     /** Kick reasons seen just before the quit event, so the quit knows it was a kick. */
     private final Map<UUID, String> kicks = new ConcurrentHashMap<>();
 
@@ -80,6 +82,12 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
             welcome = new WelcomeBack(this, messages, client, getLogger());
             pm.registerEvents(welcome, this);
         }
+        if (config.getBoolean("login-watch", true)) {
+            auth = AuthWatch.start(this, client, sessions);
+            if (auth != null) {
+                sessions.holdBack(id -> !auth.authed(id)); // no running uploads for a visit stuck at the login screen
+            }
+        }
         getServer().getServicesManager().register(PulseMoments.class, sessions, this, ServicePriority.Normal);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar().register(
                 "pulse", "DbsdwPulse: opt out of the player analysis, or (staff) see a player's card", List.of(),
@@ -102,7 +110,7 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         getLogger().info("Recording player sessions as '" + sessions.server() + "'"
                 + (client == null ? " in stub mode (no decider url: finished sessions stay in outbox.jsonl)"
                 : " for " + client.describe()) + "; PlaceholderAPI " + papi + ", DbsdwProgress " + progress
-                + ", MinigameCore " + minigames + ", Plan tab " + (plan != null) + ".");
+                + ", MinigameCore " + minigames + ", Plan tab " + (plan != null) + ", login watch " + (auth != null) + ".");
     }
 
     @Override
@@ -122,6 +130,10 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
 
     PulseClient client() {
         return client;
+    }
+
+    AuthWatch auth() {
+        return auth;
     }
 
     String siteUrl() {
@@ -153,6 +165,16 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         if (s == null || client == null) {
             return;
         }
+        // The welcome-back question and the opt-out check wait until AuthMe has logged the player in: a player stuck
+        // at the login screen must not use up the question.
+        if (auth != null) {
+            auth.whenLoggedIn(player, () -> announce(player));
+        } else {
+            announce(player);
+        }
+    }
+
+    private void announce(Player player) {
         JsonObject body = new JsonObject();
         body.addProperty("uuid", player.getUniqueId().toString());
         body.addProperty("name", player.getName());
@@ -207,6 +229,10 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         String kick = kicks.remove(player.getUniqueId());
         sampler.stop(player.getUniqueId());
         Session s = sessions.end(player.getUniqueId());
+        // Never logged in (wrong password, closed the login screen...): AuthWatch reports the visit; it was not play.
+        if (auth != null && !auth.finish(player)) {
+            return;
+        }
         if (s == null) {
             return;
         }

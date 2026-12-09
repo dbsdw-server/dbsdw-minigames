@@ -17,6 +17,7 @@ import asyncio
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 import discord
@@ -124,11 +125,9 @@ class ReviewBot(discord.Client):
         target = pulse_report.channel_id()
         if self.pulse is None or target is None:
             return
-        pending = self.pulse.pending()
-        if not pending:
-            return
         channel = self.get_channel(target) or await self.fetch_channel(target)
-        for rep in pending:
+        await self.post_lockouts(channel)
+        for rep in self.pulse.pending():
             parts = pulse_report.text_parts(rep["data"])
             e = discord.Embed(title=parts["title"], description=parts["description"], color=0x5B8C5A)
             for name, value in parts["fields"]:
@@ -141,6 +140,29 @@ class ReviewBot(discord.Client):
                                                 url=f"{SITE_URL}/pulse/reports/{rep['week']}", emoji="📈"))
             msg = await channel.send(embed=e, view=view, allowed_mentions=discord.AllowedMentions.none())
             self.pulse.mark_posted(rep["id"], msg.id)
+
+    async def post_lockouts(self, channel):
+        """#pulse: a player cannot log in (forgotten AuthMe password); the post gets a tick once they are back in."""
+        import pulse_report
+        now = int(time.time() * 1000)
+        for r in self.pulse.lockout_alerts(now):
+            view = None
+            if SITE_URL:
+                view = discord.ui.View(timeout=None)
+                view.add_item(discord.ui.Button(label="Speler in Pulse", style=discord.ButtonStyle.link,
+                                                url=f"{SITE_URL}/pulse/players/{r['uuid']}", emoji="🔑"))
+            msg = await channel.send(pulse_report.lockout_text(r), view=view, allowed_mentions=discord.AllowedMentions.none())
+            self.pulse.mark_alert(r["uuid"], r["since"], msg.id, now)
+        for a in self.pulse.solved_alerts():
+            if a["message_id"]:
+                try:
+                    msg = await channel.fetch_message(a["message_id"])
+                    if not msg.content.startswith("✅"):
+                        await msg.edit(content="✅ ~~" + msg.content.replace("\n", "~~\n", 1).replace("🔑 ", "", 1)
+                                       + f"\nWeer binnen <t:{a['back'] // 1000}:R>.")
+                except discord.NotFound:
+                    pass
+            self.pulse.mark_solved(a["uuid"], a["since"], now)
 
     def allowed(self, member) -> bool:
         if self.role_id is None:

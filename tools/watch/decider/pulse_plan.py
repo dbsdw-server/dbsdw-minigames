@@ -22,7 +22,8 @@ PLAYER_TYPES = {"builder": "Bouwer", "explorer": "Verkenner", "fighter": "Vechte
                 "collector": "Verzamelaar", "competitor": "Competitief", "trader": "Handelaar"}
 SUGGESTIONS = {"nothing": "Niets doen", "tip": "Tip geven", "quest_nudge": "Quest aanraden",
                "event_invite": "Uitnodigen voor event", "staff_talk": "Even praten",
-               "fix_technical": "Technisch probleem oplossen"}
+               "fix_technical": "Technisch probleem oplossen",
+               "reset_password": "Wachtwoord resetten"}
 # Plan's limit for strings and table cells.
 CELL = 50
 

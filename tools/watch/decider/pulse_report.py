@@ -15,7 +15,8 @@ from pulse_store import DAY_MS, LOCAL, STAY_REASONS, STOP_REASONS, PulseStore, d
 
 REPORT_HOUR = 9  # Monday, local time
 SUGGESTIONS = {"nothing": "niets", "tip": "tip geven", "quest_nudge": "quest aanraden", "event_invite": "uitnodigen voor event",
-               "staff_talk": "even praten", "fix_technical": "technisch probleem oplossen"}
+               "staff_talk": "even praten", "fix_technical": "technisch probleem oplossen",
+               "reset_password": "wachtwoord resetten"}
 TYPES = {"builder": "bouwer", "explorer": "verkenner", "fighter": "vechter", "socialiser": "sociale speler",
          "collector": "verzamelaar", "competitor": "competitief", "trader": "handelaar"}
 
@@ -40,7 +41,11 @@ def build(store: PulseStore, now: int) -> dict:
     gone = ps.churn(store, end, 10)
     coh = [c for c in ps.cohorts(store, end, 6) if c["w1"]["eligible"]]
     pred = ps.predictors(store, end)
-    return {"week": week, "start": start, "end": end, "built": now,
+    lock = ps.lockouts(store, end)
+    return {"lockouts": {"locked": [{k: x[k] for k in ("uuid", "name", "level", "attempts", "gave_up", "last")}
+                                    for x in lock["locked"][:10]],
+                         "now_locked": lock["now_locked"], "gave_up": lock["gave_up"], "recovered_n": lock["recovered_n"],
+                         "register_bounce_n": lock["register_bounce_n"], "tries_week": lock["tries_week"]},"week": week, "start": start, "end": end, "built": now,
             "players": ov_now["week"], "players_prev": ov_prev["week"], "new": ov_now["new_week"],
             "new_prev": ov_prev["new_week"], "hours": round(sum(x["hours"] for x in ov_now["series"][-7:]), 1),
             "hours_prev": round(sum(x["hours"] for x in ov_prev["series"][-7:]), 1),
@@ -94,6 +99,15 @@ def text_parts(r: dict) -> dict:
         bad.append(f"Gekickt en niet teruggekomen: {', '.join(x['name'] for x in fr['kicked_not_back'][:5])}")
     if bad:
         fields.append(("Frustratie en techniek", "\n".join(bad[:7])))
+    lk = r.get("lockouts")  # reports from before the login detector have none
+    if lk and (lk["locked"] or lk["recovered_n"] or lk["register_bounce_n"]):
+        rows = [f"{x['name']} · {x['attempts']} pogingen" + (" · gaf op" if x["gave_up"] else "")
+                + (" · zeker" if x["level"] == "sure" else " · misschien") for x in lk["locked"][:6]]
+        tail = f"{lk['recovered_n']} raakten toch weer binnen"
+        if lk["register_bounce_n"]:
+            tail += f", {lk['register_bounce_n']} nieuwe spelers haakten af bij het registreren"
+        fields.append((f"Raken niet binnen (wachtwoord vergeten): {lk['now_locked']} nu, {lk['gave_up']} gaven op",
+                       "\n".join(rows + [tail + "."]) + "\n_Reset: /authme changepassword <naam> <nieuw wachtwoord>_"))
     if r["failed"]:
         fields.append(("Commands die niet werken", ", ".join(f"/{k.split(':')[-1]} ({n} spelers)" for k, n in r["failed"]) +
                        "\n_Ontbrekende alias of verkeerde tip?_"))
@@ -145,9 +159,51 @@ class Reporter:
         with self.store.db.write() as c:
             c.execute("UPDATE reports SET posted = ? WHERE id = ?", (message_id or 0, report_id))
 
+    # ---------------------------------------------------------------- #pulse alerts: a player cannot log in
+    def lockout_alerts(self, now: int) -> list[dict]:
+        """Sure lockouts (pulse_stats.lockout_of) not posted yet, at most 2 days after the last try. Each lockout is
+        posted once, keyed by its first failed try; a new lockout after a good login gets its own post."""
+        out = []
+        for r in ps.lockouts(self.store, now)["locked"]:
+            if r["level"] != "sure" or now - r["last"] > 2 * DAY_MS:
+                continue
+            if self.store.db.one("SELECT 1 FROM auth_alerts WHERE uuid = ? AND since = ?", (r["uuid"], r["since"])):
+                continue
+            out.append(r)
+        return out
+
+    def mark_alert(self, uuid: str, since: int, message_id: int | None, now: int) -> None:
+        with self.store.db.write() as c:
+            c.execute("""INSERT OR IGNORE INTO auth_alerts (uuid, since, t, posted, message_id) VALUES (?,?,?,?,?)""",
+                      (uuid, since, now, now, message_id))
+
+    def solved_alerts(self) -> list[dict]:
+        """Posted lockout alerts whose player logged in since (an ok try or a session after the first failed try)."""
+        return [dict(r) for r in self.store.db.query(
+            """SELECT a.uuid, a.since, a.message_id, MIN(e.t) AS back FROM auth_alerts a
+               JOIN auth_events e ON e.uuid = a.uuid AND e.kind = 'ok' AND e.t > a.since
+               WHERE a.resolved IS NULL GROUP BY a.uuid, a.since
+               UNION SELECT a.uuid, a.since, a.message_id, p.last_seen AS back FROM auth_alerts a
+               JOIN players p ON p.uuid = a.uuid AND p.last_seen > a.since
+               WHERE a.resolved IS NULL""")]
+
+    def mark_solved(self, uuid: str, since: int, now: int) -> None:
+        with self.store.db.write() as c:
+            c.execute("UPDATE auth_alerts SET resolved = ? WHERE uuid = ? AND since = ?", (now, uuid, since))
+
     def list(self, limit: int = 30) -> list[dict]:
         return [{"id": r["id"], "week": r["week"], "t": r["t"], "posted": r["posted"], "data": json.loads(r["data"])}
                 for r in self.store.db.query("SELECT * FROM reports ORDER BY week DESC LIMIT ?", (limit,))]
+
+
+def lockout_text(r: dict) -> str:
+    """The #pulse line for a player who cannot log in."""
+    tries = ", ".join(f"{n}× {label.lower()}" for _, label, n in r["kinds"])
+    first = "" if r["known"] else " (nieuw account, nog nooit binnen geweest met Pulse)"
+    return (f"🔑 **{r['name']}** raakt niet binnen{first}: {tries}"
+            + (", klikte op *Wachtwoord vergeten?*" if r["forgot"] else "") + ".\n"
+            + f"Help: `/authme changepassword {r['name']} <nieuw wachtwoord>` en laat het de speler weten "
+            + "(e-mailherstel staat niet aan).")
 
 
 def channel_id() -> int | None:

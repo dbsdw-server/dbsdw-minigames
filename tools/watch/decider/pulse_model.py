@@ -50,6 +50,7 @@ STOP_REASON = {
         "confused_start": "new player who left early without finding quests or the basics",
         "outside_game": "school holidays or exams explain the break; nothing in the game went wrong",
         "sanction": "was banned, muted or kicked by staff",
+        "forgot_password": "cannot log in: wrong passwords or gave up at the login screen since the last real visit",
         "other": "none of these fit the findings",
     },
 }
@@ -101,6 +102,7 @@ SUGGESTION = {
         "event_invite": "invite them to the next event or minigame with others",
         "staff_talk": "a staff member should talk to them (bad experience, sanction, confusion)",
         "fix_technical": "a technical problem (lag, kicks, client) needs fixing",
+        "reset_password": "the player cannot log in: staff should reset their password and tell them",
     },
 }
 NEXT_CHECK = {
@@ -203,6 +205,7 @@ def player_facts(store: PulseStore, d: ps.Data, uuid: str, now: int, calendar: C
         "tps_min": min((s["tps_min"] for s in recent if s["tps_min"] is not None), default=None),
         "calendar": calendar.at(today) if calendar else [],
         "label": dict(labels[0]) if labels else None,
+        "auth": ps.player_auth(store, now, uuid)["lockout"],
     }
 
 
@@ -247,6 +250,16 @@ def findings(f: dict) -> tuple[list[str], dict]:
             hint("suggestion", "fix_technical", 0.4)
         elif any(w in reason.lower() for w in ("ban", "staff", "mute")):
             hint("stop_reason", "sanction", 0.6)
+    lo = f.get("auth")
+    if lo:
+        tries = ", ".join(f"{n}x {k.replace('_', ' ')}" for k, _, n in lo["kinds"])
+        ago = max(0, round((f["now"] - lo["last"]) / DAY_MS))
+        lines.insert(1, f"Cannot log in: {lo['attempts']} failed logins since the last real visit ({tries})"
+                     + (", pressed the forgot-password button" if lo["forgot"] else "")
+                     + f"; last try {ago} days ago" + (", then stopped trying." if lo.get("gave_up") else "."))
+        sure = lo["level"] == "sure"
+        hint("stop_reason", "forgot_password", 0.85 if sure else 0.55)
+        hint("suggestion", "reset_password", 0.9 if sure else 0.6)
     if any(m["kind"] in ("banned", "muted") for m in mom):
         lines.append("Got a ban or mute in the last 30 days.")
         hint("stop_reason", "sanction", 0.5)
@@ -411,11 +424,16 @@ class PulseModel:
         verdicts = {r["uuid"]: r for r in self.store.db.query(
             """SELECT v.uuid, v.t, v.status FROM verdicts v JOIN (SELECT uuid, MAX(t) AS t FROM verdicts GROUP BY uuid) x
                ON v.uuid = x.uuid AND v.t = x.t""")}
+        # A new failed login changes nothing in the sessions, so a lockout newer than the last verdict makes it due.
+        locked = {r["uuid"]: r["last"] for r in ps.lockouts(self.store, now)["locked"]}
         out = []
         for u, p in d.players.items():
-            if p["last_seen"] < now - 45 * DAY_MS:
+            if p["last_seen"] < now - 45 * DAY_MS and u not in locked:
                 continue
             v = verdicts.get(u)
+            if u in locked and (v is None or v["t"] < locked[u]):
+                out.append(u)
+                continue
             nc = p["next_check"]
             status = d.status(u)[0]
             if (v is None or nc is None or (nc > 0 and nc <= now) or (nc == -1 and p["last_seen"] > v["t"])

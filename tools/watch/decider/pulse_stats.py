@@ -10,7 +10,7 @@ import json
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
-from pulse_store import DAY_MS, LOCAL, STAY_REASONS, STOP_REASONS, PulseStore, day_of
+from pulse_store import AUTH_FAILS, AUTH_KINDS, DAY_MS, LOCAL, STAY_REASONS, STOP_REASONS, PulseStore, day_of
 
 STATUSES = {
     "new": "Nieuw", "active": "Actief", "cooling_off": "Koelt af", "stopped": "Gestopt",
@@ -445,23 +445,124 @@ def reasons(store: PulseStore, now: int, days: int = 30) -> dict:
             "names": {"stop_reason": STOP_REASONS, "stay_reason": STAY_REASONS}}
 
 
+# ---------------------------------------------------------------------- forgotten passwords (AuthMe)
+LOCK_DAYS = 30        # attempts older than this no longer count
+GAVE_UP_DAYS = 3      # locked out and no new try for this long: the player gave up
+LEVELS = {"sure": "Wachtwoord zeker vergeten", "maybe": "Wachtwoord misschien vergeten"}
+
+
+def lockout_of(events: list, last_seen: int | None) -> dict | None:
+    """Is this player locked out of their account? ``events`` are one player's auth_events rows, oldest first.
+
+    Only the attempts after the last successful login count (an ``ok`` event or a later session). "sure": the player
+    pressed "Wachtwoord vergeten?", typed a wrong password twice, or a wrong one plus another failed try; "maybe": one
+    wrong password, or two visits that ended at the login screen without one (closed, waited, cancelled). One closed
+    login screen alone is noise. Newcomers who never registered are not locked out (see ``register_bounces``).
+    """
+    last_ok = max([e["t"] for e in events if e["kind"] == "ok"] + [last_seen or 0])
+    streak = [e for e in events if e["t"] > last_ok and e["kind"] in AUTH_FAILS and e["registered"]]
+    if not streak:
+        return None
+    wrong = sum(1 for e in streak if e["kind"] == "wrong_password")
+    forgot = any(e["forgot"] for e in streak)
+    other = len(streak) - wrong
+    if forgot or wrong >= 2 or (wrong and other):
+        level = "sure"
+    elif wrong or other >= 2:
+        level = "maybe"
+    else:
+        return None
+    kinds = Counter(e["kind"] for e in streak)
+    return {"level": level, "label": LEVELS[level], "since": streak[0]["t"], "last": streak[-1]["t"],
+            "attempts": len(streak), "wrong": wrong, "forgot": forgot,
+            "kinds": [[k, AUTH_KINDS[k], n] for k, n in kinds.most_common()]}
+
+
+def _auth_rows(store: PulseStore, since: int, uuid: str | None = None) -> dict[str, list]:
+    sql = """SELECT a.uuid, a.name, a.server, a.t, a.kind, a.registered, a.forgot, a.waited_s, p.last_seen, p.optout
+             FROM auth_events a LEFT JOIN players p ON p.uuid = a.uuid WHERE a.t >= ?"""
+    args: tuple = (since,)
+    if uuid:
+        sql += " AND a.uuid = ?"
+        args += (uuid,)
+    by: dict[str, list] = defaultdict(list)
+    for r in store.db.query(sql + " ORDER BY a.t", args):
+        if not r["optout"]:
+            by[r["uuid"]].append(r)
+    return by
+
+
+def lockouts(store: PulseStore, now: int, days: int = LOCK_DAYS) -> dict:
+    """Players who cannot log in (forgotten AuthMe password), who gave up because of it, who got back in, and
+    newcomers who left at the register screen. Plain counting over auth_events; nothing acts by itself."""
+    by = _auth_rows(store, now - days * DAY_MS)
+    locked, recovered, bounced = [], [], []
+    tries = Counter()
+    for uuid, evs in by.items():
+        last_seen = evs[0]["last_seen"]
+        name = evs[-1]["name"]
+        for e in evs:
+            if e["t"] >= now - 7 * DAY_MS:
+                tries[e["kind"]] += 1
+        lo = lockout_of(evs, last_seen)
+        if lo:
+            lo.update(uuid=uuid, name=name, known=last_seen is not None, last_seen=last_seen,
+                      gave_up=now - lo["last"] >= GAVE_UP_DAYS * DAY_MS,
+                      away_days=int((now - last_seen) / DAY_MS) if last_seen else None)
+            locked.append(lo)
+            continue
+        # Got in again after a wrong password or the forgot button: a lockout that ended well.
+        bad = [e for e in evs if e["registered"] and (e["kind"] == "wrong_password" or e["forgot"])]
+        if bad:
+            later_ok = [e["t"] for e in evs if e["kind"] == "ok" and e["t"] > bad[0]["t"]]
+            if later_ok or (last_seen and last_seen > bad[0]["t"]):
+                back = min(later_ok) if later_ok else last_seen
+                recovered.append({"uuid": uuid, "name": name, "t": back, "hours": round((back - bad[0]["t"]) / 3_600_000, 1)})
+        if not any(e["registered"] for e in evs) and last_seen is None and not any(e["kind"] == "ok" for e in evs):
+            bounced.append({"uuid": uuid, "name": name, "t": evs[-1]["t"], "attempts": len(evs)})
+    locked.sort(key=lambda r: (r["gave_up"], r["level"] != "sure", -r["last"]))
+    recovered.sort(key=lambda r: -r["t"])
+    bounced.sort(key=lambda r: -r["t"])
+    return {"days": days, "locked": locked, "now_locked": sum(1 for r in locked if not r["gave_up"]),
+            "gave_up": sum(1 for r in locked if r["gave_up"]), "recovered": recovered[:20],
+            "recovered_n": len(recovered), "register_bounce": bounced[:20], "register_bounce_n": len(bounced),
+            "tries_week": [[k, AUTH_KINDS[k], tries[k]] for k in AUTH_KINDS if tries[k]],
+            "names": AUTH_KINDS}
+
+
+def player_auth(store: PulseStore, now: int, uuid: str) -> dict:
+    """One player's login attempts (30 days) and their lockout, for the player page and the model."""
+    evs = _auth_rows(store, now - LOCK_DAYS * DAY_MS, uuid).get(uuid, [])
+    last_seen = evs[0]["last_seen"] if evs else None
+    lo = lockout_of(evs, last_seen) if evs else None
+    if lo:
+        lo["gave_up"] = now - lo["last"] >= GAVE_UP_DAYS * DAY_MS
+    return {"lockout": lo, "events": [{"t": e["t"], "kind": e["kind"], "label": AUTH_KINDS[e["kind"]],
+                                       "server": e["server"], "forgot": bool(e["forgot"]), "waited_s": e["waited_s"]}
+                                      for e in reversed(evs[-40:])]}
+
+
 # ---------------------------------------------------------------------- players
 def players(store: PulseStore, now: int, q: str = "", sort: str = "recent", status: str = "", limit: int = 100) -> dict:
     d = Data(store, now, 60)
     verdicts = latest_verdicts(store, now - 30 * DAY_MS)
+    locks = {r["uuid"]: r["level"] for r in lockouts(store, now)["locked"]}
     today = day_of(now)
     rows = []
     for u, p in d.players.items():
         if q and q.lower() not in p["name"].lower():
             continue
         st, why = d.status(u)
-        if status and st != status:
+        if status == "locked_out":
+            if u not in locks:
+                continue
+        elif status and st != status:
             continue
         v = verdicts.get(u)
         secs = sum(s["active_s"] for s in d.by_player.get(u, ()) if s["start"] >= now - 30 * DAY_MS)
         rows.append({"uuid": u, "name": p["name"], "first_seen": p["first_seen"], "last_seen": p["last_seen"],
                      "days_30": sum(1 for x in d.days.get(u, ()) if gap(x, today) < 30), "hours_30": round(secs / 3600, 1),
-                     "status": st, "why": why, "risk": risk_of(v),
+                     "status": st, "why": why, "risk": risk_of(v), "lockout": locks.get(u),
                      "type": v["top"].get("player_type", {}).get("choice") if v else None})
     keys = {"recent": lambda r: -r["last_seen"], "risk": lambda r: -(r["risk"] or -1), "hours": lambda r: -r["hours_30"],
             "new": lambda r: -r["first_seen"], "name": lambda r: r["name"].lower()}
@@ -515,7 +616,8 @@ def player(store: PulseStore, now: int, uuid: str) -> dict | None:
             "per_day": per_day, "play_hours": round(sum(s["active_s"] for s in sessions) / 3600, 1),
             "commands": commands, "failed": failed, "stats": stats, "counters": dict(sorted(other.items(), key=lambda x: -x[1])[:40]),
             "friends": friends, "moments": moments, "snapshots": snaps, "verdicts": verdicts, "labels": labels,
-            "firsts": firsts[-40:], "risk": risk_of(verdicts[0]) if verdicts else None}
+            "firsts": firsts[-40:], "risk": risk_of(verdicts[0]) if verdicts else None,
+            "auth": player_auth(store, now, uuid)}
 
 
 def card(store: PulseStore, now: int, name: str) -> dict | None:
@@ -538,7 +640,9 @@ def card(store: PulseStore, now: int, name: str) -> dict | None:
     def pick(q):
         t = v["top"].get(q) if v else None
         return t["choice"] if t and t.get("confident") else None
-    return {"uuid": p["uuid"], "name": p["name"], "status": st, "status_label": STATUSES[st], "why": why,
+    lo = player_auth(store, now, p["uuid"])["lockout"]
+    return {"lockout": lo["label"] if lo else None, "lockout_attempts": lo["attempts"] if lo else 0,
+            "uuid": p["uuid"], "name": p["name"], "status": st, "status_label": STATUSES[st], "why": why,
             "first_seen": p["first_seen"], "last_seen": p["last_seen"],
             "days_14": sum(1 for x in d.days.get(p["uuid"], ()) if gap(x, today) < 14),
             "hours_30": round(secs / 3600, 1), "risk": risk_of(v),

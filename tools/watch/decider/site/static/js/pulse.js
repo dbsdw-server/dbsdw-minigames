@@ -8,7 +8,7 @@ const STATUS = { new: "Nieuw", active: "Actief", cooling_off: "Koelt af", stoppe
 const TYPES = { builder: "Bouwer", explorer: "Verkenner", fighter: "Vechter", socialiser: "Sociaal", collector: "Verzamelaar",
   competitor: "Competitief", trader: "Handelaar" };
 const SUGGEST = { nothing: "Niets doen", tip: "Tip geven", quest_nudge: "Quest aanraden", event_invite: "Uitnodigen voor event",
-  staff_talk: "Even praten", fix_technical: "Technisch probleem oplossen" };
+  staff_talk: "Even praten", fix_technical: "Technisch probleem oplossen", reset_password: "Wachtwoord resetten" };
 const NEXT = { after_next_session: "na de volgende sessie", tomorrow: "morgen", in_a_week: "over een week" };
 const RISK_LEVELS = ["speelt zeker", "speelt waarschijnlijk", "twijfel", "waarschijnlijk niet", "zeker niet"];
 const MOMENTS = {
@@ -117,6 +117,14 @@ function statusTag(s) {
   return h("span", { class: `pstatus ${s}` }, STATUS[s] || s);
 }
 
+// A player who cannot log in (AuthMe): "sure" or "maybe" from pulse_stats.lockout_of.
+function lockTag(level) {
+  if (!level) return null;
+  return h("span", { class: `plock ${level}`, title: level === "sure" ? "Wachtwoord zeker vergeten: raakt niet binnen"
+    : "Wachtwoord misschien vergeten" }, "🔑 ", level === "sure" ? "Raakt niet binnen" : "Misschien");
+}
+const resetCmd = (name) => `/authme changepassword ${name} <nieuw wachtwoord>`;
+
 function riskTag(r) {
   if (r === null || r === undefined) return h("span", { class: "faint" }, "–");
   const k = r >= 0.65 ? "high" : r >= 0.45 ? "mid" : "low";
@@ -176,6 +184,18 @@ async function overview() {
     h("a", { href: `/pulse/players/${x.uuid}` }, avatar(x.name, x.uuid), h("span", { class: "grow" }, h("b", {}, x.name), " ",
       h("span", { class: "faint" }, choice(x.reason) ? rs.names.stop_reason[x.reason.choice] : "")), h("span", { class: "num" }, `${x.away_days} d weg`)))))
     : h("p", { class: "muted" }, "Geen vaste spelers die weg zijn.");
+  const lk = d.lockouts;
+  const lockRows = lk.locked.length ? h("ul", { class: "rows" }, lk.locked.slice(0, 8).map((x) => h("li", {},
+    h("a", { href: `/pulse/players/${x.uuid}`, title: x.kinds.map(([, l, n]) => `${n}× ${l.toLowerCase()}`).join(", ") },
+      avatar(x.name, x.uuid), h("span", { class: "grow" }, h("b", {}, x.name), " ",
+        h("span", { class: "faint" }, `${num(x.attempts)} pogingen${x.forgot ? ", klikte op vergeten" : ""}`)),
+      x.gave_up ? h("span", { class: "pstatus stopped" }, "gaf op") : lockTag(x.level), h("span", { class: "num" }, ago(x.last))))))
+    : h("p", { class: "muted" }, "Niemand die vastzit aan het loginscherm.");
+  const lockPanel = h("section", { class: "panel" }, h("h2", {}, "Raken niet binnen", h("small", {}, "wachtwoord vergeten · 30 dagen")),
+    lockRows,
+    h("p", { class: "faint small" }, `${num(lk.recovered_n)} raakten toch weer binnen`,
+      lk.register_bounce_n ? `, ${num(lk.register_bounce_n)} nieuwe spelers haakten af bij het registreren` : "", ". ",
+      "Helpen: ", h("code", {}, resetCmd("<naam>")), " en de speler verwittigen (e-mailherstel staat niet aan)."));
   const fr = d.frustration;
   const frRows = h("ul", { class: "rows" }, fr.kinds.map((k) => h("li", {}, h("div", { class: "row" },
     h("span", { class: "grow" }, k.label), h("span", { class: "faint" }, `vorige week ${num(k.previous)}`), h("span", { class: "num" }, num(k.count))))));
@@ -187,7 +207,7 @@ async function overview() {
       try { toast((await post("/api/pulse/run")).message); } catch (x) { toast(x.message, true); }
     } }) : null);
   ctx.page("Pulse", "Waarom spelers spelen, blijven en stoppen. Cijfers van de plugin, redenen van het lokale model.",
-    subnav("pulse"), tally,
+    subnav("pulse"), tally, lk.now_locked ? lockPanel : null,
     h("section", { class: "panel" }, h("h2", {}, "Spelers per dag", h("small", {}, "30 dagen · groen = terugkerend, amber = nieuw")), series),
     h("div", { class: "grid-2" },
       h("section", { class: "panel" }, h("h2", {}, "Start van nieuwe spelers", h("small", {}, `${num(fun.newcomers)} nieuw in ${fun.days} dagen`)), funnelEl,
@@ -202,7 +222,7 @@ async function overview() {
       h("section", { class: "panel" }, h("h2", {}, "Dreigen te stoppen", h("small", {}, "risico ≥ 55%")), riskRows),
       h("section", { class: "panel" }, h("h2", {}, "Vaste spelers weg", h("small", {}, "7+ dagen")), goneRows),
       h("section", { class: "panel" }, h("h2", {}, "Frustratie", h("small", {}, "deze week")), frRows)),
-    modelLine);
+    lk.now_locked ? null : lockPanel, modelLine);
 }
 
 // ---------------------------------------------------------------- players
@@ -217,13 +237,14 @@ async function players() {
     ...[["recent", "Recent"], ["risk", "Risico"], ["hours", "Speeltijd"], ["new", "Nieuwste"], ["name", "Naam"]].map(([k, l]) =>
       h("button", { type: "button", "aria-pressed": String(k === sort), onclick: () => ctx.go(url({ sort: k }), true) }, l)));
   const sel = h("select", { "aria-label": "Status", onchange: (e) => ctx.go(url({ status: e.target.value }), true) },
-    h("option", { value: "" }, "Elke status"), Object.entries(STATUS).map(([k, l]) => h("option", { value: k, selected: k === status }, l)));
+    h("option", { value: "" }, "Elke status"), Object.entries(STATUS).map(([k, l]) => h("option", { value: k, selected: k === status }, l)),
+    h("option", { value: "locked_out", selected: status === "locked_out" }, "🔑 Raakt niet binnen"));
   const d = await get("/api/pulse/players", { q, sort, status });
   const list = d.players.length ? h("div", { class: "table-wrap" }, h("table", {},
     h("thead", {}, h("tr", {}, h("th", {}, "Speler"), h("th", {}, "Status"), h("th", {}, "Risico"), h("th", { class: "hide-s" }, "Dagen (30)"),
       h("th", { class: "hide-s" }, "Uren (30)"), h("th", { class: "hide-s" }, "Type"), h("th", {}, "Laatst"))),
     h("tbody", {}, d.players.map((p) => h("tr", { class: "click", onclick: () => ctx.go(`/pulse/players/${p.uuid}`) },
-      h("td", {}, h("a", { href: `/pulse/players/${p.uuid}` }, h("b", {}, p.name))), h("td", { title: p.why }, statusTag(p.status)),
+      h("td", {}, h("a", { href: `/pulse/players/${p.uuid}` }, h("b", {}, p.name))), h("td", { title: p.why }, statusTag(p.status), p.lockout ? [" ", lockTag(p.lockout)] : null),
       h("td", {}, riskTag(p.risk)), h("td", { class: "hide-s" }, num(p.days_30)), h("td", { class: "hide-s" }, num(p.hours_30)),
       h("td", { class: "hide-s" }, TYPES[p.type] || "–"), h("td", {}, ago(p.last_seen)))))))
     : empty(q ? "Niemand gevonden" : "Nog geen spelers", q ? `Geen speler met "${q}" in de naam.` : "Spelers verschijnen na hun eerste sessie met DbsdwPulse.");
@@ -302,8 +323,20 @@ async function player(uuid) {
     h("div", {}, h("b", {}, num(st.mob_kills || 0)), h("span", {}, "mobs gedood")),
     h("div", {}, h("b", {}, num(st.deaths || 0)), h("span", {}, "keer dood")));
   const snaps = Object.entries(d.snapshots);
+  const au = d.auth, lo = au.lockout;
+  const authPanel = au.events.length ? h("section", { class: "panel" + (lo ? " warn" : "") },
+    h("h2", {}, "Inloggen", h("small", {}, "AuthMe-loginscherm · 30 dagen")),
+    lo ? h("div", { class: "lockout" }, h("p", {}, lockTag(lo.level), " ",
+      h("b", {}, lo.gave_up ? "Gaf het op" : "Raakt niet binnen"), ` sinds ${when(lo.since)}: `,
+      lo.kinds.map(([, l, n]) => `${n}× ${l.toLowerCase()}`).join(", "), lo.forgot ? ", klikte op de knop Wachtwoord vergeten" : "", "."),
+      h("p", { class: "small" }, "Helpen: ", h("code", {}, resetCmd(p.name)), " en de speler laten weten (via Discord of school). E-mailherstel staat niet aan, dus de knop Wachtwoord vergeten? helpt de speler niet."))
+      : null,
+    h("ul", { class: "rows" }, au.events.slice(0, 12).map((e) => h("li", {}, h("div", { class: "row" },
+      h("span", { class: "faint" }, when(e.t)), h("span", { class: `mtag auth ${e.kind}` }, e.label),
+      h("span", { class: "grow faint" }, [e.forgot ? "klikte op vergeten" : "", e.waited_s ? `${num(e.waited_s)} s op het scherm` : ""].filter(Boolean).join(" · ")))))))
+    : null;
   const pg = ctx.page(p.name, [STATUS[d.status], d.why, `eerst ${when(p.first_seen)}`, `laatst ${ago(p.last_seen)}`].filter(Boolean).join(" · "),
-    subnav("pulse-players"), tally,
+    subnav("pulse-players"), authPanel && lo ? authPanel : null, tally,
     h("section", { class: "panel" }, h("h2", {}, "Minuten per dag", h("small", {}, "30 dagen")), minutes),
     h("div", { class: "grid-2" }, answerPanel(v, d.names, p.uuid),
       h("div", { class: "stack" },
@@ -315,6 +348,7 @@ async function player(uuid) {
           h("span", { class: "grow" }, l.field === "verdict" ? (l.value === "right" ? "Model klopte" : "Model klopte niet") : (d.names.stop_reason[l.value] || l.value)),
           h("span", { class: "faint" }, `${l.source === "welcome_back" ? "speler zelf" : l.by_user} · ${when(l.t)}`)))))) : null)),
     h("section", { class: "panel" }, h("h2", {}, "Momenten"), timeline),
+    authPanel && !lo ? authPanel : null,
     ctx.notesPanel("player", p.uuid, "Notities over deze speler"),
     h("section", { class: "panel flush" }, h("h2", {}, "Sessies", h("small", {}, `laatste ${d.sessions.length}`)), sessions));
   pg.querySelector(".page-head").prepend(avatar(p.name, p.uuid, true));

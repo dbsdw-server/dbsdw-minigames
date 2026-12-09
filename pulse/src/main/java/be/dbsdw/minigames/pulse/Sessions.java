@@ -35,6 +35,8 @@ final class Sessions implements PulseMoments {
     private final AtomicBoolean down = new AtomicBoolean();
     private volatile long sent;
     private final List<String> ignored;
+    /** Players whose running session is not uploaded yet (not logged in at AuthMe); finished ones decide on quit. */
+    private volatile java.util.function.Predicate<UUID> holdBack = id -> false;
 
     /** {@code ignored}: player names never recorded (bots); a trailing * matches any name that starts with it. */
     Sessions(String server, PulseClient client, Outbox outbox, Logger log, List<String> ignored) {
@@ -67,6 +69,10 @@ final class Sessions implements PulseMoments {
         } catch (IOException e) {
             return -1;
         }
+    }
+
+    void holdBack(java.util.function.Predicate<UUID> test) {
+        holdBack = test;
     }
 
     boolean ignored(String name) {
@@ -156,7 +162,7 @@ final class Sessions implements PulseMoments {
         }
         List<JsonObject> batch = new ArrayList<>();
         for (Session s : live.values()) {
-            if (!s.finished()) {
+            if (!s.finished() && !holdBack.test(s.uuid)) {
                 batch.add(s.toJson(false));
             }
         }

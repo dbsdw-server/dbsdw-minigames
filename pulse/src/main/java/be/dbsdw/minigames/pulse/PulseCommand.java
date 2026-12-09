@@ -52,6 +52,9 @@ final class PulseCommand implements BasicCommand {
                 sender.sendMessage("DbsdwPulse on " + s.server() + ": " + s.all().size() + " sessions running, "
                         + s.sent() + " sent, " + s.outboxSize() + " waiting in the outbox"
                         + (!s.connected() ? " (no decider url: stub mode)" : s.down() ? " (decider unreachable)" : "") + ".");
+                AuthWatch a = plugin.auth();
+                sender.sendMessage(a == null ? "Login watch: off (no AuthMe here)." : "Login watch: " + a.watching()
+                        + " visits at the login screen or online, " + a.sent() + " sent, " + a.failed() + " failed.");
             }
             case "" -> sender.sendMessage(messages.get(sender, staff ? "pulse.usage-staff" : "pulse.usage"));
             default -> {
@@ -131,6 +134,10 @@ final class PulseCommand implements BasicCommand {
                     Placeholder.unparsed("hours", str(c, "hours_30")),
                     Placeholder.unparsed("risk", c.has("risk") && !c.get("risk").isJsonNull()
                             ? Math.round(c.get("risk").getAsDouble() * 100) + "%" : "–")));
+            if (has(c, "lockout")) {
+                sender.sendMessage(messages.get(sender, "pulse.card.lockout", Placeholder.unparsed("player", str(c, "name")),
+                        Placeholder.unparsed("attempts", str(c, "lockout_attempts"))));
+            }
             if (has(c, "stop_reason")) {
                 sender.sendMessage(messages.get(sender, "pulse.card.stop", Placeholder.unparsed("reason", str(c, "stop_reason"))));
             }

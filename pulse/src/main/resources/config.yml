@@ -36,6 +36,10 @@ plan:
 # Ask players who come back after 14+ days why they were away (one click, skippable).
 welcome-back: true
 
+# Survival with AuthMe: watch the login screen for players who cannot get in (forgotten password). Visits that never
+# got past it are reported to the decider instead of being counted as sessions. Off by itself without AuthMe.
+login-watch: true
+
 # Commands whose first word is kept as well (only plain words), e.g. "/quests daily" -> cmd:quests daily.
 subcommands: [quests, collections, tips, tutorial, profile, bazaar, shop, museum, party, queue, room, paintball, warp, kit]
 # Commands never recorded (password-like commands such as /login and /register are never recorded anyway).

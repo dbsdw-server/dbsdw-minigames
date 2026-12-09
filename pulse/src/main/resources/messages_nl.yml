@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage-formaat), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen het vervangen (met back-up).
-version: 1
+version: 2
 
 pulse:
   usage: "<gray>/pulse optout</gray> <dark_gray>-</dark_gray> <gray>zet de anonieme speelstatistieken uit waarmee staff de server beter maakt (en wist die van jou). <white>/pulse optin</white> zet ze weer aan."
@@ -17,6 +17,7 @@ pulse:
     link: "<#7FB6EA><u>Openen op staff.dbsdw.com</u>"
     unknown: "<gray>Geen Pulse-gegevens over <white><player></white> (nooit gezien, of uitgeschreven)."
     failed: "<red>De Pulse-kaart kon nu niet geladen worden."
+    lockout: "<#E5544B>🔑 Raakt niet binnen: <white><attempts></white> mislukte logins (wachtwoord vergeten?) <gray>· reset: <white>/authme changepassword <player> [nieuw wachtwoord]"
 welcome-back:
   title: "Welkom terug!"
   text: "Je was <days> dagen weg. Fijn je weer te zien!\n\nWaarom was je weg? Eén klik helpt ons de server beter te maken. Overslaan mag."

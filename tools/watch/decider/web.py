@@ -434,6 +434,7 @@ def make_handler(site: Site):
                     data["reasons"] = ps.reasons(store, now)
                     data["funnel"] = ps.funnel(store, now)
                     data["frustration"] = ps.frustration(store, now)
+                    data["lockouts"] = ps.lockouts(store, now)
                     last = store.db.meta("last_batch")
                     data["last_batch"] = json.loads(last) if last else None
                     return data

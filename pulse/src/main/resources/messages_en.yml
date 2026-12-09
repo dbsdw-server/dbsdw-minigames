@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 1
+version: 2
 
 pulse:
   usage: "<gray>/pulse optout</gray> <dark_gray>-</dark_gray> <gray>stop the anonymous play statistics staff use to improve the server (and delete yours). <white>/pulse optin</white> turns them back on."
@@ -17,6 +17,7 @@ pulse:
     link: "<#7FB6EA><u>Open on staff.dbsdw.com</u>"
     unknown: "<gray>No Pulse data for <white><player></white> (never seen, or opted out)."
     failed: "<red>The Pulse card could not be loaded right now."
+    lockout: "<#E5544B>🔑 Cannot log in: <white><attempts></white> failed logins (forgotten password?) <gray>· reset: <white>/authme changepassword <player> [new password]"
 welcome-back:
   title: "Welcome back!"
   text: "You were away for <days> days. Good to see you!\n\nWhat kept you away? One click helps us make the server better. You can skip it."
