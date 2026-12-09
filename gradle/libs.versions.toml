@@ -1,5 +1,5 @@
 [versions]
-paper-api = "26.3.build.255-stable"
+paper-api = "26.3.build.273-stable"
 junit = "6.1.3"
 authme = "6.0.1"
 viaversion = "5.12.2"
@@ -11,7 +11,7 @@ discordsrv = "1.30.5"
 # The version PlaceholderAPI runs on survival.
 placeholderapi = "2.12.3"
 # Reads the DB-IP Lite country database; no dependencies of its own, bundled into DbsdwLang.
-maxmind-db = "4.0.0"
+maxmind-db = "4.2.0"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
