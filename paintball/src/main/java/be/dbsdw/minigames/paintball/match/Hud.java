@@ -9,6 +9,8 @@ import be.dbsdw.minigames.paintball.rules.Settings;
 import be.dbsdw.minigames.paintball.rules.TeamScore;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -20,6 +22,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Score;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
@@ -40,6 +43,8 @@ final class Hud {
     private final Objective objective;
     private final Team[] teams = new Team[2];
     private final BossBar bossBar;
+    /** What each sidebar line last showed, as its raw values, so a line is only sent again when it changed. */
+    private final Map<String, String> shown = new HashMap<>();
 
     /** {@code titleKey}: the sidebar heading, e.g. "hud.title-ctf". */
     Hud(MatchContext ctx, LangMessages messages, Settings settings, ModeRules rules, String titleKey) {
@@ -83,15 +88,10 @@ final class Hud {
 
     /** {@code flagStatus} is shown in the boss bar in CTF; null in TDM (time left instead). */
     void refresh(long now, TeamScore score, Component flagStatus) {
-        for (int team = 0; team < 2; team++) {
-            objective.getScore("score" + team).customName(messages.get("hud.score",
-                    Placeholder.component("team", ctx.teamName(team)),
-                    Placeholder.unparsed("score", Integer.toString(score.points(team))),
-                    Placeholder.unparsed("goal", Integer.toString(score.target()))));
-        }
+        scoreLines(score);
         long left = rules.timeLimitTicks() - now;
         String time = Clock.format(left);
-        objective.getScore("time").customName(messages.get("hud.time", Placeholder.unparsed("time", time)));
+        line("time", time, messages.get("hud.time", Placeholder.unparsed("time", time)));
         bossBar.name(flagStatus != null ? flagStatus : messages.get("hud.bossbar", Placeholder.unparsed("time", time)));
         bossBar.progress((float) Math.clamp((double) left / rules.timeLimitTicks(), 0.0, 1.0));
     }
@@ -101,17 +101,36 @@ final class Hud {
      * {@code total} ticks) on the sidebar and in the boss bar, which shows {@code status}.
      */
     void refreshRounds(TeamScore score, long left, long total, Component status, boolean alarm) {
+        scoreLines(score);
+        String time = Clock.format(left);
+        line("time", time, messages.get("hud.time", Placeholder.unparsed("time", time)));
+        bossBar.name(status);
+        bossBar.color(alarm ? BossBar.Color.RED : BossBar.Color.WHITE);
+        bossBar.progress((float) Math.clamp((double) left / Math.max(1, total), 0.0, 1.0));
+    }
+
+    private void scoreLines(TeamScore score) {
         for (int team = 0; team < 2; team++) {
-            objective.getScore("score" + team).customName(messages.get("hud.score",
+            line("score" + team, score.points(team) + "/" + score.target(), messages.get("hud.score",
                     Placeholder.component("team", ctx.teamName(team)),
                     Placeholder.unparsed("score", Integer.toString(score.points(team))),
                     Placeholder.unparsed("goal", Integer.toString(score.target()))));
         }
-        objective.getScore("time").customName(messages.get("hud.time",
-                Placeholder.unparsed("time", Clock.format(left))));
-        bossBar.name(status);
-        bossBar.color(alarm ? BossBar.Color.RED : BossBar.Color.WHITE);
-        bossBar.progress((float) Math.clamp((double) left / Math.max(1, total), 0.0, 1.0));
+    }
+
+    /**
+     * Sets a sidebar line when {@code state} (its raw values) changed. Our texts are translatable components
+     * whose values ride in a tag-resolver argument, which the server's own copy of the text does not keep:
+     * every new text looks the same as the old one, so the server never sends it and the sidebar froze
+     * (score and clock stuck). Clearing the line first makes the new text a real change that is sent.
+     */
+    private void line(String entry, String state, Component text) {
+        if (state.equals(shown.put(entry, state))) {
+            return;
+        }
+        Score line = objective.getScore(entry);
+        line.customName(null);
+        line.customName(text);
     }
 
     /** Hits left as paint drops in the team colour, then grey drops; then shield, power-ups, protection. */

@@ -143,6 +143,9 @@ public final class Leaderboards {
                     texts.put(b, text);
                     TextDisplay d = displays.get(b);
                     if (d != null && d.isValid()) {
+                        // Our translatable texts keep their values where the server's equality check cannot
+                        // see them, so a new ranking looks unchanged and would never be sent; clear it first.
+                        d.text(Component.empty());
                         d.text(text);
                     }
                 });
