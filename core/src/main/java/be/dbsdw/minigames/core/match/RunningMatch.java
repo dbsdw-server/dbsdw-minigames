@@ -41,6 +41,8 @@ import org.bukkit.entity.Player;
 
 /** One match on one arena: the core side of the game's {@link MatchHandler}. */
 final class RunningMatch implements MatchContext {
+    /** An event match writes every player's position this many ticks (2 = ten times a second). */
+    private static final int POSITION_EVERY = 2;
     private final GameType game;
     private final ModeSpec mode;
     private final ArenaView arena;
@@ -147,6 +149,14 @@ final class RunningMatch implements MatchContext {
             roster.put("mode", mode.key());
             roster.put("arena", arena.name());
             for (int team = 0; team < state.teamCount(); team++) {
+                List<Location> spawns = arena.spawns(team);
+                if (!spawns.isEmpty()) {
+                    Location s = spawns.get(0);
+                    roster.put("world", s.getWorld().getName());
+                    roster.put("spawn" + team, round(s.getX(), 10) + " " + round(s.getY(), 10) + " " + round(s.getZ(), 10));
+                }
+            }
+            for (int team = 0; team < state.teamCount(); team++) {
                 roster.put("team" + team, state.members(team).stream()
                         .map(id -> names.getOrDefault(id, id.toString())).toList().toString());
             }
@@ -164,6 +174,9 @@ final class RunningMatch implements MatchContext {
             case RUNNING -> {
                 ticks++;
                 guarded(handler::tick);
+                if (end != null && ticks % POSITION_EVERY == 0) {
+                    recordPositions();
+                }
                 if (state.phase() == MatchState.Phase.RUNNING) {
                     guarded(() -> timeWarning.update(handler.ticksLeft()).ifPresent(this::timeWarning));
                 }
@@ -248,6 +261,38 @@ final class RunningMatch implements MatchContext {
         onRejoin.accept(player.getUniqueId());
         log.info("[match] " + player.getName() + " rejoined " + mode.key() + " on " + arena.name());
         return true;
+    }
+
+    /**
+     * Every online player of the match: name, team, x, y, z, yaw, pitch, velocity, flags (1 sneaking, 2 sprinting,
+     * 4 on the ground, 8 swimming, 16 gliding, 32 blocking, 64 dead), held slot, held item, game mode, health.
+     */
+    private void recordPositions() {
+        List<Object> rows = new java.util.ArrayList<>();
+        for (UUID id : state.everyone()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) {
+                continue;
+            }
+            Location l = p.getLocation();
+            org.bukkit.util.Vector v = p.getVelocity();
+            int flags = (p.isSneaking() ? 1 : 0) | (p.isSprinting() ? 2 : 0) | (p.isOnGround() ? 4 : 0)
+                    | (p.isSwimming() ? 8 : 0) | (p.isGliding() ? 16 : 0) | (p.isBlocking() ? 32 : 0)
+                    | (p.isDead() ? 64 : 0);
+            rows.add(List.of(names.getOrDefault(id, p.getName()), state.teamOf(id).orElse(-1),
+                    round(l.getX(), 100), round(l.getY(), 100), round(l.getZ(), 100),
+                    round(l.getYaw(), 10), round(l.getPitch(), 10),
+                    round(v.getX(), 100), round(v.getY(), 100), round(v.getZ(), 100), flags,
+                    p.getInventory().getHeldItemSlot(), p.getInventory().getItemInMainHand().getType().getKey().getKey(),
+                    p.getGameMode().name().toLowerCase(java.util.Locale.ROOT), round(p.getHealth(), 10)));
+        }
+        if (!rows.isEmpty()) {
+            record("pos", Map.of("players", rows));
+        }
+    }
+
+    private static double round(double value, int scale) {
+        return Math.round(value * scale) / (double) scale;
     }
 
     @Override

@@ -57,14 +57,27 @@ final class EventLog {
             out.append(',');
             quote(out, field.getKey());
             out.append(':');
-            Object value = field.getValue();
-            if (value instanceof Number || value instanceof Boolean) {
-                out.append(value);
-            } else {
-                quote(out, String.valueOf(value));
-            }
+            value(out, field.getValue());
         }
         return out.append('}').toString();
+    }
+
+    /** Numbers and booleans as they are, lists as arrays (nested), anything else as a quoted string. */
+    private static void value(StringBuilder out, Object value) {
+        if (value instanceof Number || value instanceof Boolean) {
+            out.append(value);
+        } else if (value instanceof List<?> list) {
+            out.append('[');
+            for (int i = 0; i < list.size(); i++) {
+                if (i > 0) {
+                    out.append(',');
+                }
+                value(out, list.get(i));
+            }
+            out.append(']');
+        } else {
+            quote(out, String.valueOf(value));
+        }
     }
 
     private static void quote(StringBuilder out, String text) {

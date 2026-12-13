@@ -517,6 +517,8 @@ public final class PaintballMatch implements MatchHandler {
                 if (event.getHitBlock() != null && event.getHitBlockFace() != null) {
                     at = event.getHitBlock().getRelative(event.getHitBlockFace()).getLocation().add(0.5, 0, 0.5);
                 }
+                rec("grenade", "player", names.getOrDefault(grenade.thrower(), "?"), "team", grenade.team(),
+                        "kind", grenade.kind().name(), "x", at2(at.getX()), "y", at2(at.getY()), "z", at2(at.getZ()));
                 burst(grenade, at, event, ctx.ticks());
             }
             return;
@@ -534,6 +536,10 @@ public final class PaintballMatch implements MatchHandler {
         if (!(event.getHitEntity() instanceof Player victim)) {
             untrack(ballId);
             if (event.getHitBlock() != null) {
+                Location hit = event.getEntity().getLocation();
+                rec("splat", "team", shot.team(), "x", at2(hit.getX()), "y", at2(hit.getY()), "z", at2(hit.getZ()),
+                        "block", event.getHitBlock().getType().getKey().getKey(),
+                        "face", String.valueOf(event.getHitBlockFace()));
                 splats.add(event.getHitBlock(), event.getHitBlockFace(), event.getEntity(), shot.team(), now);
             }
             return;
@@ -724,6 +730,14 @@ public final class PaintballMatch implements MatchHandler {
         Gun.tagBall(ball);
         balls.put(ball.getUniqueId(), new Shot(p.getUniqueId(), team, now));
         game.balls().put(ball.getUniqueId(), this);
+        Location from = ball.getLocation();
+        Vector v = ball.getVelocity();
+        rec("shot", "player", p.getName(), "team", team, "x", at2(from.getX()), "y", at2(from.getY()),
+                "z", at2(from.getZ()), "vx", at2(v.getX()), "vy", at2(v.getY()), "vz", at2(v.getZ()));
+    }
+
+    private static double at2(double value) {
+        return Math.round(value * 100) / 100.0;
     }
 
     private void untrack(UUID ballId) {
