@@ -4,7 +4,8 @@
 Usage: survival-language-config.py <server plugins dir> [--dry-run]
 Backs up each file it changes next to itself as <name>.bak-lang before writing. Idempotent: a file that
 already uses the placeholders is left alone. The server must be stopped (or TAB and FancyHolograms
-reloaded) for the changes to apply.
+reloaded) for the changes to apply. The museum board needs DbsdwMuseum and, once, the console command
+"ajleaderboards add %dbsdwmuseum_score%".
 """
 import shutil
 import sys
@@ -17,9 +18,23 @@ TAB = [
     ("&#7B5CFF☠ ᴅᴇ&#3E97FFᴀᴛ&#00D2FFʜꜱ", "%dbsdwlang_msg_tab-deaths%"),
 ]
 HOLO = [
-    ("'&c&lMOST DEATHS &8- &c&lALL TIME'", "'%dbsdwlang_msg_holo-deaths%'"),
+    # The deaths board became the museum score board (2026-12-02).
+    ("'&c&lMOST DEATHS &8- &c&lALL TIME'", "'%dbsdwlang_msg_holo-museums%'"),
+    ("'%dbsdwlang_msg_holo-deaths%'", "'%dbsdwlang_msg_holo-museums%'"),
+    ("'&b&lBEST MUSEUMS &8- &b&lALL TIME'", "'%dbsdwlang_msg_holo-museums%'"),
+    ("&4%ajlb_lb_statistic_deaths_", "&b%ajlb_lb_dbsdwmuseum_score_"),
+    ("%ajlb_lb_statistic_deaths_", "%ajlb_lb_dbsdwmuseum_score_"),
     ("'&a&lMOST KILLS &8- &a&lALL TIME'", "'%dbsdwlang_msg_holo-kills%'"),
     ("'&6&lRICHEST PLAYERS &8- &6&lALL TIME'", "'%dbsdwlang_msg_holo-richest%'"),
+]
+
+# Skript /forcelb: "deaths" became "museum". Apply after tools/skript-language-texts.patch.
+FORCELB = [
+    ("deaths-board: statistic_deaths", "museum-board: dbsdwmuseum_score"),
+    ('"&c&lMOST DEATHS &8- &c&lALL TIME", "&c&lMEESTE DODEN &8- &c&lALLER TIJDEN", "{@deaths-board}", "&c"',
+     '"&b&lBEST MUSEUMS &8- &b&lALL TIME", "&b&lBESTE MUSEA &8- &b&lALLER TIJDEN", "{@museum-board}", "&b"'),
+    ('"deaths"', '"museum"'),
+    ("[kills|deaths|balance]", "[kills|museum|balance]"),
 ]
 
 
@@ -59,6 +74,7 @@ def main() -> None:
     dry = "--dry-run" in sys.argv
     patch(plugins / "TAB/config.yml", TAB, dry)
     patch(plugins / "FancyHolograms/holograms.yml", HOLO, dry)
+    patch(plugins / "Skript/scripts/leaderboards.sk", FORCELB, dry)
     enable_motd(plugins / "DbsdwLang/config.yml", dry)
 
 
