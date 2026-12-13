@@ -467,14 +467,19 @@ public final class PlanPulse implements DataExtension {
         Table.Factory t = Table.builder()
                 .columnOne("Speelt met (30 d)", icon("user-friends", Color.GREEN))
                 .columnOneFormat(TableColumnFormat.PLAYER_NAME)
+                // No TIME_MILLISECONDS format: its name is longer than Plan's format_2 column (MariaDB
+                // "Data too long"), so the whole table failed to save. Plain text instead.
                 .columnTwo("Samen in de buurt", icon("clock", Color.GREEN))
-                .columnTwoFormat(TableColumnFormat.TIME_MILLISECONDS)
                 .columnThree("Berichten", icon("envelope", Color.GREEN));
         for (JsonElement x : array(player(uuid), "friends")) {
             JsonObject f = x.getAsJsonObject();
-            t.addRow(f.get("name").getAsString(), num(f, "near_min") * 60_000L, num(f, "msgs"));
+            t.addRow(f.get("name").getAsString(), duration(num(f, "near_min")), num(f, "msgs"));
         }
         return t.build();
+    }
+
+    static String duration(long minutes) {
+        return minutes < 60 ? minutes + " min" : minutes / 60 + " u " + minutes % 60 + " min";
     }
 
     // ---------------------------------------------------------------- server: Status
