@@ -8,6 +8,9 @@ Needs Pillow and the vanilla textures of the client jar (assets/minecraft/textur
 Each card is 176 x 72 in the survival look (parchment in an oak frame, leaf corners) with real item and block
 sprites. A dialog shows text only, so a card is a font: cut into 8 strips of 9 px, one glyph per strip, written on
 8 lines by the plugin (Cards.java). Card k uses U+E400 + 16 k ... + 7, top strip first. Same seed, same PNGs.
+
+Card 0 (the logo) is drawn 4 times as sharp, 704 x 288. The game allows glyphs of at most 256 px, so every strip is 4
+glyphs of 176 x 36 (shown 44 x 9): U+E500 + 4 row + column, with U+F810 (-1 px) between them to close the 1 px gap.
 """
 
 from __future__ import annotations
@@ -23,6 +26,9 @@ ROOT = Path(__file__).resolve().parents[2] / "survivalpack"
 ASSETS = ROOT / "assets" / "dbsdw"
 W, H, STRIP = 176, 72, 9
 BASE = 0xE400
+SHARP_BASE = 0xE500
+SHARP = 4  # scale and number of columns of the sharp card
+BACK = 0xF810
 
 WOOD_DARK = (74, 50, 32, 255)
 WOOD = (122, 86, 52, 255)
@@ -37,8 +43,6 @@ LEAF_LIGHT = (127, 176, 79, 255)
 INK = (63, 42, 20, 255)
 GREEN = (143, 203, 107, 255)
 GOLD = (232, 184, 74, 255)
-SKY_TOP = (126, 178, 232, 255)
-SKY_LOW = (190, 222, 246, 255)
 TIERS = [(143, 203, 107, 255), (95, 179, 161, 255), (108, 155, 210, 255), (176, 124, 216, 255), (232, 184, 74, 255)]
 
 # 3x5 pixel glyphs for the few letters the cards write.
@@ -60,17 +64,6 @@ def sprite(name: str, scale: int = 1) -> Image.Image:
             img = img.crop((0, 0, img.width, img.width))
             return img.resize((img.width * scale, img.height * scale), Image.NEAREST) if scale != 1 else img
     raise FileNotFoundError(name)
-
-
-def tinted(name: str, colour) -> Image.Image:
-    """A grey texture (leaves, grass) tinted like the game does."""
-    img = sprite(name)
-    px = img.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            r, g, b, a = px[x, y]
-            px[x, y] = (r * colour[0] // 255, g * colour[1] // 255, b * colour[2] // 255, a)
-    return img
 
 
 def silhouette(img: Image.Image, colour) -> Image.Image:
@@ -150,68 +143,25 @@ def frame(card: Image.Image, inside=None) -> ImageDraw.ImageDraw:
 # ---- the cards ------------------------------------------------------------------------------------------------------
 
 def welcome_server() -> Image.Image:
-    """A little survival landscape: sky, sun, hills of grass, oak trees, a house, a path."""
-    scene = Image.new("RGBA", (W, H))
-    d = ImageDraw.Draw(scene)
-    for y in range(H):
-        t = y / 40
-        c = tuple(int(SKY_TOP[i] + (SKY_LOW[i] - SKY_TOP[i]) * min(1, t)) for i in range(3)) + (255,)
-        d.line([0, y, W, y], fill=c)
-    d.rectangle([140, 10, 151, 21], fill=(255, 236, 120, 255))
-    d.rectangle([142, 12, 149, 19], fill=(255, 250, 190, 255))
-    for cx, cy in ((26, 14), (34, 12), (96, 20), (104, 18), (112, 20)):
-        d.rectangle([cx, cy, cx + 12, cy + 4], fill=(255, 255, 255, 230))
-    grass_top = tinted("grass_block_top", (124, 189, 107))
-    side = sprite("grass_block_side")
-    overlay = tinted("grass_block_side_overlay", (124, 189, 107))
-    dirt = sprite("dirt")
-    heights = [54, 54, 52, 52, 50, 50, 52, 54, 54, 54, 52]
-    for i, top in enumerate(heights):
-        x = i * 16
-        scene.alpha_composite(side, (x, top))
-        scene.alpha_composite(overlay, (x, top))
-        for y in range(top + 16, H, 16):
-            scene.alpha_composite(dirt, (x, y))
-        scene.alpha_composite(grass_top.crop((0, 0, 16, 2)), (x, top - 2))
-    log = sprite("oak_log")
-    leaves = tinted("oak_leaves", (89, 174, 48))
-    for tx, base in ((8, 54), (150, 54)):
-        for y in range(base - 16, base - 33, -16):
-            scene.alpha_composite(log, (tx, y))
-        for lx in (-16, 0, 16):
-            scene.alpha_composite(leaves, (tx + lx, base - 48))
-        scene.alpha_composite(leaves, (tx, base - 64))
-    planks = sprite("oak_planks")
-    for x in (64, 80, 96):
-        for y in (34, 18):
-            scene.alpha_composite(planks, (x, y))
-    d.polygon([(58, 18), (88, 4), (118, 18)], fill=(120, 72, 44, 255))
-    d.line([(58, 18), (88, 4), (118, 18)], fill=WOOD_DARK)
-    door = sprite("oak_door_bottom")
-    scene.alpha_composite(door, (80, 34))
-    for wx in (67, 100):
-        d.rectangle([wx, 24, wx + 7, 31], fill=(160, 200, 230, 255))
-        d.rectangle([wx, 24, wx + 7, 31], outline=WOOD_DARK)
+    """The school's logo, horizontal: logo.png (4x, transparent), made from the parts of logo_dbsdw.svg on donboscosdw.be."""
+    logo = Image.open(Path(__file__).with_name("logo.png")).convert("RGBA")
     card = Image.new("RGBA", (W, H))
-    frame(card, scene)
+    frame(card)
+    card = card.resize((W * SHARP, H * SHARP), Image.NEAREST)
+    card.alpha_composite(logo)
     return card
 
 
 def welcome_rules() -> Image.Image:
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("writable_book", 3), 14, 12)
-    rows = [("poppy", 0.0), ("diamond_pickaxe", 0.0), ("bricks", 0.0), ("paper", 0.0)]
-    for i, (name, _) in enumerate(rows):
-        y = 10 + i * 14
-        check(d, 70, y + 5)
-        try:
-            icon = sprite(name)
-        except FileNotFoundError:
-            icon = sprite("paper")
-        paste(card, icon, 82, y)
-        d.rectangle([102, y + 6, 102 + 50 - i * 6, y + 8], fill=SLOT_SHADOW)
-        d.rectangle([102, y + 6, 102 + 50 - i * 6, y + 7], fill=INK)
+    paste(card, sprite("writable_book", 2), 14, 20)
+    for i, icon in enumerate(("poppy", "diamond_pickaxe", "bricks", "paper")):
+        x, y = 60 + (i % 2) * 54, 14 + (i // 2) * 28
+        check(d, x, y + 6)
+        paste(card, sprite(icon), x + 11, y)
+        d.rectangle([x + 31, y + 5, x + 48, y + 6], fill=INK)
+        d.rectangle([x + 31, y + 10, x + 42, y + 11], fill=SLOT_SHADOW)
     return card
 
 
@@ -230,53 +180,51 @@ def welcome_shop() -> Image.Image:
     for x in range(18, 158, 16):
         card.alpha_composite(planks.crop((0, 0, min(16, 158 - x), 14)), (x, 50))
     d.line([18, 50, 157, 50], fill=WOOD_DARK)
-    for i, name in enumerate(("emerald", "gold_ingot", "bread", "diamond", "iron_ingot", "apple", "coal")):
-        paste(card, sprite(name), 30 + i * 17, 32)
-    for i in range(4):
-        paste(card, sprite("gold_nugget"), 140 - i * 2, 40 - i * 3, shadow=i == 0)
+    for i, name in enumerate(("emerald", "gold_ingot", "bread", "diamond", "iron_ingot", "apple")):
+        paste(card, sprite(name), 30 + i * 20, 31)
     return card
 
 
 def quests_book() -> Image.Image:
+    """The book on top, the five ranks in a row under it."""
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("writable_book", 3), 64, 6)
+    paste(card, sprite("writable_book", 2), 72, 6)
+    d.rectangle([24, 53, 151, 54], fill=SLOT_SHADOW)
     icons = ("oak_sapling", "stone_pickaxe", "iron_pickaxe", "diamond_pickaxe", "netherite_pickaxe")
     for i, (colour, icon) in enumerate(zip(TIERS, icons)):
-        x = 12 + i * 32
-        y = 54 - i * 2 if i < 3 else 54 - (4 - i) * 2
-        d.ellipse([x, y - 3, x + 21, y + 14], fill=colour, outline=WOOD_DARK)
-        paste(card, sprite(icon), x + 3, y - 1, shadow=False)
-    d.line([20, 40, 156, 40], fill=PARCHMENT_DARK)
+        x = 13 + i * 32
+        d.ellipse([x, 43, x + 21, 64], fill=colour, outline=WOOD_DARK)
+        paste(card, sprite(icon), x + 3, 46, shadow=False)
     return card
 
 
 def quests_daily() -> Image.Image:
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("clock_08", 3), 10, 12)
+    paste(card, sprite("clock_08", 3), 11, 12)
     for i, (icon, frac) in enumerate((("wheat", 1.0), ("iron_pickaxe", 0.6), ("bow", 0.25))):
-        y = 10 + i * 18
-        slot(d, 66, y)
-        paste(card, sprite(icon), 67, y + 1, shadow=False)
-        bar(d, 88, y + 6, 70, frac, GREEN if frac >= 1 else GOLD)
+        y = 7 + i * 20
+        slot(d, 68, y)
+        paste(card, sprite(icon), 69, y + 1, shadow=False)
+        bar(d, 91, y + 6, 62, frac, GREEN if frac >= 1 else GOLD)
         if frac >= 1:
-            check(d, 150, y - 2)
+            check(d, 157, y + 6)
     return card
 
 
 def quests_claim() -> Image.Image:
+    """Hand in, track, claim: three slots with arrows between them and the progress under them."""
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    paste(card, sprite("ender_pearl", 2), 14, 22)
-    slot(d, 60, 14, 44)
-    paste(card, sprite("emerald", 2), 66, 20)
-    paste(card, sprite("gold_ingot"), 84, 38)
-    paste(card, sprite("experience_bottle"), 70, 40)
-    d.rectangle([118, 22, 160, 46], fill=GREEN, outline=(40, 70, 30, 255))
-    d.rectangle([119, 23, 159, 24], fill=(180, 230, 150, 255))
-    for k in range(3):
-        check(d, 126 + k * 10, 32)
+    for i, (icon, frac) in enumerate((("wheat", 0.35), ("ender_pearl", 0.7), ("emerald", 1.0))):
+        x = 14 + i * 54
+        slot(d, x, 9, 40)
+        paste(card, sprite(icon, 2), x + 4, 13)
+        bar(d, x, 55, 40, frac, GREEN if frac >= 1 else GOLD)
+        if i < 2:
+            d.rectangle([x + 43, 28, x + 47, 30], fill=INK)
+            d.polygon([(x + 47, 25), (x + 51, 29), (x + 47, 33)], fill=INK)
     return card
 
 
@@ -289,35 +237,31 @@ def collections_discover() -> Image.Image:
     hidden = {2, 6, 9, 13, 15}
     for i, name in enumerate(found):
         col, row = i % 8, i // 8
-        x, y = 14 + col * 19, 12 + row * 22
+        x, y = 12 + col * 19, 10 + row * 22
         slot(d, x, y)
         icon = sprite(name)
         if i in hidden:
-            card.alpha_composite(silhouette(icon, (120, 100, 70, 200)), (x + 1, y + 1))
             glyph(d, x + 6, y + 4, "?", INK, 2)
         else:
             card.alpha_composite(icon, (x + 1, y + 1))
-    bar(d, 14, 58, 150, 11 / 16, GREEN)
+    bar(d, 12, 56, 151, 11 / 16, GREEN)
     return card
 
 
 def collections_levels() -> Image.Image:
+    """Five rising levels on the left, the rewards on the right."""
     card = Image.new("RGBA", (W, H))
     d = frame(card)
-    labels = ("I", "II", "III", "IV", "V")
-    for i, label in enumerate(labels):
-        x = 14 + i * 22
-        top = 50 - i * 8
-        colour = TIERS[i]
+    for i, label in enumerate(("I", "II", "III", "IV", "V")):
+        x, top, colour = 12 + i * 20, 48 - i * 9, TIERS[i]
         d.rectangle([x, top, x + 15, 62], fill=colour, outline=WOOD_DARK)
         d.line([x + 1, top + 1, x + 14, top + 1], fill=tuple(min(255, c + 50) for c in colour[:3]) + (255,))
         tx = x + 8 - (len(label) * 4 - 1) // 2
         for ch in label:
-            tx = glyph(d, tx, top + 4, ch, INK)
-    paste(card, sprite("nether_star", 2), 120, 8)
-    paste(card, sprite("gold_ingot"), 128, 46)
-    paste(card, sprite("gold_nugget"), 146, 50)
-    paste(card, sprite("emerald"), 112, 50)
+            tx = glyph(d, tx, top + 5, ch, INK)
+    paste(card, sprite("nether_star", 2), 124, 8)
+    paste(card, sprite("emerald"), 121, 46)
+    paste(card, sprite("gold_ingot"), 143, 46)
     return card
 
 
@@ -345,11 +289,18 @@ def main() -> None:
     for k, draw in enumerate(CARDS):
         name = draw.__name__
         img = draw()
-        assert img.size == (W, H), name
         img.save(out / f"{name}.png", optimize=True)
+        if k == 0:
+            assert img.size == (W * SHARP, H * SHARP), name
+            providers.append({"type": "bitmap", "file": f"dbsdw:font/guide/{name}.png", "ascent": 7, "height": STRIP,
+                              "chars": ["".join(chr(SHARP_BASE + SHARP * row + col) for col in range(SHARP))
+                                        for row in range(H // STRIP)]})
+            continue
+        assert img.size == (W, H), name
         first = BASE + 16 * k
         providers.append({"type": "bitmap", "file": f"dbsdw:font/guide/{name}.png", "ascent": 7, "height": STRIP,
                           "chars": [chr(first + row) for row in range(H // STRIP)]})
+    providers.append({"type": "space", "advances": {chr(BACK): -1}})
     font = ASSETS / "font" / "guide.json"
     font.parent.mkdir(parents=True, exist_ok=True)
     font.write_text(json.dumps({"providers": providers}, indent=2) + "\n", encoding="utf-8")

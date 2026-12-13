@@ -28,9 +28,25 @@ Branch `tips` (pushed, CI green), worktree `../dbsdw-minigames-tips`. Design:
   with `minecraft:tp Swarm23 <x y z> <yaw> 0` (absolute coordinates, never `~` from the console).
   `/opt/dbsdw-bot/bot/hop-tips.js` is a copy of hop.js that logs dialog text.
 
+## Update 2026-12-02: the Welcome waits for the opening event
+
+- Commit bf24cba: while `%dbsdwbridge_gate%` is `closed` or `event` the Welcome is not shown and not marked as seen;
+  online players get it when the gate turns `open`. Normal tips do not look at the gate.
+- Deployed on server 4 at 13:16 by the paintball event session: only the DbsdwTips jar from CI, 22 tips loaded, no new
+  errors reported. Backup of the old jar and data folder: node1 `/root/tips-backup/1202/`.
+- Not tested with a real gate: the bridge on server 4 has no event block, so its gate is always open.
+
+## Update 2026-12-02: logo card and tidier cards
+
+- First Welcome card = the school's logo, horizontal, 704 x 288 (`tools/survivalpack/logo.png`, made from the parts of
+  `logo_dbsdw.svg` on donboscosdw.be). The other cards were laid out again so nothing overlaps (commits bcd6b83, acf2aa6).
+- Deployed on server 4 at 13:32: DbsdwTips jar (CI of bcd6b83) and pack sha1 19aebfb9. They belong together: the old jar
+  does not know the logo's glyphs. Backup: node1 `/root/tips-backup/1202-logo/`.
+
 ## Open
 
-1. Picture cards not yet seen in a real client (the bot declines the pack). Check alignment of the 8 strips.
+1. The sharp logo card (4 glyphs per strip) is not yet seen in a real client; the 8 strips of the other cards line up.
 2. Merge: `tips` should go into main; the `museum` session must merge `tips` (or main) before its own deploy, or a
    museum-only build would drop the Guide hook from DbsdwCollections.
 3. Live cutover (2026-12-15): same jars + pack, and the same two Skript edits on the live server.
+4. Test the Welcome with `/eventgate event`, then `/eventgate open`, once the bridge there has an event block.

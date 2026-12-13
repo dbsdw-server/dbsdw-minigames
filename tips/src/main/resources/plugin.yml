@@ -4,7 +4,7 @@ main: be.dbsdw.minigames.tips.TipsPlugin
 api-version: '26.3'
 folia-supported: true
 depend: [DbsdwLang, DbsdwSurvival, DbsdwProgress]
-softdepend: [AuthMe]
+softdepend: [AuthMe, PlaceholderAPI]
 description: DBSDW survival tips that fit your progress, first-time explanations, /tips and /tutorial.
 permissions:
   dbsdwtips.admin:
