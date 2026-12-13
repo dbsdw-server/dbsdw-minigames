@@ -1,6 +1,6 @@
 # DbsdwTips spelersberichten (MiniMessage), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en het nieuwe.
-version: 2
+version: 3
 
 tips:
   line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
@@ -47,7 +47,7 @@ intro:
   welcome:
     0:
       title: "<#D9C78F>Welkom op DBSDW Survival"
-      text: "De officiële Minecraft-server van <#D9C78F>Don Bosco Sint-Denijs-Westrem</#D9C78F>: gemaakt door leerlingen, voor leerlingen. Gasten zijn ook welkom!<newline><newline>Overleef, bouw je basis, handel met anderen en klim van <#8FCB6B>Beginner</#8FCB6B> tot <#E8B84A>Meester</#E8B84A> met quests en collecties."
+      text: "De officiële Minecraft-server van <#D9C78F>Don Bosco Sint-Denijs-Westrem</#D9C78F>: gemaakt door leerlingen, voor leerlingen. Gasten zijn ook welkom!<newline><newline>Overleef, bouw je basis, handel met anderen en klim van <#8FCB6B>Beginner</#8FCB6B> tot <#E8B84A>Meester</#E8B84A> met quests en het museum."
     1:
       title: "<#D9C78F>De regels, kort"
       text: "<#8FCB6B>✔</#8FCB6B> Wees respectvol: geen pesten, haat of bedreigingen.<newline><#8FCB6B>✔</#8FCB6B> Speel eerlijk: geen hacks, x-ray, auto-clickers, dupen of bugs misbruiken.<newline><#8FCB6B>✔</#8FCB6B> Blijf van andermans bouwwerken en spullen af, geen oplichting.<newline><#8FCB6B>✔</#8FCB6B> Hou de chat proper: geen spam of reclame.<newline><newline>Alle regels en straffen: <click:open_url:'https://dbsdw.com/rules'><u><#D9C78F>dbsdw.com/rules</#D9C78F></u></click>"
@@ -146,8 +146,8 @@ tip:
   profile:
     name: "Je profiel"
     short: "Je bent gestegen! Bekijk je rang en statistieken in /profile."
-    hover: "<#D9C78F>/profile</#D9C78F>: je rang, wat de volgende vraagt,<newline>je quests en je collectie."
-    text: "<#D9C78F>/profile</#D9C78F> toont je rang, wat je nodig hebt voor de volgende, en knoppen naar je quests en collectie.<newline><newline>Rangen komen van je speeltijd en de advancements die je haalde, dus gewoon spelen doet je stijgen."
+    hover: "<#D9C78F>/profile</#D9C78F>: je rang, wat de volgende vraagt,<newline>je quests en je museum."
+    text: "<#D9C78F>/profile</#D9C78F> toont je rang, wat je nodig hebt voor de volgende, en knoppen naar je quests en je museumzaal.<newline><newline>Rangen komen van je speeltijd en de advancements die je haalde, dus gewoon spelen doet je stijgen."
   team:
     name: "Teams"
     short: "Samen spelen? Maak een team met /team create <i>naam</i>."

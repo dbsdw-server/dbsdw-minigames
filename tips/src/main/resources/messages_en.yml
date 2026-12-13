@@ -1,6 +1,6 @@
 # DbsdwTips player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 2
+version: 3
 
 tips:
   line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
@@ -47,7 +47,7 @@ intro:
   welcome:
     0:
       title: "<#D9C78F>Welcome to DBSDW Survival"
-      text: "The official Minecraft server of <#D9C78F>Don Bosco Sint-Denijs-Westrem</#D9C78F>: made by students, for students. Guests are welcome too!<newline><newline>Survive, build your base, trade with others and climb from <#8FCB6B>Beginner</#8FCB6B> to <#E8B84A>Master</#E8B84A> with quests and collections."
+      text: "The official Minecraft server of <#D9C78F>Don Bosco Sint-Denijs-Westrem</#D9C78F>: made by students, for students. Guests are welcome too!<newline><newline>Survive, build your base, trade with others and climb from <#8FCB6B>Beginner</#8FCB6B> to <#E8B84A>Master</#E8B84A> with quests and the museum."
     1:
       title: "<#D9C78F>The rules, in short"
       text: "<#8FCB6B>✔</#8FCB6B> Be respectful: no bullying, hate or threats.<newline><#8FCB6B>✔</#8FCB6B> Play fair: no hacks, x-ray, auto-clickers, duping or bug abuse.<newline><#8FCB6B>✔</#8FCB6B> Leave other people's builds and items alone, no scamming.<newline><#8FCB6B>✔</#8FCB6B> Keep chat clean: no spam or advertising.<newline><newline>All rules and punishments: <click:open_url:'https://dbsdw.com/rules'><u><#D9C78F>dbsdw.com/rules</#D9C78F></u></click>"
@@ -145,8 +145,8 @@ tip:
   profile:
     name: "Your profile"
     short: "You ranked up! See your rank and statistics in /profile."
-    hover: "<#D9C78F>/profile</#D9C78F>: your rank, what the next one needs,<newline>your quests and your collection."
-    text: "<#D9C78F>/profile</#D9C78F> shows your rank, what you need for the next one, and buttons to your quests and collection.<newline><newline>Ranks come from your play time and the advancements you earned, so just playing moves you up."
+    hover: "<#D9C78F>/profile</#D9C78F>: your rank, what the next one needs,<newline>your quests and your museum."
+    text: "<#D9C78F>/profile</#D9C78F> shows your rank, what you need for the next one, and buttons to your quests and your museum room.<newline><newline>Ranks come from your play time and the advancements you earned, so just playing moves you up."
   team:
     name: "Teams"
     short: "Play together? Make a team with /team create <i>name</i>."
