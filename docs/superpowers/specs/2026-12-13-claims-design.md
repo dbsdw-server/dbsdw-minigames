@@ -120,6 +120,9 @@ Outside their own claim, against other players' things:
 - **No escape commands during combat**: `/claim escape`, `/home`, `/spawn`, `/tpa`, `/back`, `/warp`, `/rtp` are
   blocked for both sides while in combat (command pre-process; list in config).
 - Two claimed teams can never start a fight with each other.
+- **Kill the King** (`kingevent.sk`, LuckPerms group `king`): the current King is fair game. Anyone may hit the
+  King and the King may hit anyone back, claimed or not. That alone never opens a base: a base only opens through
+  the normal combat rule (both sides hit). Owner's choice, 2026-12-13.
 
 ### What a claim protects (chunks of a claimed team)
 
@@ -158,7 +161,7 @@ Cancelled by moving or taking damage. Never usable as a general teleport: no tar
 
 ### Price
 
-Per chunk (16x16, full height, overworld). The first **2 chunks are free** (a small base often sits on a chunk
+Per chunk (16x16, full height, any of the three worlds). The first **2 chunks are free** (a small base often sits on a chunk
 border), every chunk after that costs 1.5x the previous: 500, 750, 1125, 1688, ... (`price.start`, `price.factor`,
 `price.free-chunks` in config). Paid by the leader via Vault (EssentialsC economy) when they click Claim. If the
 leader can't pay for every offered chunk, they pick which chunks in the claim dialog (cheapest first is the
@@ -167,14 +170,15 @@ nothing.
 
 ### Where claims are not possible
 
-Inside or within one chunk of a WorldGuard region (spawn, museum, shop, event areas) and in worlds other than the
-survival overworld (v1). The Nether is open to claims later if the owner wants it (detection already reads all
-worlds).
+Inside or within one chunk of a WorldGuard region (spawn, museum, shop, event areas). Claims work in the survival
+**overworld, Nether and End** (owner 2026-12-13: "and end"; the End is closed on server 4 today via `allow-end:
+false`, claims there simply wait until it opens). Chunk price and free chunks count over all three worlds together.
 
 ## Detection, review, offer
 
 ### Detector (decider, node1)
 
+- Works in all three worlds (overworld, Nether, End).
 - Reads CoreProtect's MySQL `survival_coreprotect` (`co_block`, `co_user`, `co_world`, `co_material_map`) with a
   read-only user, incrementally (last `rowid` seen), every 10 minutes.
 - Keeps, per overworld chunk, the **surviving player-placed blocks** (placed and not broken since) with placer
@@ -193,12 +197,14 @@ worlds).
 
 ### Staff review
 
-- **Map** (staff.dbsdw.com/map): detections drawn as chunk outlines: pending yellow, confirmed blue, claimed green,
+- **Map** (staff.dbsdw.com/map): the 2D map only draws the overworld (a top-down view of the Nether shows the
+  bedrock roof), so Nether and End bases are in the side list with the world name and open straight in the 3D view
+  (near box from that dimension's region files, cut off above the base). Overworld detections drawn as chunk outlines: pending yellow, confirmed blue, claimed green,
   denied grey, refused chunks hatched red. A side list "Bases" with Confirm / Deny, owner, blocks, markers, the
   model's line, and a button to open the 3D view at that base.
 - **Discord**: new private channel `#base-claims` (the bot can create it; the owner moves it into the staff
-  category, as with #anticheat-review). One post per detection with a top-down picture (map tile crop with the
-  chunk outlines), owner, chunk count and price, the model's line, buttons **Confirm**, **Deny**, **Open map**.
+  category, as with #anticheat-review). One post per detection with a top-down picture (overworld: map tile crop
+  with the chunk outlines; Nether/End: top-down of the near box cut off just above the base), owner, chunk count and price, the model's line, buttons **Confirm**, **Deny**, **Open map**.
   The post is edited when the case is handled on the site (and the other way round), like the cheat cases.
 - Staff can also untick single chunks before confirming (site only).
 
@@ -248,6 +254,14 @@ All staff actions also logged to the decider.
 - Memory on node1: detector runs in `dbsdw-watch` (pure Python, chunk index on disk), 3D builds in `dbsdw-terrain`.
 - English primary, Dutch via geo (DbsdwLang); new texts raise the messages version.
 - CoreProtect stays the source of truth for who placed what; it is already on MySQL.
+
+## Decided after the first write-up
+
+- Kill the King: the King is fair game (above).
+- Claims in overworld, Nether and End.
+- Treated as calls by the builder (owner can still change them): raid cooldown 24 h before claiming, re-claim
+  7 days after protection ended, kill on combat-log, escape commands blocked in combat, shield in TAB, offers expire
+  after 7 days, first 2 chunks free then 500 x 1.5^n.
 
 ## Approaches considered
 
