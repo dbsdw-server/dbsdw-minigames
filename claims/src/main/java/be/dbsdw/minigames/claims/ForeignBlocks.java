@@ -114,6 +114,36 @@ public final class ForeignBlocks {
         return d;
     }
 
+    /** The chunk data when it is (or will be) there; completes exceptionally when the decider fails. */
+    public CompletableFuture<ChunkData> load(String world, int cx, int cz, long now) {
+        ChunkData d = data(world, cx, cz, now);
+        Entry e = cache.get(world + ":" + cx + ":" + cz);
+        CompletableFuture<ChunkData> pending = e == null ? null : e.pending;
+        if (pending != null) {
+            return pending;
+        }
+        return d != null ? CompletableFuture.completedFuture(d) : CompletableFuture.failedFuture(new IllegalStateException("no data"));
+    }
+
+    /**
+     * Is {@code (x,y,z)} within 8 blocks of a base marker that isn't the actor's? CHECKING while the decider's data for
+     * the chunks around is missing.
+     */
+    public RaidRules.Verdict nearForeignBase(String world, int x, int y, int z, OwnerId actor, long now) {
+        ChunkData data = data(world, x >> 4, z >> 4, now);
+        if (data == null) {
+            return RaidRules.Verdict.CHECKING;
+        }
+        for (Marker m : data.markers()) {
+            int[] p = PlacementTracker.unpack(m.pos());
+            if (Math.abs(p[0] - x) <= BASE_RADIUS && Math.abs(p[1] - y) <= BASE_RADIUS && Math.abs(p[2] - z) <= BASE_RADIUS
+                    && !actor.equals(ownerOfPlayer.apply(m.placer()))) {
+                return RaidRules.Verdict.DENY;
+            }
+        }
+        return RaidRules.Verdict.ALLOW;
+    }
+
     public void invalidate(String world, int cx, int cz) {
         cache.remove(world + ":" + cx + ":" + cz);
     }

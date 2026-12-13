@@ -6,16 +6,20 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.TileState;
+import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -36,12 +40,14 @@ public final class PlacementTracker implements Listener {
     private final Plugin plugin;
     private final NamespacedKey freshKey;
     private final NamespacedKey placerKey;
+    private final NamespacedKey machinesKey;
     private final long freshMillis;
 
     public PlacementTracker(Plugin plugin, long freshMillis) {
         this.plugin = plugin;
         this.freshKey = new NamespacedKey(plugin, "placed");
         this.placerKey = new NamespacedKey(plugin, "placer");
+        this.machinesKey = new NamespacedKey(plugin, "machines");
         this.freshMillis = freshMillis;
     }
 
@@ -120,7 +126,53 @@ public final class PlacementTracker implements Listener {
         }
     }
 
+    /** Pistons are no block entities: their placer is kept in the chunk's data for as long as they stand. */
+    static boolean machine(Material m) {
+        return m == Material.PISTON || m == Material.STICKY_PISTON;
+    }
+
+    /** Who placed this piston, or null. */
+    public Placed machinePlacer(Block block) {
+        byte[] data = block.getChunk().getPersistentDataContainer().get(machinesKey, PersistentDataType.BYTE_ARRAY);
+        return data == null ? null : decode(data).get(pack(block.getX(), block.getY(), block.getZ()));
+    }
+
+    /** Who placed an armor stand, item frame, painting, boat, minecart or end crystal, or null. */
+    public Placed entityPlacer(Entity entity) {
+        String v = entity.getPersistentDataContainer().get(placerKey, PersistentDataType.STRING);
+        if (v == null) {
+            return null;
+        }
+        int semi = v.indexOf(';');
+        try {
+            return new Placed(UUID.fromString(v.substring(0, semi)), Long.parseLong(v.substring(semi + 1)));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private void editMachines(Block block, UUID placer, long now) {
+        PersistentDataContainer pdc = block.getChunk().getPersistentDataContainer();
+        Map<Long, Placed> m = decode(pdc.get(machinesKey, PersistentDataType.BYTE_ARRAY));
+        long pos = pack(block.getX(), block.getY(), block.getZ());
+        if (placer == null) {
+            if (m.remove(pos) == null) {
+                return;
+            }
+        } else {
+            m.put(pos, new Placed(placer, now));
+        }
+        if (m.isEmpty()) {
+            pdc.remove(machinesKey);
+        } else {
+            pdc.set(machinesKey, PersistentDataType.BYTE_ARRAY, encode(m));
+        }
+    }
+
     private void record(Block block, UUID placer, long now) {
+        if (machine(block.getType())) {
+            editMachines(block, placer, now);
+        }
         PersistentDataContainer pdc = block.getChunk().getPersistentDataContainer();
         Map<Long, Placed> m = decode(pdc.get(freshKey, PersistentDataType.BYTE_ARRAY));
         prune(m, freshMillis, now);
@@ -136,6 +188,9 @@ public final class PlacementTracker implements Listener {
     }
 
     private void forget(Block block) {
+        if (machine(block.getType())) {
+            editMachines(block, null, 0);
+        }
         PersistentDataContainer pdc = block.getChunk().getPersistentDataContainer();
         byte[] data = pdc.get(freshKey, PersistentDataType.BYTE_ARRAY);
         if (data == null) {
@@ -162,6 +217,22 @@ public final class PlacementTracker implements Listener {
             }
         } else {
             record(event.getBlockPlaced(), who, now);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHangingPlace(HangingPlaceEvent event) {
+        if (event.getPlayer() != null) {
+            event.getEntity().getPersistentDataContainer().set(placerKey, PersistentDataType.STRING,
+                    event.getPlayer().getUniqueId() + ";" + System.currentTimeMillis());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityPlace(EntityPlaceEvent event) {
+        if (event.getPlayer() != null) {
+            event.getEntity().getPersistentDataContainer().set(placerKey, PersistentDataType.STRING,
+                    event.getPlayer().getUniqueId() + ";" + System.currentTimeMillis());
         }
     }
 
