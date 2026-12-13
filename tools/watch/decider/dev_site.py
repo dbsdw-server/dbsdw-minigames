@@ -12,6 +12,7 @@ import json
 import math
 import random
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -107,6 +108,30 @@ class DevStore(Store):
         return case
 
 
+def fake_live(hub, centers: list[tuple[int, int]]) -> None:
+    """--fake-live: a few made-up players walk around the given centres and build and break things."""
+    rnd = random.Random(3)
+    names = ["Alex", "Steve", "Noor", "MineBird3", "Wannes"]
+    blocks = ["oak_planks", "stone", "glass", "bricks", "water", "lava", "grass_block", "sand", "spruce_log", "iron_block"]
+    t = 0.0
+    while True:
+        players, changes = [], []
+        for i, (cx, cz) in enumerate(centers[:5]):
+            a = t * (0.25 + i * 0.07) + i
+            x, z = cx + math.cos(a) * (30 + 12 * i), cz + math.sin(a) * (30 + 12 * i)
+            players.append({"u": f"00000000-0000-0000-0000-00000000000{i + 1}", "n": names[i], "w": "world", "x": x, "y": 70,
+                            "z": z, "r": (math.degrees(-math.atan2(-math.sin(a), math.cos(a))) + 90) % 360,
+                            "h": 20 if i != 1 else 8, "m": "survival"})
+            if rnd.random() < 0.5:
+                bx, bz = int(x + rnd.randint(-4, 4)), int(z + rnd.randint(-4, 4))
+                b = rnd.choice(blocks)
+                changes.append({"x": bx, "z": bz, "y": 70, "b": b, "a": rnd.choice(["place", "place", "break"]), "p": names[i],
+                                "w": "world", "py": 70, "pb": b})
+        hub.push({"server": "survival", "players": players, "blocks": changes})
+        t += 0.5
+        time.sleep(0.5)
+
+
 def main(argv):
     root = Path(argv[0] if argv else "devdata")
     port = int(argv[1]) if len(argv) > 1 else 8780
@@ -133,8 +158,22 @@ def main(argv):
         print(f"pulse: {pulse_fake.generate(pulse, now)} fake sessions", file=sys.stderr)
         model.batch()
         reporter.make(now)
+    import livemap
+    colors = livemap.Colors(root / "mc" / "atlas.json")
+    hub = livemap.Hub(root, colors)
+    hub.start()
+    tiles = livemap.Tiles(root, hub, colors)
+    if "--fake-live" in argv:
+        import numpy as np
+        centers = []
+        for r in tiles.regions("survival"):  # where the world has real ground
+            with np.load(tiles.region_path("survival", r["x"], r["z"]), allow_pickle=False) as f:
+                if (f["h"] != livemap.MISSING).mean() > 0.5:
+                    centers.append((r["x"] * 512 + 256, r["z"] * 512 + 256))
+        centers = centers[:5] or [(0, 0)]
+        threading.Thread(target=fake_live, args=(hub, centers), daemon=True).start()
     web.start(web.Site(store, archive, accounts, review, insecure=True, trust_proxy=False, pulse=pulse,
-                       pulse_model=model, pulse_report=reporter), port)
+                       pulse_model=model, pulse_report=reporter, live=hub, tiles=tiles), port)
     while True:
         time.sleep(3600)
 

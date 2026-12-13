@@ -45,7 +45,9 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import accounts as acc
 import archive as arch
+import livemap
 import replay
+import ws as websocket
 from avatars import Avatars
 
 SITE_DIR = Path(__file__).with_name("site")
@@ -59,7 +61,7 @@ CSV_COLUMNS = ("t", "time", "server", "player", "uuid", "check", "category", "vl
                "ground", "reach", "cps", "yaw_snap", "world", "x", "y", "z", "source")
 PAGES = re.compile(r"^/(|flags|players|players/[0-9a-fA-F-]{32,36}|cases|cases/[A-Za-z0-9_.-]{1,80}(/3d)?|users|account|audit"
                    r"|pulse|pulse/players|pulse/players/[0-9a-fA-F-]{32,36}|pulse/insights|pulse/reports"
-                   r"|pulse/reports/\d{4}-W\d{2})$")
+                   r"|pulse/reports/\d{4}-W\d{2}|map)$")
 PULSE_CACHE_S = 60
 
 CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; "
@@ -82,9 +84,10 @@ class Site:
 
     def __init__(self, store, archive: arch.Archive, accounts: acc.Accounts, review=None,
                  insecure: bool = False, trust_proxy: bool = True, avatars: Avatars | None = None,
-                 pulse=None, pulse_model=None, pulse_report=None):
+                 pulse=None, pulse_model=None, pulse_report=None, live=None, tiles=None):
         self.store, self.archive, self.accounts, self.review = store, archive, accounts, review
         self.pulse, self.pulse_model, self.pulse_report = pulse, pulse_model, pulse_report
+        self.live, self.tiles = live, tiles  # the live map (livemap.py); None = the map page says it is off
         self._pulse_cache: dict[str, tuple[float, object]] = {}
         self.avatars = avatars or Avatars(store.root / "avatars")
         self.insecure, self.trust_proxy = insecure, trust_proxy
@@ -357,6 +360,10 @@ def make_handler(site: Site):
             self.send_json(404, {"error": "not found"})
 
         def api_get(self, path: str, q: dict, sess: dict):
+            if path == "/api/live":
+                return self.live_ws(q, sess)
+            if path.startswith("/api/map/"):
+                return self.map_get(path, q, sess)
             if path.startswith("/api/pulse/"):
                 return self.pulse_get(path, q)
             if path == "/api/me":
@@ -418,6 +425,114 @@ def make_handler(site: Site):
                     return self.send_json(403, {"error": "admin only"})
                 return self.send_json(200, {"audit": site.accounts.audit_log(as_int(q.get("limit")) or 200)})
             self.send_json(404, {"error": "not found"})
+
+        # -- the live map ---------------------------------------------------------------------------------------
+        def map_get(self, path: str, q: dict, sess: dict):
+            if site.live is None or site.tiles is None:
+                return self.send_json(503, {"error": "De live kaart draait niet."})
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff ziet de kaart."})
+            m = re.match(r"^/api/map/(survival|minigames)/regions$", path)
+            if m:
+                server = m.group(1)
+                progress = {}
+                try:
+                    progress = json.loads((site.store.root / "map-progress.json").read_text(encoding="utf-8")).get(server, {})
+                except Exception:
+                    pass
+                return self.send_json(200, {"server": server, "regions": site.tiles.regions(server), "progress": progress,
+                                            "online": site.live.online[server]})
+            m = re.match(r"^/api/map/(survival|minigames)/tile/(-?\d{1,4})/(-?\d{1,4})\.png$", path)
+            if m:
+                server, rx, rz = m.group(1), int(m.group(2)), int(m.group(3))
+                got = site.tiles.tile(server, rx, rz, as_int(q.get("z")) or 1)
+                if got is None:
+                    return self.send_bytes(404, b"", "image/png", "no-store")
+                png, ver = got
+                etag = f'"{ver}-{q.get("z") or 1}"'
+                if self.headers.get("If-None-Match") == etag:
+                    self.send_response(304)
+                    self.send_header("ETag", etag)
+                    self.send_header("Cache-Control", "private, no-cache")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                return self.send_bytes(200, png, "image/png", "private, no-cache", {"ETag": etag})
+            self.send_json(404, {"error": "not found"})
+
+        def live_ws(self, q: dict, sess: dict):
+            """WebSocket /api/live?server=survival: the hub's messages as JSON text frames (see livemap.Hub)."""
+            if site.live is None:
+                return self.send_json(503, {"error": "De live kaart draait niet."})
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff ziet de kaart."})
+            key = self.headers.get("Sec-WebSocket-Key", "")
+            if ("websocket" not in (self.headers.get("Upgrade") or "").lower() or not key
+                    or self.headers.get("Sec-WebSocket-Version") != "13"):
+                return self.send_json(400, {"error": "WebSocket verwacht"})
+            origin = self.headers.get("Origin")
+            if origin and urlparse(origin).netloc != (self.headers.get("Host") or ""):
+                return self.send_json(403, {"error": "andere herkomst"})
+            server = q.get("server") if q.get("server") in livemap.SERVERS else "survival"
+            self.send_response(101, "Switching Protocols")
+            self.send_header("Upgrade", "websocket")
+            self.send_header("Connection", "Upgrade")
+            self.send_header("Sec-WebSocket-Accept", websocket.accept_key(key))
+            self.end_headers()
+            self.close_connection = True
+            self.wfile.flush()
+            sid = self.sid()
+            client, hello = site.live.subscribe(server)
+            lock = threading.Lock()
+
+            def out(data: bytes) -> bool:
+                try:
+                    with lock:
+                        self.wfile.write(data)
+                        self.wfile.flush()
+                    return True
+                except Exception:
+                    return False
+
+            def reader():
+                while not client.closed:
+                    try:
+                        got = websocket.read_frame(self.rfile)
+                    except Exception:
+                        got = None
+                    if got is None or got[0] == websocket.OP_CLOSE:
+                        break
+                    op, payload = got
+                    if op == websocket.OP_PING:
+                        out(websocket.frame(websocket.OP_PONG, payload))
+                client.closed = True
+                client.q.put_nowait("")  # wakes the writer
+
+            threading.Thread(target=reader, name="live-in", daemon=True).start()
+            try:
+                if not out(websocket.text(json.dumps(hello, separators=(",", ":")))):
+                    return
+                last_check = time.time()
+                while not client.closed:
+                    try:
+                        msg = client.q.get(timeout=20)
+                    except Exception:
+                        msg = None
+                    if client.closed:
+                        break
+                    if msg is None:  # quiet: a ping keeps proxies from closing the connection
+                        if not out(websocket.frame(websocket.OP_PING, b"")):
+                            break
+                    elif msg and not out(websocket.text(msg)):
+                        break
+                    if time.time() - last_check > 60:  # logging out (or a removed account) ends the live view
+                        last_check = time.time()
+                        if site.accounts.session(sid) is None:
+                            out(websocket.frame(websocket.OP_CLOSE, b"\x0b\xb8"))
+                            break
+            finally:
+                client.closed = True
+                site.live.unsubscribe(client)
 
         def pulse_get(self, path: str, q: dict):
             import pulse_report

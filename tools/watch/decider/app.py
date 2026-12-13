@@ -6,6 +6,7 @@
     POST /commands/result   the plugin ran a command (e.g. a ban): {"id", "case", "ok", "detail"}
     POST /flags        a batch of raw Vulcan flags for the archive behind cheats.dbsdw.com
     POST /site/users   account admin for staff.dbsdw.com (/watch site ...)
+    POST /live/push        DbsdwPulse: online players and changed blocks for the live map (livemap.py)
     POST /pulse/sessions   DbsdwPulse: a batch of player sessions (see pulse_store.py)
     POST /pulse/join       DbsdwPulse: a player joined: welcome-back dialog due? opted out?
     POST /pulse/auth       DbsdwPulse: how a visit ended at the AuthMe login screen (forgotten passwords)
@@ -400,6 +401,10 @@ def make_handler(decider: Decider, token: str):
                         return self._send(400, {"error": str(e)})
                 if self.path.startswith("/pulse/"):
                     return self._pulse(body)
+                if self.path == "/live/push":
+                    if getattr(decider, "live", None) is None:
+                        return self._send(503, {"error": "no live map"})
+                    return self._send(200, decider.live.push(body))
                 if self.path == "/commands/result":
                     decider.store.append("command-results.jsonl", body)
                     case = decider.review.command_result(body) if decider.review else None
@@ -481,12 +486,18 @@ def start_site(store: Store, decider: Decider) -> None:
     except Exception as e:
         print(f"site: case import failed: {e!r}", file=sys.stderr)
     port = int(os.environ.get("WATCH_SITE_PORT", "8780"))
+    import livemap
+    colors = livemap.Colors(store.root / "mc" / "atlas.json")
+    decider.live = livemap.Hub(store.root, colors)
+    decider.live.start()
+    decider.tiles = livemap.Tiles(store.root, decider.live, colors)
     if port:
         import web
         web.start(web.Site(store, decider.archive, decider.accounts, decider.review,
                            insecure=os.environ.get("WATCH_SITE_INSECURE") == "1",
                            pulse=getattr(decider, "pulse", None), pulse_model=getattr(decider, "pulse_model", None),
-                           pulse_report=getattr(decider, "pulse_report", None)), port)
+                           pulse_report=getattr(decider, "pulse_report", None),
+                           live=decider.live, tiles=decider.tiles), port)
 
 
 def main():

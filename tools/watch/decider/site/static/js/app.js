@@ -1,6 +1,7 @@
 // staff.dbsdw.com app: a tiny History-API router and one function per page (Cheats here, Pulse in pulse.js).
 import { get, post } from "./api.js";
 import { pulseRoutes } from "./pulse.js";
+import { mapRoutes } from "./map.js";
 import { bars, hideTip, weather } from "./charts.js";
 import {
   ago, avatar, banEnds, btn, categoryOf, checkTag, clock, confirmDialog, copy, empty, fixed, h, lengthDialog, lengthLabel,
@@ -28,6 +29,7 @@ const routes = [
 ];
 // Pulse pages get the shared helpers here (no import cycle).
 routes.push(...pulseRoutes({ page, go, can, notesPanel }));
+routes.push(...mapRoutes({ page, onLeave: (f) => cleanup.push(f) }));
 
 export function go(url, replace = false) {
   if (url === location.pathname + location.search) return render();
@@ -668,6 +670,7 @@ async function account() {
 
 // ---------------------------------------------------------------- start
 document.getElementById("me-avatar").textContent = (ME.user || "?").slice(0, 1).toUpperCase();
+if (can("staff")) document.querySelectorAll("[data-staff]").forEach((e) => { e.hidden = false; });
 if (can("admin")) document.querySelectorAll("[data-admin]").forEach((e) => { e.hidden = false; });
 render();
 get("/api/cases", { status: "open" }).then((d) => setBadge(d.cases.length)).catch(() => {});

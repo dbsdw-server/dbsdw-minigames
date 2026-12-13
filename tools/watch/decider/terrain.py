@@ -432,6 +432,84 @@ class Terrain:
             sleep(20)
 
 
+class MapBuilder:
+    """Keeps the surface cache of every region of the overworld up to date for the live map (livemap.py reads the
+    same r.<x>.<z>.npz files), nearest to the spawn first. Lowest priority: waits while the host is busy, sleeps
+    between regions, and shares the terrain lock so it never reads a world at the same time as a case build."""
+
+    def __init__(self, terrain: Terrain, data: Path, pause=2.0, again=300.0):
+        self.t = terrain
+        self.progress_file = Path(data) / "map-progress.json"
+        self.pause, self.again = pause, again
+        self.progress: dict[str, dict] = {}
+
+    @staticmethod
+    def region_files(rdir: Path) -> list[tuple[int, int]]:
+        out = []
+        for p in rdir.glob("r.*.*.mca"):
+            parts = p.name.split(".")
+            try:
+                if p.stat().st_size > 0:
+                    out.append((int(parts[1]), int(parts[2])))
+            except (ValueError, IndexError, OSError):
+                continue
+        out.sort(key=lambda r: r[0] * r[0] + r[1] * r[1])
+        return out
+
+    def _busy(self) -> bool:
+        return bool((self.t.mem_fn and self.t.mem_fn() < 300) or (self.t.idle_fn and self.t.idle_fn() < 20))
+
+    def _write(self) -> None:
+        tmp = self.progress_file.with_name("map-progress.json.tmp")
+        tmp.write_text(json.dumps(self.progress), encoding="utf-8")
+        tmp.replace(self.progress_file)
+
+    def pass_once(self, sleep=time.sleep) -> int:
+        """One pass over every world; returns how many regions were (re)built."""
+        built_now = 0
+        for server in list(self.t.worlds):
+            got = self.t._world(server, "world")
+            if got is None:
+                continue
+            world, surface = got
+            files = self.region_files(world.dir)
+            done = 0
+            self.progress[server] = {"total": len(files), "built": 0, "updated": int(time.time())}
+            for rx, rz in files:
+                path = surface.cache / f"r.{rx}.{rz}.npz"
+                fresh = False
+                if path.is_file():
+                    try:
+                        with np.load(path, allow_pickle=False) as z:
+                            fresh = float(z["mtime"]) == world.region_mtime(rx, rz) and int(z["v"]) == VERSION
+                    except Exception:
+                        fresh = False
+                if not fresh:
+                    while self._busy():
+                        sleep(30)
+                    started = time.time()
+                    with self.t._lock:
+                        surface.region(rx, rz)
+                    built_now += 1
+                    print(f"map: {server} region {rx},{rz} in {time.time() - started:.1f} s", file=sys.stderr)
+                    sleep(self.pause)
+                done += 1
+                if done % 5 == 0 or done == len(files):
+                    self.progress[server].update(built=done, updated=int(time.time()))
+                    self._write()
+            self.progress[server].update(built=done, updated=int(time.time()))
+            self._write()
+        return built_now
+
+    def loop(self, sleep=time.sleep) -> None:
+        while True:
+            try:
+                self.pass_once(sleep)
+            except Exception as e:
+                print(f"map: pass failed: {e!r}", file=sys.stderr)
+            sleep(self.again)
+
+
 class FileStore:
     """The decider's case files, read-only except for the terrain files next to them."""
 
@@ -460,6 +538,9 @@ def main() -> None:
     from scheduler import cpu_idle_percent
     t = Terrain(FileStore(data), worlds, data / "terrain-cache", mem_available_mb, cpu_idle_percent)
     print(f"terrain: watching {data / 'cases'} for {', '.join(worlds)}", file=sys.stderr)
+    if os.environ.get("WATCH_MAP", "1") == "1":
+        threading.Thread(target=MapBuilder(t, data).loop, name="map", daemon=True).start()
+        print("terrain: building the live map's surface cache for every region", file=sys.stderr)
     t.loop()
 
 
