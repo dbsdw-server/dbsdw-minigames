@@ -2,5 +2,6 @@
   "model": {
     "type": "minecraft:model",
     "model": "dbsdw:item/claim_you_suggest_11"
-  }
+  },
+  "oversized_in_gui": true
 }

@@ -754,11 +754,9 @@ def map_tile(kind: str, mask: int, you: bool = False) -> Image.Image:
             d.line([0, 17, 17, 17], fill=solid)
         if not mask & 8:
             d.line([0, 0, 0, 17], fill=solid)
-    if you:  # a map pin: white head with a dark rim and a point
-        d.ellipse([5, 2, 12, 9], fill=(255, 255, 255, 255), outline=(40, 40, 50, 255))
-        d.ellipse([7, 4, 10, 7], fill=(127, 182, 234, 255))
-        d.polygon([(6, 8), (11, 8), (9, 14), (8, 14)], fill=(255, 255, 255, 255), outline=(40, 40, 50, 255))
-        d.line([7, 9, 10, 9], fill=(255, 255, 255, 255))
+    if you:  # "you are here": a blue square around the cell (the owner preferred it over a map pin)
+        d.rectangle([0, 0, 17, 17], outline=CLAIM_BLUE)
+        d.rectangle([1, 1, 16, 16], outline=CLAIM_BLUE_DARK)
     return img
 
 
@@ -837,13 +835,15 @@ def main() -> None:
         save(draw(), f"item/{name}.png")
         write_json(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dbsdw:item/{name}"}})
         write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"dbsdw:item/{name}"}})
-    # map tiles are 18 px: drawn 1.125x in menus so neighbouring slots touch
+    # map tiles are 18 px: drawn 1.125x in menus so neighbouring slots touch. oversized_in_gui stops the client
+    # from clipping them to the 16 px slot (without it the outer row and column of pixels are cut off).
     for name, tile in claim_tiles().items():
         save(tile, f"item/{name}.png")
         write_json(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dbsdw:item/{name}"},
                                                 "display": {"gui": {"rotation": [0, 0, 0], "translation": [0, 0, 0],
                                                                     "scale": [1.125, 1.125, 1.125]}}})
-        write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"dbsdw:item/{name}"}})
+        write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"dbsdw:item/{name}"},
+                                          "oversized_in_gui": True})
 
     write_json("sounds.json", {event: {"sounds": [{"name": f"minecraft:{f}", "volume": v, "pitch": p} for f, v, p in layers]}
                                for event, layers in SOUNDS.items()})
