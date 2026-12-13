@@ -34,10 +34,14 @@ dependencyResolutionManagement {
             forRepository { maven("https://repo.extendedclip.com/releases/") { name = "extendedclip" } }
             filter { includeGroup("me.clip") }
         }
+        exclusiveContent {
+            forRepository { maven("https://repo.playeranalytics.net/releases/") { name = "playeranalytics" } }
+            filter { includeGroup("com.djrapitops") }
+        }
     }
 }
 
 rootProject.name = "dbsdw-minigames"
 
 include("travel", "core", "paintball", "chess", "bridge", "testgame", "valvloer", "verstoppertje", "lang",
-    "survivalcore", "progress", "quests", "collections")
+    "survivalcore", "progress", "quests", "collections", "watch", "pulse", "claims")

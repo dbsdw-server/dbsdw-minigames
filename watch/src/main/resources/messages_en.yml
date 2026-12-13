@@ -1,0 +1,27 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 1
+
+hold:
+  box:
+    title: "<red><bold>Game paused</bold></red>"
+    subtitle: "<gray>Staff are reviewing your last game</gray>"
+    chat: "<red>The anticheat saw far too many violations in a short time, so you were taken out of the game.</red> <gray>Staff will look at a video of it soon. If it was a mistake you go straight back to the lobby. You can wait here or log out: you will come back here until the review is done.</gray>"
+  survival:
+    title: "<red><bold>Under review</bold></red>"
+    subtitle: "<gray>Some actions are paused</gray>"
+    header: "<red>The anticheat flagged you. Staff will review a video of it.</red> <gray>Until then:</gray>"
+    combat: "<dark_gray>-</dark_gray> <gray>you cannot hurt other players and were sent to spawn</gray>"
+    movement: "<dark_gray>-</dark_gray> <gray>no elytra, ender pearls or riptide</gray>"
+    packet: "<dark_gray>-</dark_gray> <gray>no chests, barrels, shulkers or ender chest, no dropping or picking up items, no /pay or /sell</gray>"
+    footer: "<dark_gray>-</dark_gray> <gray>teleport requests (/tpa) do not work.</gray> <gray>If it was a mistake everything comes back as soon as staff decide.</gray>"
+    to-spawn: "<gray>You were sent to spawn while staff review your case.</gray>"
+    reminder: "<gray>Your case is still being reviewed by staff, so some actions are still paused.</gray>"
+  blocked:
+    command: "<red><command> is paused while staff review your case.</red>"
+    pvp: "<red>You cannot hurt players while staff review your case</red>"
+    glide: "<red>No elytra while staff review your case</red>"
+    pearl: "<red>Not while staff review your case</red>"
+    container: "<red>No containers while staff review your case</red>"
+    drop: "<red>No dropping items while staff review your case</red>"
+  released: "<green>Staff reviewed your case: everything works again. Sorry for the trouble!</green>"

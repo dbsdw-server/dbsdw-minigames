@@ -1,0 +1,78 @@
+# DbsdwWatch: Vulcan flags are batched per player and sent to the decider, which answers whether they
+# are a false alarm or a real cheat and how closely to watch the player next. Nothing here bans anyone.
+
+# Watch Vulcan flags on this server. With false (or without Vulcan) DbsdwWatch only shares the decision model
+# with other plugins (DecisionModel service).
+watch-flags: true
+
+decider:
+  # Empty url = stub mode: every checkpoint gets the fixed answer below and nothing leaves the server.
+  url: ""
+  # Shared secret sent as "Authorization: Bearer <token>". Keep it out of git.
+  token: ""
+  # A decision takes 5-40 s on node1, may wait behind others, and waits while node1's CPU is busy
+  # (the decider has the lowest priority), so allow up to 16 minutes.
+  timeout-seconds: 960
+
+# Shadow mode: escalations are only written to plugins/DbsdwWatch/escalations.jsonl, never sent on.
+shadow: true
+
+# The server name sent with every checkpoint.
+server: survival
+
+# How many flags, or how many minutes since the last checkpoint, trigger the next checkpoint.
+# Air Place, KillAura, Reach, Scaffold, AutoClicker, Timer, FastPlace and Aim flags count as 4 each.
+levels:
+  rest:   { flags: 10, minutes: 15 }
+  normal: { flags: 8,  minutes: 10 }
+  alert:  { flags: 4,  minutes: 2 }
+  close:  { flags: 1,  minutes: 1 }
+
+# Minutes without a flag before a player drops one level; a player at rest is then forgotten.
+decay-minutes: 30
+
+escalation:
+  # A case goes on when "real cheat" scores at least `twice` on two checkpoints in a row, or `once` once.
+  # Staff would rather see a case too many than miss a cheater.
+  twice: 0.5
+  once: 0.7
+
+# The hard threshold: this many weighted flags (combat checks count 4) within the window, over at least
+# `min-checks` different checks, make a case at once without asking the model, and the player is held until
+# staff review it. Vulcan is tuned very sensitive, so this is high on purpose (a fair player peaked at 78).
+trip:
+  enabled: true
+  score: 150
+  window-seconds: 120
+  min-checks: 2
+
+# What a case does to the player until staff decide. Deny lifts it, Approve bans.
+hold:
+  # survival: limits by cheat kind (combat: spawn + no PvP; movement: no elytra/pearls; packets: no containers,
+  #           drops, pickups, /pay or /sell; always: no /tpa).
+  # minigames: out of the game into the review box (only on a threshold case unless on-model-case is true).
+  mode: survival
+  # Whether a case the model escalated (not the hard threshold) also holds the player.
+  on-model-case: true
+  # Where combat cheaters are sent (survival). Unset: the first world's spawn.
+  # spawn: { world: world, x: 0.5, y: 64, z: 0.5, yaw: 0 }
+  # The review box centre (minigames): a glass room is built around it on start.
+  # box: { world: lobby, x: 0, y: 120, z: 0 }
+
+# Checkpoints kept on disk while the decider cannot be reached.
+queue-max: 500
+
+# Flag archive behind cheats.dbsdw.com: every flag (with its context and position) is sent to the decider
+# every 2 seconds. While the decider is down, batches of up to 500 flags wait in flags-backlog.jsonl.
+archive:
+  enabled: true
+  backlog-batches: 200
+
+# Motion recording for every online player (each case gets a video): seconds kept in memory, 20 samples
+# a second (60 s is about 150 KB per player).
+recording-seconds: 60
+
+# Answer used in stub mode (no decider url).
+stub:
+  verdict: { false_alarm: 0.6, real_cheat: 0.1, unsure: 0.3 }
+  next_check: normal

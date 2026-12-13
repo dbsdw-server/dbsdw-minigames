@@ -1,0 +1,61 @@
+# DbsdwPulse: records what players do on this server for the staff's player analysis (staff.dbsdw.com, Pulse).
+# It never changes the game. No chat or private message text is recorded, only counts and partners.
+
+# The server name sent with every session: survival or minigames.
+server: survival
+
+decider:
+  # The decider container (the same one as DbsdwWatch), e.g. http://dbsdw-watch:8765/.
+  # Empty = stub mode: finished sessions are only written to plugins/DbsdwPulse/outbox.jsonl.
+  url: ""
+  # The same token as DbsdwWatch (decider.token there). Keep it out of git.
+  token: ""
+
+# Where /pulse <player> links to.
+site-url: https://staff.dbsdw.com
+
+# Running sessions are uploaded this often; finished sessions go at once (or wait in the outbox).
+flush-minutes: 5
+outbox-max: 2000
+
+# No movement, turning, chat, command or menu for this long = AFK.
+afk-minutes: 3
+# Players within this many blocks of each other count as playing together.
+near-blocks: 32
+
+# Players never recorded: the test and paintball bots. A trailing * matches every name that starts with it.
+ignore-players: ["PaintBot*", "Swarm*", "CheatBot*"]
+
+# The "Pulse" tab on Plan's player and server pages (plan.dbsdw.com), when Plan runs on this server. The values are
+# network-wide, so only one server of a shared Plan database should show them: on for survival, off for minigames.
+plan:
+  enabled: true
+  # How often players whose values changed without joining (a new model verdict, now "Gestopt") are refreshed.
+  changed-hours: 3
+
+# The live world map on staff.dbsdw.com/map: where the online players are and which blocks were placed, broken or burnt,
+# pushed to the decider twice a second while something happens. Only staff see it. Off without a decider url.
+live-map:
+  enabled: true
+  flush-ms: 500
+  # Changed columns per push; a bigger burst (an explosion, a felled forest) is cut off, the map only needs to be live.
+  max-blocks: 1500
+
+# Ask players who come back after 14+ days why they were away (one click, skippable).
+welcome-back: true
+
+# Survival with AuthMe: watch the login screen for players who cannot get in (forgotten password). Visits that never
+# got past it are reported to the decider instead of being counted as sessions. Off by itself without AuthMe.
+login-watch: true
+
+# Commands whose first word is kept as well (only plain words), e.g. "/quests daily" -> cmd:quests daily.
+subcommands: [quests, collections, tips, tutorial, profile, bazaar, shop, museum, party, queue, room, paintball, warp, kit]
+# Commands never recorded (password-like commands such as /login and /register are never recorded anyway).
+ignore-commands: []
+
+# Values read at join and at quit through PlaceholderAPI (when installed). The difference shows what happened in a
+# session; the analysis uses quests_claimed and collections_discovered by these names.
+snapshots:
+  quests_claimed: "%dbsdwquests_claimed%"
+  collections_discovered: "%dbsdwcollections_discovered%"
+  balance: "%vault_eco_balance%"

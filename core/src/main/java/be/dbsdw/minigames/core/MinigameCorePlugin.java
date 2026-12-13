@@ -86,6 +86,10 @@ public final class MinigameCorePlugin extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new ArrivalListener(verifier, messages, getLogger(), pack), this);
         stats = StatsStore.open(getDataFolder().toPath().resolve("stats.db"), getLogger());
+        if (stats != null) {
+            // Read-only use by other plugins, e.g. DbsdwPulse's wins and losses per session.
+            getServer().getServicesManager().register(StatsStore.class, stats, this, ServicePriority.Normal);
+        }
 
         ArenaStore store = new ArenaStore(getDataFolder().toPath().resolve("arenas"), getLogger());
         List<ArenaDefinition> arenas;
@@ -112,6 +116,9 @@ public final class MinigameCorePlugin extends JavaPlugin {
                 getConfig().getInt("match.results-seconds") * 20, rnd, stats, progress, loadVoice(), voiceRule());
         matches = manager;
         getServer().getServicesManager().register(MatchStarter.class, manager, this, ServicePriority.Normal);
+        // DbsdwWatch pulls a player who trips the cheat threshold out of every game until staff review the case.
+        getServer().getServicesManager().register(be.dbsdw.minigames.core.api.ReviewHolds.class, manager, this,
+                ServicePriority.Normal);
         GameNpc npc = new GameNpc(games::game, manager::openModes);
         StatsCommands statsCommands = new StatsCommands(this, stats, games, messages);
         Leaderboards boards = new Leaderboards(this, stats, games, messages);

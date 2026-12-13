@@ -60,7 +60,8 @@ import be.dbsdw.minigames.core.voice.MatchVoice;
 import be.dbsdw.minigames.core.voice.VoiceRule;
 
 /** Turns queues into matches and matches back into lobby players. Ticked every server tick. */
-public final class MatchManager implements MenuModel, RoomHooks, Listener, MatchStarter {
+public final class MatchManager implements MenuModel, RoomHooks, Listener, MatchStarter,
+        be.dbsdw.minigames.core.api.ReviewHolds {
     /** The countdown ticks audibly for the last seconds only. */
     private static final int COUNTDOWN_SOUND_FROM = 5;
     private static final Title.Times COUNTDOWN_TIMES =
@@ -79,6 +80,8 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
     private final MenuListener menus;
     private final Map<String, RunningMatch> matchesByArena = new LinkedHashMap<>();
     private final Map<UUID, RunningMatch> matchByPlayer = new HashMap<>();
+    /** Held for a cheat review (DbsdwWatch): counted as busy everywhere, so no match, queue, room or menu. */
+    private final java.util.Set<UUID> held = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final StatsStore stats;
     private final ProgressService progress;
     private final RoomService rooms;
@@ -431,7 +434,8 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
 
     @Override
     public boolean available(UUID player) {
-        return Bukkit.getPlayer(player) != null && !matchByPlayer.containsKey(player) && !rooms.inRoom(player);
+        return Bukkit.getPlayer(player) != null && !matchByPlayer.containsKey(player) && !rooms.inRoom(player)
+                && !held.contains(player);
     }
 
     @Override
@@ -737,7 +741,42 @@ public final class MatchManager implements MenuModel, RoomHooks, Listener, Match
 
     @Override
     public boolean inMatch(UUID player) {
-        return matchByPlayer.containsKey(player);
+        return matchByPlayer.containsKey(player) || held.contains(player);
+    }
+
+    // ReviewHolds
+
+    @Override
+    public void hold(Player player) {
+        UUID id = player.getUniqueId();
+        boolean fresh = held.add(id);
+        if (rooms.inRoom(id)) {
+            rooms.quit(player);
+        }
+        if (queues.remove(id)) {
+            plugin.getLogger().info("[queue] " + player.getName() + " left the queue (cheat review)");
+        }
+        RunningMatch match = matchByPlayer.remove(id);
+        if (match != null) {
+            match.leave(player);
+            plugin.getLogger().info("[match] " + player.getName() + " taken out of " + match.mode().key() + " (cheat review)");
+        }
+        if (fresh) {
+            plugin.getLogger().info("[review] " + player.getName() + " held for a cheat review");
+        }
+    }
+
+    @Override
+    public void release(Player player) {
+        if (held.remove(player.getUniqueId())) {
+            plugin.getLogger().info("[review] " + player.getName() + " released after the cheat review");
+        }
+        lobby.send(player);
+    }
+
+    @Override
+    public boolean held(UUID player) {
+        return held.contains(player);
     }
 
     @Override

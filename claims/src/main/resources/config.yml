@@ -1,0 +1,35 @@
+# DbsdwClaims: detected bases become protected chunks for teams that give up raiding and first hits.
+# See docs/claims.md in the dbsdw-minigames repository.
+
+# Worlds where chunks can be claimed.
+worlds: [world, world_nether, world_the_end]
+
+decider:
+  # The decider container (the same one as DbsdwWatch); it detects bases and reads CoreProtect.
+  # Empty = off: no offers, and claimed players may only break natural ground and fresh blocks outside claims.
+  url: ""
+  # The same token as DbsdwWatch (decider.token there). Keep it out of git. token-file wins when set.
+  token: ""
+  token-file: ""
+
+price:
+  # The first chunks of a team are free; then start, start*factor, start*factor^2, ...
+  free-chunks: 2
+  start: 500
+  factor: 1.5
+
+combat:
+  # A fight lasts this long after the last hit of either side.
+  seconds: 30
+  # Commands players in a fight cannot use.
+  blocked-commands: [home, homes, spawn, tpa, tpahere, tpaccept, tpyes, back, warp, warps, rtp, wild, tpr, "claim escape"]
+
+raid:
+  # Blocks placed less than this long ago can always be broken (no trapping).
+  fresh-minutes: 15
+
+# Players with this permission are the King: everyone may hit them, also claimed players.
+king-permission: "group.king"
+
+# The %dbsdwclaims_status% symbol for claimed players (TAB prefix).
+status-symbol: "<#7FB6EA>⛨</#7FB6EA> "

@@ -56,6 +56,24 @@
     },
     {
       "type": "bitmap",
+      "file": "dbsdw:font/menu_claims.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue207"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/menu_claims_list.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue208"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "dbsdw:font/bar_full.png",
       "ascent": 7,
       "height": 7,

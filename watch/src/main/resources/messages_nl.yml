@@ -1,0 +1,27 @@
+# Spelersberichten (MiniMessage), Nederlands.
+# Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een backup en het nieuwe.
+version: 1
+
+hold:
+  box:
+    title: "<red><bold>Spel gepauzeerd</bold></red>"
+    subtitle: "<gray>Staff bekijkt je laatste spel</gray>"
+    chat: "<red>De anticheat zag op korte tijd veel te veel overtredingen, dus je bent uit het spel gehaald.</red> <gray>Staff bekijkt er snel een video van. Was het een vergissing, dan ga je meteen terug naar de lobby. Je mag hier wachten of uitloggen: tot de review klaar is kom je hier terug.</gray>"
+  survival:
+    title: "<red><bold>In review</bold></red>"
+    subtitle: "<gray>Sommige acties zijn gepauzeerd</gray>"
+    header: "<red>De anticheat heeft je gemarkeerd. Staff bekijkt er een video van.</red> <gray>Tot dan:</gray>"
+    combat: "<dark_gray>-</dark_gray> <gray>je kunt geen spelers pijn doen en bent naar spawn gestuurd</gray>"
+    movement: "<dark_gray>-</dark_gray> <gray>geen elytra, enderpearls of riptide</gray>"
+    packet: "<dark_gray>-</dark_gray> <gray>geen kisten, barrels, shulkers of enderchest, geen items droppen of oprapen, geen /pay of /sell</gray>"
+    footer: "<dark_gray>-</dark_gray> <gray>teleportverzoeken (/tpa) werken niet.</gray> <gray>Was het een vergissing, dan werkt alles weer zodra staff beslist.</gray>"
+    to-spawn: "<gray>Je bent naar spawn gestuurd terwijl staff je case bekijkt.</gray>"
+    reminder: "<gray>Staff bekijkt je case nog, dus sommige acties zijn nog gepauzeerd.</gray>"
+  blocked:
+    command: "<red><command> is gepauzeerd terwijl staff je case bekijkt.</red>"
+    pvp: "<red>Je kunt geen spelers raken terwijl staff je case bekijkt</red>"
+    glide: "<red>Geen elytra terwijl staff je case bekijkt</red>"
+    pearl: "<red>Niet terwijl staff je case bekijkt</red>"
+    container: "<red>Geen opslag terwijl staff je case bekijkt</red>"
+    drop: "<red>Geen items droppen terwijl staff je case bekijkt</red>"
+  released: "<green>Staff heeft je case bekeken: alles werkt weer. Sorry voor het ongemak!</green>"

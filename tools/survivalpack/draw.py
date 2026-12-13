@@ -11,6 +11,7 @@ Look: warm parchment inside an oak frame, leaf corners, recessed slots; survival
 Glyphs (font dbsdw:survival), kept in step with SurvivalUi:
   \\ue200-\\ue204 menu backgrounds (quests, quest tier, quest detail, profile, collections), 176x222,
   \\ue206 menu background of the daily and weekly quests (like the detail: rows drawn by row glyphs),
+  \\ue207 / \\ue208 the /claim menu and its "your chunks" pages (DbsdwClaims, ClaimMenu),
   \\ue210 / \\ue211 progress bar piece full / empty (white, tinted by the text colour),
   \\uf800 = -8 px, \\uf801 = -169 px (move to the menu's left edge and back).
 """
@@ -18,6 +19,7 @@ Glyphs (font dbsdw:survival), kept in step with SurvivalUi:
 from __future__ import annotations
 
 import json
+import math
 import random
 from pathlib import Path
 
@@ -300,6 +302,477 @@ def goal_fill() -> Image.Image:
     return img
 
 
+# ---- the /claim menu (DbsdwClaims) ------------------------------------------------------------------------------
+# Layout (ClaimMenuLayout): column 0 rows 0-4 information, columns 1-7 rows 0-4 a map of the chunks around the player
+# (north up, the player in the centre cell), column 8 rows 0-4 actions, bottom row slots 45 (rules), 49 (close) and
+# 53 (unclaim). Free chunks show the drawn map; claimed ones are covered by coloured panes.
+CLAIM_BLUE = (127, 182, 234, 255)
+CLAIM_BLUE_DARK = (70, 112, 160, 255)
+MAP_PAPER = (226, 212, 172, 255)
+MAP_PAPER_DARK = (205, 186, 140, 255)
+MAP_LINE = (168, 142, 98, 255)
+
+
+def frame(rnd: random.Random) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    """The oak frame and parchment every survival menu shares, with the vine divider and the player inventory."""
+    img = Image.new("RGBA", (176, 222), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, 175, 221], radius=4, fill=WOOD, outline=WOOD_DARK)
+    for _ in range(140):
+        x, y = rnd.randrange(2, 174), rnd.randrange(2, 220)
+        d.line([x, y, x + rnd.randrange(2, 6), y], fill=WOOD_LIGHT if rnd.random() < 0.5 else WOOD_DARK)
+    d.rounded_rectangle([4, 4, 171, 217], radius=2, fill=PARCHMENT)
+    for _ in range(900):
+        x, y = rnd.randrange(5, 171), rnd.randrange(5, 217)
+        d.point((x, y), fill=PARCHMENT_DARK)
+    d.line([6, 15, 169, 15], fill=PARCHMENT_DARK)
+    for x in range(70, 166):
+        d.point((x, 132 + (1 if (x // 6) % 2 else 0)), fill=LEAF)
+        if x % 12 == 3:
+            d.point((x, 131), fill=LEAF_LIGHT)
+            d.point((x + 1, 131), fill=LEAF_LIGHT)
+    for row in range(3):
+        for col in range(9):
+            slot(d, 7 + col * 18, 139 + row * 18)
+    for col in range(9):
+        slot(d, 7 + col * 18, 197)
+    leaf_corner(d, 2, 2, 1, 1)
+    leaf_corner(d, 173, 2, -1, 1)
+    leaf_corner(d, 2, 219, 1, -1)
+    leaf_corner(d, 173, 219, -1, -1)
+    return img, d
+
+
+def claim_shield(d: ImageDraw.ImageDraw, x: int, y: int) -> None:
+    """The 10x10 claim shield in the title band."""
+    d.polygon([(x + 1, y), (x + 8, y), (x + 8, y + 5), (x + 4, y + 9), (x + 1, y + 5)], fill=CLAIM_BLUE, outline=INK)
+    d.line([x + 2, y + 2, x + 7, y + 2], fill=(246, 238, 218, 255))
+    d.line([x + 4, y + 3, x + 4, y + 7], fill=CLAIM_BLUE_DARK)
+
+
+def compass(d: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
+    """A small compass rose with its north point in the claim blue."""
+    d.polygon([(cx, cy - 7), (cx + 2, cy), (cx - 2, cy)], fill=CLAIM_BLUE_DARK)
+    d.polygon([(cx, cy + 7), (cx + 2, cy), (cx - 2, cy)], fill=MAP_LINE)
+    d.polygon([(cx - 7, cy), (cx, cy - 2), (cx, cy + 2)], fill=MAP_LINE)
+    d.polygon([(cx + 7, cy), (cx, cy - 2), (cx, cy + 2)], fill=MAP_LINE)
+    d.point((cx, cy), fill=(246, 238, 218, 255))
+    # an N next to the north point, 4x5 pixels
+    for px, py in [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (1, 1), (2, 2), (3, 0), (3, 1), (3, 2), (3, 3), (3, 4)]:
+        d.point((cx + 4 + px, cy - 8 + py), fill=INK)
+
+
+def wood_panel(d: ImageDraw.ImageDraw, rnd: random.Random, box: tuple[int, int, int, int]) -> None:
+    """A carved oak board with grain, a dark rim and a lit top edge."""
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=WOOD, outline=WOOD_DARK)
+    for _ in range((x1 - x0) * (y1 - y0) // 14):
+        x, y = rnd.randrange(x0 + 1, x1), rnd.randrange(y0 + 1, y1)
+        d.line([x, y, min(x1 - 1, x + rnd.randrange(1, 4)), y], fill=WOOD_LIGHT if rnd.random() < 0.45 else WOOD_DARK)
+    d.line([x0 + 1, y0 + 1, x1 - 1, y0 + 1], fill=WOOD_LIGHT)
+
+
+def wood_slot(d: ImageDraw.ImageDraw, x: int, y: int) -> None:
+    """An 18x18 slot sunk into wood: darker inside, a shadow top-left and a lit edge bottom-right."""
+    d.rectangle([x, y, x + 17, y + 17], fill=(92, 64, 40, 255))
+    d.line([x, y, x + 16, y], fill=(52, 34, 20, 255))
+    d.line([x, y, x, y + 16], fill=(52, 34, 20, 255))
+    d.line([x + 1, y + 17, x + 17, y + 17], fill=WOOD_LIGHT)
+    d.line([x + 17, y + 1, x + 17, y + 17], fill=WOOD_LIGHT)
+
+
+def claims_background(seed: int) -> Image.Image:
+    rnd = random.Random(seed)
+    img, d = frame(rnd)
+    # title ribbon: a blue cloth tab with the shield, to the right of the title text
+    d.polygon([(150, 3), (171, 3), (171, 15), (160, 12), (150, 15)], fill=CLAIM_BLUE_DARK)
+    d.line([150, 3, 171, 3], fill=CLAIM_BLUE)
+    claim_shield(d, 156, 4)
+    # oak boards left and right of the map, and along the bottom row
+    wood_panel(d, rnd, (5, 16, 25, 107))
+    wood_panel(d, rnd, (150, 16, 170, 107))
+    wood_panel(d, rnd, (5, 106, 170, 125))
+    for row in range(5):
+        wood_slot(d, 7, 17 + row * 18)
+        wood_slot(d, 151, 17 + row * 18)
+    for col in (0, 4, 8):
+        wood_slot(d, 7 + col * 18, 107)
+    # brass studs on the bottom board between the slots
+    for x in (52, 64, 112, 124):
+        d.point((x, 115), fill=(232, 184, 74, 255))
+        d.point((x + 1, 116), fill=(150, 100, 30, 255))
+    compass(d, 7 + 2 * 18 + 9, 116)
+    claim_shield(d, 7 + 6 * 18 + 4, 111)
+    # the map: aged paper, burnt edges, two folds, a dotted chunk grid and soft contour lines
+    mx0, my0, mx1, my1 = 25, 17, 25 + 7 * 18 - 1, 17 + 5 * 18 - 1
+    d.rectangle([mx0 - 1, my0 - 1, mx1 + 1, my1 + 1], outline=(52, 34, 20, 255))
+    d.rectangle([mx0, my0, mx1, my1], fill=MAP_PAPER)
+    for _ in range(700):
+        d.point((rnd.randrange(mx0, mx1 + 1), rnd.randrange(my0, my1 + 1)), fill=MAP_PAPER_DARK)
+    burnt = [(150, 112, 66, 255), (176, 140, 92, 255), (196, 168, 120, 255)]
+    for i, colour in enumerate(burnt):
+        d.rectangle([mx0 + i, my0 + i, mx1 - i, my1 - i], outline=colour)
+    for _ in range(40):  # ragged burn spots on the rim
+        x, y = rnd.randrange(mx0, mx1 + 1), rnd.choice([my0 + 3, my1 - 3, rnd.randrange(my0, my1 + 1)])
+        if x < mx0 + 4 or x > mx1 - 4 or y <= my0 + 3 or y >= my1 - 3:
+            d.point((x, y), fill=burnt[1])
+    for _ in range(6):
+        y = rnd.randrange(my0 + 6, my1 - 6)
+        amp, phase, period = rnd.uniform(2, 5), rnd.uniform(0, 6.28), rnd.choice([9, 11, 13])
+        for x in range(mx0 + 4, mx1 - 3):
+            yy = int(y + amp * math.sin(phase + x / period))
+            if my0 + 3 < yy < my1 - 3 and x % 3:
+                d.point((x, yy), fill=MAP_PAPER_DARK)
+    fx, fy = mx0 + 3 * 18 + 9, my0 + 2 * 18 + 9  # folds through the middle of the map
+    for y in range(my0 + 3, my1 - 2):
+        d.point((fx, y), fill=(240, 230, 200, 255))
+        d.point((fx + 1, y), fill=MAP_PAPER_DARK)
+    for x in range(mx0 + 3, mx1 - 2):
+        d.point((x, fy), fill=(240, 230, 200, 255))
+        d.point((x, fy + 1), fill=MAP_PAPER_DARK)
+    for col in range(1, 7):
+        x = mx0 + col * 18
+        for y in range(my0 + 3, my1 - 2, 2):
+            d.point((x, y), fill=MAP_LINE)
+    for row in range(1, 5):
+        y = my0 + row * 18
+        for x in range(mx0 + 3, mx1 - 2, 2):
+            d.point((x, y), fill=MAP_LINE)
+    return img
+
+
+def claims_list_background(seed: int) -> Image.Image:
+    """The "your chunks" pages: a ledger of five rows of chunk cards, back / previous / close / next at the bottom."""
+    rnd = random.Random(seed)
+    img, d = frame(rnd)
+    d.polygon([(150, 3), (171, 3), (171, 15), (160, 12), (150, 15)], fill=CLAIM_BLUE_DARK)
+    d.line([150, 3, 171, 3], fill=CLAIM_BLUE)
+    claim_shield(d, 156, 4)
+    d.rectangle([5, 16, 170, 107], fill=MAP_PAPER, outline=(52, 34, 20, 255))
+    for _ in range(600):
+        d.point((rnd.randrange(6, 170), rnd.randrange(17, 107)), fill=MAP_PAPER_DARK)
+    for row in range(5):  # ledger lines under every row
+        d.line([6, 17 + row * 18 + 17, 169, 17 + row * 18 + 17], fill=MAP_LINE)
+        for col in range(9):
+            slot(d, 7 + col * 18, 17 + row * 18)
+    wood_panel(d, rnd, (5, 106, 170, 125))
+    for col in (0, 3, 4, 5):
+        wood_slot(d, 7 + col * 18, 107)
+    return img
+
+
+# ---- /claim menu icons (item models dbsdw:claim_*) -----------------------------------------------------------------
+
+GOLD = (232, 184, 74, 255)
+GOLD_DARK = (150, 100, 30, 255)
+GOLD_LIGHT = (255, 230, 150, 255)
+STEEL = (200, 206, 214, 255)
+STEEL_DARK = (96, 102, 112, 255)
+RED = (200, 64, 52, 255)
+RED_DARK = (120, 32, 26, 255)
+GREEN = (110, 180, 80, 255)
+GREEN_DARK = (50, 100, 40, 255)
+PAPER = (246, 238, 218, 255)
+GREY = (150, 150, 150, 255)
+GREY_DARK = (80, 80, 80, 255)
+BLUE = CLAIM_BLUE
+BLUE_DARK = (52, 92, 140, 255)
+
+
+def canvas(size: int = 16) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    return img, ImageDraw.Draw(img)
+
+
+def shield_shape(d: ImageDraw.ImageDraw, fill, dark, light) -> None:
+    d.polygon([(2, 1), (13, 1), (13, 8), (8, 14), (7, 14), (2, 8)], fill=fill, outline=dark)
+    d.line([3, 2, 3, 8], fill=light)
+    d.line([3, 2, 12, 2], fill=light)
+
+
+def icon_shield(kind: str) -> Image.Image:
+    img, d = canvas()
+    if kind == "unclaimed":
+        shield_shape(d, (170, 160, 140, 255), GREY_DARK, (205, 198, 180, 255))
+        return img
+    shield_shape(d, BLUE, BLUE_DARK, (190, 222, 250, 255))
+    # a small white keep with battlements: the base that is protected
+    d.rectangle([5, 6, 10, 11], fill=PAPER)
+    for x in (5, 7, 9):
+        d.rectangle([x, 4, x + 1, 5], fill=PAPER)
+    d.rectangle([7, 9, 8, 11], fill=BLUE_DARK)
+    if kind == "ending":
+        for x, y in [(9, 1), (10, 2), (9, 3), (10, 4), (11, 5), (10, 6), (11, 7), (12, 8)]:
+            d.point((x, y), fill=INK)
+    elif kind == "unclaim":
+        d.line([4, 3, 11, 10], fill=RED, width=2)
+        d.line([11, 3, 4, 10], fill=RED, width=2)
+    elif kind == "keep":
+        d.line([4, 8, 6, 10], fill=GREEN, width=2)
+        d.line([6, 10, 11, 4], fill=GREEN, width=2)
+    return img
+
+
+def icon_coins() -> Image.Image:
+    img, d = canvas()
+    for x0, y0 in [(1, 9), (5, 10), (3, 6), (7, 6), (5, 2)]:
+        d.ellipse([x0, y0, x0 + 8, y0 + 4], fill=GOLD, outline=GOLD_DARK)
+        d.line([x0 + 2, y0 + 1, x0 + 5, y0 + 1], fill=GOLD_LIGHT)
+    return img
+
+
+def icon_map() -> Image.Image:
+    img, d = canvas()
+    panels = [(1, 3, 5, 13), (5, 2, 10, 12), (10, 3, 14, 13)]
+    for i, (x0, y0, x1, y1) in enumerate(panels):
+        d.rectangle([x0, y0, x1, y1], fill=PAPER if i % 2 == 0 else (222, 207, 170, 255), outline=WOOD_DARK)
+    d.ellipse([3, 6, 8, 10], fill=(140, 190, 100, 255))
+    d.line([9, 4, 12, 11], fill=(100, 150, 220, 255))
+    d.rectangle([6, 5, 8, 7], outline=BLUE_DARK)
+    return img
+
+
+def icon_swords(crossed: bool) -> Image.Image:
+    img, d = canvas()
+    def sword(im: Image.Image) -> Image.Image:
+        dd = ImageDraw.Draw(im)
+        for i in range(9):  # blade from top-left down to the guard, outlined
+            dd.point((2 + i, 1 + i), fill=STEEL_DARK)
+            dd.point((3 + i, 1 + i), fill=STEEL)
+            dd.point((3 + i, 2 + i), fill=(240, 244, 250, 255))
+            dd.point((4 + i, 2 + i), fill=STEEL_DARK)
+        dd.line([9, 13, 13, 9], fill=GOLD_DARK, width=1)
+        dd.line([10, 13, 13, 10], fill=GOLD, width=1)
+        dd.line([12, 12, 14, 14], fill=WOOD_DARK, width=2)
+        return im
+    if crossed:
+        a = sword(Image.new("RGBA", (16, 16), (0, 0, 0, 0)))
+        img.alpha_composite(a.transpose(Image.FLIP_LEFT_RIGHT))
+        img.alpha_composite(a)
+        d.point((7, 7), fill=(255, 120, 90, 255))
+        d.point((8, 6), fill=(255, 220, 140, 255))
+        return img
+    # a sword resting point down, a green leaf tied to the grip: no fight
+    d.rectangle([7, 4, 8, 14], fill=STEEL, outline=STEEL_DARK)
+    d.line([7, 5, 7, 13], fill=(240, 244, 250, 255))
+    d.rectangle([4, 3, 11, 3], fill=GOLD, outline=GOLD_DARK)
+    d.rectangle([5, 2, 10, 4], outline=GOLD_DARK)
+    d.rectangle([7, 0, 8, 2], fill=WOOD_DARK)
+    d.ellipse([9, 6, 14, 10], fill=GREEN, outline=GREEN_DARK)
+    d.line([10, 9, 13, 7], fill=(160, 220, 120, 255))
+    return img
+
+
+def icon_banner() -> Image.Image:
+    img, d = canvas()
+    d.line([2, 1, 13, 1], fill=WOOD_DARK)
+    d.line([2, 0, 2, 15], fill=WOOD)
+    d.polygon([(4, 2), (12, 2), (12, 13), (8, 10), (4, 13)], fill=BLUE, outline=BLUE_DARK)
+    d.polygon([(6, 4), (10, 4), (10, 7), (8, 9), (6, 7)], fill=PAPER)
+    return img
+
+
+def icon_borders() -> Image.Image:
+    img, d = canvas()
+    d.rectangle([2, 2, 13, 13], fill=(126, 224, 160, 60))
+    for i in range(1, 15, 4):
+        for box in ([i, 1, i + 2, 2], [i, 13, i + 2, 14], [1, i, 2, i + 2], [13, i, 14, i + 2]):
+            d.rectangle(box, fill=(70, 170, 110, 255))
+    for x, y in [(5, 5), (10, 8), (6, 10)]:
+        d.point((x, y), fill=(255, 255, 255, 255))
+        for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            d.point((x + dx, y + dy), fill=(126, 224, 160, 255))
+    return img
+
+
+def icon_magnifier() -> Image.Image:
+    img, d = canvas()
+    d.ellipse([2, 2, 10, 10], fill=(190, 222, 250, 200), outline=GOLD_DARK)
+    d.arc([3, 3, 9, 9], 200, 260, fill=(255, 255, 255, 255))
+    d.line([9, 9, 13, 13], fill=WOOD_DARK, width=3)
+    return img
+
+
+def icon_scroll(sealed: bool) -> Image.Image:
+    img, d = canvas()
+    if not sealed:
+        d.rectangle([2, 6, 13, 10], fill=(200, 192, 170, 255), outline=GREY_DARK)
+        d.ellipse([11, 5, 14, 11], fill=(180, 172, 150, 255), outline=GREY_DARK)
+        return img
+    d.rectangle([3, 2, 12, 13], fill=PAPER, outline=WOOD_DARK)
+    d.line([2, 2, 13, 2], fill=WOOD)
+    d.line([2, 13, 13, 13], fill=WOOD)
+    for y in (5, 7, 9):
+        d.line([5, y, 10, y], fill=SLOT_SHADOW)
+    d.ellipse([8, 9, 13, 14], fill=RED, outline=RED_DARK)
+    d.point((10, 11), fill=(255, 140, 120, 255))
+    return img
+
+
+def icon_ledger() -> Image.Image:
+    img, d = canvas()
+    d.rectangle([2, 1, 13, 14], fill=(120, 70, 40, 255), outline=WOOD_DARK)
+    d.line([3, 1, 3, 14], fill=(90, 50, 28, 255))
+    d.rectangle([5, 4, 11, 9], fill=MAP_PAPER, outline=GOLD_DARK)
+    d.rectangle([7, 5, 9, 7], fill=BLUE)
+    d.line([10, 0, 10, 4], fill=BLUE)
+    d.line([11, 0, 11, 3], fill=BLUE_DARK)
+    return img
+
+
+def icon_door() -> Image.Image:
+    img, d = canvas()
+    d.rectangle([2, 1, 10, 14], fill=(60, 44, 30, 255), outline=WOOD_DARK)
+    d.polygon([(3, 2), (8, 3), (8, 15), (3, 14)], fill=WOOD_LIGHT, outline=WOOD_DARK)
+    d.point((7, 9), fill=GOLD)
+    d.line([10, 8, 14, 8], fill=GREEN, width=2)
+    d.polygon([(12, 5), (15, 8), (12, 11)], fill=GREEN)
+    return img
+
+
+def icon_book() -> Image.Image:
+    img, d = canvas()
+    d.polygon([(1, 3), (7, 4), (7, 14), (1, 13)], fill=PAPER, outline=WOOD_DARK)
+    d.polygon([(8, 4), (14, 3), (14, 13), (8, 14)], fill=PAPER, outline=WOOD_DARK)
+    for y in (6, 8, 10):
+        d.line([2, y, 6, y + 1], fill=SLOT_SHADOW)
+    d.polygon([(9, 5), (13, 5), (13, 8), (11, 11), (9, 8)], fill=BLUE, outline=BLUE_DARK)
+    return img
+
+
+def icon_cross() -> Image.Image:
+    img, d = canvas()
+    d.line([3, 3, 12, 12], fill=RED_DARK, width=4)
+    d.line([12, 3, 3, 12], fill=RED_DARK, width=4)
+    d.line([3, 3, 12, 12], fill=(236, 96, 80, 255), width=2)
+    d.line([12, 3, 3, 12], fill=(236, 96, 80, 255), width=2)
+    return img
+
+
+def icon_arrow(direction: str) -> Image.Image:
+    img, d = canvas()
+    d.rectangle([3, 6, 12, 9], fill=WOOD_LIGHT, outline=WOOD_DARK)
+    d.polygon([(10, 2), (15, 7), (15, 8), (10, 13)], fill=GOLD, outline=GOLD_DARK)
+    if direction == "back":
+        d.line([3, 6, 3, 2], fill=WOOD_DARK, width=2)
+    if direction in ("prev", "back"):
+        img = img.transpose(Image.FLIP_LEFT_RIGHT)
+    return img
+
+
+def icon_card(world: str) -> Image.Image:
+    img, d = canvas()
+    top, body, speck = {"overworld": ((110, 170, 70, 255), (134, 96, 67, 255), (100, 150, 60, 255)),
+                        "nether": ((150, 50, 50, 255), (110, 40, 40, 255), (240, 140, 40, 255)),
+                        "end": ((230, 230, 170, 255), (210, 210, 150, 255), (150, 90, 170, 255))}[world]
+    d.rectangle([1, 1, 14, 14], fill=body, outline=(40, 30, 20, 255))
+    d.rectangle([2, 2, 13, 5], fill=top)
+    for x, y in [(4, 9), (9, 7), (11, 11), (6, 12)]:
+        d.point((x, y), fill=speck)
+    d.rectangle([1, 1, 14, 14], outline=CLAIM_BLUE_DARK)
+    return img
+
+
+def icon_claim_here() -> Image.Image:
+    """Claim the chunk you stand in: a shield with a green plus."""
+    img, d = canvas()
+    shield_shape(d, BLUE, BLUE_DARK, (190, 222, 250, 255))
+    d.rectangle([9, 7, 15, 13], fill=GREEN_DARK)
+    d.rectangle([11, 8, 13, 12], fill=GREEN)
+    d.rectangle([10, 9, 14, 11], fill=GREEN)
+    return img
+
+
+def icon_claim_base() -> Image.Image:
+    """Your detected base: a little map with green chunks and a shield."""
+    img, d = canvas()
+    d.rectangle([1, 2, 14, 13], fill=MAP_PAPER, outline=WOOD_DARK)
+    for x, y in [(3, 4), (6, 4), (3, 7), (6, 7), (9, 7)]:
+        d.rectangle([x, y, x + 2, y + 2], fill=(126, 224, 160, 255), outline=(40, 130, 80, 255))
+    d.polygon([(9, 9), (14, 9), (14, 12), (11, 15), (9, 12)], fill=BLUE, outline=BLUE_DARK)
+    return img
+
+
+CLAIM_ICONS = {
+    "claim_here": icon_claim_here, "claim_base": icon_claim_base,
+    "claim_claimed": lambda: icon_shield("claimed"), "claim_ending": lambda: icon_shield("ending"),
+    "claim_unclaimed": lambda: icon_shield("unclaimed"), "claim_unclaim": lambda: icon_shield("unclaim"),
+    "claim_keep": lambda: icon_shield("keep"), "claim_price": icon_coins, "claim_chunks": icon_map,
+    "claim_fight": lambda: icon_swords(True), "claim_peace": lambda: icon_swords(False), "claim_team": icon_banner,
+    "claim_borders": icon_borders, "claim_request": icon_magnifier, "claim_offers": lambda: icon_scroll(True),
+    "claim_offers_none": lambda: icon_scroll(False), "claim_list": icon_ledger, "claim_escape": icon_door,
+    "claim_rules": icon_book, "claim_close": icon_cross, "claim_next": lambda: icon_arrow("next"),
+    "claim_prev": lambda: icon_arrow("prev"),
+    "claim_card_overworld": lambda: icon_card("overworld"), "claim_card_nether": lambda: icon_card("nether"),
+    "claim_card_end": lambda: icon_card("end"),
+}
+
+# Map tiles: 18x18, shown 1.125x so neighbouring tiles touch. mask bits: 1 north, 2 east, 4 south, 8 west = the
+# neighbour there belongs to the same owner, so no edge on that side: a claim of several chunks reads as one area
+# with one outline. ClaimMenu picks claim_tile_<kind>_<mask>, and claim_you_<kind>_<mask> for the player's own cell.
+TILE_KINDS = {"own": ((127, 182, 234), (52, 92, 140)), "other": ((229, 84, 75), (130, 34, 28)),
+              "region": ((232, 195, 74), (150, 110, 20)), "suggest": ((126, 224, 160), (40, 130, 80))}
+# A free chunk the player clicked once: "click again to claim" (gold, a plus in the middle).
+PICK = ((255, 214, 90), (170, 120, 10))
+
+
+def map_tile(kind: str, mask: int, you: bool = False) -> Image.Image:
+    img, d = canvas(18)
+    if kind == "free" and not you:  # see-through, a faint plus: clicking a free chunk claims it
+        d.line([7, 9, 11, 9], fill=(90, 66, 40, 70))
+        d.line([9, 7, 9, 11], fill=(90, 66, 40, 70))
+    if kind == "pick":
+        wash, edge = PICK
+        d.rectangle([0, 0, 17, 17], fill=wash + (130,), outline=edge + (255,))
+        d.rectangle([1, 1, 16, 16], outline=(255, 240, 180, 255))
+        if not you:
+            d.rectangle([8, 4, 9, 13], fill=(255, 255, 255, 255))
+            d.rectangle([4, 8, 13, 9], fill=(255, 255, 255, 255))
+    elif kind != "free":
+        wash, edge = TILE_KINDS[kind]
+        d.rectangle([0, 0, 17, 17], fill=wash + (105,))
+        if kind == "other":  # diagonal hatching, so others' claims differ by more than colour
+            for k in range(-18, 18, 4):
+                d.line([k, 17, k + 17, 0], fill=edge + (95,))
+        elif kind == "suggest":  # dashed diagonal: "this is your base, not claimed yet"
+            for k in range(-18, 18, 6):
+                d.line([k, 0, k + 17, 17], fill=edge + (80,))
+        elif kind == "region":
+            for x in range(2, 18, 5):
+                for y in range(2, 18, 5):
+                    d.point((x, y), fill=edge + (150,))
+        else:
+            for x in range(1, 18, 4):
+                for y in range(1 + (x // 4) % 2 * 2, 18, 4):
+                    d.point((x, y), fill=(255, 255, 255, 70))
+        solid = edge + (235,)
+        if not mask & 1:
+            d.line([0, 0, 17, 0], fill=solid)
+        if not mask & 2:
+            d.line([17, 0, 17, 17], fill=solid)
+        if not mask & 4:
+            d.line([0, 17, 17, 17], fill=solid)
+        if not mask & 8:
+            d.line([0, 0, 0, 17], fill=solid)
+    if you:  # "you are here": a blue square around the cell (the owner preferred it over a map pin)
+        d.rectangle([0, 0, 17, 17], outline=CLAIM_BLUE)
+        d.rectangle([1, 1, 16, 16], outline=CLAIM_BLUE_DARK)
+    return img
+
+
+def claim_tiles() -> dict[str, Image.Image]:
+    out = {}
+    for kind in TILE_KINDS:
+        for mask in range(16):
+            out[f"claim_tile_{kind}_{mask}"] = map_tile(kind, mask)
+            out[f"claim_you_{kind}_{mask}"] = map_tile(kind, mask, you=True)
+    out["claim_you_free"] = map_tile("free", 0, you=True)
+    out["claim_tile_free"] = map_tile("free", 0)
+    out["claim_tile_pick"] = map_tile("pick", 0)
+    out["claim_you_pick"] = map_tile("pick", 0, you=True)
+    return out
+
+
 # ---- JSON ----------------------------------------------------------------------------------------------------------
 
 BACKGROUNDS = [("quests", ""), ("tier", ""), ("detail", ""), ("profile", ""), ("collections", ""), ("periodic", "")]
@@ -322,6 +795,10 @@ def main() -> None:
     for n, (kind, char) in enumerate(BACKGROUNDS):
         save(background(kind, 1000 + n), f"font/menu_{kind}.png")
         providers.append({"type": "bitmap", "file": f"dbsdw:font/menu_{kind}.png", "ascent": 13, "height": 222, "chars": [char]})
+    save(claims_background(2000), "font/menu_claims.png")
+    providers.append({"type": "bitmap", "file": "dbsdw:font/menu_claims.png", "ascent": 13, "height": 222, "chars": ["\ue207"]})
+    save(claims_list_background(2001), "font/menu_claims_list.png")
+    providers.append({"type": "bitmap", "file": "dbsdw:font/menu_claims_list.png", "ascent": 13, "height": 222, "chars": ["\ue208"]})
     save(bar_piece(True), "font/bar_full.png")
     save(bar_piece(False), "font/bar_empty.png")
     providers.append({"type": "bitmap", "file": "dbsdw:font/bar_full.png", "ascent": 7, "height": 7, "chars": [""]})
@@ -353,6 +830,20 @@ def main() -> None:
         save(draw(), f"item/{name}.png")
         write_json(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dbsdw:item/{name}"}})
         write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"dbsdw:item/{name}"}})
+    icons.update(CLAIM_ICONS)
+    for name, draw in CLAIM_ICONS.items():
+        save(draw(), f"item/{name}.png")
+        write_json(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dbsdw:item/{name}"}})
+        write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"dbsdw:item/{name}"}})
+    # map tiles are 18 px: drawn 1.125x in menus so neighbouring slots touch. oversized_in_gui stops the client
+    # from clipping them to the 16 px slot (without it the outer row and column of pixels are cut off).
+    for name, tile in claim_tiles().items():
+        save(tile, f"item/{name}.png")
+        write_json(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dbsdw:item/{name}"},
+                                                "display": {"gui": {"rotation": [0, 0, 0], "translation": [0, 0, 0],
+                                                                    "scale": [1.125, 1.125, 1.125]}}})
+        write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"dbsdw:item/{name}"},
+                                          "oversized_in_gui": True})
 
     write_json("sounds.json", {event: {"sounds": [{"name": f"minecraft:{f}", "volume": v, "pitch": p} for f, v, p in layers]}
                                for event, layers in SOUNDS.items()})
