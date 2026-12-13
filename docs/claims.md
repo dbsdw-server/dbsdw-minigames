@@ -10,7 +10,22 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 - TAB `groups.yml` `_DEFAULT_` tab/tag prefix: `%dbsdwclaims_status%%luckperms-prefix%` (backup `groups.yml.bak-claims`).
 - LuckPerms group `king` (empty) exists. `kingevent.sk` adds the King to it, and the plugin checks `group.king`.
 
-## Decider (node1, `dbsdw-watch` image 0.28 (0.27 + water fix ea78aa9; terrain on 0.26))
+## How players claim (since 2026-12-13, no staff check)
+
+- The first `/claim` of a player opens a six-page explanation with picture cards (font `dbsdw:claims`,
+  `tools/survivalpack/claim_cards.py`); `/claim rules` shows it again.
+- In the menu map: click a free chunk twice, or "Claim this chunk". The first claim of a team asks once more.
+- Refused when someone outside the team stands in the chunk or built there (3+ blocks, CoreProtect via the decider
+  plus the last 15 minutes), near a WorldGuard region, or during the raid/re-claim cooldowns. When the decider can't
+  answer, the claim is refused ("check not available").
+- Detection only looks at claimed teams and is silent: found chunks show green in their `/claim` map.
+
+## Survival pack
+
+The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
+replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
+
+## Decider (node1, `dbsdw-watch` image 0.29 (0.28 + claimed-only silent detection))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
@@ -25,8 +40,8 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 
 ## Staff
 
-- Discord: #🛡️・base-claims (`CLAIMS_CHANNEL_ID`). Confirm asks "Sure?" first and offers every chunk.
-- Site: staff.dbsdw.com/map → panel "Basissen". Click a chunk to untick it before confirming. The 3D view opens Nether and End bases as a cut-off box.
+- No approval step any more. #base-claims gets no new posts; detections that still waited were closed as `retired`.
+- Site: staff.dbsdw.com/map → panel "Basissen" shows detections (now `suggested`) and claims.
 - In game: `/claimadmin info|status|give|remove|combat|bypass`.
 
 ## Checks after a deploy
