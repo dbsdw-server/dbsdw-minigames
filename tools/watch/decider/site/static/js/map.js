@@ -1,6 +1,7 @@
 // The live world map: tiles drawn from the saved world (livemap.py) and, over a WebSocket, the players and every
 // block that is placed or broken, the moment it happens. One canvas, no dependencies.
 import { get } from "./api.js";
+import { createBases } from "./claims.js";
 import { avatar, h, num } from "./ui.js";
 
 const SERVERS = [["survival", "Survival"], ["minigames", "Minigames"]];
@@ -64,6 +65,16 @@ async function mapPage(page, onLeave) {
   const mode3dBtn = h("button", { type: "button", class: "btn ghost small", "aria-pressed": "false", title: "Wissel tussen bovenaanzicht en 3D", onclick: () => set3d(!mode3d) }, "3D");
   const followBtn = h("button", { type: "button", class: "btn ghost small", onclick: () => { following = !following; syncFollow(); } }, "Volg");
   const zoomBtn = (label, f, title) => h("button", { type: "button", class: "btn ghost small zoom", title, "aria-label": title, onclick: () => (mode3d ? three.zoom(f) : zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, f)) }, label);
+  const bases = createBases({
+    onFocus: (x, z) => {
+      following = false;
+      if (mode3d) { three.showOverworld(); three.focus(x, z, 90); }
+      else { view.cx = x; view.cz = z; view.scale = Math.max(view.scale, 3); }
+      syncFollow(); request();
+    },
+    onOpen3d: (d) => openBase3d(d),
+    onChange: () => { if (three) three.setBases(bases.data); request(); },
+  });
   const stage = h("div", { class: "map-stage" },
     h("div", { class: "map-view" },
       canvas,
@@ -72,6 +83,7 @@ async function mapPage(page, onLeave) {
         mode3dBtn, followBtn, zoomBtn("+", 1.5, "Inzoomen"), zoomBtn("−", 1 / 1.5, "Uitzoomen")),
       coords),
     h("aside", { class: "map-side" },
+      bases.section,
       h("section", {}, h("header", {}, h("h2", {}, "Spelers"), countChip), playerList),
       h("section", { class: "grow" }, h("header", {}, h("h2", {}, "Live bouwactiviteit"), totalChip), feedList)));
   page("Wereldkaart", "Spelers en blokken, live. Alleen voor staff.", stage).classList.add("wide");
@@ -233,6 +245,7 @@ async function mapPage(page, onLeave) {
     ctx.imageSmoothingEnabled = view.scale < 1;
     ctx.imageSmoothingQuality = "high";
     drawTiles(); drawLocalTiles(levelFor(view.scale)); drawGrid();
+    if (server === "survival") bases.draw(ctx, toScreen, view.scale);
     // players glide to their latest position
     let moving = false;
     for (const p of players.values()) {
@@ -302,6 +315,10 @@ async function mapPage(page, onLeave) {
       if (p.w !== MAIN) continue;
       const [sx, sz] = toScreen(p.sx, p.sz), d = Math.hypot(sx - mx, sz - my);
       if (d < bd) { bd = d; best = p; }
+    }
+    if (!best && server === "survival") {
+      const [x, z] = toWorld(mx, my);
+      if (bases.pick(x, z)) { request(); return; }
     }
     select(best ? best.u : null);
   }
@@ -451,6 +468,7 @@ async function mapPage(page, onLeave) {
     history.replaceState({}, "", `/map?server=${key}`);
     if (socket) { const s = socket; socket = null; s.close(); }
     if (three) three.reset(key);
+    bases.section.hidden = key !== "survival";
     retry = 0; connect(); loadRegions(); renderFeed(); renderPlayers();
   }
 
@@ -467,6 +485,7 @@ async function mapPage(page, onLeave) {
         mode3d = true; canvas.style.display = "none";
         three.show({ cx: view.cx, cz: view.cz, scale: view.scale, width: W });
         three.setPlayers(players);
+        three.setBases(bases.data);
         three.follow(following && selected ? selected : null);
       } else {
         const v = three.hide(W);
@@ -481,11 +500,23 @@ async function mapPage(page, onLeave) {
     syncFollow(); updateCoords();
   }
 
+  /** A base in 3D: the overworld around it, or a box of the Nether or End cut off just above it. */
+  async function openBase3d(d) {
+    if (!mode3d) await set3d(true);
+    if (!mode3d) return;
+    following = false; syncFollow();
+    three.openBase(d);
+  }
+
   // ---------------------------------------------------------------- start
   resize(); renderPlayers(); renderFeed(); syncFollow(); updateCoords();
+  bases.section.hidden = server !== "survival";
   await loadRegions();
   connect();
-  const timer = setInterval(loadRegions, 20000);
+  await bases.load();
+  const wanted = /^#claim=([A-Za-z0-9_.-]{1,80})$/.exec(location.hash);
+  if (wanted) bases.open(decodeURIComponent(wanted[1]), true);
+  const timer = setInterval(() => { loadRegions(); if (server === "survival") bases.load(); }, 20000);
   const coordTimer = setInterval(() => { if (!cursor) updateCoords(); }, 500);
   onLeave(() => { closed = true; clearInterval(timer); clearInterval(coordTimer); ro.disconnect(); if (socket) socket.close(); cancelAnimationFrame(raf); three?.destroy(); });
 }

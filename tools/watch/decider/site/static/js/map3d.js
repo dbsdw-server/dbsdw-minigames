@@ -9,6 +9,9 @@ import { OrbitControls } from "../vendor/OrbitControls.js";
 import { buildFar, buildNear, loadAtlas, makeMaterials } from "./world3d.js";
 
 const SKY = 0x9db8cf;
+const DIM_SKY = { world_nether: 0x2a1513, world_the_end: 0x17131f };
+const DIM_NAME = { world_nether: "Nether", world_the_end: "End" };
+const BASE_COLORS = { pending: 0xf1c40f, confirmed: 0x4ea3e8, claimed: 0x46d17f, denied: 0x97a3a0, declined: 0x97a3a0, expired: 0x97a3a0, failed: 0xef5a4b };
 const MAIN = "world";
 const RELOAD_AT = 56;           // blocks the camera may drift from the loaded centre before the world is fetched again
 const NEAR = 224;               // side of the box of real blocks around the camera
@@ -67,6 +70,11 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   let pending = [];             // block changes that arrived while the world was loading
   let server = getServer();
   const beams = [];
+  // the dimension on show: the overworld around the camera, or one box of a Nether or End base (DbsdwClaims)
+  let dim = "world", dimBox = null;
+  let basesData = null;
+  const basesGroup = new THREE.Group();
+  scene.add(basesGroup);
 
   // ---------------------------------------------------------------- the world
   const worldTarget = () => ({ x: controls.target.x + off.x, y: controls.target.y + off.y, z: controls.target.z + off.z });
@@ -80,14 +88,15 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   async function loadWorld(wx, wz, first = false) {
     if (loading || destroyed) return;
     loading = true; lastLoad = performance.now();
-    const srv = server;
+    const srv = server, wantDim = dim, box = dimBox; // what was asked for, even if it changes while this loads
     onStatus?.(world ? "" : "Wereld laden…");
     try {
       if (!atlasTried) { atlasTried = true; atlas = await loadAtlas(); }
-      const res = await fetch(`/api/map/${srv}/world?x=${Math.round(wx)}&z=${Math.round(wz)}&n=${NEAR}`, { credentials: "same-origin" });
+      const extra = wantDim === "world" ? "" : `&world=${wantDim}&y0=${box.y0}&y1=${box.y1}`;
+      const res = await fetch(`/api/map/${srv}/world?x=${Math.round(wx)}&z=${Math.round(wz)}&n=${wantDim === "world" ? NEAR : 160}${extra}`, { credentials: "same-origin" });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Fout ${res.status}`);
       const terrain = await res.json();
-      if (destroyed || srv !== server) return;
+      if (destroyed || srv !== server || wantDim !== dim || box !== dimBox) return;
       const next = { x: terrain.center[0], y: 0, z: terrain.center[1] };
       const mats = [];
       const M = makeMaterials(atlas, clipPlane, mats);
@@ -100,9 +109,10 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
         const shift = new THREE.Vector3(off.x - next.x, off.y - next.y, off.z - next.z);
         camera.position.add(shift); controls.target.add(shift);
         for (const b of beams) { b.beam.position.add(shift); b.ring.position.add(shift); }
+        basesGroup.position.add(shift);
         off = next;
         if (world) { scene.remove(world.group); dispose(world.group); world.mats.forEach((m) => m.dispose()); }
-        world = { group, near: null, mats, center: terrain.center, server: srv };
+        world = { group, near: null, mats, center: terrain.center, server: srv, dim: wantDim };
         scene.add(group);
       };
       if (!world) { // first load: show the surface now, the blocks a moment later
@@ -127,14 +137,15 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       }
       console.debug(`3D: ${terrain.near.size.join("x")} blocks built in ${Math.round(performance.now() - t0)} ms`);
       if (!world || world.group !== group) { swap(); world.near = near; }
-      if (first) { // stand on the ground, not in the air
+      if (first && wantDim === "world") { // stand on the ground, not in the air
         const t = worldTarget(), g = near.groundBelow(t.x, 400, t.z);
         if (g != null) { const dy = g - off.y - controls.target.y; controls.target.y += dy; camera.position.y += dy; }
       }
       for (const e of pending) patch(e);
       pending = [];
       failed = 0;
-      onStatus?.("");
+      drawBases();
+      onStatus?.(wantDim === "world" ? "" : `3D · ${DIM_NAME[wantDim]}: alleen de basis, afgesneden boven het hoogste blok`);
       fitFog();
     } catch (e) {
       failed++;
@@ -148,7 +159,8 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     lastCheck = performance.now();
     if (loading || destroyed) return;
     const t = worldTarget();
-    if (!world) { if (performance.now() - lastLoad > 4000 * (failed + 1)) loadWorld(t.x, t.z, true); return; }
+    if (!world) { if (performance.now() - lastLoad > 4000 * (failed + 1)) loadWorld(dim === "world" ? t.x : dimBox.x, dim === "world" ? t.z : dimBox.z, true); return; }
+    if (dim !== "world") return; // one fixed box around the base
     const d = Math.hypot(t.x - world.center[0], t.z - world.center[1]);
     if (d > RELOAD_AT && performance.now() - lastLoad > 1200) loadWorld(t.x, t.z);
   }
@@ -194,7 +206,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   const beamMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
   let flushTimer = 0;
   function patch(e) {
-    if (!world || !world.near || e.w !== MAIN) return;
+    if (!world || !world.near || e.w !== MAIN || dim !== "world") return;
     world.near.setBlock(e.x, e.py, e.z, e.a === "place" ? e.pb : "air");
     if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = 0; if (world && world.near) { world.near.flush(); request(); } }, 220);
   }
@@ -204,7 +216,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   }
   function addBlocks(events) {
     for (const e of events) {
-      if (e.w !== MAIN) continue;
+      if (e.w !== MAIN || dim !== "world") continue;
       if (loading || !world || !world.near) pending.push(e); else patch(e);
       const col = RING[e.a] || RING.other;
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 60, 6).translate(0, 30, 0), beamMat(col));
@@ -260,6 +272,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       pin.cx += (pin.x - pin.cx) * k; pin.cy += (pin.y - pin.cy) * k; pin.cz += (pin.z - pin.cz) * k;
       if (Math.abs(pin.x - pin.cx) + Math.abs(pin.z - pin.cz) > 0.03) busy = true; else { pin.cx = pin.x; pin.cy = pin.y; pin.cz = pin.z; }
       pin.group.position.set(pin.cx - off.x, pin.cy - off.y, pin.cz - off.z);
+      pin.group.visible = dim === "world"; pin.trail.visible = dim === "world" && opts.trails;
       const a = (pin.p?.r || 0) * Math.PI / 180;
       pin.cone.rotation.set(0, -a, 0);
       const dist = camera.position.distanceTo(pin.group.position);
@@ -268,7 +281,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       pin.label.position.set(0, 2.2 + 1.3 * s, 0);
       pin.label.scale.set(Math.max(2.6, dist / 7), Math.max(0.65, dist / 28), 1);
       pin.label.visible = opts.names;
-      pin.trail.visible = opts.trails;
+      if (dim !== "world") pin.trail.visible = false; else pin.trail.visible = opts.trails;
       if (opts.trails && pin.pts.length > 1) {
         const arr = pin.trail.geometry.attributes.position.array;
         pin.pts.forEach((p, i) => { arr[i * 3] = p[0] - off.x; arr[i * 3 + 1] = p[1] - off.y; arr[i * 3 + 2] = p[2] - off.z; });
@@ -300,11 +313,59 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   }
   function request() { if (active && !raf && !destroyed) raf = requestAnimationFrame(frame); }
 
+  // ---------------------------------------------------------------- bases (DbsdwClaims)
+  function chunkBox(cx, cz, y0, y1, color, opacity) {
+    const g = new THREE.BoxGeometry(16, Math.max(2, y1 - y0), 16);
+    const m = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }));
+    g.dispose();
+    m.renderOrder = 7;
+    m.position.set(cx * 16 + 8 - off.x, (y0 + y1) / 2 - off.y, cz * 16 + 8 - off.z);
+    return m;
+  }
+  function drawBases() {
+    for (const c of [...basesGroup.children]) { basesGroup.remove(c); c.geometry.dispose(); c.material.dispose(); }
+    basesGroup.position.set(0, 0, 0);
+    if (!basesData) return;
+    const parse = (k) => { const p = k.split(":"); return [p.slice(0, -2).join(":"), +p[p.length - 2], +p[p.length - 1]]; };
+    const ground = (cx, cz) => (world && world.near ? world.near.groundBelow(cx * 16 + 8, 400, cz * 16 + 8) : null) ?? 64;
+    for (const o of basesData.owners || []) {
+      for (const k of o.chunks || []) {
+        const [w, cx, cz] = parse(k);
+        if (w !== dim) continue;
+        const g = ground(cx, cz);
+        basesGroup.add(chunkBox(cx, cz, g - 2, g + 18, BASE_COLORS.claimed, 0.55));
+      }
+    }
+    for (const d of basesData.detections || []) {
+      if (d.world !== dim || !["pending", "confirmed"].includes(d.status)) continue;
+      const [y0, y1] = d.yRange || [60, 80];
+      for (const k of d.offered || d.chunks) {
+        const [, cx, cz] = parse(k);
+        basesGroup.add(chunkBox(cx, cz, y0 - 2, y1 + 3, BASE_COLORS[d.status], 0.9));
+      }
+      for (const k of Object.keys(d.refused || {})) {
+        const [, cx, cz] = parse(k);
+        basesGroup.add(chunkBox(cx, cz, y0 - 2, y1 + 3, 0xef5a4b, 0.6));
+      }
+    }
+    request();
+  }
+  function enterDim(next, box) {
+    if (next === dim && (next === "world" || (dimBox && box && dimBox.x === box.x && dimBox.z === box.z))) return false;
+    dim = next; dimBox = box;
+    scene.background.set(DIM_SKY[dim] || SKY);
+    scene.fog.color.set(DIM_SKY[dim] || SKY);
+    if (world) { scene.remove(world.group); dispose(world.group); world.mats.forEach((m) => m.dispose()); world = null; }
+    pending = [];
+    return true;
+  }
+
   return {
     get active() { return active; },
     /** Shows the 3D view looking at the 2D map's centre; {scale}: pixels per block of the 2D view. */
     show({ cx, cz, scale, width }) {
       active = true; canvas.style.display = "block";
+      enterDim("world", null);
       size();
       const dist = Math.min(600, Math.max(30, (width / scale) / 1.5));
       off = { x: Math.round(cx), y: 0, z: Math.round(cz) };
@@ -329,6 +390,36 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       camera.position.copy(controls.target).add(v); controls.update(); request();
     },
     setPlayers, addBlocks,
+    /** The claims and detections from /api/claims, drawn as chunk boxes. */
+    setBases(data) { basesData = data; drawBases(); },
+    /** Back to the overworld after looking at a Nether or End base. */
+    showOverworld() {
+      if (dim === "world") return;
+      const t = worldTarget();
+      enterDim("world", null);
+      loadWorld(t.x, t.z, true);
+    },
+    /** Looks at a detected base: the overworld around it, or a box of its dimension cut off just above it. */
+    openBase(d) {
+      const [x, y, z] = d.center || [0, 64, 0];
+      const [lo, hi] = d.yRange || [y - 6, y + 6];
+      if (d.world === "world") {
+        if (dim !== "world") { enterDim("world", null); off = { x: Math.round(x), y: 0, z: Math.round(z) }; controls.target.set(0, y, 0); camera.position.set(30, y + 45, 55); loadWorld(x, z, true); }
+        else this.focus(x, z, 90);
+        request();
+        return;
+      }
+      const box = { x, z, y0: lo - 12, y1: hi + 4 };
+      enterDim(d.world, box);
+      followTarget = null;
+      off = { x: Math.round(x), y: 0, z: Math.round(z) };
+      controls.target.set(x - off.x, y, z - off.z);
+      camera.position.set(x - off.x + 28, hi + 34, z - off.z + 48);
+      controls.update(); fitFog();
+      onStatus?.(`3D · ${DIM_NAME[d.world] || d.world}-basis laden…`);
+      loadWorld(x, z, true);
+      request();
+    },
     follow(id) { followTarget = id; request(); },
     focus(x, z, dist = 60) {
       followTarget = null;
@@ -343,6 +434,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     refresh() { /* terrain is fetched around the camera: nothing to do when the region list changes */ },
     reset(next) { // another server: drop its world, pins and effects
       server = next;
+      enterDim("world", null);
       if (world) { scene.remove(world.group); dispose(world.group); world = null; }
       for (const pin of pins.values()) scene.remove(pin.group, pin.trail);
       pins.clear(); pending = [];

@@ -496,3 +496,19 @@ a.chip:hover { border-color: var(--line); background: var(--bark); }
   .map-side { max-height: none; }
 }
 .map-top, .map-tools, .map-coords { z-index: 2; }
+
+/* Basissen (DbsdwClaims) on the live map */
+.map-side section.bases { flex: 0 1 auto; max-height: 46%; }
+.map-side section.bases .map-list { max-height: none; flex: 1; }
+.map-side section.bases header .row { display: flex; align-items: center; gap: 6px; }
+.bases-filter { background: var(--bark); color: var(--text, #f2f6f0); border: 1px solid var(--line-soft); border-radius: var(--radius-s); font: inherit; font-size: 12px; padding: 2px 6px; }
+.bases-row { grid-template-columns: 1fr; }
+.bases-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; background: #97a3a0; }
+.bases-dot[data-s="pending"] { background: #f1c40f; }
+.bases-dot[data-s="confirmed"] { background: #4ea3e8; }
+.bases-dot[data-s="claimed"] { background: #46d17f; }
+.bases-dot[data-s="failed"] { background: #ef5a4b; }
+.bases-detail { padding: 2px 10px 10px 30px; font-size: 13px; }
+.bases-detail p { margin: 4px 0; }
+.bases-detail .muted { color: var(--faint); }
+.bases-detail .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

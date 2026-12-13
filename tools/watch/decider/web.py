@@ -456,7 +456,11 @@ def make_handler(site: Site):
                     return self.send_json(400, {"error": "x en z moeten getallen zijn"})
                 if not (-3.0e7 < x < 3.0e7 and -3.0e7 < z < 3.0e7):
                     return self.send_json(400, {"error": "buiten de wereld"})
-                data = site.worlds.payload(m.group(1), x, z, as_int(q.get("n")) or 128)
+                dim = q.get("world") or "world"
+                if dim not in livemap.DIMS:
+                    return self.send_json(400, {"error": "onbekende wereld"})
+                data = site.worlds.payload(m.group(1), x, z, as_int(q.get("n")) or 128, dim,
+                                           as_int(q.get("y0")), as_int(q.get("y1")))
                 if data is None:
                     return self.send_json(404, {"error": "Geen wereld hier."})
                 return self.send_bytes(200, data, "application/json; charset=utf-8", "private, no-cache", {"Content-Encoding": "gzip"})

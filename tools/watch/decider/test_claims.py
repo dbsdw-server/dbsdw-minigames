@@ -175,6 +175,51 @@ class DiscordTest(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
 
 
+class Map3dTest(unittest.TestCase):
+    def test_near_box_nether_dir(self):
+        import gzip
+
+        import livemap
+        from test_terrain import chunk_nbt, write_region
+
+        def nether(x, y, z):
+            if y >= 120:
+                return "bedrock"
+            if y < 64:
+                return "netherrack"
+            return "chest" if (x, y, z) == (4, 64, 4) else None
+
+        root = Path(tempfile.mkdtemp())
+        try:
+            region = root / "worlds" / "survival" / "dimensions" / "minecraft" / "the_nether" / "region"
+            region.mkdir(parents=True)
+            write_region(region / "r.0.0.mca", {(0, 0): chunk_nbt(nether)})
+            hub = livemap.Hub(root, livemap.Colors(root / "none.json"))
+            wb = livemap.WorldBuilder(root, hub, {"survival": root / "worlds" / "survival"})
+            raw = wb.payload("survival", 8, 8, 96, "world_nether", 60, 70)
+            out = json.loads(gzip.decompress(raw))
+            self.assertEqual("world_nether", out["dim"])
+            self.assertEqual([], out["levels"])
+            y0, ny = out["near"]["origin"][1], out["near"]["size"][1]
+            self.assertLessEqual(y0, 60)
+            self.assertLess(y0 + ny, 120)  # cut off below the roof
+            self.assertIn("chest", out["near"]["palette"])
+            self.assertNotIn("bedrock", out["near"]["palette"])
+            self.assertIsNone(wb.payload("survival", 8, 8, 96, "world_bogus"))
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_map_page_has_bases_tab(self):
+        site = Path(__file__).parent / "site" / "static" / "js"
+        m = (site / "map.js").read_text(encoding="utf-8")
+        self.assertIn('import { createBases } from "./claims.js"', m)
+        self.assertIn("bases.section", m)
+        c = (site / "claims.js").read_text(encoding="utf-8")
+        for needle in ("/api/claims", "\"confirm\"", "unticked", "#claim="):
+            self.assertIn(needle, c)
+        self.assertIn("openBase(d)", (site / "map3d.js").read_text(encoding="utf-8"))
+
+
 class PluginApiTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

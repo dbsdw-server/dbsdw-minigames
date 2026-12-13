@@ -1,10 +1,10 @@
 """Runs only the cheats.dbsdw.com website on a copy of the data, for development and screenshots:
 
-    WATCH_SITE_INSECURE=1 python dev_site.py ./devdata 8780 [--fake-blocks]
+    WATCH_SITE_INSECURE=1 python dev_site.py ./devdata 8780 [--fake-blocks] [--fake-live] [--fake-claims]
 
 No model, no Discord. --fake-blocks gives cases without a block snapshot a made-up landscape around their
 path (grass, stone, a pond, trees, a small house with slabs), so the 3D view can be tried before the plugin
-sends real snapshots. It prints a setup link for an admin account "dev" on first start.
+sends real snapshots. --fake-claims adds base detections (DbsdwClaims) for the map's Basissen panel. It prints a setup link for an admin account "dev" on first start.
 """
 from __future__ import annotations
 
@@ -132,6 +132,39 @@ def fake_live(hub, centers: list[tuple[int, int]]) -> None:
         time.sleep(0.5)
 
 
+def fake_claims(store, tiles) -> None:
+    """A claimed team, a pending base, a pending expansion and a Nether base, near ground the map knows."""
+    import numpy as np
+
+    import livemap
+    cx, cz = 0, 0
+    for r in tiles.regions("survival"):
+        with np.load(tiles.region_path("survival", r["x"], r["z"]), allow_pickle=False) as f:
+            if (f["h"] != livemap.MISSING).mean() > 0.5:
+                cx, cz = (r["x"] * 512 + 256) // 16, (r["z"] * 512 + 256) // 16
+                break
+    t1, t2 = "11111111-2222-4333-8444-555555555555", "22222222-2222-4333-8444-555555555555"
+    p1, p2 = "aaaaaaaa-1111-4222-8333-944455556666", "bbbbbbbb-1111-4222-8333-944455556666"
+    store.set_state({"owners": [{"id": f"team:{t1}", "name": "Wolves", "status": "CLAIMED",
+                                 "chunks": [f"world:{cx + 6}:{cz}", f"world:{cx + 7}:{cz}"]}],
+                     "teams": {t1: [p1], t2: [p2]}, "teamNames": {t1: "Wolves", t2: "Oakfolk"},
+                     "pricing": {"free": 2, "start": 500, "factor": 1.5}})
+
+    def det(i, owner, name, world, chunks, refused=None, kind="base", score=0.8, ai="Looks like a base (81%)"):
+        x, z = chunks[0][0] * 16 + 8, chunks[0][1] * 16 + 8
+        return {"id": f"fake{i}", "kind": kind, "world": world, "owner": owner, "ownerName": name, "placers": [p2],
+                "chunks": [f"{world}:{a}:{b}" for a, b in chunks], "refused": refused or {}, "counts": {},
+                "blocks": 40 + 13 * i, "markers": {"CHEST": 2, "BED": 1, "FURNACE": 1}, "beds": 1, "score": score,
+                "center": [x, 70 if world == "world" else 40, z], "yRange": [64, 76] if world == "world" else [34, 46],
+                "footprint": 60, "ai": ai}
+
+    store.add(det(1, f"team:{t2}", "Oakfolk", "world", [(cx, cz), (cx + 1, cz), (cx, cz + 1)],
+                  {f"world:{cx + 1}:{cz + 1}": "foreign-blocks"}))
+    store.add(det(2, f"team:{t1}", "Wolves", "world", [(cx + 8, cz)], kind="expansion", score=0.55,
+                  ai="Probably a farm or machine (64%)"))
+    store.add(det(3, f"player:{p2}", "", "world_nether", [(6, 6)], score=0.7))
+
+
 def main(argv):
     root = Path(argv[0] if argv else "devdata")
     port = int(argv[1]) if len(argv) > 1 else 8780
@@ -175,8 +208,13 @@ def main(argv):
     import os
     import terrain
     worlds = livemap.WorldBuilder(root, hub, terrain.parse_worlds(os.environ.get("WATCH_WORLDS", "")))
+    import claims
+    claims_store = claims.ClaimsStore(root, store.push_command)
+    if "--fake-claims" in argv and not claims_store.detections():
+        fake_claims(claims_store, tiles)
     web.start(web.Site(store, archive, accounts, review, insecure=True, trust_proxy=False, pulse=pulse,
-                       pulse_model=model, pulse_report=reporter, live=hub, tiles=tiles, worlds=worlds), port)
+                       pulse_model=model, pulse_report=reporter, live=hub, tiles=tiles, worlds=worlds,
+                       claims=claims_store), port)
     while True:
         time.sleep(3600)
 

@@ -46,6 +46,7 @@ LIVE_LEVELS = ((1, 224), (2, 384), (4, 640), (8, 1024))
 ONLINE_S = 30
 STALE_S = 600  # a region file written this long after a change certainly holds it (autosave is 5 minutes)
 ACTIONS = {"place", "break", "burn", "explode", "fade", "form", "other"}
+DIMS = ("world", "world_nether", "world_the_end")  # what the 3D map can open (DbsdwClaims bases in every dimension)
 
 
 def bare(name: str) -> str:
@@ -446,12 +447,12 @@ class WorldBuilder:
     def available(self, server: str) -> bool:
         return server in self.worlds
 
-    def _world(self, server: str):
-        got = self._open.get(server)
+    def _world(self, server: str, dim: str = "world"):
+        got = self._open.get((server, dim))
         if got is None:
             import anvil
             import terrain
-            found = terrain.region_dir(self.worlds[server], "world")
+            found = terrain.region_dir(self.worlds[server], dim)
             if found is None:
                 return None
             key, rdir = found
@@ -468,35 +469,46 @@ class WorldBuilder:
 
             w = anvil.World(rdir)
             got = (w, ReadOnlySurface(w, self.root / "terrain-cache" / server / key))
-            self._open[server] = got
+            self._open[(server, dim)] = got
         return got
 
-    def payload(self, server: str, x: float, z: float, near: int = 128) -> bytes | None:
-        """gzip JSON of the terrain around (x, z); None when this server's world is not mounted here."""
-        if not self.available(server):
+    def payload(self, server: str, x: float, z: float, near: int = 128, dim: str = "world",
+                y0: int | None = None, y1: int | None = None) -> bytes | None:
+        """gzip JSON of the terrain around (x, z); None when this server's world is not mounted here.
+        Another dimension (a Nether or End base, DbsdwClaims) gets only the box of real blocks between y0 and y1,
+        cut off above the base so the Nether roof does not hide it."""
+        if not self.available(server) or dim not in DIMS:
             return None
         near = min(MAX_NEAR, max(96, near // 32 * 32))
         cx, cz = int(round(x / 32)) * 32, int(round(z / 32)) * 32  # one build serves every look within 16 blocks
-        key = (server, cx, cz, near)
+        if dim != "world":
+            y0 = max(-64, min(300, int(y0 if y0 is not None else 30)))
+            y1 = max(y0 + 8, min(y0 + 180, int(y1 if y1 is not None else y0 + 60)))
+        key = (server, cx, cz, near, dim, y0, y1)
         now = time.time()
         with self._lock:
             hit = self._cache.get(key)
             if hit and now - hit[0] < 20:
                 return hit[1]
-            got = self._world(server)
+            got = self._world(server, dim)
             if got is None:
                 return None
             world, surface = got
             import gzip
 
             import terrain
-            with self.hub.lock:
-                recent = list(self.hub.changes[server])
-            changes = []
-            for bx, by, bz, block, ts in recent:
-                if abs(bx - cx) <= near and abs(bz - cz) <= near and world.region_mtime(bx >> 9, bz >> 9) <= ts / 1000.0 + STALE_S:
-                    changes.append((bx, by, bz, block))
-            out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near, levels_spec=LIVE_LEVELS)
+            if dim != "world":
+                out = terrain.build_around(world, surface, cx, cz, ymin=y0, ymax=y1, near_xz=near, levels_spec=())
+                if out is not None:
+                    out["dim"] = dim
+            else:
+                with self.hub.lock:
+                    recent = list(self.hub.changes[server])
+                changes = []
+                for bx, by, bz, block, ts in recent:
+                    if abs(bx - cx) <= near and abs(bz - cz) <= near and world.region_mtime(bx >> 9, bz >> 9) <= ts / 1000.0 + STALE_S:
+                        changes.append((bx, by, bz, block))
+                out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near, levels_spec=LIVE_LEVELS)
             if out is None:
                 return None
             data = gzip.compress(json.dumps(out, separators=(",", ":")).encode(), compresslevel=4)
