@@ -33,6 +33,14 @@ plan:
   # How often players whose values changed without joining (a new model verdict, now "Gestopt") are refreshed.
   changed-hours: 3
 
+# The live world map on staff.dbsdw.com/map: where the online players are and which blocks were placed, broken or burnt,
+# pushed to the decider twice a second while something happens. Only staff see it. Off without a decider url.
+live-map:
+  enabled: true
+  flush-ms: 500
+  # Changed columns per push; a bigger burst (an explosion, a felled forest) is cut off, the map only needs to be live.
+  max-blocks: 1500
+
 # Ask players who come back after 14+ days why they were away (one click, skippable).
 welcome-back: true
 

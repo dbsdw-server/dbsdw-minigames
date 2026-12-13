@@ -46,6 +46,8 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
     private PlanLink plan;
     /** Who cannot get past AuthMe's login screen (survival only), or null without AuthMe. */
     private AuthWatch auth;
+    /** The live map's feed (staff.dbsdw.com/map), or null without a decider url or with live-map.enabled false. */
+    private LiveFeed live;
     /** Kick reasons seen just before the quit event, so the quit knows it was a kick. */
     private final Map<UUID, String> kicks = new ConcurrentHashMap<>();
 
@@ -92,6 +94,11 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar().register(
                 "pulse", "DbsdwPulse: opt out of the player analysis, or (staff) see a player's card", List.of(),
                 new PulseCommand(this, messages)));
+        if (client != null && config.getBoolean("live-map.enabled", true)) {
+            live = new LiveFeed(this, client, sessions, sessions.server(), config.getInt("live-map.max-blocks", 1500));
+            pm.registerEvents(live, this);
+            live.start(config.getLong("live-map.flush-ms", 500));
+        }
         long flush = Math.max(1, config.getLong("flush-minutes", 5));
         var async = getServer().getAsyncScheduler();
         if (client != null && config.getBoolean("plan.enabled", true) && pm.isPluginEnabled("Plan")) {
@@ -110,7 +117,7 @@ public final class PulsePlugin extends JavaPlugin implements Listener {
         getLogger().info("Recording player sessions as '" + sessions.server() + "'"
                 + (client == null ? " in stub mode (no decider url: finished sessions stay in outbox.jsonl)"
                 : " for " + client.describe()) + "; PlaceholderAPI " + papi + ", DbsdwProgress " + progress
-                + ", MinigameCore " + minigames + ", Plan tab " + (plan != null) + ", login watch " + (auth != null) + ".");
+                + ", MinigameCore " + minigames + ", Plan tab " + (plan != null) + ", login watch " + (auth != null) + ", live map " + (live != null) + ".");
     }
 
     @Override
