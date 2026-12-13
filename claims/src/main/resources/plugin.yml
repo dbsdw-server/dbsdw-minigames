@@ -6,15 +6,7 @@ folia-supported: true
 depend: [DbsdwLang]
 softdepend: [BetterTeams, Vault, PlaceholderAPI, floodgate, WorldGuard, CoreProtect]
 description: Detected bases become protected claims for teams that give up raiding and first hits.
-commands:
-  claim:
-    description: Your claim, offers, escape and unclaim.
-    usage: /claim [offers|request|escape|map|unclaim]
-  claimadmin:
-    description: Staff tools for claims.
-    permission: dbsdw.claims.admin
-    usage: /claimadmin <info|status|remove|give|combat>
 permissions:
   dbsdw.claims.admin:
-    description: Use /claimadmin.
+    description: Use /claimadmin (info, status, give, remove, combat, bypass).
     default: op

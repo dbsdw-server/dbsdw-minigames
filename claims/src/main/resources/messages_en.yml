@@ -1,3 +1,149 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 1
+version: 2
+
+claim:
+  denied: "<#E5544B>⛨ This is <white><owner></white>'s claimed base."
+  refused:
+    ok: "<gray>Claimed."
+    raid-cooldown: "<#E5544B>You raided a base recently. You can claim again in <white><time></white>."
+    reclaim-cooldown: "<#E5544B>Your old claim ended recently. You can claim again in <white><time></white>."
+    taken: "<#E5544B>Another team claimed part of this base first."
+    too-early: "<#E5544B>That is not possible yet. Wait <white><time></white>."
+    status-mismatch: "<#E5544B>Your team's claim status changed. Open the offer again."
+    needs-accept: "<#E5544B>A team member still has to accept the claim rules first."
+    not-claimed: "<#E5544B>Your team has no claim."
+    unclaiming: "<#E5544B>Your claim is ending. Cancel that first with <white>/claim unclaim cancel</white>."
+
+raid:
+  checking: "<gray>⏳ Checking who built this… try again in a second."
+  denied: "<#E5544B>⛨ Your team is claimed: you cannot break into other bases."
+  no-explosives: "<#E5544B>⛨ Your team is claimed: no explosives, lava or fire near other bases."
+
+combat:
+  bar: "<#E5544B>⚔ In combat <white><seconds>s</white> <gray>· logging out kills you"
+  cant-hit-first: "<#E5544B>⛨ Claimed players cannot hit first. You can fight back once they hit you."
+  logged-out: "<#E5544B>☠ <white><player></white> logged out during a fight and died."
+  no-escape: "<#E5544B>You cannot use that during a fight."
+
+team:
+  claimed-cant-join-unclaimed: "<#E5544B>You are claimed: you cannot join a team that raids. Unclaim first."
+  raid-cooldown: "<#E5544B>You raided recently: you can join a claimed team in <white><time></white>."
+  reclaim-cooldown: "<#E5544B>Your claim ended recently: you can join a claimed team in <white><time></white>."
+  needs-accept: "<#D9C78F>⛨ <white><team></white> is a claimed team.</#D9C78F> <gray>Members cannot raid other bases or hit first. Accept the rules, then join again."
+  accept-button: "<#7FB6EA><u>[I accept: no raiding, no first hits]</u>"
+  accepted: "<#D9C78F>Accepted.</#D9C78F> <gray>Join <white><team></white> again within 2 minutes."
+
+offer:
+  new-base: "<#D9C78F>⛨ Staff found your base (<white><chunks></white> chunks). You can claim it now.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
+  new-expansion: "<#D9C78F>⛨ Your base grew (<white><chunks></white> new chunks). You can claim the new part.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
+  ask-leader: "<#D9C78F>⛨ Your team's base can be claimed.</#D9C78F> <gray>Ask <white><leader></white> to open <white>/claim offers</white>."
+  waiting: "<#D9C78F>⛨ <white><count></white> claim offer(s) waiting.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
+  title-base: "Claim your base?"
+  title-expansion: "Claim the new part of your base?"
+  text: "Staff checked your base: <chunks> chunks (<where>). Price: <price>.\n\nA claim protects your base, but your team can no longer raid other bases or hit players first."
+  rule-protect: "<white>Nobody can break, open or burn anything in your claim."
+  rule-no-raid: "<white>Your team cannot raid other bases or hit first."
+  rule-combat: "<white>In a fight, your enemy's team can break into your base."
+  skipped: "<gray><skipped> chunk(s) left out: already claimed, protected, or someone else is standing there."
+  claim: "Claim"
+  claim-chat: "<#7FB6EA><u>[Claim]</u>"
+  "no": "No"
+  no-chat: "<#E5544B><u>[No]</u>"
+  rules: "How does it work?"
+  rules-chat: "<gray><u>[How does it work?]</u>"
+  free: "free"
+  declined: "<gray>Not claimed. You can change your mind with <white>/claim offers</white> for 7 days."
+  gone: "<#E5544B>That offer no longer exists."
+  stale: "<#E5544B>That offer has changed. Open <white>/claim offers</white> again."
+  nothing-left: "<#E5544B>Nothing left to claim: those chunks are taken or someone else is standing in them."
+  cant-afford: "<#E5544B>You need <white><price></white> to claim the next chunk."
+  pick-title: "Choose your chunks"
+  pick-text: "You can afford <count> chunk(s) with <balance>. Pick the ones to claim."
+  chunk-option: "<world> around <x>, <z>"
+  payment-failed: "<#E5544B>The payment failed. Nothing was claimed."
+  claimed-first: "<#D9C78F>⛨ <white><player></white> claimed your base: <white><chunks></white> chunks for <white><price></white>.</#D9C78F> <gray>No raiding and no first hits from now on. <white>/claim</white>"
+  claimed: "<#D9C78F>⛨ <white><player></white> claimed <white><chunks></white> more chunks for <white><price></white>."
+
+offers:
+  none: "<gray>No claim offers. Staff check new bases by themselves, or ask with <white>/claim request</white>."
+  line-base: "<#7FB6EA><u>⛨ Your base: <chunks> chunks</u> <gray>(click)"
+  line-expansion: "<#7FB6EA><u>⛨ New part of your base: <chunks> chunks</u> <gray>(click)"
+
+status:
+  head: "<#D9C78F>⛨ Claim of <white><owner></white>"
+  unclaimed: "<gray>Not claimed: you may raid other unclaimed bases, and they may raid yours."
+  claimed: "<#D9C78F>Claimed.</#D9C78F> <gray>Your base is protected; you cannot raid or hit first."
+  unclaiming: "<#E5544B>Ending: protection stops in <white><ends></white>.</#E5544B> <gray><white>/claim unclaim cancel</white> keeps it."
+  chunks: "<gray>Chunks: <white><chunks></white> (<where>) · next chunk costs <white><next></white>"
+  unclaim-wait: "<gray>You can unclaim in <white><unclaim></white>."
+  unclaim-free: "<gray>You can unclaim with <white>/claim unclaim</white> (protection ends 24 hours later)."
+  raid-cooldown: "<gray>You raided recently: you can claim in <white><time></white>."
+  reclaim-cooldown: "<gray>Your claim ended recently: you can claim in <white><time></white>."
+  in-combat: "<#E5544B>⚔ You are in a fight."
+  help: "<gray>/claim offers · request · escape · map · rules · unclaim"
+
+unclaim:
+  leader-only: "<#E5544B>Only the team owner can do that."
+  cancelled: "<#D9C78F>Your claim stays."
+  nothing: "<gray>There is nothing to end or cancel."
+  running: "<gray>Your claim is already ending: <white><time></white> left."
+  confirm: "<#E5544B><u>[Click to confirm: end the claim. Protection stops after 24 hours, and you cannot claim again for 7 days after that.]</u>"
+  too-early: "<#E5544B>You can unclaim in <white><time></white>."
+  started: "<#E5544B>⛨ <white><player></white> ended your team's claim. Protection stops in 24 hours.</#E5544B> <gray><white>/claim unclaim cancel</white> keeps it."
+  ended: "<#E5544B>⛨ Your claim has ended. Your base is no longer protected."
+  reminder: "<#E5544B>⛨ Your claim ends in <white><time></white>."
+
+escape:
+  not-needed: "<gray>You are not stuck in someone else's claim."
+  cooldown: "<#E5544B>You can use escape again in <white><time></white>."
+  hold-still: "<gray>Stand still for 5 seconds…"
+  counting: "<gray>Escaping in <white><seconds></white>… do not move"
+  cancelled: "<#E5544B>Escape cancelled."
+  no-spot: "<#E5544B>No safe spot found nearby. Ask staff for help."
+  done: "<#D9C78F>You are out."
+
+map:
+  showing: "<gray>Claim borders are shown with particles for 30 seconds."
+
+request:
+  cooldown: "<#E5544B>You can ask again in <white><time></white>."
+  world: "<#E5544B>Claims are not possible in this world."
+  sent: "<#D9C78F>Sent.</#D9C78F> <gray>Staff will check your base; you get a message when it is ready."
+  offline: "<#E5544B>That did not work right now; try again later."
+
+command:
+  players-only: "<red>Only players can use this."
+  usage: "<gray>/claim [offers|request|escape|map|rules|unclaim]"
+
+dialog:
+  confirm: "Confirm"
+  confirm-chat: "<#7FB6EA><u>[Confirm]</u>"
+  cancel: "Cancel"
+  cancel-chat: "<gray><u>[Cancel]</u>"
+
+tutorial:
+  page: "<gray>Page <page> of <pages>"
+  next: "Next"
+  next-chat: "<#7FB6EA><u>[Next]</u>"
+  back: "Back"
+  back-chat: "<gray><u>[Back]</u>"
+  claim: "Claim my base"
+  claim-chat: "<#7FB6EA><u>[Claim my base]</u>"
+  close: "Close"
+  close-chat: "<gray><u>[Close]</u>"
+  "1":
+    title: "Claims: your base is safe"
+    text: "A claim protects the chunks of your base in the Overworld, the Nether and the End.\n\nNobody outside your team can break, place, open chests, use doors, light fires or blow things up there.\n\nThe claim belongs to your whole team."
+  "2":
+    title: "The price: no raiding"
+    text: "Claimed teams play fair:\n\n- you cannot break into other bases\n- you cannot hit players first\n- no TNT, lava or fire near other bases\n\nYou can always fight back when someone attacks you. The King is fair game for everyone."
+  "3":
+    title: "Fights open your base"
+    text: "When you and another player have both hit each other, you are in a fight.\n\nDuring a fight, that player and their team can break into your base.\n\nThe fight ends 30 seconds after the last hit, or when someone dies. Logging out during a fight kills you."
+  "4":
+    title: "Nobody gets trapped"
+    text: "Blocks placed less than 15 minutes ago can always be broken, also in a claim, so nobody can be walled in.\n\nStuck anyway? Use /claim escape: stand still for 5 seconds and you are moved to a safe spot outside the claim."
+  "5":
+    title: "Chunks and costs"
+    text: "The first <free> chunks are free. The next one costs <start>, and every chunk after that costs <factor> times more.\n\nYou can end a claim 7 days after claiming. Protection stops 24 hours later, and you cannot claim again for 7 days. Players who raid must wait 24 hours before they can claim."

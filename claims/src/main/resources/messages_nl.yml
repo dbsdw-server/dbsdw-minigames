@@ -1,2 +1,148 @@
 # Spelersberichten (MiniMessage), Nederlands. Zelfde sleutels als messages_en.yml.
-version: 1
+version: 2
+
+claim:
+  denied: "<#E5544B>⛨ Dit is de geclaimde basis van <white><owner></white>."
+  refused:
+    ok: "<gray>Geclaimd."
+    raid-cooldown: "<#E5544B>Je hebt onlangs een basis geraid. Je kunt weer claimen over <white><time></white>."
+    reclaim-cooldown: "<#E5544B>Je oude claim is net gestopt. Je kunt weer claimen over <white><time></white>."
+    taken: "<#E5544B>Een ander team heeft een deel van deze basis eerst geclaimd."
+    too-early: "<#E5544B>Dat kan nog niet. Wacht <white><time></white>."
+    status-mismatch: "<#E5544B>De claimstatus van je team is veranderd. Open het aanbod opnieuw."
+    needs-accept: "<#E5544B>Een teamlid moet de claimregels nog accepteren."
+    not-claimed: "<#E5544B>Je team heeft geen claim."
+    unclaiming: "<#E5544B>Je claim loopt af. Annuleer dat eerst met <white>/claim unclaim cancel</white>."
+
+raid:
+  checking: "<gray>⏳ Nakijken wie dit gebouwd heeft… probeer het zo opnieuw."
+  denied: "<#E5544B>⛨ Je team is geclaimd: je kunt niet inbreken in andere basissen."
+  no-explosives: "<#E5544B>⛨ Je team is geclaimd: geen explosieven, lava of vuur bij andere basissen."
+
+combat:
+  bar: "<#E5544B>⚔ In gevecht <white><seconds>s</white> <gray>· uitloggen = dood"
+  cant-hit-first: "<#E5544B>⛨ Geclaimde spelers mogen niet eerst slaan. Terugvechten mag zodra zij jou slaan."
+  logged-out: "<#E5544B>☠ <white><player></white> logde uit tijdens een gevecht en is gestorven."
+  no-escape: "<#E5544B>Dat kan niet tijdens een gevecht."
+
+team:
+  claimed-cant-join-unclaimed: "<#E5544B>Je bent geclaimd: je kunt geen team joinen dat raidt. Unclaim eerst."
+  raid-cooldown: "<#E5544B>Je hebt onlangs geraid: je kunt een geclaimd team joinen over <white><time></white>."
+  reclaim-cooldown: "<#E5544B>Je claim is net gestopt: je kunt een geclaimd team joinen over <white><time></white>."
+  needs-accept: "<#D9C78F>⛨ <white><team></white> is een geclaimd team.</#D9C78F> <gray>Leden kunnen geen andere basissen raiden of eerst slaan. Accepteer de regels en join opnieuw."
+  accept-button: "<#7FB6EA><u>[Ik accepteer: niet raiden, niet eerst slaan]</u>"
+  accepted: "<#D9C78F>Geaccepteerd.</#D9C78F> <gray>Join <white><team></white> opnieuw binnen 2 minuten."
+
+offer:
+  new-base: "<#D9C78F>⛨ Staff heeft je basis gevonden (<white><chunks></white> chunks). Je kunt hem nu claimen.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
+  new-expansion: "<#D9C78F>⛨ Je basis is gegroeid (<white><chunks></white> nieuwe chunks). Je kunt het nieuwe deel claimen.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
+  ask-leader: "<#D9C78F>⛨ De basis van je team kan geclaimd worden.</#D9C78F> <gray>Vraag <white><leader></white> om <white>/claim offers</white> te openen."
+  waiting: "<#D9C78F>⛨ <white><count></white> claimaanbod(en) wachten.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
+  title-base: "Je basis claimen?"
+  title-expansion: "Het nieuwe deel van je basis claimen?"
+  text: "Staff heeft je basis bekeken: <chunks> chunks (<where>). Prijs: <price>.\n\nEen claim beschermt je basis, maar je team kan dan geen andere basissen meer raiden of spelers eerst slaan."
+  rule-protect: "<white>Niemand kan iets breken, openen of in brand steken in je claim."
+  rule-no-raid: "<white>Je team kan geen andere basissen raiden of eerst slaan."
+  rule-combat: "<white>Tijdens een gevecht kan het team van je vijand je basis in."
+  skipped: "<gray><skipped> chunk(s) weggelaten: al geclaimd, beschermd, of er staat iemand anders."
+  claim: "Claimen"
+  claim-chat: "<#7FB6EA><u>[Claimen]</u>"
+  "no": "Nee"
+  no-chat: "<#E5544B><u>[Nee]</u>"
+  rules: "Hoe werkt het?"
+  rules-chat: "<gray><u>[Hoe werkt het?]</u>"
+  free: "gratis"
+  declined: "<gray>Niet geclaimd. Je kunt nog 7 dagen van gedachten veranderen met <white>/claim offers</white>."
+  gone: "<#E5544B>Dat aanbod bestaat niet meer."
+  stale: "<#E5544B>Dat aanbod is veranderd. Open <white>/claim offers</white> opnieuw."
+  nothing-left: "<#E5544B>Niets meer te claimen: die chunks zijn bezet of er staat iemand anders in."
+  cant-afford: "<#E5544B>Je hebt <white><price></white> nodig om de volgende chunk te claimen."
+  pick-title: "Kies je chunks"
+  pick-text: "Met <balance> kun je <count> chunk(s) betalen. Kies welke je claimt."
+  chunk-option: "<world> rond <x>, <z>"
+  payment-failed: "<#E5544B>De betaling is mislukt. Er is niets geclaimd."
+  claimed-first: "<#D9C78F>⛨ <white><player></white> heeft je basis geclaimd: <white><chunks></white> chunks voor <white><price></white>.</#D9C78F> <gray>Vanaf nu niet raiden en niet eerst slaan. <white>/claim</white>"
+  claimed: "<#D9C78F>⛨ <white><player></white> claimde <white><chunks></white> extra chunks voor <white><price></white>."
+
+offers:
+  none: "<gray>Geen claimaanbod. Staff bekijkt nieuwe basissen vanzelf, of vraag het met <white>/claim request</white>."
+  line-base: "<#7FB6EA><u>⛨ Je basis: <chunks> chunks</u> <gray>(klik)"
+  line-expansion: "<#7FB6EA><u>⛨ Nieuw deel van je basis: <chunks> chunks</u> <gray>(klik)"
+
+status:
+  head: "<#D9C78F>⛨ Claim van <white><owner></white>"
+  unclaimed: "<gray>Niet geclaimd: je mag andere ongeclaimde basissen raiden, en zij de jouwe."
+  claimed: "<#D9C78F>Geclaimd.</#D9C78F> <gray>Je basis is beschermd; je kunt niet raiden of eerst slaan."
+  unclaiming: "<#E5544B>Loopt af: bescherming stopt over <white><ends></white>.</#E5544B> <gray><white>/claim unclaim cancel</white> houdt hem."
+  chunks: "<gray>Chunks: <white><chunks></white> (<where>) · volgende chunk kost <white><next></white>"
+  unclaim-wait: "<gray>Je kunt unclaimen over <white><unclaim></white>."
+  unclaim-free: "<gray>Je kunt unclaimen met <white>/claim unclaim</white> (bescherming stopt 24 uur later)."
+  raid-cooldown: "<gray>Je hebt onlangs geraid: je kunt claimen over <white><time></white>."
+  reclaim-cooldown: "<gray>Je claim is net gestopt: je kunt claimen over <white><time></white>."
+  in-combat: "<#E5544B>⚔ Je bent in een gevecht."
+  help: "<gray>/claim offers · request · escape · map · rules · unclaim"
+
+unclaim:
+  leader-only: "<#E5544B>Alleen de teameigenaar kan dat."
+  cancelled: "<#D9C78F>Je claim blijft."
+  nothing: "<gray>Er is niets om te stoppen of te annuleren."
+  running: "<gray>Je claim loopt al af: nog <white><time></white>."
+  confirm: "<#E5544B><u>[Klik om te bevestigen: claim stoppen. De bescherming stopt na 24 uur, en daarna kun je 7 dagen niet opnieuw claimen.]</u>"
+  too-early: "<#E5544B>Je kunt unclaimen over <white><time></white>."
+  started: "<#E5544B>⛨ <white><player></white> heeft de claim van je team stopgezet. De bescherming stopt over 24 uur.</#E5544B> <gray><white>/claim unclaim cancel</white> houdt hem."
+  ended: "<#E5544B>⛨ Je claim is gestopt. Je basis is niet meer beschermd."
+  reminder: "<#E5544B>⛨ Je claim stopt over <white><time></white>."
+
+escape:
+  not-needed: "<gray>Je zit niet vast in de claim van iemand anders."
+  cooldown: "<#E5544B>Je kunt escape weer gebruiken over <white><time></white>."
+  hold-still: "<gray>Blijf 5 seconden stilstaan…"
+  counting: "<gray>Ontsnappen over <white><seconds></white>… niet bewegen"
+  cancelled: "<#E5544B>Ontsnappen geannuleerd."
+  no-spot: "<#E5544B>Geen veilige plek in de buurt gevonden. Vraag staff om hulp."
+  done: "<#D9C78F>Je bent eruit."
+
+map:
+  showing: "<gray>De claimgrenzen worden 30 seconden met deeltjes getoond."
+
+request:
+  cooldown: "<#E5544B>Je kunt het opnieuw vragen over <white><time></white>."
+  world: "<#E5544B>In deze wereld kun je niet claimen."
+  sent: "<#D9C78F>Verstuurd.</#D9C78F> <gray>Staff bekijkt je basis; je krijgt een bericht als hij klaar is."
+  offline: "<#E5544B>Dat lukte nu niet; probeer het later opnieuw."
+
+command:
+  players-only: "<red>Alleen spelers kunnen dit gebruiken."
+  usage: "<gray>/claim [offers|request|escape|map|rules|unclaim]"
+
+dialog:
+  confirm: "Bevestigen"
+  confirm-chat: "<#7FB6EA><u>[Bevestigen]</u>"
+  cancel: "Annuleren"
+  cancel-chat: "<gray><u>[Annuleren]</u>"
+
+tutorial:
+  page: "<gray>Pagina <page> van <pages>"
+  next: "Volgende"
+  next-chat: "<#7FB6EA><u>[Volgende]</u>"
+  back: "Terug"
+  back-chat: "<gray><u>[Terug]</u>"
+  claim: "Mijn basis claimen"
+  claim-chat: "<#7FB6EA><u>[Mijn basis claimen]</u>"
+  close: "Sluiten"
+  close-chat: "<gray><u>[Sluiten]</u>"
+  "1":
+    title: "Claims: je basis is veilig"
+    text: "Een claim beschermt de chunks van je basis in de Overworld, de Nether en de End.\n\nNiemand buiten je team kan daar breken, bouwen, kisten openen, deuren gebruiken, vuur maken of iets opblazen.\n\nDe claim is van je hele team."
+  "2":
+    title: "De prijs: niet raiden"
+    text: "Geclaimde teams spelen eerlijk:\n\n- je kunt niet inbreken in andere basissen\n- je mag spelers niet eerst slaan\n- geen TNT, lava of vuur bij andere basissen\n\nTerugvechten mag altijd als iemand jou aanvalt. De King is voor iedereen vrij spel."
+  "3":
+    title: "Gevechten openen je basis"
+    text: "Als jij en een andere speler elkaar allebei geslagen hebben, zijn jullie in gevecht.\n\nTijdens het gevecht kunnen die speler en zijn team in je basis inbreken.\n\nHet gevecht stopt 30 seconden na de laatste slag, of als iemand sterft. Uitloggen tijdens een gevecht = dood."
+  "4":
+    title: "Niemand zit vast"
+    text: "Blokken die minder dan 15 minuten geleden geplaatst zijn, kun je altijd breken, ook in een claim. Zo kan niemand ingemetseld worden.\n\nToch vast? Gebruik /claim escape: blijf 5 seconden stilstaan en je wordt naar een veilige plek buiten de claim gebracht."
+  "5":
+    title: "Chunks en kosten"
+    text: "De eerste <free> chunks zijn gratis. De volgende kost <start>, en elke chunk daarna kost <factor> keer meer.\n\nJe kunt een claim stoppen 7 dagen na het claimen. De bescherming stopt 24 uur later, en daarna kun je 7 dagen niet opnieuw claimen. Wie raidt, moet 24 uur wachten voor hij kan claimen."
