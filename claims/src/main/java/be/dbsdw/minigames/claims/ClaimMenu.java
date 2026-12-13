@@ -156,9 +156,10 @@ final class ClaimMenu {
         }
         Set<ChunkKey> base = c.book.baseChunks(owner);
         if (!base.isEmpty()) {
-            m.set(slot, ic(p, "claim_base", glow(amount(item(Material.FILLED_MAP, msg(p, "menu.action.base",
-                    Placeholder.unparsed("chunks", Integer.toString(base.size()))), lines(p, "menu.action.base-lore",
-                    Placeholder.unparsed("where", where(base))))), base.size()))));
+            TagResolver r = TagResolver.resolver(Placeholder.unparsed("chunks", Integer.toString(base.size())),
+                    Placeholder.unparsed("where", where(base)));
+            ItemStack it = item(Material.FILLED_MAP, msg(p, "menu.action.base", r), lines(p, "menu.action.base-lore", r));
+            m.set(slot, ic(p, "claim_base", glow(amount(it, base.size()))));
             return;
         }
         m.button(slot, ic(p, "claim_request", item(Material.SPYGLASS, msg(p, "menu.action.request"),
