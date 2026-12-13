@@ -10,7 +10,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 - TAB `groups.yml` `_DEFAULT_` tab/tag prefix: `%dbsdwclaims_status%%luckperms-prefix%` (backup `groups.yml.bak-claims`).
 - LuckPerms group `king` (empty) exists. `kingevent.sk` adds the King to it, and the plugin checks `group.king`.
 
-## Decider (node1, `dbsdw-watch` image 0.27 (live-map df507bf hot-patch; terrain on 0.26))
+## Decider (node1, `dbsdw-watch` image 0.28 (0.27 + water fix ea78aa9; terrain on 0.26))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
