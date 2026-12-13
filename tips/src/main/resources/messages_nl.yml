@@ -1,6 +1,6 @@
 # DbsdwTips spelersberichten (MiniMessage), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en het nieuwe.
-version: 3
+version: 4
 
 tips:
   line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
