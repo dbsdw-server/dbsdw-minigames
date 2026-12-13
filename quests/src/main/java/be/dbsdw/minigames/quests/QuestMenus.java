@@ -5,6 +5,7 @@ import be.dbsdw.minigames.progress.Numbers;
 import be.dbsdw.minigames.progress.Rank;
 import be.dbsdw.minigames.survivalcore.Bars;
 import be.dbsdw.minigames.survivalcore.Decor;
+import be.dbsdw.minigames.survivalcore.Guide;
 import be.dbsdw.minigames.survivalcore.Items;
 import be.dbsdw.minigames.survivalcore.Menu;
 import be.dbsdw.minigames.survivalcore.SurvivalUi;
@@ -241,6 +242,7 @@ final class QuestMenus {
      * progress as a wide bar beside it (drawn with the pack, glass panes without).
      */
     void openPeriodic(Player player, Quest.Pool pool) {
+        Guide.milestone(player, Guide.QUEST_PERIODIC);
         SurvivalUi ui = SurvivalUi.get();
         Snapshot snapshot = service.snapshot(player);
         String key = pool.name().toLowerCase(Locale.ROOT);
@@ -402,6 +404,9 @@ final class QuestMenus {
                     List.of(messages.get(player, "menu.quest.pin-hint"))), e -> {
                 data.pin(isPinned ? null : quest.id());
                 ui.play(player, UiSound.CLICK);
+                if (!isPinned) {
+                    Guide.milestone(player, Guide.QUEST_TRACK);
+                }
                 tracker.refresh(player);
                 openQuest(player, quest);
             });
@@ -411,6 +416,7 @@ final class QuestMenus {
             if (service.claim(player, quest)) {
                 ui.play(player, UiSound.CLAIM);
                 rewardMessage(player, quest);
+                Guide.milestone(player, Guide.QUEST_CLAIM);
                 tracker.check(player);
             } else {
                 ui.play(player, UiSound.DENY);

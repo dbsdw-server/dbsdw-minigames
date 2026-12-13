@@ -1,0 +1,12 @@
+name: DbsdwTips
+version: '${version}'
+main: be.dbsdw.minigames.tips.TipsPlugin
+api-version: '26.3'
+folia-supported: true
+depend: [DbsdwLang, DbsdwSurvival, DbsdwProgress]
+softdepend: [AuthMe]
+description: DBSDW survival tips that fit your progress, first-time explanations, /tips and /tutorial.
+permissions:
+  dbsdwtips.admin:
+    description: /tips trigger <player|*> <tip>, /tips reset <player>
+    default: op

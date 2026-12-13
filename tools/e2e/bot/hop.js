@@ -484,7 +484,9 @@ function connect(host, port, transferIntent) {
 
   const interact = (type) => {
     const typeId = require('minecraft-data')(VERSION).entitiesByName[type].id;
-    const target = [...entities.values()].find((e) => e.type === typeId);
+    // the nearest one: a museum room has dozens of item frames
+    const d2 = (e) => (e.x - lastPos.x) ** 2 + (e.y - lastPos.y) ** 2 + (e.z - lastPos.z) ** 2;
+    const target = [...entities.values()].filter((e) => e.type === typeId).sort((a, b) => d2(a) - d2(b))[0];
     if (!target) { emit('interact_failed', { reason: `no ${type} in view` }); return; }
     client.write('use_entity', { target: target.entityId, hand: 0, location: { x: 0, y: 1, z: 0 }, sneaking: false });
     emit('interacted', { entityId: target.entityId, type });

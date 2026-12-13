@@ -1,0 +1,7 @@
+{
+  "model": {
+    "model": "dbsdw:gray/item/iron_spear",
+    "type": "minecraft:model"
+  },
+  "swap_animation_scale": 1.95
+}

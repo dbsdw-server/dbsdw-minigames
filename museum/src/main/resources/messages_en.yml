@@ -1,0 +1,90 @@
+# Player messages (MiniMessage format), English.
+# Raise "version" when texts change: servers with an older file get it backed up and replaced.
+version: 2
+
+travel:
+  warmup: "<#D9C78F>✦</#D9C78F> <gray>To the museum in <white><seconds></white> seconds. Don't move."
+  moved: "<#C9A26B>You moved, so you stay here."
+  combat: "<#C9A26B>You were just in a fight. Try again in a few seconds."
+  building: "<gray>Building the museum, one moment..."
+  failed: "<#C9A26B>The museum could not be opened. Please tell a staff member."
+  title-own: "<#E8B84A>Your Museum"
+  title: "<#E8B84A><owner>'s Museum"
+  subtitle: "<gray><white><filled></white>/<total> on display · score <white><score>"
+  left: "<gray>You left the museum."
+
+command:
+  usage: "<gray>/museum <dark_gray>·</dark_gray> /museum visit [player] <dark_gray>·</dark_gray> /museum browse <dark_gray>·</dark_gray> /museum list <dark_gray>·</dark_gray> /museum leave"
+  no-museum: "<#C9A26B><player> has no museum yet."
+  not-inside: "<gray>You are not in a museum."
+
+exhibit:
+  hint: "<gray>Hold <white><item></white> and right-click here to put it on display."
+  empty: "<gray><owner> has no <white><item></white> on display yet."
+  not-owner: "<#C9A26B>Only the owner can put things in this museum."
+  wrong-item: "<#C9A26B>Only <white><item></white> goes here."
+  already: "<#C9A26B>Something is already on display here."
+  slot-taken: "<#C9A26B>That slot of the stand is taken. Click the stand without an item to take it back first."
+  save-failed: "<#C9A26B>That did not work, you keep your item. Please tell a staff member."
+  donated: "<#D9C78F>✦</#D9C78F> <white><item></white> <gray>is now on display. <#E8B84A>+<points> score"
+  taken: "<gray>You took <white><item></white> back."
+  nothing: "<gray>Nothing is on display there."
+  full: "<#C9A26B>Your inventory is full. Make room first."
+
+menu:
+  donate-title: "Put on display?"
+  donate: "<#8FCB6B>Put on display"
+  donate-lore: "<gray>Your item goes into the case: <white><item>"
+  points: "<gray>Score: <#E8B84A>+<points>"
+  cancel: "<#C9A26B>Cancel"
+  exhibit-title: "Exhibit"
+  take-back: "<#D9C78F>Take back"
+  take-back-lore: "<gray>The item goes back into your inventory."
+  take-back-click: "<#D9C78F>Click to take it back"
+  play: "<#D9C78F>Play / stop the record"
+  shown-by: "<gray>Shown by <white><owner>"
+  since: "<dark_gray>On display since <date>"
+  stand-title: "Armour stand"
+  slot-empty: "<dark_gray>Empty"
+  slot-empty-own: "<gray>Hold one and right-click the stand."
+  list-title: "<owner>'s museum <dark_gray>(<filled>/<total>)"
+  on-display: "<#8FCB6B>✔ On display"
+  missing: "<dark_gray>Not on display yet"
+  go-own: "<#E8B84A>Go to my museum"
+  go-other: "<#E8B84A>Go to <owner>'s museum"
+  browse: "<#D9C78F>All museums"
+  browse-title: "Museums"
+  browse-entry: "<#E8B84A>#<rank> <white><owner>"
+  score: "<gray>Score: <#E8B84A><score>"
+  filled: "<gray>On display: <white><filled></white>/<total>"
+  visit: "<#D9C78F>Click to visit"
+  close: "<#C9A26B>Close"
+  previous: "<#C9A26B>← Page <page>/<pages>"
+  next: "<#C9A26B>Page <page>/<pages> →"
+
+wing:
+  rarities: "<#B98DE0>Hall of Rarities"
+  records: "<#B98DE0>Record Room"
+  trophies: "<#8FCB6B>Trophy Hall"
+  armoury: "<#D96B5F>Armoury"
+  treasury: "<#E8B84A>Treasury"
+
+name:
+  head: "Helmet"
+  chest: "Chestplate or elytra"
+  legs: "Leggings"
+  feet: "Boots"
+  hand: "Weapon or tool"
+  offhand: "Shield or totem"
+  sword: "A sword"
+  axe: "An axe"
+  pickaxe: "A pickaxe"
+  spear: "A spear"
+  bow: "A bow"
+  crossbow: "A crossbow"
+  shield: "A shield"
+
+profile:
+  button: "<#E8B84A>My museum"
+  button-lore: "<gray>On display: <white><filled></white>/<total> <dark_gray>·</dark_gray> score <white><score>"
+  button-hint: "<#D9C78F>Click to go there"

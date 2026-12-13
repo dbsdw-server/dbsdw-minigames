@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "dbsdw:block/gray/iron_block",
+    "down": "#all",
+    "east": "#all",
+    "north": "#all",
+    "particle": "#all",
+    "south": "#all",
+    "up": "#all",
+    "west": "#all"
+  }
+}

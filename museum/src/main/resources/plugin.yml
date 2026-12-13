@@ -1,0 +1,12 @@
+name: DbsdwMuseum
+version: '${version}'
+main: be.dbsdw.minigames.museum.MuseumPlugin
+api-version: '26.3'
+folia-supported: true
+depend: [DbsdwLang, DbsdwSurvival]
+softdepend: [DbsdwProgress, PlaceholderAPI]
+description: DBSDW survival museum - a personal room where every player puts their best finds on display.
+permissions:
+  dbsdwmuseum.admin:
+    description: /museum admin return|rebuild
+    default: op
