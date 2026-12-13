@@ -117,14 +117,12 @@ class QuestsTest {
     void shippedBookNeedsAGrowingShareOfEachTier() {
         QuestBook book = bundled();
         assertEquals(0, book.needed(Rank.BEGINNER));
-        int previous = 0;
-        for (Rank tier : List.of(Rank.APPRENTICE, Rank.SKILLED, Rank.EXPERT, Rank.MASTER)) {
+        Map<Rank, Integer> percent = Map.of(Rank.APPRENTICE, 25, Rank.SKILLED, 35, Rank.EXPERT, 45, Rank.MASTER, 55);
+        percent.forEach((tier, share) -> {
             int size = book.tier(tier.previous()).size();
-            assertTrue(book.needed(tier) > previous, tier + " must need more than the tier before");
+            assertEquals((int) Math.ceil(size * share / 100.0), book.needed(tier), tier + " needs " + share + "% of the tier below");
             assertTrue(book.needed(tier) < size, tier + " must stay below the whole tier");
-            previous = book.needed(tier);
-        }
-        assertEquals((int) Math.ceil(book.tier(Rank.BEGINNER).size() * 0.25), book.needed(Rank.APPRENTICE));
+        });
     }
 
     @Test
