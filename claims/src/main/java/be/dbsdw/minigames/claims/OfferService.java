@@ -493,7 +493,7 @@ final class OfferService {
                 new Item(new ItemStack(Material.IRON_SWORD), c.messages.get(p, "offer.rule-no-raid")),
                 new Item(new ItemStack(Material.CLOCK), c.messages.get(p, "offer.rule-combat")));
         dialogs.show(p, c.messages.get(p, "claim.first.title"), 2, c.messages.get(p, "claim.first.text", r), items, List.of(
-                new Button("claim.first.yes", pl -> payFor(pl, chunks, why)),
+                new Button("claim.first.accept", pl -> payFor(pl, chunks, why)),
                 new Button("dialog.cancel", Player::closeDialog),
                 new Button("offer.rules", pl -> intro(pl, 1, x -> confirmFirst(x, chunks, why)))));
     }

@@ -32,8 +32,8 @@ claim:
   first:
     title: "Een geclaimd team worden?"
     text: "Je claimt <chunks> chunk(s) voor <price>.\n\nVanaf nu kan je team <#E5544B>geen andere basissen raiden</#E5544B> of spelers eerst slaan. Je kunt de claim na 7 dagen stoppen."
-    yes: "Claimen"
-    yes-chat: "<#7FB6EA><u>[Claimen]</u>"
+    accept: "Claimen"
+    accept-chat: "<#7FB6EA><u>[Claimen]</u>"
 
 raid:
   checking: "<gray>⏳ Nakijken wie dit gebouwd heeft… probeer het zo opnieuw."

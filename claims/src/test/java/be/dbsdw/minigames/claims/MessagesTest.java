@@ -70,7 +70,7 @@ class MessagesTest {
         for (String reason : OfferService.REASONS) {
             used.add("claim.why." + reason);
         }
-        for (String button : List.of("offer.rules", "claim.first.yes", "tutorial.back", "tutorial.next",
+        for (String button : List.of("offer.rules", "claim.first.accept", "tutorial.back", "tutorial.next",
                 "tutorial.skip", "tutorial.done", "dialog.confirm", "dialog.cancel")) {
             used.add(button + "-chat");
         }

@@ -33,8 +33,8 @@ claim:
   first:
     title: "Become a claimed team?"
     text: "You claim <chunks> chunk(s) for <price>.\n\nFrom now on your team <#E5544B>cannot raid</#E5544B> other bases or hit players first. You can end the claim after 7 days."
-    yes: "Claim"
-    yes-chat: "<#7FB6EA><u>[Claim]</u>"
+    accept: "Claim"
+    accept-chat: "<#7FB6EA><u>[Claim]</u>"
 
 raid:
   checking: "<gray>⏳ Checking who built this… try again in a second."
