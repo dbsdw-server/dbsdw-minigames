@@ -50,6 +50,12 @@ final class DeciderClient {
             }
             try {
                 JsonElement e = JsonParser.parseString(r.body().isEmpty() ? "{}" : r.body());
+                if (e.isJsonArray()) {
+                    // GET /commands answers with a bare list
+                    JsonObject wrap = new JsonObject();
+                    wrap.add("commands", e);
+                    return CompletableFuture.completedFuture(wrap);
+                }
                 return CompletableFuture.completedFuture(e.isJsonObject() ? e.getAsJsonObject() : new JsonObject());
             } catch (RuntimeException ex) {
                 return CompletableFuture.failedFuture(new IOException("bad JSON from " + request.uri().getPath(), ex));

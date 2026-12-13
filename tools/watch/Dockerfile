@@ -29,7 +29,7 @@ FROM python:3.12-slim-bookworm
 # ffmpeg + DejaVu for the case clips, discord.py for the review bot.
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 curl ffmpeg fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir "tokenizers==0.23.2" "numpy==2.5.3" "pillow==11.3.0" "discord.py==2.5.2"
+    && pip install --no-cache-dir "tokenizers==0.23.2" "numpy==2.5.3" "pillow==11.3.0" "discord.py==2.5.2" "PyMySQL==1.1.1"
 COPY --from=scorer /out/lib /opt/jev/lib
 COPY --from=scorer /out/jev-score /opt/jev/jev-score
 COPY decider/ /app/
