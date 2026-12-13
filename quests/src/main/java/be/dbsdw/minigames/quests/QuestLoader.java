@@ -2,8 +2,10 @@ package be.dbsdw.minigames.quests;
 
 import be.dbsdw.minigames.progress.Rank;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import org.bukkit.configuration.ConfigurationSection;
@@ -12,7 +14,11 @@ import org.bukkit.configuration.ConfigurationSection;
  * Reads quests.yml. A quest with a mistake is skipped and reported, so one typo does not take every quest down.
  *
  * <pre>
- * unlock-after: 3
+ * unlock-percent:         (per tier above beginner: % of the tier below that must be complete to open it)
+ *   apprentice: 25
+ *   skilled: 35
+ *   expert: 45
+ *   master: 55
  * quests:
  *   first-tools:
  *     tier: beginner          (daily and weekly quests are handed out to players of this rank and up)
@@ -85,7 +91,23 @@ final class QuestLoader {
                 }
             }
         }
-        return new QuestBook(quests, root.getInt("unlock-after", 3));
+        return new QuestBook(quests, unlockPercent(root));
+    }
+
+    /** Every tier above beginner must have an unlock-percent: a missing one fails loudly instead of opening the tier free. */
+    private static Map<Rank, Integer> unlockPercent(ConfigurationSection root) {
+        ConfigurationSection section = root.getConfigurationSection("unlock-percent");
+        Map<Rank, Integer> percent = new EnumMap<>(Rank.class);
+        for (Rank tier : Rank.values()) {
+            if (tier.previous() == null) {
+                continue;
+            }
+            if (section == null || !section.isInt(tier.key())) {
+                throw new IllegalArgumentException("quests.yml: unlock-percent." + tier.key() + " must be a whole number 0-100");
+            }
+            percent.put(tier, section.getInt(tier.key()));
+        }
+        return percent;
     }
 
     List<String> problems() {

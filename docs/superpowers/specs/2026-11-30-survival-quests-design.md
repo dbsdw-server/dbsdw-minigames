@@ -25,7 +25,7 @@ style of the minigames.
 ## Claude's calls (owner can change)
 
 - **Five tiers**: Beginner, Apprentice, Skilled, Expert, Master. A tier opens when the player has finished
-  `unlock-after` quests of the tier below (default 3). Because done goals count back in time, a grinder's
+  `unlock-percent` of the quests of the tier below (rounded up; 25/35/45/55 %, later raised from a flat 3). Because done goals count back in time, a grinder's
   lower-tier quests complete on their first look, so they climb straight to their level.
 - **Themes** per tier: mining, farming, combat, exploring, crafting/building, nether/end.
 - **A quest** = 1–4 goals + rewards. Goal types:
@@ -100,7 +100,7 @@ will all be different plugins". Answers (question tool):
   (config); `ProgressService` API: `stats(player)`, `rank`, `onCheck` (debounced on any statistic increment, on
   join, every `check-minutes`), one tracked boss bar per player, profile sections. `/profile` menu.
 - **DbsdwQuests** (`quests/`): tiers are the Progress ranks; a tier opens at the player's rank **or** after
-  `unlock-after` quests of the tier below. **Rewards: money, items, perks** (permissions). No titles: this replaces
+  `unlock-percent` of the quests of the tier below. **Rewards: money, items, perks** (permissions). No titles: this replaces
   the titles call above.
 - **Collections**: later, as its own plugin on the same core.
 - **Pack content**: drawn menu backgrounds, progress bar glyphs, quest/tier icons, own sounds. Textures are

@@ -14,10 +14,16 @@ final class QuestBook {
     private final Map<String, Quest> byId = new LinkedHashMap<>();
     private final Map<Rank, List<Quest>> byTier = new EnumMap<>(Rank.class);
     private final Map<Quest.Pool, List<Quest>> byPool = new EnumMap<>(Quest.Pool.class);
-    private final int unlockAfter;
+    private final Map<Rank, Integer> unlockPercent = new EnumMap<>(Rank.class);
 
-    QuestBook(Collection<Quest> quests, int unlockAfter) {
-        this.unlockAfter = Math.max(0, unlockAfter);
+    /** {@code unlockPercent}: per tier, the percentage of the tier below that must be complete to open it (0 when absent). */
+    QuestBook(Collection<Quest> quests, Map<Rank, Integer> unlockPercent) {
+        unlockPercent.forEach((tier, percent) -> {
+            if (percent < 0 || percent > 100) {
+                throw new IllegalArgumentException("unlock-percent for " + tier.key() + " must be 0-100, not " + percent);
+            }
+            this.unlockPercent.put(tier, percent);
+        });
         for (Rank tier : Rank.values()) {
             byTier.put(tier, new ArrayList<>());
         }
@@ -58,9 +64,13 @@ final class QuestBook {
         return List.copyOf(byPool.get(pool));
     }
 
-    /** Quests of the tier below a player must complete before a tier opens (capped at that tier's size). */
+    /** Quests of the tier below a player must complete before a tier opens: the tier's percentage, rounded up. */
     int needed(Rank tier) {
         Rank previous = tier.previous();
-        return previous == null ? 0 : Math.min(unlockAfter, byTier.get(previous).size());
+        if (previous == null) {
+            return 0;
+        }
+        int size = byTier.get(previous).size();
+        return (int) Math.ceil(size * unlockPercent.getOrDefault(tier, 0) / 100.0);
     }
 }
