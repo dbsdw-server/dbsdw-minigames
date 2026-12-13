@@ -172,8 +172,11 @@ def main(argv):
                     centers.append((r["x"] * 512 + 256, r["z"] * 512 + 256))
         centers = centers[:5] or [(0, 0)]
         threading.Thread(target=fake_live, args=(hub, centers), daemon=True).start()
+    import os
+    import terrain
+    worlds = livemap.WorldBuilder(root, hub, terrain.parse_worlds(os.environ.get("WATCH_WORLDS", "")))
     web.start(web.Site(store, archive, accounts, review, insecure=True, trust_proxy=False, pulse=pulse,
-                       pulse_model=model, pulse_report=reporter, live=hub, tiles=tiles), port)
+                       pulse_model=model, pulse_report=reporter, live=hub, tiles=tiles, worlds=worlds), port)
     while True:
         time.sleep(3600)
 

@@ -84,10 +84,10 @@ class Site:
 
     def __init__(self, store, archive: arch.Archive, accounts: acc.Accounts, review=None,
                  insecure: bool = False, trust_proxy: bool = True, avatars: Avatars | None = None,
-                 pulse=None, pulse_model=None, pulse_report=None, live=None, tiles=None):
+                 pulse=None, pulse_model=None, pulse_report=None, live=None, tiles=None, worlds=None):
         self.store, self.archive, self.accounts, self.review = store, archive, accounts, review
         self.pulse, self.pulse_model, self.pulse_report = pulse, pulse_model, pulse_report
-        self.live, self.tiles = live, tiles  # the live map (livemap.py); None = the map page says it is off
+        self.live, self.tiles, self.worlds = live, tiles, worlds  # the live map (livemap.py); None = the map page says it is off
         self._pulse_cache: dict[str, tuple[float, object]] = {}
         self.avatars = avatars or Avatars(store.root / "avatars")
         self.insecure, self.trust_proxy = insecure, trust_proxy
@@ -442,6 +442,21 @@ def make_handler(site: Site):
                     pass
                 return self.send_json(200, {"server": server, "regions": site.tiles.regions(server), "progress": progress,
                                             "online": site.live.online[server]})
+            m = re.match(r"^/api/map/(survival|minigames)/world$", path)
+            if m:
+                # the 3D replay's terrain payload around a point (real blocks near, levels of detail out to 1 km)
+                if site.worlds is None or not site.worlds.available(m.group(1)):
+                    return self.send_json(404, {"error": "Deze wereld is niet beschikbaar voor 3D."})
+                try:
+                    x, z = float(q.get("x", 0)), float(q.get("z", 0))
+                except ValueError:
+                    return self.send_json(400, {"error": "x en z moeten getallen zijn"})
+                if not (-3.0e7 < x < 3.0e7 and -3.0e7 < z < 3.0e7):
+                    return self.send_json(400, {"error": "buiten de wereld"})
+                data = site.worlds.payload(m.group(1), x, z, as_int(q.get("n")) or 128)
+                if data is None:
+                    return self.send_json(404, {"error": "Geen wereld hier."})
+                return self.send_bytes(200, data, "application/json; charset=utf-8", "private, no-cache", {"Content-Encoding": "gzip"})
             m = re.match(r"^/api/map/(survival|minigames)/mesh/(-?\d{1,4})/(-?\d{1,4})$", path)
             if m:
                 server, rx, rz = m.group(1), int(m.group(2)), int(m.group(3))

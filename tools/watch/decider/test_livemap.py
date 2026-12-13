@@ -150,6 +150,24 @@ class HubAndTiles(unittest.TestCase):
         self.assertIsNone(self.tiles.mesh("survival", 3, 3, 4))
         self.assertEqual(gzip.decompress(self.tiles.mesh("survival", 0, 0, 99)[0])[3], 4)  # a bad z becomes 4
 
+    def test_recent_block_changes_are_kept_for_the_3d_near_box(self):
+        self.hub.push({"server": "survival", "blocks": [
+            {"x": 3, "z": 4, "y": 70, "py": 70, "b": "oak_planks", "pb": "oak_planks", "a": "place", "w": "world"},
+            {"x": 3, "z": 5, "y": 69, "py": 70, "b": "stone", "pb": "dirt", "a": "break", "w": "world"},
+            {"x": 3, "z": 6, "y": 69, "py": 70, "b": "stone", "pb": "dirt", "a": "place", "w": "world_nether"}]})
+        got = [(x, y, z, b) for x, y, z, b, _ in self.hub.changes["survival"]]
+        self.assertEqual(got, [(3, 70, 4, "oak_planks"), (3, 70, 5, "air")])
+
+    def test_changes_are_laid_over_the_near_box(self):
+        import terrain
+        palette = ["air", "?", "stone"]
+        box = np.full((4, 4, 4), 2, np.uint16)  # [y][z][x], all stone, origin (10, 60, 20)
+        n = terrain.apply_changes(palette, box, (10, 60, 20), [(11, 61, 22, "oak_planks"), (12, 60, 20, "air"), (99, 61, 22, "gold_block")])
+        self.assertEqual(n, 2)
+        self.assertEqual(palette[box[1, 2, 1]], "oak_planks")
+        self.assertEqual(box[0, 0, 2], 0)
+        self.assertEqual(int(box[3, 3, 3]), 2)
+
     def test_override_is_dropped_when_the_saved_world_shows_it(self):
         write_region(self.dir, "survival", 0, 0, ["air", "stone"], 1, 70)
         self.hub.push({"server": "survival", "blocks": [{"x": 4, "z": 4, "y": 70, "b": "stone", "a": "place", "w": "world"}]})
@@ -302,6 +320,10 @@ class LiveSite(unittest.TestCase):
         self.assertEqual(r.status, 200)
         self.assertIsNone(r.getheader("X-Evil"))
         self.assertTrue(r.getheader("ETag").endswith('-1"'))
+        c.request("GET", "/api/map/survival/world?x=0&z=0", headers={"Cookie": cookie})
+        r = c.getresponse()
+        r.read()
+        self.assertEqual(r.status, 404)  # no world mounted in the test
         c.request("GET", "/api/map/survival/mesh/0/0?z=8", headers={"Cookie": cookie})
         r = c.getresponse()
         body = r.read()

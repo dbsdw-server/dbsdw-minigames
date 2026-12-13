@@ -491,13 +491,15 @@ def start_site(store: Store, decider: Decider) -> None:
     decider.live = livemap.Hub(store.root, colors)
     decider.live.start()
     decider.tiles = livemap.Tiles(store.root, decider.live, colors)
+    import terrain
+    decider.worlds = livemap.WorldBuilder(store.root, decider.live, terrain.parse_worlds(os.environ.get("WATCH_WORLDS", "")))
     if port:
         import web
         web.start(web.Site(store, decider.archive, decider.accounts, decider.review,
                            insecure=os.environ.get("WATCH_SITE_INSECURE") == "1",
                            pulse=getattr(decider, "pulse", None), pulse_model=getattr(decider, "pulse_model", None),
                            pulse_report=getattr(decider, "pulse_report", None),
-                           live=decider.live, tiles=decider.tiles), port)
+                           live=decider.live, tiles=decider.tiles, worlds=decider.worlds), port)
 
 
 def main():

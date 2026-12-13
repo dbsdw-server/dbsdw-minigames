@@ -35,7 +35,7 @@ async function mapPage(page, onLeave) {
   let totals = { placed: 0, broken: 0 };
   let effects = [];
   let selected = null, following = false, online = false, socket = null, retry = 0, closed = false, raf = 0;
-  let three = null, mode3d = false;
+  let three = null, mode3d = false, baseStatus = "";
   let cursor = null, drag = null, fitted = false;
   const opts = { names: true, trails: true, grid: false, feed: true };
   const pointers = new Map();
@@ -426,7 +426,8 @@ async function mapPage(page, onLeave) {
       const d = await get(`/api/map/${server}/regions`);
       regions = new Map(d.regions.map((r) => [`${r.x},${r.z}`, r])); progress = d.progress || {};
       const p = progress;
-      status.textContent = p.total && p.built < p.total ? `Kaart wordt gebouwd: ${p.built}/${p.total} gebieden` : (regions.size ? `${regions.size} gebieden` : "Nog geen kaartdata");
+      baseStatus = p.total && p.built < p.total ? `Kaart wordt gebouwd: ${p.built}/${p.total} gebieden` : (regions.size ? `${regions.size} gebieden` : "Nog geen kaartdata");
+      if (!mode3d || !status.textContent.startsWith("3D")) status.textContent = baseStatus;
       if (!fitted && regions.size) fitToRegions();
       if (mode3d) three.refresh();
       request();
@@ -460,13 +461,12 @@ async function mapPage(page, onLeave) {
       if (on) {
         if (!three) {
           const { create3d } = await import(`./map3d.js?v=${document.body.dataset.v}`);
-          three = create3d({ host: canvas.parentElement, getServer: () => server, getRegions: () => regions, getOptions: () => opts,
+          three = create3d({ host: canvas.parentElement, getServer: () => server, getOptions: () => opts, onStatus: (t) => { status.textContent = t || baseStatus; },
             onPick: (id) => select(id), onCamera: (user) => { if (user && following) { following = false; syncFollow(); } updateCoords(); } });
         }
         mode3d = true; canvas.style.display = "none";
         three.show({ cx: view.cx, cz: view.cz, scale: view.scale, width: W });
         three.setPlayers(players);
-        three.addBlocks(feed.filter((e) => e.a === "place").slice(0, 400).reverse()); // what was built lately
         three.follow(following && selected ? selected : null);
       } else {
         const v = three.hide(W);

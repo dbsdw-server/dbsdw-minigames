@@ -318,6 +318,30 @@ def build(case: dict, world: anvil.World, surface: Surface, world_min_y: int = -
     if pos is None:
         return None
     mx, mz, ymin, ymax, _ = pos
+    return build_around(world, surface, mx, mz, ymin, ymax, world_min_y, world_max_y, live=case.get("blocks"))
+
+
+def apply_changes(palette: list[str], box: np.ndarray, origin: tuple[int, int, int], changes) -> int:
+    """Lays recent block changes [(x, y, z, block name or "air")] over the near box (the saved world may not have them
+    yet). Returns how many were inside the box."""
+    index = {s: i for i, s in enumerate(palette)}
+    sy, sz, sx = box.shape
+    n = 0
+    for x, y, z, block in changes:
+        lx, ly, lz = x - origin[0], y - origin[1], z - origin[2]
+        if 0 <= lx < sx and 0 <= ly < sy and 0 <= lz < sz:
+            box[ly, lz, lx] = _name_id("air" if block in ("air", "cave_air", "void_air") else block, palette, index)
+            n += 1
+    return n
+
+
+def build_around(world: anvil.World, surface: Surface, mx: float, mz: float, ymin: float | None = None,
+                 ymax: float | None = None, world_min_y: int = -64, world_max_y: int = 319, live: dict | None = None,
+                 changes=None, near_xz: int = NEAR_XZ) -> dict | None:
+    """The terrain payload of the 3D replay around a point: every block in a near_xz x <=192 x near_xz box (with
+    `live`, a plugin snapshot, and `changes`, recent block changes, laid over it) and the surface out to
+    FAR_RADIUS in levels of 1, 2, 4 and 8 blocks per cell. ymin/ymax: the height range of what is happening there
+    (None = the ground around it)."""
     # the far grids are centred on a multiple of 8 so every level's cells line up
     cx, cz = int(round(mx / 8)) * 8, int(round(mz / 8)) * 8
     t0 = time.time()
@@ -330,22 +354,25 @@ def build(case: dict, world: anvil.World, surface: Surface, world_min_y: int = -
         levels.append({"cell": cell, "x0": cx - radius, "z0": cz - radius, "n": radius * 2 // cell,
                        "h": b64(hl.astype(np.int16)), "b": b64(bl.astype(np.uint16)), "d": b64(dl.astype(np.uint8))})
 
-    # near box: around the recording, from a little under the lowest of path and ground to the highest of both
-    nx0, nz0 = int(np.floor(mx)) - NEAR_XZ // 2, int(np.floor(mz)) - NEAR_XZ // 2
-    sub = h[nz0 - (cz - FAR_RADIUS):nz0 - (cz - FAR_RADIUS) + NEAR_XZ, nx0 - (cx - FAR_RADIUS):nx0 - (cx - FAR_RADIUS) + NEAR_XZ]
+    # near box: around the point, from a little under the lowest of path and ground to the highest of both
+    nx0, nz0 = int(np.floor(mx)) - near_xz // 2, int(np.floor(mz)) - near_xz // 2
+    sub = h[nz0 - (cz - FAR_RADIUS):nz0 - (cz - FAR_RADIUS) + near_xz, nx0 - (cx - FAR_RADIUS):nx0 - (cx - FAR_RADIUS) + near_xz]
     known = sub[sub != MISSING]
-    ground_lo = int(np.percentile(known, 5)) if known.size else int(ymin)
-    ground_hi = int(known.max()) if known.size else int(ymax)
-    y0 = max(world_min_y, min(int(np.floor(ymin)), ground_lo) - 12)
-    y1 = min(world_max_y, max(int(np.ceil(ymax)) + 8, ground_hi + 1))
+    ground_lo = int(np.percentile(known, 5)) if known.size else int(ymin if ymin is not None else 64)
+    ground_hi = int(known.max()) if known.size else int(ymax if ymax is not None else 64)
+    lo = ground_lo - 10 if ymin is None else ymin
+    hi = ground_hi if ymax is None else ymax
+    y0 = max(world_min_y, min(int(np.floor(lo)), ground_lo) - 12)
+    y1 = min(world_max_y, max(int(np.ceil(hi)) + 8, ground_hi + 1))
     if y1 - y0 + 1 > NEAR_Y_MAX:  # very tall area: keep the part around the player
-        y0 = max(world_min_y, min(y0, int(np.floor(ymin)) - 24))
+        y0 = max(world_min_y, min(y0, int(np.floor(lo)) - 24))
         y1 = y0 + NEAR_Y_MAX - 1
-    palette, box = near_box(world, nx0, y0, nz0, NEAR_XZ, y1 - y0 + 1, NEAR_XZ)
-    live = case.get("blocks")
+    palette, box = near_box(world, nx0, y0, nz0, near_xz, y1 - y0 + 1, near_xz)
     if isinstance(live, dict) and live.get("rle"):
         overlay(palette, box, (nx0, y0, nz0), live)
-    near = {"origin": [nx0, y0, nz0], "size": [NEAR_XZ, y1 - y0 + 1, NEAR_XZ], "palette": palette, "rle": rle(box)}
+    if changes:
+        apply_changes(palette, box, (nx0, y0, nz0), changes)
+    near = {"origin": [nx0, y0, nz0], "size": [near_xz, y1 - y0 + 1, near_xz], "palette": palette, "rle": rle(box)}
     return {"v": VERSION, "center": [cx, cz], "near": near, "levels": levels, "names": names,
             "radius": FAR_RADIUS, "built": int(time.time() * 1000), "seconds": round(time.time() - t0, 1)}
 

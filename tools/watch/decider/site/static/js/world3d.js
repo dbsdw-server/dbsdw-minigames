@@ -262,7 +262,8 @@ export function buildNear(blocks, off, M, atlas) {
   const styles = blocks.palette.map((s) => style(s));
   const looks = blocks.palette.map((s, i) => lookOf(atlas, s, styles[i]));
   // the real model where there is one (not for water and lava: the game draws fluids itself)
-  const tpls = blocks.palette.map((s, i) => (styles[i].kind === KIND.WATER || styles[i].kind === KIND.LAVA || styles[i].kind === KIND.SKIP ? null : modelQuads(atlas, s)));
+  const tplFor = (s, st) => (st.kind === KIND.WATER || st.kind === KIND.LAVA || st.kind === KIND.SKIP ? null : modelQuads(atlas, s));
+  const tpls = blocks.palette.map((s, i) => tplFor(s, styles[i]));
   const uvTab = atlas ? atlas.uv : null;
   const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz ? 0 : idx[x + sx * (z + sz * y)]);
   const alpha = atlas ? atlas.meta.alpha : null;
@@ -278,7 +279,8 @@ export function buildNear(blocks, off, M, atlas) {
   const group = new THREE.Group();
   const water = new THREE.Color(0.25, 0.45, 0.95);
 
-  for (let cz0 = 0; cz0 < sz; cz0 += COLUMN) for (let cx0 = 0; cx0 < sx; cx0 += COLUMN) {
+  // One 32 x 32 column of the box as a LOD (fine blocks close by, a coarse version further away), or null when empty.
+  const buildColumn = (cx0, cz0) => {
     const solid = new Buf(), cross = new Buf(), glass = new Buf(), wet = new Buf();
     for (let y = 0; y < sy; y++) for (let z = cz0; z < Math.min(sz, cz0 + COLUMN); z++) for (let x = cx0; x < Math.min(sx, cx0 + COLUMN); x++) {
       const i = idx[x + sx * (z + sz * y)];
@@ -323,7 +325,7 @@ export function buildNear(blocks, off, M, atlas) {
     if (!cross.empty) fine.add(new THREE.Mesh(cross.geometry(), M.cross));
     if (!glass.empty) { const m = new THREE.Mesh(glass.geometry(), M.glass); m.renderOrder = 1; fine.add(m); }
     if (!wet.empty) { const m = new THREE.Mesh(wet.geometry(), M.water); m.renderOrder = 2; fine.add(m); }
-    if (!fine.children.length) continue;
+    if (!fine.children.length) return null;
     const coarse = coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M);
     const lod = new THREE.LOD();
     lod.addLevel(fine, 0);
@@ -331,8 +333,50 @@ export function buildNear(blocks, off, M, atlas) {
     // LOD measures from the object's position: put it at the column's centre
     lod.position.set(ax + cx0 + COLUMN / 2, 0, az + cz0 + COLUMN / 2);
     for (const c of [fine, coarse]) if (c) c.position.set(-(ax + cx0 + COLUMN / 2), 0, -(az + cz0 + COLUMN / 2));
-    group.add(lod);
+    return lod;
+  };
+  const columns = new Map();
+  for (let cz0 = 0; cz0 < sz; cz0 += COLUMN) for (let cx0 = 0; cx0 < sx; cx0 += COLUMN) {
+    const lod = buildColumn(cx0, cz0);
+    if (lod) { group.add(lod); columns.set(`${cx0},${cz0}`, lod); }
   }
+
+  // Live changes: set a block and rebuild only the columns it touches (and a neighbour when it sits on the edge).
+  const palIndex = new Map(blocks.palette.map((p, i) => [p, i]));
+  const stateIndex = (state) => {
+    let i = palIndex.get(state);
+    if (i === undefined) {
+      i = blocks.palette.length;
+      blocks.palette.push(state); palIndex.set(state, i);
+      const st = style(state);
+      styles.push(st); looks.push(lookOf(atlas, state, st)); tpls.push(tplFor(state, st));
+    }
+    return i;
+  };
+  const dirty = new Set();
+  const setBlock = (wx, wy, wz, state) => {
+    const x = Math.floor(wx) - bx, y = Math.floor(wy) - by, z = Math.floor(wz) - bz;
+    if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return false;
+    idx[x + sx * (z + sz * y)] = stateIndex(state);
+    for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+      const X = x + dx, Z = z + dz;
+      if (X < 0 || Z < 0 || X >= sx || Z >= sz) continue;
+      dirty.add(`${Math.floor(X / COLUMN) * COLUMN},${Math.floor(Z / COLUMN) * COLUMN}`);
+    }
+    return true;
+  };
+  const flush = () => {
+    const n = dirty.size;
+    for (const key of dirty) {
+      const [cx0, cz0] = key.split(",").map(Number);
+      const old = columns.get(key);
+      if (old) { group.remove(old); old.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); columns.delete(key); }
+      const lod = buildColumn(cx0, cz0);
+      if (lod) { group.add(lod); columns.set(key, lod); }
+    }
+    dirty.clear();
+    return n;
+  };
 
   const groundBelow = (wx, wy, wz) => {
     const x = Math.floor(wx) - bx, z = Math.floor(wz) - bz;
@@ -347,7 +391,7 @@ export function buildNear(blocks, off, M, atlas) {
     }
     return null;
   };
-  return { group, groundBelow, minY: by, maxY: by + sy - 1, rect: { x0: bx, z0: bz, x1: bx + sx, z1: bz + sz } };
+  return { group, groundBelow, setBlock, flush, minY: by, maxY: by + sy - 1, rect: { x0: bx, z0: bz, x1: bx + sx, z1: bz + sz } };
 }
 
 // 2x2x2 blocks per cube, the most common visible block, flat colour.

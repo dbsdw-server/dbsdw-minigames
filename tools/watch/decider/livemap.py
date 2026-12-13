@@ -126,6 +126,8 @@ class Hub:
         self.over: dict[str, dict[tuple[int, int], dict[tuple[int, int], list]]] = {s: {} for s in SERVERS}
         self.version: dict[tuple[str, int, int], int] = {}
         self.count = {s: 0 for s in SERVERS}
+        # recent single-block changes (x, y, z, block, ts ms) for the 3D view's near box
+        self.changes: dict[str, collections.deque] = {s: collections.deque(maxlen=40_000) for s in SERVERS}
         self.clients: set[Client] = set()
         self.dirty = False
         self.totals = {s: {"placed": 0, "broken": 0, "since": int(time.time() * 1000)} for s in SERVERS}
@@ -188,6 +190,8 @@ class Hub:
              "p": who if NAME.match(who) else "", "py": py, "pb": bare(changed), "w": world, "ts": ts}
         if world == MAIN_WORLD:
             self._override(server, x, z, y, bare(top), ts)
+            with self.lock:
+                self.changes[server].append((x, py, z, bare(changed) if action == "place" else "air", ts))
         with self.lock:
             t = self.totals[server]
             if action == "place":
@@ -463,3 +467,79 @@ class Tiles:
             while len(self._png) > 160:
                 self._png.popitem(last=False)
         return data, ver
+
+
+# ------------------------------------------------------------------------------------------------ 3D world
+class WorldBuilder:
+    """The terrain payload of the 3D replay (terrain.build_around) around any point of the live world, for the 3D
+    map: real blocks close by, the surface in levels of detail out to 1 km. Reads the saved world read-only
+    (the worlds are mounted into this container) and the surface cache the terrain builder keeps; never builds
+    a region itself. The latest block changes from the hub are laid over the near box."""
+
+    def __init__(self, root: Path, hub: Hub, worlds: dict[str, Path]):
+        self.root, self.hub, self.worlds = Path(root), hub, worlds
+        self._open: dict[str, tuple] = {}
+        self._cache: collections.OrderedDict = collections.OrderedDict()
+        self._lock = threading.Lock()
+
+    def available(self, server: str) -> bool:
+        return server in self.worlds
+
+    def _world(self, server: str):
+        got = self._open.get(server)
+        if got is None:
+            import anvil
+            import terrain
+            found = terrain.region_dir(self.worlds[server], "world")
+            if found is None:
+                return None
+            key, rdir = found
+
+            class ReadOnlySurface(terrain.Surface):
+                """Uses the cached surface of a region as it is; the terrain builder keeps it up to date."""
+
+                def region(self, rx, rz):
+                    try:
+                        with np.load(self.cache / f"r.{rx}.{rz}.npz", allow_pickle=False) as z:
+                            return z["h"], z["b"], z["d"], [str(n) for n in z["names"]]
+                    except Exception:
+                        return self._empty()
+
+            w = anvil.World(rdir)
+            got = (w, ReadOnlySurface(w, self.root / "terrain-cache" / server / key))
+            self._open[server] = got
+        return got
+
+    def payload(self, server: str, x: float, z: float, near: int = 128) -> bytes | None:
+        """gzip JSON of the terrain around (x, z); None when this server's world is not mounted here."""
+        if not self.available(server):
+            return None
+        near = min(192, max(96, near // 32 * 32))
+        cx, cz = int(round(x / 32)) * 32, int(round(z / 32)) * 32  # one build serves every look within 16 blocks
+        key = (server, cx, cz, near)
+        now = time.time()
+        with self._lock:
+            hit = self._cache.get(key)
+            if hit and now - hit[0] < 20:
+                return hit[1]
+            got = self._world(server)
+            if got is None:
+                return None
+            world, surface = got
+            import gzip
+
+            import terrain
+            with self.hub.lock:
+                recent = list(self.hub.changes[server])
+            changes = []
+            for bx, by, bz, block, ts in recent:
+                if abs(bx - cx) <= near and abs(bz - cz) <= near and world.region_mtime(bx >> 9, bz >> 9) <= ts / 1000.0 + STALE_S:
+                    changes.append((bx, by, bz, block))
+            out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near)
+            if out is None:
+                return None
+            data = gzip.compress(json.dumps(out, separators=(",", ":")).encode(), compresslevel=4)
+            self._cache[key] = (now, data)
+            while len(self._cache) > 8:
+                self._cache.popitem(last=False)
+            return data
