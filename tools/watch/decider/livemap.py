@@ -426,48 +426,6 @@ class Tiles:
         img.save(buf, format="PNG", compress_level=3)
         return buf.getvalue()
 
-    # -- 3D: the same surface as a height grid -------------------------------------------------------------
-    def mesh(self, server: str, rx: int, rz: int, z: int = 4) -> tuple[bytes, str] | None:
-        """The region as a coarse height grid for the 3D map (gzip): header "M3", version 1, z, n (uint16), then n*n
-        int16 heights (MISSING = nothing there) and n*n*3 colour bytes, one cell per z x z columns (the highest
-        column wins, so trees and mountains keep their outline). Water is already darkened by depth."""
-        if z not in (2, 4, 8):
-            z = 4
-        path = self.region_path(server, rx, rz)
-        try:
-            st = path.stat()
-        except OSError:
-            return None
-        key = (server, rx, rz, z, self.version(server, rx, rz, st.st_mtime_ns), "m")
-        with self._lock:
-            hit = self._png.get(key)
-            if hit is not None:
-                self._png.move_to_end(key)
-                return hit, key[4]
-        got = self._surface(server, rx, rz, path)
-        if got is None:
-            return None
-        h, rgb, wet, d = got
-        colour = rgb * np.where(wet, 1.0 - np.minimum(0.7, d.astype(np.float32) * 0.055), 1.0)[..., None]
-        n = REGION // z
-        key_h = np.where(h == MISSING, -30000, h).astype(np.int32)
-        cells = key_h.reshape(n, z, n, z).transpose(0, 2, 1, 3).reshape(n, n, z * z)
-        pick = np.argmax(cells, axis=2)
-        best = np.take_along_axis(cells, pick[..., None], axis=2)[..., 0]
-        hs = np.where(best == -30000, MISSING, best).astype(np.int16)
-        cols = colour.reshape(n, z, n, z, 3).transpose(0, 2, 1, 3, 4).reshape(n, n, z * z, 3)
-        cs = np.take_along_axis(cols, pick[..., None, None], axis=2)[:, :, 0, :]
-        body = (b"M3" + bytes([1, z]) + int(n).to_bytes(2, "little") + hs.astype("<i2").tobytes()
-                + np.clip(cs, 0, 255).astype(np.uint8).tobytes())
-        import gzip
-        data = gzip.compress(body, 4)
-        ver = self.version(server, rx, rz, st.st_mtime_ns)
-        with self._lock:
-            self._png[(server, rx, rz, z, ver, "m")] = data
-            while len(self._png) > 160:
-                self._png.popitem(last=False)
-        return data, ver
-
 
 # ------------------------------------------------------------------------------------------------ 3D world
 class WorldBuilder:

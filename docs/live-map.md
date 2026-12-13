@@ -14,8 +14,14 @@ online players and every block that is placed, broken, burnt or blown up. Two vi
   dropped). It remembers changed columns ("overrides", `data/live-overrides.json`) so tiles drawn later already show them;
   an override is dropped once the saved world shows the same, or was saved 10 minutes after the change.
 - **Tiles** (`Tiles`): `/api/map/<server>/tile/<rx>/<rz>.png?z=1|2|4|8` (top block colour from the atlas, relief from the
-  height difference with the north-west neighbour, water darker with depth) and `/api/map/<server>/mesh/<rx>/<rz>?z=2|4|8`
-  (gzip height grid for the 3D view). Both read the terrain cache `data/terrain-cache/<server>/minecraft_overworld/`.
+  height difference with the north-west neighbour, water darker with depth), read from the terrain cache
+  `data/terrain-cache/<server>/minecraft_overworld/`.
+- **3D view** (`site/static/js/map3d.js`): draws the world like the 3D replay of a cheat case (`world3d.js` `buildNear` and
+  `buildFar`: real block models and textures close by, levels of detail out to 1 km) around the camera. The payload comes from
+  `/api/map/<server>/world?x=&z=&n=` (`WorldBuilder` -> `terrain.build_around`), built from the saved world, which the decider
+  container mounts read-only (`WATCH_WORLDS` in run-node1.sh). Recent block changes from the hub are laid over the near blocks;
+  live changes are patched in with `near.setBlock()` / `near.flush()` (only the touched 32x32 columns are rebuilt). The payload is
+  fetched again when the camera drifts 56 blocks from its centre.
 - **Terrain builder** (`terrain.py` `MapBuilder`, container `dbsdw-terrain`, 400 MB): keeps that cache up to date for every
   region of the overworld, nearest to spawn first, ~4 s per region; progress in `data/map-progress.json`.
 - **nginx** (`tools/watch/nginx/staff.conf`): `location = /api/live` with the Upgrade headers and a 1 h read timeout.

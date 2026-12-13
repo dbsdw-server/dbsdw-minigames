@@ -457,25 +457,6 @@ def make_handler(site: Site):
                 if data is None:
                     return self.send_json(404, {"error": "Geen wereld hier."})
                 return self.send_bytes(200, data, "application/json; charset=utf-8", "private, no-cache", {"Content-Encoding": "gzip"})
-            m = re.match(r"^/api/map/(survival|minigames)/mesh/(-?\d{1,4})/(-?\d{1,4})$", path)
-            if m:
-                server, rx, rz = m.group(1), int(m.group(2)), int(m.group(3))
-                zoom = as_int(q.get("z")) or 4
-                zoom = zoom if zoom in (2, 4, 8) else 4
-                got = site.tiles.mesh(server, rx, rz, zoom)
-                if got is None:
-                    return self.send_bytes(404, b"", "application/octet-stream", "no-store")
-                data, ver = got
-                etag = f'"m{ver}-{zoom}"'
-                if self.headers.get("If-None-Match") == etag:
-                    self.send_response(304)
-                    self.send_header("ETag", etag)
-                    self.send_header("Cache-Control", "private, no-cache")
-                    self.send_header("Content-Length", "0")
-                    self.end_headers()
-                    return
-                return self.send_bytes(200, data, "application/octet-stream", "private, no-cache",
-                                       {"ETag": etag, "Content-Encoding": "gzip"})
             m = re.match(r"^/api/map/(survival|minigames)/tile/(-?\d{1,4})/(-?\d{1,4})\.png$", path)
             if m:
                 server, rx, rz = m.group(1), int(m.group(2)), int(m.group(3))
