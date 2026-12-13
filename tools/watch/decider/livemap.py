@@ -40,6 +40,9 @@ BLOCK = re.compile(r"^[a-z0-9_:./-]{1,64}$")
 REGION = 512
 MAX_OVERRIDES = 150_000
 MAX_EVENTS = 300
+# 3D map: the real blocks close to the camera, then the surface with textured cells (1 block) out to 224 blocks, 2 to 384, ...
+MAX_NEAR = 224
+LIVE_LEVELS = ((1, 224), (2, 384), (4, 640), (8, 1024))
 ONLINE_S = 30
 STALE_S = 600  # a region file written this long after a change certainly holds it (autosave is 5 minutes)
 ACTIONS = {"place", "break", "burn", "explode", "fade", "form", "other"}
@@ -472,7 +475,7 @@ class WorldBuilder:
         """gzip JSON of the terrain around (x, z); None when this server's world is not mounted here."""
         if not self.available(server):
             return None
-        near = min(192, max(96, near // 32 * 32))
+        near = min(MAX_NEAR, max(96, near // 32 * 32))
         cx, cz = int(round(x / 32)) * 32, int(round(z / 32)) * 32  # one build serves every look within 16 blocks
         key = (server, cx, cz, near)
         now = time.time()
@@ -493,7 +496,7 @@ class WorldBuilder:
             for bx, by, bz, block, ts in recent:
                 if abs(bx - cx) <= near and abs(bz - cz) <= near and world.region_mtime(bx >> 9, bz >> 9) <= ts / 1000.0 + STALE_S:
                     changes.append((bx, by, bz, block))
-            out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near)
+            out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near, levels_spec=LIVE_LEVELS)
             if out is None:
                 return None
             data = gzip.compress(json.dumps(out, separators=(",", ":")).encode(), compresslevel=4)

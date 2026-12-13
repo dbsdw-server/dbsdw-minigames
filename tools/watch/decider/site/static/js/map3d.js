@@ -11,7 +11,8 @@ import { buildFar, buildNear, loadAtlas, makeMaterials } from "./world3d.js";
 const SKY = 0x9db8cf;
 const MAIN = "world";
 const RELOAD_AT = 56;           // blocks the camera may drift from the loaded centre before the world is fetched again
-const NEAR = 160;               // side of the box of real blocks around the camera
+const NEAR = 224;               // side of the box of real blocks around the camera
+const FINE_TO = 300;            // real blocks are drawn in full detail out to this distance (the replay uses 140)
 const RING = { place: 0x7ee0a0, break: 0xff8f7a, burn: 0xffb347, explode: 0xff6b5a, fade: 0x9ad46b, form: 0x7fb6ea, other: 0xcfd8d2 };
 
 const hue = (s) => { let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x % 360; };
@@ -90,18 +91,42 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       const next = { x: terrain.center[0], y: 0, z: terrain.center[1] };
       const mats = [];
       const M = makeMaterials(atlas, clipPlane, mats);
-      const near = buildNear(terrain.near, next, M, atlas);
+      const [nx, , nz] = terrain.near.origin, [sx, , sz] = terrain.near.size;
       const group = new THREE.Group();
+      // the surface is cheap: it goes first, so there is ground to look at while the real blocks are being built
+      group.add(buildFar(terrain, next, M, atlas, { x0: nx, z0: nz, x1: nx + sx, z1: nz + sz }));
+      const swap = () => {
+        // keep the view where it was: only the origin of the numbers moves
+        const shift = new THREE.Vector3(off.x - next.x, off.y - next.y, off.z - next.z);
+        camera.position.add(shift); controls.target.add(shift);
+        for (const b of beams) { b.beam.position.add(shift); b.ring.position.add(shift); }
+        off = next;
+        if (world) { scene.remove(world.group); dispose(world.group); world.mats.forEach((m) => m.dispose()); }
+        world = { group, near: null, mats, center: terrain.center, server: srv };
+        scene.add(group);
+      };
+      if (!world) { // first load: show the surface now, the blocks a moment later
+        swap();
+        onStatus?.("Blokken bouwen…");
+        request();
+        await new Promise((r) => setTimeout(r, 40));
+        if (destroyed || srv !== server || world.group !== group) return;
+      }
+      const t0 = performance.now();
+      const t = worldTarget();
+      const near = buildNear(terrain.near, next, M, atlas, FINE_TO, [t.x, t.z]);
       group.add(near.group);
-      group.add(buildFar(terrain, next, M, atlas, near.rect));
-      // keep the view where it was: only the origin of the numbers moves
-      const shift = new THREE.Vector3(off.x - next.x, off.y - next.y, off.z - next.z);
-      camera.position.add(shift); controls.target.add(shift);
-      for (const b of beams) { b.beam.position.add(shift); b.ring.position.add(shift); }
-      off = next;
-      if (world) { scene.remove(world.group); dispose(world.group); world.mats.forEach((m) => m.dispose()); }
-      world = { group, near, mats, center: terrain.center, server: srv };
-      scene.add(group);
+      if (world && world.group === group) world.near = near;
+      // build the columns nearest the camera first, in slices of ~10 ms so the page keeps moving
+      while (near.remaining()) {
+        const slice = performance.now();
+        while (near.remaining() && performance.now() - slice < 10) near.step();
+        request();
+        await new Promise((r) => setTimeout(r, 0));
+        if (destroyed || srv !== server) return;
+      }
+      console.debug(`3D: ${terrain.near.size.join("x")} blocks built in ${Math.round(performance.now() - t0)} ms`);
+      if (!world || world.group !== group) { swap(); world.near = near; }
       if (first) { // stand on the ground, not in the air
         const t = worldTarget(), g = near.groundBelow(t.x, 400, t.z);
         if (g != null) { const dy = g - off.y - controls.target.y; controls.target.y += dy; camera.position.y += dy; }
@@ -169,9 +194,9 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   const beamMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
   let flushTimer = 0;
   function patch(e) {
-    if (!world || e.w !== MAIN) return;
+    if (!world || !world.near || e.w !== MAIN) return;
     world.near.setBlock(e.x, e.py, e.z, e.a === "place" ? e.pb : "air");
-    if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = 0; if (world) { world.near.flush(); request(); } }, 220);
+    if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = 0; if (world && world.near) { world.near.flush(); request(); } }, 220);
   }
   function dropBeam(o) {
     scene.remove(o.beam, o.ring);
@@ -180,7 +205,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   function addBlocks(events) {
     for (const e of events) {
       if (e.w !== MAIN) continue;
-      if (loading || !world) pending.push(e); else patch(e);
+      if (loading || !world || !world.near) pending.push(e); else patch(e);
       const col = RING[e.a] || RING.other;
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 60, 6).translate(0, 30, 0), beamMat(col));
       beam.position.set(e.x + 0.5 - off.x, e.py + 0.5 - off.y, e.z + 0.5 - off.z);
@@ -307,7 +332,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     follow(id) { followTarget = id; request(); },
     focus(x, z, dist = 60) {
       followTarget = null;
-      const y = world ? (world.near.groundBelow(x, 400, z) ?? 70) : 70;
+      const y = world && world.near ? (world.near.groundBelow(x, 400, z) ?? 70) : 70;
       const dx = x - off.x - controls.target.x, dy = y - off.y - controls.target.y, dz = z - off.z - controls.target.z;
       controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
       camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;

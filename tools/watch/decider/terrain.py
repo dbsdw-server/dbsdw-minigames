@@ -337,7 +337,7 @@ def apply_changes(palette: list[str], box: np.ndarray, origin: tuple[int, int, i
 
 def build_around(world: anvil.World, surface: Surface, mx: float, mz: float, ymin: float | None = None,
                  ymax: float | None = None, world_min_y: int = -64, world_max_y: int = 319, live: dict | None = None,
-                 changes=None, near_xz: int = NEAR_XZ) -> dict | None:
+                 changes=None, near_xz: int = NEAR_XZ, levels_spec=LEVELS) -> dict | None:
     """The terrain payload of the 3D replay around a point: every block in a near_xz x <=192 x near_xz box (with
     `live`, a plugin snapshot, and `changes`, recent block changes, laid over it) and the surface out to
     FAR_RADIUS in levels of 1, 2, 4 and 8 blocks per cell. ymin/ymax: the height range of what is happening there
@@ -347,7 +347,7 @@ def build_around(world: anvil.World, surface: Surface, mx: float, mz: float, ymi
     t0 = time.time()
     h, b, d, names = surface_area(surface, cx - FAR_RADIUS, cz - FAR_RADIUS, FAR_RADIUS * 2)
     levels = []
-    for cell, radius in LEVELS:
+    for cell, radius in levels_spec:
         off = FAR_RADIUS - radius
         hs, bs, ds = (a[off:off + radius * 2, off:off + radius * 2] for a in (h, b, d))
         hl, bl, dl = downsample(hs, bs, ds, cell)

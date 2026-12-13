@@ -256,7 +256,9 @@ function modelQuad(buf, q, wx, wy, wz, uvTab, col) {
 }
 
 // ------------------------------------------------------------------ near: every block
-export function buildNear(blocks, off, M, atlas) {
+// lazy = [worldX, worldZ]: build no column yet; step() builds the next one, nearest to that point first (for a view that
+// should show the blocks around the camera before the rest, in slices that keep the page responsive).
+export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy = null) {
   const [sx, sy, sz] = blocks.size, [bx, by, bz] = blocks.origin;
   const idx = decode(blocks);
   const styles = blocks.palette.map((s) => style(s));
@@ -329,16 +331,32 @@ export function buildNear(blocks, off, M, atlas) {
     const coarse = coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M);
     const lod = new THREE.LOD();
     lod.addLevel(fine, 0);
-    if (coarse) lod.addLevel(coarse, NEAR_COARSE_AT);
+    if (coarse) lod.addLevel(coarse, coarseAt);
     // LOD measures from the object's position: put it at the column's centre
     lod.position.set(ax + cx0 + COLUMN / 2, 0, az + cz0 + COLUMN / 2);
     for (const c of [fine, coarse]) if (c) c.position.set(-(ax + cx0 + COLUMN / 2), 0, -(az + cz0 + COLUMN / 2));
     return lod;
   };
   const columns = new Map();
-  for (let cz0 = 0; cz0 < sz; cz0 += COLUMN) for (let cx0 = 0; cx0 < sx; cx0 += COLUMN) {
+  const queue = [];
+  for (let cz0 = 0; cz0 < sz; cz0 += COLUMN) for (let cx0 = 0; cx0 < sx; cx0 += COLUMN) queue.push([cx0, cz0]);
+  const addColumn = (cx0, cz0) => {
+    const key = `${cx0},${cz0}`;
+    if (columns.has(key)) return;
     const lod = buildColumn(cx0, cz0);
-    if (lod) { group.add(lod); columns.set(`${cx0},${cz0}`, lod); }
+    if (lod) { group.add(lod); columns.set(key, lod); }
+  };
+  const step = () => {
+    const c = queue.shift();
+    if (!c) return false;
+    addColumn(c[0], c[1]);
+    return true;
+  };
+  if (lazy) {
+    const d = ([cx0, cz0]) => Math.hypot(bx + cx0 + COLUMN / 2 - lazy[0], bz + cz0 + COLUMN / 2 - lazy[1]);
+    queue.sort((a, b) => d(a) - d(b));
+  } else {
+    while (step());
   }
 
   // Live changes: set a block and rebuild only the columns it touches (and a neighbour when it sits on the edge).
@@ -391,13 +409,14 @@ export function buildNear(blocks, off, M, atlas) {
     }
     return null;
   };
-  return { group, groundBelow, setBlock, flush, minY: by, maxY: by + sy - 1, rect: { x0: bx, z0: bz, x1: bx + sx, z1: bz + sz } };
+  return { group, groundBelow, setBlock, flush, step, remaining: () => queue.length, minY: by, maxY: by + sy - 1, rect: { x0: bx, z0: bz, x1: bx + sx, z1: bz + sz } };
 }
 
 // 2x2x2 blocks per cube, the most common visible block, flat colour.
 function coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M) {
   const w = COLUMN / 2, hgt = Math.ceil(sy / 2);
   const grid = new Int32Array(w * w * hgt).fill(-1);
+  const wtop = new Float32Array(w * w * hgt);
   const counts = new Map();
   for (let y = 0; y < hgt; y++) for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) {
     counts.clear();
@@ -412,6 +431,15 @@ function coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M) {
     let best = -1, bn = 0;
     for (const [i, n] of counts) if (n > bn) { bn = n; best = i; }
     grid[x + w * (z + w * y)] = best;
+    if (best >= 0 && styles[best].kind === KIND.WATER) {
+      // the surface of the water sits at 7/8 of its top block, like the real blocks: not a full cube
+      let top = 0;
+      for (let k = 0; k < 8; k++) {
+        const X = cx0 + x * 2 + (k & 1), Y = y * 2 + ((k >> 1) & 1), Z = cz0 + z * 2 + (k >> 2);
+        if (X < sx && Y < sy && Z < sz && styles[idx[X + sx * (Z + sz * Y)]].kind === KIND.WATER) top = Math.max(top, Y - y * 2 + 1);
+      }
+      wtop[x + w * (z + w * y)] = top - 0.125;
+    }
   }
   const g = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= w || y >= hgt || z >= w ? -1 : grid[x + w * (z + w * y)]);
   const buf = new Buf();
@@ -420,6 +448,10 @@ function coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M) {
     if (i < 0) continue;
     const lk = looks[i];
     const X = ax + cx0 + x * 2, Y = ay + y * 2, Z = az + cz0 + z * 2;
+    if (styles[i].kind === KIND.WATER) { // only a top, lower than a full cube: walls made a lighter, taller band
+      if (g(x, y + 1, z) < 0) face(buf, 2, X, Y + wtop[x + w * (z + w * y)], Z, X + 2, Y + wtop[x + w * (z + w * y)], Z + 2, 0, null, lk.top);
+      continue;
+    }
     for (let d = 0; d < 6; d++) {
       const [dx, dy, dz] = DIRS[d];
       if (g(x + dx, y + dy, z + dz) >= 0) continue;
