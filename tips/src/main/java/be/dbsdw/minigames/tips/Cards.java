@@ -17,6 +17,23 @@ final class Cards {
 
     private Cards() {}
 
+    /** DbsdwClaims' cards (font dbsdw:claims, tools/survivalpack/claim_cards.py): card k is U+E600 + 16 k ... + 7. */
+    static final Key CLAIMS_FONT = Key.key("dbsdw", "claims");
+    static final int CLAIMS_BASE = 0xE600;
+
+    /** Card {@code k} of the claim explanation (1 = how to claim), as 8 lines like {@link #card}. */
+    static Component claimCard(int k) {
+        StringBuilder strips = new StringBuilder();
+        for (int i = 0; i < STRIPS; i++) {
+            if (i > 0) {
+                strips.append('\n');
+            }
+            strips.append((char) (CLAIMS_BASE + 16 * k + i));
+        }
+        return Component.text(strips.toString(), Style.style().font(CLAIMS_FONT)
+                .color(NamedTextColor.WHITE).shadowColor(ShadowColor.none()).build());
+    }
+
     /** Card {@code k} as 8 lines of one glyph each, without the text shadow (it would draw a dark copy). */
     static Component card(int k) {
         StringBuilder strips = new StringBuilder();

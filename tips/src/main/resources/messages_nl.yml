@@ -1,6 +1,6 @@
 # DbsdwTips spelersberichten (MiniMessage), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en het nieuwe.
-version: 2
+version: 3
 
 tips:
   line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
@@ -153,6 +153,11 @@ tip:
     short: "Samen spelen? Maak een team met /team create <i>naam</i>."
     hover: "<#D9C78F>/team create <i>naam</i></#D9C78F>, <#D9C78F>/team invite <i>speler</i></#D9C78F>,<newline><#D9C78F>/team join <i>team</i></#D9C78F>."
     text: "Start een team met <#D9C78F>/team create <i>naam</i></#D9C78F> en nodig vrienden uit met <#D9C78F>/team invite <i>speler</i></#D9C78F>. Zij komen erbij met <#D9C78F>/team join <i>team</i></#D9C78F>.<newline><newline>Hou teamnamen vriendelijk: ongepaste teamnamen zijn tegen de regels."
+  claim:
+    name: "Claim je basis"
+    short: "Een veilige basis? Typ /claim en klik twee keer op een vrije chunk."
+    hover: "<#D9C78F>/claim</#D9C78F> opent een kaart van de chunks rond je.<newline>Klik twee keer op een vrije chunk om hem te claimen. De eerste 2 zijn gratis."
+    text: "Typ <#D9C78F>/claim</#D9C78F>: het midden van het menu is een kaart van de chunks rond je. <#D9C78F>Klik twee keer op een vrije chunk</#D9C78F> en hij is meteen van jou, of gebruik <#D9C78F>Deze chunk claimen</#D9C78F> waar je staat. De eerste 2 chunks zijn gratis.<newline><newline>De afspraak: een geclaimd team kan geen andere basissen raiden of spelers eerst slaan. Terugvechten mag altijd."
   chunkloader:
     name: "Chunk loaders"
     short: "Farms die blijven draaien als je weg bent: /chunkloader."

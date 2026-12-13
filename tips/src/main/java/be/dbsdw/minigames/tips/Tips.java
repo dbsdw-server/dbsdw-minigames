@@ -23,6 +23,7 @@ public final class Tips {
             new Tip("track", Kind.MOMENT, "COMPASS", List.of(), "quests"),
             new Tip("profile", Kind.MOMENT, "PLAYER_HEAD", List.of("profile", "progress"), "profile"),
             new Tip("team", Kind.LADDER, "WHITE_BANNER", List.of("team create", "team join", "team accept"), "team"),
+            new Tip("claim", Kind.LADDER, "SHIELD", List.of("claim", "claims"), "claim"),
             new Tip("chunkloader", Kind.LADDER, "LODESTONE", List.of("chunkloader", "chunkloaders", "cl"), "chunkloader"),
             new Tip("stats", Kind.LADDER, "BOOK", List.of("stats", "statistieken"), "stats"),
             new Tip("voice", Kind.LADDER, "NOTE_BLOCK", List.of(), null),
@@ -30,6 +31,9 @@ public final class Tips {
             new Tip("museum", Kind.LADDER, "ITEM_FRAME", List.of(), null),
             new Tip("language", Kind.MOMENT, "FILLED_MAP", List.of("language", "taal"), "language"),
             new Tip("name", Kind.LADDER, "PAPER", List.of(), null));
+
+    /** Tips with a picture card from DbsdwClaims' font ({@link Cards#claimCard}): tip id -> card. */
+    public static final Map<String, Integer> CLAIM_CARDS = Map.of("claim", 1);
 
     private static final Map<String, Tip> BY_ID = new LinkedHashMap<>();
 

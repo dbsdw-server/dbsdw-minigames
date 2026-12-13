@@ -432,7 +432,8 @@ final class TipService implements Guide.Handler {
         buttons.add(new Dialogs.Button("tips.dialog.close", Player::closeDialog));
         Component note = canShow(player, tip) ? Component.empty() : messages.get(player, "tips.dialog.not-for-you");
         dialogs.show(player, messages.get(player, "tips.dialog.title", Placeholder.component("name", messages.get(player, "tip." + tip.id() + ".name"))),
-                -1, messages.get(player, "tip." + tip.id() + ".text").append(note),
+                Tips.CLAIM_CARDS.containsKey(tip.id()) ? Cards.claimCard(Tips.CLAIM_CARDS.get(tip.id())) : null,
+                messages.get(player, "tip." + tip.id() + ".text").append(note),
                 List.of(new Dialogs.Item(icon, messages.get(player, "tip." + tip.id() + ".short"))), buttons);
     }
 

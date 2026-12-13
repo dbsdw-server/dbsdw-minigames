@@ -45,9 +45,14 @@ final class Dialogs {
 
     /** Shows a dialog; {@code card} is a card number or -1 for none. Escape closes it. */
     void show(Player player, Component title, int card, Component text, List<Item> items, List<Button> buttons) {
+        show(player, title, card >= 0 ? Cards.card(card) : null, text, items, buttons);
+    }
+
+    /** {@link #show} with any picture card (for example {@link Cards#claimCard}); null for none. */
+    void show(Player player, Component title, Component card, Component text, List<Item> items, List<Button> buttons) {
         List<DialogBody> body = new ArrayList<>();
-        if (card >= 0 && SurvivalUi.get().hasPack(player)) {
-            body.add(DialogBody.plainMessage(Cards.card(card), TEXT_WIDTH));
+        if (card != null && SurvivalUi.get().hasPack(player)) {
+            body.add(DialogBody.plainMessage(card, TEXT_WIDTH));
         }
         body.add(DialogBody.plainMessage(text, TEXT_WIDTH));
         for (Item item : items) {
