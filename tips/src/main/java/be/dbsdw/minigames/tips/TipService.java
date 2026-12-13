@@ -522,7 +522,6 @@ final class TipService implements Guide.Handler {
         List<Dialogs.Button> buttons = new ArrayList<>();
         buttons.add(new Dialogs.Button("tutorial.button.welcome", p -> showIntro(p, Intros.WELCOME, 0, x -> { })));
         buttons.add(new Dialogs.Button("tutorial.button.quests", p -> showIntro(p, Intros.QUESTS, 0, x -> x.performCommand("quests"))));
-        buttons.add(new Dialogs.Button("tutorial.button.collections", p -> showIntro(p, Intros.COLLECTIONS, 0, x -> x.performCommand("collections"))));
         buttons.add(new Dialogs.Button("tutorial.button.tips", p -> {
             p.closeDialog();
             menu.open(p);

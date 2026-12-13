@@ -180,6 +180,15 @@ public final class MuseumPlugin extends JavaPlugin implements Listener {
         };
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("museum", "Your museum: show off your best finds", List.of("collectionroom"), command));
+        // /collections: every exhibit, what is on display and (gray) what is still missing
+        BasicCommand collections = (source, args) -> {
+            if (source.getSender() instanceof Player player) {
+                menus.list(player, player.getUniqueId(), 0);
+            }
+        };
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+                event.registrar().register("collections", "Your collection: what your museum shows and what is missing",
+                        List.of("collection", "col"), collections));
     }
 
     private void visit(Player player, String[] args) {

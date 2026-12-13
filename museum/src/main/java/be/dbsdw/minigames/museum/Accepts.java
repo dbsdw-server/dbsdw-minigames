@@ -37,4 +37,25 @@ final class Accepts {
     static String firstItem(String rule) {
         return rule.startsWith("item:") ? rule.substring(5).split(",")[0] : null;
     }
+
+    /**
+     * The material the /collections menu shows for a rule: the first of an {@code item:} rule, else an iron one of the
+     * kind (its gray copy has no visible tier). Keep in step with ICONS in tools/survivalpack/gray_items.py.
+     */
+    static String icon(String rule) {
+        String first = firstItem(rule);
+        if (first != null) {
+            return first;
+        }
+        if (rule.startsWith("suffix:")) {
+            return "IRON" + rule.substring(7);
+        }
+        return switch (rule) {
+            case "slot:head" -> "IRON_HELMET";
+            case "slot:chest" -> "IRON_CHESTPLATE";
+            case "slot:legs" -> "IRON_LEGGINGS";
+            case "slot:feet" -> "IRON_BOOTS";
+            default -> "IRON_SWORD";
+        };
+    }
 }

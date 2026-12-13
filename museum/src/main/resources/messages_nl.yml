@@ -1,6 +1,6 @@
 # Berichten voor spelers (MiniMessage), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en het nieuwe bestand.
-version: 1
+version: 2
 
 travel:
   warmup: "<#D9C78F>✦</#D9C78F> <gray>Naar het museum over <white><seconds></white> seconden. Blijf stilstaan."
@@ -50,6 +50,8 @@ menu:
   list-title: "Museum van <owner> <dark_gray>(<filled>/<total>)"
   on-display: "<#8FCB6B>✔ Tentoongesteld"
   missing: "<dark_gray>Nog niet tentoongesteld"
+  go-own: "<#E8B84A>Naar mijn museum"
+  go-other: "<#E8B84A>Naar het museum van <owner>"
   browse: "<#D9C78F>Alle musea"
   browse-title: "Musea"
   browse-entry: "<#E8B84A>#<rank> <white><owner>"

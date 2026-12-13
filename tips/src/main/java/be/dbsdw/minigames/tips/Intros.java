@@ -3,7 +3,7 @@ package be.dbsdw.minigames.tips;
 import java.util.List;
 
 /**
- * The first-time explanations: Welcome (first login), Quests (first /quests) and Collections (first /collections).
+ * The first-time explanations: Welcome (first login) and Quests (first /quests).
  * Each page has a picture card from the survival pack ({@code intro.<id>.<page>.title|text} in the messages).
  */
 final class Intros {
@@ -17,8 +17,7 @@ final class Intros {
 
     static final Intro WELCOME = new Intro("welcome", 1, 3, 0);
     static final Intro QUESTS = new Intro("quests", 1, 3, 3);
-    static final Intro COLLECTIONS = new Intro("collections", 1, 2, 6);
-    static final List<Intro> ALL = List.of(WELCOME, QUESTS, COLLECTIONS);
+    static final List<Intro> ALL = List.of(WELCOME, QUESTS);
     /** The card of the /tutorial menu. */
     static final int MENU_CARD = 8;
 

@@ -1,6 +1,6 @@
 # DbsdwTips player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 1
+version: 2
 
 tips:
   line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
@@ -30,7 +30,7 @@ tips:
     info: "<#D9C78F>Tips"
     info-lore: "Tips come by themselves while you play,<newline>one at a time, only when they fit.<newline>Done tips never come back.<newline>Hover a tip to read it, click for more."
     tutorial: "<#D9C78F>Explanations"
-    tutorial-lore: "Watch the Welcome, Quests or<newline>Collections explanation again.<newline><dark_gray>Also: /tutorial"
+    tutorial-lore: "Watch the Welcome or Quests<newline>explanation again.<newline><dark_gray>Also: /tutorial"
 
 intro:
   first-time: "<dark_gray>» <gray>First time here? A short explanation first."
@@ -64,13 +64,6 @@ intro:
     2:
       title: "<#D9C78F>Hand in, track, claim"
       text: "Some quests ask for items: open the quest and click the goal to <#D9C78F>hand them in</#D9C78F>.<newline><newline><#D9C78F>Track</#D9C78F> a quest to see its progress on screen while you play.<newline><newline>Done? Click <#8FCB6B>Claim</#8FCB6B> for your money, items or perks."
-  collections:
-    0:
-      title: "<#D9C78F>Collections"
-      text: "Your collection has hundreds of items and creatures to <#D9C78F>discover</#D9C78F>: resources, decorative blocks, rare finds and mobs.<newline><newline>Pick an item up, craft it or smelt it and it counts. Creatures count when you defeat them."
-    1:
-      title: "<#D9C78F>Levels and bonuses"
-      text: "Every entry levels up from <#D9C78F>I to V</#D9C78F> the more you gather, and every level pays money.<newline><newline>Complete a whole category for an extra bonus: <#8FCB6B>right-click</#8FCB6B> it in the menu to claim it. Your collection is also on your <#D9C78F>/profile</#D9C78F>."
 
 tutorial:
   title: "<#D9C78F>Explanations"
@@ -80,8 +73,6 @@ tutorial:
     welcome-tooltip: "What the server is, the rules and the shop"
     quests: "Quests"
     quests-tooltip: "Ranks, daily and weekly quests, claiming"
-    collections: "Collections"
-    collections-tooltip: "Discovering items and creatures, levels"
     tips: "All tips"
     tips-tooltip: "Open /tips"
 
@@ -185,7 +176,7 @@ tip:
     name: "The museum"
     short: "Show off your best items in your own museum room; the gate is at spawn."
     hover: "Donate items to your own museum room,<newline>take them back whenever you like."
-    text: "Through the museum gate at spawn you reach the <#D9C78F>museum</#D9C78F>: everyone gets a personal room to show off their best items. Others can visit it.<newline><newline>Your items stay yours: take them back any time. Find it in <#D9C78F>/collections</#D9C78F> too (My museum)."
+    text: "Through the museum gate at spawn you reach the <#D9C78F>museum</#D9C78F>: everyone gets a personal room to show off their best items. Others can visit it.<newline><newline>Your items stay yours: take them back any time. <#D9C78F>/collections</#D9C78F> shows what is on display and what is still missing."
   language:
     name: "Language"
     short: "English or Dutch? /language switches the server's texts."

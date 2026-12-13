@@ -1,0 +1,6 @@
+{
+  "model": {
+    "model": "dbsdw:gray/item/wind_charge",
+    "type": "minecraft:model"
+  }
+}

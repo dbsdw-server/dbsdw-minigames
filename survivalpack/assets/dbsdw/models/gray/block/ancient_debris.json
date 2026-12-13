@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "down": "#end",
+    "east": "#side",
+    "end": "dbsdw:block/gray/ancient_debris_top",
+    "north": "#side",
+    "particle": "#side",
+    "side": "dbsdw:block/gray/ancient_debris_side",
+    "south": "#side",
+    "up": "#end",
+    "west": "#side"
+  }
+}

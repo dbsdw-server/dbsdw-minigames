@@ -40,4 +40,4 @@ dependencyResolutionManagement {
 rootProject.name = "dbsdw-minigames"
 
 include("travel", "core", "paintball", "chess", "bridge", "testgame", "valvloer", "verstoppertje", "lang",
-    "survivalcore", "progress", "quests", "collections", "tips", "museum")
+    "survivalcore", "progress", "quests", "tips", "museum")

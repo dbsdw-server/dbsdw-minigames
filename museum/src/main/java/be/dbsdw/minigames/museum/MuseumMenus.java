@@ -5,14 +5,18 @@ import be.dbsdw.minigames.survivalcore.Items;
 import be.dbsdw.minigames.survivalcore.Menu;
 import be.dbsdw.minigames.survivalcore.SurvivalUi;
 import be.dbsdw.minigames.survivalcore.UiSound;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -26,6 +30,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 final class MuseumMenus {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.of("Europe/Brussels"));
     private static final int PAGE = 45;
+    private static final TextColor GOLD = TextColor.color(0xD9C78F);
 
     private final ExhibitBook book;
     private final RoomStore store;
@@ -176,32 +181,56 @@ final class MuseumMenus {
         menu.open(p);
     }
 
-    /** Everything a museum can show, what is on display and what is still missing. */
+    /**
+     * {@code /collections} (and {@code /museum list}): everything a museum can show. On display: the real item, with
+     * its own tier (an iron sword, a diamond helmet). Still missing: a gray copy of the exhibit's item from the survival
+     * pack ({@code dbsdw:gray/<item>}, tools/survivalpack/gray_items.py); exhibits that take any tier show a gray sword,
+     * helmet, ... without one. Without the pack a missing exhibit is a pane in the wing's colour.
+     */
     void list(Player p, UUID owner, int page) {
         RoomData data = store.get(owner);
         List<Exhibit> all = book.all();
         int pages = Math.max(1, (all.size() + PAGE - 1) / PAGE);
         int current = Math.max(0, Math.min(page, pages - 1));
-        String name = owner.equals(p.getUniqueId()) ? p.getName() : String.valueOf(index.name(owner));
-        Menu menu = new Menu(6, text(p, "menu.list-title", Placeholder.unparsed("owner", name),
-                num("filled", data.filled(book)), num("total", all.size())));
+        boolean own = owner.equals(p.getUniqueId());
+        boolean pack = SurvivalUi.get().hasPack(p);
+        String name = own ? p.getName() : String.valueOf(index.name(owner));
+        Component title = text(p, "menu.list-title", Placeholder.unparsed("owner", name),
+                num("filled", data.filled(book)), num("total", all.size()));
+        // with the pack: the drawn survival menu (light slots, so the gray items stand out) and a progress plaque
+        Menu menu = new Menu(6, pack ? SurvivalUi.get().title(p, SurvivalUi.Background.COLLECTIONS, title,
+                all.isEmpty() ? 0 : (double) data.filled(book) / all.size(), GOLD) : title);
         for (int i = 0; i < PAGE && current * PAGE + i < all.size(); i++) {
             Exhibit e = all.get(current * PAGE + i);
             RoomData.Stored stored = data.get(e.id());
             Component wing = text(p, "wing." + e.wing());
             if (stored != null) {
-                menu.set(i, Items.glow(copy(stored, List.of(wing, text(p, "menu.on-display")))));
+                menu.set(i, copy(stored, List.of(wing, text(p, "menu.on-display"))));
             } else {
-                // missing: a pane in the wing's colour, so it never looks like an item the player has
-                menu.set(i, Items.item(pane(e.wing()), curator.name(p, e),
-                        List.of(wing, text(p, "menu.missing"), text(p, "menu.points", num("points", e.points())))));
+                menu.set(i, missing(p, e, pack, List.of(wing, text(p, "menu.missing"), text(p, "menu.points", num("points", e.points())))));
             }
         }
         nav(p, menu, current, pages, next -> list(p, owner, next));
+        menu.button(47, Items.item(Material.LODESTONE, text(p, own ? "menu.go-own" : "menu.go-other", Placeholder.unparsed("owner", name))),
+                ev -> {
+                    p.closeInventory();
+                    travel.visit(p, owner);
+                });
         menu.button(48, Items.item(Material.COMPASS, text(p, "menu.browse")), ev -> browse(p, 0));
         menu.button(49, close(p), ev -> p.closeInventory());
         click(p);
         menu.open(p);
+    }
+
+    private ItemStack missing(Player p, Exhibit e, boolean pack, List<Component> lore) {
+        Component name = curator.name(p, e).color(NamedTextColor.GRAY);
+        Material icon = Material.matchMaterial(Accepts.icon(e.accepts()));
+        if (!pack || icon == null) {
+            return Items.item(pane(e.wing()), name, lore);
+        }
+        ItemStack item = Items.model(Items.item(icon, name, lore), "gray/" + icon.name().toLowerCase(Locale.ROOT));
+        item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, false);
+        return item;
     }
 
     private static Material pane(String wing) {

@@ -20,8 +20,8 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * DbsdwTips: survival tips that come when they fit and stop once done, first-time explanations (Welcome, Quests,
- * Collections) with picture cards, {@code /tips} and {@code /tutorial}.
+ * DbsdwTips: survival tips that come when they fit and stop once done, first-time explanations (Welcome and
+ * Quests) with picture cards, {@code /tips} and {@code /tutorial}.
  */
 public final class TipsPlugin extends JavaPlugin {
     static final String ADMIN = "dbsdwtips.admin";

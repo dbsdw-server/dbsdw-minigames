@@ -1,6 +1,6 @@
 # DbsdwTips spelersberichten (MiniMessage), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en het nieuwe.
-version: 1
+version: 2
 
 tips:
   line: "<#D9C78F>✦ Tip</#D9C78F> <dark_gray>»</dark_gray> <white><text></white>"
@@ -30,7 +30,7 @@ tips:
     info: "<#D9C78F>Tips"
     info-lore: "Tips komen vanzelf terwijl je speelt,<newline>één per keer, alleen als ze passen.<newline>Gedane tips komen nooit terug.<newline>Ga over een tip om hem te lezen, klik voor meer."
     tutorial: "<#D9C78F>Uitleg"
-    tutorial-lore: "Bekijk de uitleg over Welkom, Quests<newline>of Collecties opnieuw.<newline><dark_gray>Ook: /tutorial"
+    tutorial-lore: "Bekijk de uitleg over Welkom<newline>of Quests opnieuw.<newline><dark_gray>Ook: /tutorial"
 
 intro:
   first-time: "<dark_gray>» <gray>De eerste keer hier? Eerst een korte uitleg."
@@ -65,13 +65,6 @@ intro:
     2:
       title: "<#D9C78F>Inleveren, volgen, ophalen"
       text: "Sommige quests vragen items: open de quest en klik op het doel om ze <#D9C78F>in te leveren</#D9C78F>.<newline><newline><#D9C78F>Volg</#D9C78F> een quest om tijdens het spelen zijn voortgang op je scherm te zien.<newline><newline>Klaar? Klik op <#8FCB6B>Ophalen</#8FCB6B> voor je geld, items of voordelen."
-  collections:
-    0:
-      title: "<#D9C78F>Collecties"
-      text: "Je collectie heeft honderden items en wezens om te <#D9C78F>ontdekken</#D9C78F>: grondstoffen, decoratieve blokken, zeldzame vondsten en mobs.<newline><newline>Raap een item op, craft of smelt het en het telt. Wezens tellen als je ze verslaat."
-    1:
-      title: "<#D9C78F>Levels en bonussen"
-      text: "Elk item stijgt van <#D9C78F>I tot V</#D9C78F> hoe meer je verzamelt, en elk level levert geld op.<newline><newline>Maak een hele categorie vol voor een extra bonus: <#8FCB6B>rechtsklik</#8FCB6B> erop in het menu om hem op te halen. Je collectie staat ook in je <#D9C78F>/profile</#D9C78F>."
 
 tutorial:
   title: "<#D9C78F>Uitleg"
@@ -81,8 +74,6 @@ tutorial:
     welcome-tooltip: "Wat de server is, de regels en de winkel"
     quests: "Quests"
     quests-tooltip: "Rangen, dag- en weekquests, ophalen"
-    collections: "Collecties"
-    collections-tooltip: "Items en wezens ontdekken, levels"
     tips: "Alle tips"
     tips-tooltip: "Open /tips"
 
@@ -186,7 +177,7 @@ tip:
     name: "Het museum"
     short: "Toon je beste items in je eigen museumzaal; de poort staat op spawn."
     hover: "Schenk items aan je eigen museumzaal,<newline>neem ze terug wanneer je wilt."
-    text: "Door de museumpoort op spawn kom je in het <#D9C78F>museum</#D9C78F>: iedereen krijgt een eigen zaal om zijn beste items te tonen. Anderen kunnen op bezoek komen.<newline><newline>Je items blijven van jou: neem ze terug wanneer je wilt. Je vindt het ook in <#D9C78F>/collections</#D9C78F> (Mijn museum)."
+    text: "Door de museumpoort op spawn kom je in het <#D9C78F>museum</#D9C78F>: iedereen krijgt een eigen zaal om zijn beste items te tonen. Anderen kunnen op bezoek komen.<newline><newline>Je items blijven van jou: neem ze terug wanneer je wilt. <#D9C78F>/collections</#D9C78F> toont wat er staat en wat nog ontbreekt."
   language:
     name: "Taal"
     short: "Engels of Nederlands? /taal wisselt de teksten van de server."
