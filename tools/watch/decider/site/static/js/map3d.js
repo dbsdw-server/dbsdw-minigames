@@ -12,7 +12,7 @@ const SKY = 0x9db8cf;
 const MAIN = "world";
 const RELOAD_AT = 56;           // blocks the camera may drift from the loaded centre before the world is fetched again
 const NEAR = 224;               // side of the box of real blocks around the camera
-const FINE_TO = 300;            // real blocks are drawn in full detail out to this distance (the replay uses 140)
+const FINE_TO = Infinity;       // real blocks always in full detail: the coarse stand-in had another water colour and showed as light patches
 const RING = { place: 0x7ee0a0, break: 0xff8f7a, burn: 0xffb347, explode: 0xff6b5a, fade: 0x9ad46b, form: 0x7fb6ea, other: 0xcfd8d2 };
 
 const hue = (s) => { let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x % 360; };
