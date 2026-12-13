@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 /** Both message files match, and every key the code uses exists (a missing key shows as a raw key in game). */
 class MessagesTest {
     private static final Pattern KEY = Pattern.compile(
-            "\"((?:claim|raid|combat|team|offer|offers|status|unclaim|escape|map|request|command|dialog|tutorial)\\.[a-z0-9.-]+)\"");
+            "\"((?:claim|raid|combat|team|offer|offers|status|unclaim|escape|map|request|command|dialog|tutorial|menu)\\.[a-z0-9.-]+)\"");
     /** Config paths that look like message keys. */
     private static final Set<String> NOT_MESSAGES = Set.of("combat.seconds", "combat.blocked-commands", "raid.fresh-minutes");
 
