@@ -7,6 +7,7 @@ Settings (environment):
     DISCORD_STAFF_ROLE_ID   optional: only members with this role may press buttons
     DISCORD_PING            optional: mentions put on every new case, e.g. "<@123> <@456>"
     WATCH_SITE_URL          optional: staff.dbsdw.com; posts get a "3D replay" link button to the case page
+    PUNISHMENTS_CHANNEL_ID  optional: #punishments; every ban the server confirmed is posted there
     PULSE_CHANNEL_ID        optional: the staff channel #pulse for the weekly player report (pulse_report.py)
 The staff list (data/staff.json: {"<discord user id>": "<minecraft name>"}) decides who may act and in whose
 name a ban runs; a press by anyone else does nothing and is logged.
@@ -14,6 +15,7 @@ name a ban runs; a press by anyone else does nothing and is logged.
 from __future__ import annotations
 
 import asyncio
+import datetime
 import os
 import sys
 import threading
@@ -25,6 +27,7 @@ import discord
 import review as reviews
 
 COLOR_OPEN, COLOR_APPROVED, COLOR_DENIED = 0xE67E22, 0xC0392B, 0x27AE60
+PUNISH_COLOR = 1991605  # the colour of the posts already in #punishments
 
 
 def make_embed(case: dict) -> discord.Embed:
@@ -73,12 +76,29 @@ class ReviewBot(discord.Client):
                 self.review.remind_holds()
                 for notice in self.store.pop_notices():
                     await channel.send(notice["text"], allowed_mentions=discord.AllowedMentions.none())
+                await self.post_punishments()
                 await self.post_new(channel)
                 await self.refresh(channel)
                 await self.post_pulse()
             except Exception as e:
                 print(f"bot: poll error {e!r}", file=sys.stderr)
             await asyncio.sleep(15)
+
+    async def post_punishments(self):
+        """Confirmed bans go to #punishments (PUNISHMENTS_CHANNEL_ID), shaped like the posts already there."""
+        target = os.environ.get("PUNISHMENTS_CHANNEL_ID")
+        if not target:
+            return
+        items = self.store.pop_punishments()
+        if not items:
+            return
+        channel = self.get_channel(int(target)) or await self.fetch_channel(int(target))
+        guild = getattr(channel, "guild", None)
+        for item in items:
+            e = discord.Embed(description=item["text"], color=PUNISH_COLOR,
+                              timestamp=datetime.datetime.fromtimestamp(item["time"] / 1000, datetime.timezone.utc))
+            e.set_footer(text=guild.name if guild else "DBSDW", icon_url=guild.icon.url if guild and guild.icon else None)
+            await channel.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
 
     async def post_new(self, channel):
         for case_id in self.store.case_ids("rendered"):

@@ -121,6 +121,13 @@ class Store:
     def pop_notices(self) -> list:
         return self.pop_commands("_notices")
 
+    def push_punishment(self, text: str) -> None:
+        """A confirmed ban for the #punishments channel (same look as the other posts there)."""
+        self.push_command("_punishments", {"text": text, "time": int(time.time() * 1000)})
+
+    def pop_punishments(self) -> list:
+        return self.pop_commands("_punishments")
+
     def pop_commands(self, server: str) -> list:
         path = self.root / f"commands-{server}.json"
         with self._lock:

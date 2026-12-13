@@ -325,7 +325,23 @@ class Review:
         case["ban"] = ban
         case["needs_update"] = True
         self.store.save_case(case_id, case)
+        if ok and not unban:  # the server confirmed the ban: tell #punishments, in the style of the other posts
+            self.store.push_punishment(self.punishment_text(case_id, case, ban))
         return case_id
+
+    def punishment_text(self, case_id: str, case: dict, ban: dict) -> str:
+        """The #punishments description of a confirmed ban: "<player> was banned by <staff> due to:\n- reason"."""
+        player = str((case.get("checkpoint") or {}).get("player", "?"))
+        staff = str(ban.get("by", "?"))
+        mention = next((f"<@{d}>" for d, name in self.staff.items() if name == staff), f"**{staff}**")
+        reason = self.ban_reason.format(case=case_id)
+        if ban.get("kind") == "change":
+            reason = f"Ban length changed to {ban.get('duration')}"
+        text = f"**{player}** was banned by {mention} due to:\n\u2022 {reason}"
+        seconds = duration_seconds(str(ban.get("duration", "")))
+        if seconds:
+            text += f"\n\nTheir punishment will expire <t:{int(time.time()) + seconds}:R>!"
+        return text
 
     def _require(self, discord_id: str, case_id: str, action: str) -> str:
         staff = self.staff_name(discord_id)
@@ -341,6 +357,14 @@ class Review:
                "staff": staff, "discord": str(discord_id), "answer": case.get("answer"), "summary": cp.get("summary")}
         self.store.append("labels.jsonl", row)
         self.store.append("review-log.jsonl", {"time": now(), "case": case_id, "staff": staff, "action": label})
+
+
+def duration_seconds(duration: str) -> int | None:
+    """Seconds in a LiteBans length like 30d; None for permanent."""
+    m = re.match(r"^(\d+)([smhdwMy])$", duration)
+    if not m:
+        return None
+    return int(m.group(1)) * {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800, "M": 2592000, "y": 31536000}[m.group(2)]
 
 
 def check_duration(duration: str) -> str:

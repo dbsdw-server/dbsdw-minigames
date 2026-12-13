@@ -152,6 +152,11 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(case["ban"]["state"], "done")
         self.assertTrue(case["needs_update"])
         self.assertIn("banned (30d)", review.embed_fields(case)["footer"])
+        # a confirmed ban is queued for #punishments, in the style of the posts there
+        post = self.store.pop_punishments()
+        self.assertEqual(len(post), 1)
+        self.assertIn("**Speedy** was banned by <@111> due to:\n\u2022 Cheating (staff review, case survival-abcd1234-7)", post[0]["text"])
+        self.assertIn("Their punishment will expire <t:", post[0]["text"])
 
     def test_strangers_cannot_act(self):
         self.decider.escalate(case_body())
