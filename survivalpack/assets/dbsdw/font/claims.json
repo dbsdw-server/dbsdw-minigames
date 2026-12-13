@@ -1,0 +1,100 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/claims/protect.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue600",
+        "\ue601",
+        "\ue602",
+        "\ue603",
+        "\ue604",
+        "\ue605",
+        "\ue606",
+        "\ue607"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/claims/howto.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue610",
+        "\ue611",
+        "\ue612",
+        "\ue613",
+        "\ue614",
+        "\ue615",
+        "\ue616",
+        "\ue617"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/claims/deal.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue620",
+        "\ue621",
+        "\ue622",
+        "\ue623",
+        "\ue624",
+        "\ue625",
+        "\ue626",
+        "\ue627"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/claims/combat.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue630",
+        "\ue631",
+        "\ue632",
+        "\ue633",
+        "\ue634",
+        "\ue635",
+        "\ue636",
+        "\ue637"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/claims/trap.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue640",
+        "\ue641",
+        "\ue642",
+        "\ue643",
+        "\ue644",
+        "\ue645",
+        "\ue646",
+        "\ue647"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/claims/costs.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue650",
+        "\ue651",
+        "\ue652",
+        "\ue653",
+        "\ue654",
+        "\ue655",
+        "\ue656",
+        "\ue657"
+      ]
+    }
+  ]
+}

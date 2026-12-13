@@ -1,12 +1,15 @@
-"""DbsdwClaims in the decider: detections, staff decisions, offers and the plugin's state.
+"""DbsdwClaims in the decider: detections, the plugin's state and its log.
+
+Players claim chunks themselves in the /claim menu; no staff check (owner 2026-12-13). The detector only looks at
+claimed teams and sends what it finds to the plugin as a silent suggestion, shown green on the team's /claim map:
 
 data/claims/detections/<id>.json   one detection (detector.candidates) with its status:
-    pending -> confirmed (offer sent to the plugin) -> claimed | declined | expired | failed
-    pending -> denied
+    suggested (sent to the plugin) -> claimed
+    pending / confirmed / denied ...  from the staff-review days; retire_pending() closes the open ones as retired
 data/claims/state.json             the plugin's last state push (owners, teams, WorldGuard regions, prices)
-data/claims/log.jsonl              staff and plugin events (confirm, deny, offer results, /claimadmin)
+data/claims/log.jsonl              plugin events (claims, offer results, /claimadmin)
 
-Confirming queues {"type": "claims.offer", ...} on the "survival-claims" command queue the plugin polls.
+A suggestion queues {"type": "claims.suggest", ...} on the "survival-claims" command queue the plugin polls.
 """
 from __future__ import annotations
 
@@ -24,6 +27,7 @@ SAFE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 CHUNK_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}:-?\d{1,7}:-?\d{1,7}$")
 OWNER_RE = re.compile(r"^(team|player):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 RESULTS = {"claimed", "declined", "expired", "failed"}
+SUGGEST_STATUSES = ("suggested",)
 DETECT_EVERY_S = 600
 
 
@@ -168,6 +172,28 @@ class ClaimsStore:
             self._save(det)
         return det
 
+    def suggest(self, det: dict) -> dict:
+        """Store a detection of a claimed team and send it to the plugin; the team sees it in /claim, nobody is told."""
+        det = dict(det, status="suggested")
+        det = self.add(det)
+        self.push_command(QUEUE, {"type": "claims.suggest", "id": det["id"], "owner": det["owner"],
+                                  "chunks": det["chunks"], "expansion": det.get("kind") == "expansion",
+                                  "time": self.now()})
+        return det
+
+    def retire_pending(self) -> int:
+        """Close the detections still waiting for staff (staff review is gone); returns how many."""
+        n = 0
+        with self._lock:
+            for d in self.detections("pending"):
+                d.update(status="retired", decidedAt=self.now())
+                self._save(d)
+                n += 1
+        if n:
+            self.log({"event": "retired", "count": n})
+            self._emit("result", {})
+        return n
+
     def decide(self, det_id: str, staff: str, action: str, unticked=()) -> dict:
         """Staff confirm or deny a pending detection. Confirm offers its chunks minus unticked ones and minus chunks
         another owner claimed in the meantime."""
@@ -225,7 +251,7 @@ class ClaimsStore:
         (denied = not offered, still somebody's base)."""
         out = set(self.claimed_chunks())
         for d in self.detections():
-            if d.get("status") in ("pending", "confirmed", "denied", "declined"):
+            if d.get("status") in ("pending", "confirmed", "denied", "declined", "suggested"):
                 out.update(d.get("chunks") or [])
         return out
 
@@ -289,15 +315,9 @@ class ClaimsLoop:
             around.add((w, cx, cz))
             around.update(detector.neighbours8(w, cx, cz))
         found = detector.candidates(self.placements, self.store.state(), None if self.first else around,
-                                    self.store.detections())
+                                    self.store.detections(), now_ms=self.store.now())
         self.first = False
-        added = []
-        for det in found:
-            if self.decide is not None:
-                while self.busy():
-                    time.sleep(30)
-                det["ai"] = detector.ai_line(self.decide, det)
-            added.append(self.store.add(det))
+        added = [self.store.suggest(det) for det in found]
         if added or changed:
             self.store.push_command(QUEUE, {"type": "claims.refresh", "time": self.store.now()})
         self.last_run = self.store.now()

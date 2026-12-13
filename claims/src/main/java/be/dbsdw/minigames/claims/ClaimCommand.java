@@ -1,6 +1,5 @@
 package be.dbsdw.minigames.claims;
 
-import be.dbsdw.minigames.claims.ClaimBook.Offer;
 import be.dbsdw.minigames.claims.ClaimBook.Result;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -103,10 +102,12 @@ final class ClaimCommand implements BasicCommand, Listener {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "" -> {
-                if (menu != null) {
-                    menu.open(p);
+                // the first /claim explains claims (with pictures) before the menu opens
+                if (c.book.markIntro(p.getUniqueId())) {
+                    c.plugin.changed();
+                    offers.intro(p, 1, this::openMenu);
                 } else {
-                    status(p);
+                    openMenu(p);
                 }
             }
             case "status", "info" -> status(p);
@@ -117,26 +118,46 @@ final class ClaimCommand implements BasicCommand, Listener {
                     status(p);
                 }
             }
-            case "offers" -> offersList(p);
-            case "offer" -> {
-                if (args.length > 1) {
-                    offers.open(p, args[1]);
-                }
-            }
+            case "here" -> claimHere(p);
+            case "base", "offers" -> claimBase(p);
             case "request" -> request(p);
             case "escape" -> escape(p);
             case "map", "border", "borders" -> show(p);
-            case "rules", "tutorial", "help" -> offers.tutorial(p, 1, null);
+            case "rules", "tutorial", "help" -> offers.intro(p, 1, pl -> { });
             case "unclaim" -> unclaim(p, args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "");
             default -> p.sendMessage(c.messages.get(p, "command.usage"));
         }
+    }
+
+    private void openMenu(Player p) {
+        if (menu != null) {
+            menu.open(p);
+        } else {
+            status(p);
+        }
+    }
+
+    /** Claim the chunk the player stands in. */
+    void claimHere(Player p) {
+        Location l = p.getLocation();
+        offers.claim(p, List.of(ChunkKey.ofBlock(l.getWorld().getName(), l.getBlockX(), l.getBlockZ())));
+    }
+
+    /** Claim every chunk of the base the server found for a claimed team. */
+    void claimBase(Player p) {
+        List<ChunkKey> found = c.book.suggested(c.ownerOf(p), System.currentTimeMillis());
+        if (found.isEmpty()) {
+            p.sendMessage(c.messages.get(p, "claim.no-base"));
+            return;
+        }
+        offers.claim(p, found);
     }
 
     @Override
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         if (args.length <= 1) {
             String a = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-            return List.of("status", "chunks", "offers", "request", "escape", "map", "rules", "unclaim").stream().filter(s -> s.startsWith(a)).toList();
+            return List.of("here", "base", "status", "chunks", "request", "escape", "map", "rules", "unclaim").stream().filter(s -> s.startsWith(a)).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("unclaim")) {
             return List.of("confirm", "cancel");
@@ -186,19 +207,6 @@ final class ClaimCommand implements BasicCommand, Listener {
         p.sendMessage(c.messages.get(p, "status.help"));
     }
 
-    void offersList(Player p) {
-        List<Offer> list = c.book.offers(c.ownerOf(p), System.currentTimeMillis());
-        if (list.isEmpty()) {
-            p.sendMessage(c.messages.get(p, "offers.none"));
-            return;
-        }
-        for (Offer o : list) {
-            p.sendMessage(c.messages.get(p, o.expansion() ? "offers.line-expansion" : "offers.line-base",
-                    Placeholder.unparsed("chunks", Integer.toString(o.chunks().size())))
-                    .clickEvent(ClickEvent.runCommand("/claim offer " + o.id())));
-        }
-    }
-
     void request(Player p) {
         long now = System.currentTimeMillis();
         Long last = requestUsed.get(p.getUniqueId());
@@ -208,6 +216,11 @@ final class ClaimCommand implements BasicCommand, Listener {
         }
         if (!c.claimWorld(p.getWorld().getName())) {
             p.sendMessage(c.messages.get(p, "request.world"));
+            return;
+        }
+        if (!c.book.status(c.ownerOf(p)).bound()) {
+            // the server only looks for the bases of claimed teams
+            p.sendMessage(c.messages.get(p, "request.unclaimed"));
             return;
         }
         requestUsed.put(p.getUniqueId(), now);

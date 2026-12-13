@@ -25,7 +25,7 @@ class ClaimMenuIconsTest {
             }
         }
         // map tiles are built from parts: every kind with every edge mask
-        for (String kind : List.of("own", "other", "region")) {
+        for (String kind : List.of("own", "other", "region", "suggest")) {
             for (int mask = 0; mask < 16; mask++) {
                 used.add("claim_tile_" + kind + "_" + mask);
                 used.add("claim_you_" + kind + "_" + mask);

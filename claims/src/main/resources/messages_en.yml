@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 3
+version: 4
 
 claim:
   denied: "<#E5544B>⛨ This is <white><owner></white>'s claimed base."
@@ -15,6 +15,26 @@ claim:
     not-claimed: "<#E5544B>Your team has no claim."
     unclaiming: "<#E5544B>Your claim is ending. Cancel that first with <white>/claim unclaim cancel</white>."
     last-chunk: "<#E5544B>That is your last chunk: end the claim instead."
+  leader-only: "<#E5544B>Only the team owner can claim. Ask <white><leader></white>."
+  combat: "<#E5544B>Not during a fight."
+  checking: "<gray>⏳ Checking the chunk…"
+  no-base: "<gray>The server has not found more of your base. Click free chunks on the <white>/claim</white> map."
+  done-first: "<#D9C78F>⛨ <white><player></white> claimed your base: <white><chunks></white> chunk(s) for <white><price></white>.</#D9C78F> <gray>No raiding and no first hits from now on."
+  done: "<#D9C78F>⛨ <white><player></white> claimed <white><chunks></white> more chunk(s) for <white><price></white>."
+  skipped: "<gray><count> chunk(s) left out: <why>"
+  why:
+    world: "<#E5544B>Claims are not possible in this world."
+    own: "<gray>That chunk is already yours."
+    taken: "<#E5544B>Someone else claimed that chunk."
+    region: "<#E5544B>Too close to spawn or another server area."
+    player: "<#E5544B>Someone outside your team is standing there."
+    foreign: "<#E5544B>Someone outside your team built there."
+    unchecked: "<#E5544B>The claim check is not available right now. Try again in a minute."
+  first:
+    title: "Become a claimed team?"
+    text: "You claim <chunks> chunk(s) for <price>.\n\nFrom now on your team <#E5544B>cannot raid</#E5544B> other bases or hit players first. You can end the claim after 7 days."
+    yes: "Claim"
+    yes-chat: "<#7FB6EA><u>[Claim]</u>"
 
 raid:
   checking: "<gray>⏳ Checking who built this… try again in a second."
@@ -36,40 +56,17 @@ team:
   accepted: "<#D9C78F>Accepted.</#D9C78F> <gray>Join <white><team></white> again within 2 minutes."
 
 offer:
-  new-base: "<#D9C78F>⛨ Staff found your base (<white><chunks></white> chunks). You can claim it now.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
-  new-expansion: "<#D9C78F>⛨ Your base grew (<white><chunks></white> new chunks). You can claim the new part.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
-  ask-leader: "<#D9C78F>⛨ Your team's base can be claimed.</#D9C78F> <gray>Ask <white><leader></white> to open <white>/claim offers</white>."
-  waiting: "<#D9C78F>⛨ <white><count></white> claim offer(s) waiting.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
-  title-base: "Claim your base?"
-  title-expansion: "Claim the new part of your base?"
-  text: "Staff checked your base: <chunks> chunks (<where>). Price: <price>.\n\nA claim protects your base, but your team can no longer raid other bases or hit players first."
   rule-protect: "<white>Nobody can break, open or burn anything in your claim."
   rule-no-raid: "<white>Your team cannot raid other bases or hit first."
   rule-combat: "<white>In a fight, your enemy's team can break into your base."
-  skipped: "<gray><skipped> chunk(s) left out: already claimed, protected, or someone else is standing there."
-  claim: "Claim"
-  claim-chat: "<#7FB6EA><u>[Claim]</u>"
-  "no": "No"
-  no-chat: "<#E5544B><u>[No]</u>"
   rules: "How does it work?"
   rules-chat: "<gray><u>[How does it work?]</u>"
   free: "free"
-  declined: "<gray>Not claimed. You can change your mind with <white>/claim offers</white> for 7 days."
-  gone: "<#E5544B>That offer no longer exists."
-  stale: "<#E5544B>That offer has changed. Open <white>/claim offers</white> again."
-  nothing-left: "<#E5544B>Nothing left to claim: those chunks are taken or someone else is standing in them."
   cant-afford: "<#E5544B>You need <white><price></white> to claim the next chunk."
   pick-title: "Choose your chunks"
   pick-text: "You can afford <count> chunk(s) with <balance>. Pick the ones to claim."
   chunk-option: "<world> around <x>, <z>"
   payment-failed: "<#E5544B>The payment failed. Nothing was claimed."
-  claimed-first: "<#D9C78F>⛨ <white><player></white> claimed your base: <white><chunks></white> chunks for <white><price></white>.</#D9C78F> <gray>No raiding and no first hits from now on. <white>/claim</white>"
-  claimed: "<#D9C78F>⛨ <white><player></white> claimed <white><chunks></white> more chunks for <white><price></white>."
-
-offers:
-  none: "<gray>No claim offers. Staff check new bases by themselves, or ask with <white>/claim request</white>."
-  line-base: "<#7FB6EA><u>⛨ Your base: <chunks> chunks</u> <gray>(click)"
-  line-expansion: "<#7FB6EA><u>⛨ New part of your base: <chunks> chunks</u> <gray>(click)"
 
 status:
   head: "<#D9C78F>⛨ Claim of <white><owner></white>"
@@ -82,7 +79,7 @@ status:
   raid-cooldown: "<gray>You raided recently: you can claim in <white><time></white>."
   reclaim-cooldown: "<gray>Your claim ended recently: you can claim in <white><time></white>."
   in-combat: "<#E5544B>⚔ You are in a fight."
-  help: "<gray>/claim opens the menu · status · chunks · offers · request · escape · map · rules · unclaim"
+  help: "<gray>/claim opens the menu · here · base · status · chunks · escape · map · rules · unclaim"
 
 unclaim:
   leader-only: "<#E5544B>Only the team owner can do that."
@@ -110,12 +107,13 @@ map:
 request:
   cooldown: "<#E5544B>You can ask again in <white><time></white>."
   world: "<#E5544B>Claims are not possible in this world."
-  sent: "<#D9C78F>Sent.</#D9C78F> <gray>Staff will check your base; you get a message when it is ready."
+  unclaimed: "<gray>Claim a chunk first: the server only looks for the bases of claimed teams. Open <white>/claim</white> and click a free chunk twice."
+  sent: "<#D9C78F>Looking for your base…</#D9C78F> <gray>Open <white>/claim</white> again in a minute: the chunks show up green on the map."
   offline: "<#E5544B>That did not work right now; try again later."
 
 command:
   players-only: "<red>Only players can use this."
-  usage: "<gray>/claim [status|chunks|offers|request|escape|map|rules|unclaim]"
+  usage: "<gray>/claim [here|base|status|chunks|request|escape|map|rules|unclaim]"
 
 dialog:
   confirm: "Confirm"
@@ -124,30 +122,33 @@ dialog:
   cancel-chat: "<gray><u>[Cancel]</u>"
 
 tutorial:
-  page: "<gray>Page <page> of <pages>"
+  page: "<gray> · <page>/<pages>"
   next: "Next"
   next-chat: "<#7FB6EA><u>[Next]</u>"
   back: "Back"
   back-chat: "<gray><u>[Back]</u>"
-  claim: "Claim my base"
-  claim-chat: "<#7FB6EA><u>[Claim my base]</u>"
-  close: "Close"
-  close-chat: "<gray><u>[Close]</u>"
+  skip: "Skip"
+  skip-chat: "<gray><u>[Skip]</u>"
+  done: "Got it"
+  done-chat: "<#7FB6EA><u>[Got it]</u>"
   "1":
-    title: "Claims: your base is safe"
-    text: "A claim protects the chunks of your base in the Overworld, the Nether and the End.\n\nNobody outside your team can break, place, open chests, use doors, light fires or blow things up there.\n\nThe claim belongs to your whole team."
+    title: "Claims: a safe base"
+    text: "A claim protects the chunks of your base in the Overworld, the Nether and the End.\n\nNobody outside your team can break, place, open chests, use doors, light fires or blow things up there. The claim belongs to your whole team."
   "2":
-    title: "The price: no raiding"
-    text: "Claimed teams play fair:\n\n- you cannot break into other bases\n- you cannot hit players first\n- no TNT, lava or fire near other bases\n\nYou can always fight back when someone attacks you. The King is fair game for everyone."
+    title: "How to claim"
+    text: "Type <#D9C78F>/claim</#D9C78F>. The middle of the menu is a map of the chunks around you.\n\n<#D9C78F>Click a free chunk twice</#D9C78F> and it is yours, right away. Or use <#D9C78F>Claim this chunk</#D9C78F> for the chunk you stand in.\n\nNo waiting for staff. Only the team owner can claim."
   "3":
-    title: "Fights open your base"
-    text: "When you and another player have both hit each other, you are in a fight.\n\nDuring a fight, that player and their team can break into your base.\n\nThe fight ends 30 seconds after the last hit, or when someone dies. Logging out during a fight kills you."
+    title: "The deal: no raiding"
+    text: "Claimed teams play fair:\n\n- you cannot break into other bases\n- you cannot hit players first\n- no TNT, lava or fire near other bases\n\nYou can always fight back. The King is fair game for everyone."
   "4":
-    title: "Nobody gets trapped"
-    text: "Blocks placed less than 15 minutes ago can always be broken, also in a claim, so nobody can be walled in.\n\nStuck anyway? Use /claim escape: stand still for 5 seconds and you are moved to a safe spot outside the claim."
+    title: "Fights open your base"
+    text: "When you and another player have both hit each other, you are in a fight.\n\nDuring a fight, that player and their team can break into your base. It ends 30 seconds after the last hit, or when someone dies. Logging out during a fight kills you."
   "5":
+    title: "Nobody gets trapped"
+    text: "You cannot claim a chunk where someone else stands or built.\n\nBlocks placed less than 15 minutes ago can always be broken. Stuck anyway? <#D9C78F>/claim escape</#D9C78F>: stand still for 5 seconds and you are moved out."
+  "6":
     title: "Chunks and costs"
-    text: "The first <free> chunks are free. The next one costs <start>, and every chunk after that costs <factor> times more.\n\nYou can end a claim 7 days after claiming. Protection stops 24 hours later, and you cannot claim again for 7 days. Players who raid must wait 24 hours before they can claim."
+    text: "The first <free> chunks are free. The next one costs <start>, and every chunk after that <factor> times more.\n\nOnce you are claimed, the server finds the rest of your base by itself: it shows up <#7EE0A0>green</#7EE0A0> on the map, one click to claim.\n\nYou can end a claim 7 days after claiming."
 
 menu:
   title: "⛨ Claim of <owner>"
@@ -162,14 +163,14 @@ menu:
     unclaiming: "<#E5544B>⛨ Ending in <ends>"
     unclaiming-lore: "<gray>Protection stops in <white><ends></white>.\n<gray>The owner can still keep it."
     unclaimed: "<gray>⛨ Not claimed"
-    unclaimed-lore: "<gray>You may raid unclaimed bases,\n<gray>and they may raid yours.\n<gray>Build a base and ask for a check."
+    unclaimed-lore: "<gray>You may raid unclaimed bases,\n<gray>and they may raid yours.\n<#D9C78F>Click a free chunk twice to claim it."
     chunks: "<#D9C78F>Chunks: <white><chunks>"
     chunks-lore: "<gray><where>"
     price: "<#D9C78F>Next chunk: <white><next>"
     price-lore: "<gray>The first 2 chunks are free,\n<gray>every next one costs more."
     team: "<#D9C78F>Team: <white><owner>"
-    team-leader: "<gray>You are the owner: you decide\n<gray>about offers and unclaiming."
-    team-member: "<gray>Your team owner decides\n<gray>about offers and unclaiming."
+    team-leader: "<gray>You are the owner: you decide\n<gray>about claiming and unclaiming."
+    team-member: "<gray>Your team owner decides\n<gray>about claiming and unclaiming."
     team-solo: "<gray>You have no team: the claim is yours alone."
     combat: "<#E5544B>⚔ In a fight"
     combat-lore: "<gray>Teleports and escape are blocked\n<gray>until the fight is over."
@@ -182,9 +183,14 @@ menu:
     peace-unclaimed: "<gray>Everything is allowed: raiding and fighting."
   map:
     you: "<white>You are here"
-    you-own: "<gray>Chunk at <white><x>, <z></white>\n<#7FB6EA>Your claim"
-    you-other: "<gray>Chunk at <white><x>, <z></white>\n<#E5544B>Claim of <owner>"
-    you-free: "<gray>Chunk at <white><x>, <z></white>\n<gray>Not claimed"
+    free: "<gray>Free chunk"
+    free-lore: "<gray>Chunk at <white><x>, <z>\n<gray>Your team owner can claim it."
+    free-leader: "<gray>Chunk at <white><x>, <z>\n<#D9C78F>Click twice to claim: <white><price>"
+    pick: "<#FFD65A>Click again to claim"
+    pick-lore: "<gray>Chunk at <white><x>, <z>\n<gray>Price: <white><price>"
+    suggest: "<#7EE0A0>Part of your base"
+    suggest-lore: "<gray>Chunk at <white><x>, <z>\n<gray>Found by the server, not claimed yet."
+    suggest-leader: "<gray>Chunk at <white><x>, <z>\n<gray>Found by the server, not claimed yet.\n<#D9C78F>Click twice to claim: <white><price>"
     you-noworld: "<gray>Claims are not possible in this world."
     own: "<#7FB6EA>Your claim"
     own-lore: "<gray>Chunk at <white><x>, <z>"
@@ -196,12 +202,19 @@ menu:
   action:
     borders: "<#D9C78F>Show borders"
     borders-lore: "<gray>Particles on the claim borders\n<gray>around you for 30 seconds."
-    request: "<#D9C78F>Ask for a check"
-    request-lore: "<gray>Staff look at the base you stand in.\n<gray>You get a message when it is ready."
-    offers: "<#7FB6EA>Offers: <count>"
-    offers-lore: "<gray>A base or new part is ready to claim.\n<gray>Click to look at it."
-    offers-none: "<gray>No offers"
-    offers-none-lore: "<gray>When staff confirm your base,\n<gray>the offer shows up here."
+    here: "<#7EE0A0>Claim this chunk"
+    here-lore: "<gray>The chunk you stand in.\n<gray>Price: <white><price>\n<dark_gray>Click twice."
+    here-sure: "<#FFD65A>Click again to claim"
+    here-sure-lore: "<gray>Price: <white><price>"
+    here-no: "<gray>Claim this chunk"
+    base: "<#7EE0A0>Your base: <chunks> chunk(s)"
+    base-lore: "<gray>The server found more of your base\n<gray>(green on the map): <where>.\n<gray>Price: <white><price>\n<dark_gray>Click twice to claim it all."
+    base-sure: "<#FFD65A>Click again to claim <chunks> chunk(s)"
+    base-sure-lore: "<gray>Price: <white><price>"
+    request: "<#D9C78F>Find my base"
+    request-lore: "<gray>The server looks for your blocks\n<gray>around you; found chunks turn green."
+    howto: "<#D9C78F>How to claim"
+    howto-lore: "<gray>Click a free chunk on the map twice,\n<gray>or use Claim this chunk.\n<gray>The first <free> chunks are free."
     chunks: "<#D9C78F>Your chunks"
     chunks-lore: "<gray>Every chunk of your claim,\n<gray>in every world."
     chunks-none: "<gray>You have no claimed chunks yet."
@@ -226,7 +239,7 @@ menu:
     where-far: "<#D9C78F>⛨ Chunk at <white><x>, <z></white> <gray>in the <world>."
   release:
     sure: "<#E5544B>Click again to give it up"
-    sure-lore: "<gray>The chunk is no longer protected.\n<gray>Claiming it again needs a new check."
+    sure-lore: "<gray>The chunk is no longer protected.\n<gray>You can claim it again from the map."
     done: "<#E5544B>⛨ <white><player></white> gave up the chunk at <white><x>, <z></white>."
     last: "<#E5544B>That is your last chunk: end the claim instead."
     gone: "<gray>That chunk is not yours anymore."

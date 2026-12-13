@@ -67,8 +67,11 @@ class MessagesTest {
             used.add("tutorial." + page + ".title");
             used.add("tutorial." + page + ".text");
         }
-        for (String button : List.of("offer.claim", "offer.no", "offer.rules", "tutorial.back", "tutorial.next",
-                "tutorial.claim", "tutorial.close", "dialog.confirm", "dialog.cancel")) {
+        for (String reason : OfferService.REASONS) {
+            used.add("claim.why." + reason);
+        }
+        for (String button : List.of("offer.rules", "claim.first.yes", "tutorial.back", "tutorial.next",
+                "tutorial.skip", "tutorial.done", "dialog.confirm", "dialog.cancel")) {
             used.add(button + "-chat");
         }
         List<String> missing = new ArrayList<>();

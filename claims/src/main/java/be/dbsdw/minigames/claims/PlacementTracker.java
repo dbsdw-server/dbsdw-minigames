@@ -108,6 +108,13 @@ public final class PlacementTracker implements Listener {
         return p == null || now - p.placedAt() >= freshMillis ? null : p;
     }
 
+    /** Every fresh placement (last 15 minutes) in a chunk, by packed position. On the chunk's region thread. */
+    public Map<Long, Placed> freshIn(org.bukkit.Chunk chunk, long now) {
+        Map<Long, Placed> m = decode(chunk.getPersistentDataContainer().get(freshKey, PersistentDataType.BYTE_ARRAY));
+        prune(m, freshMillis, now);
+        return m;
+    }
+
     /** The recorded placer of a block entity (container, bed, ...), or null. */
     public Placed tilePlacer(Block block) {
         BlockState state = block.getState(false);

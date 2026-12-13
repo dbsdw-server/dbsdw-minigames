@@ -220,4 +220,30 @@ class ClaimBookTest {
         book.setTutorialSeen(team);
         assertEquals(true, ClaimBook.fromJson(book.toJson()).tutorialSeen(team));
     }
+    @Test
+    void suggestionsAreFreeChunksAndSettleWhenClaimed() {
+        ChunkKey c3 = new ChunkKey("world_nether", 0, 0);
+        book.addOffer("d1", team, List.of(c1, c2), false, 0);
+        book.addOffer("d2", team, List.of(c2, c3), true, 0);
+        book.addOffer("x", other, List.of(new ChunkKey("world", 5, 5)), false, 0);
+        assertEquals(List.of(c1, c2, c3), book.suggested(team, 1));
+        assertTrue(book.isSuggested(team, c3, 1));
+        assertEquals(false, book.isSuggested(other, c1, 1));
+        assertEquals(Result.OK, book.claim(team, List.of(c1, c2), 1));
+        assertEquals(List.of(c3), book.suggested(team, 1));
+        assertEquals(List.of("d1"), book.settleOffers(team));
+        assertEquals(1, book.offers(team, 1).size());
+        // an expired suggestion is gone
+        assertEquals(List.of(), book.suggested(team, ClaimBook.OFFER_LIFETIME + 1));
+    }
+
+    @Test
+    void introIsSeenOncePerPlayerAndSurvivesSaving() {
+        assertEquals(false, book.introSeen(alice));
+        assertTrue(book.markIntro(alice));
+        assertEquals(false, book.markIntro(alice));
+        ClaimBook copy = ClaimBook.fromJson(book.toJson());
+        assertTrue(copy.introSeen(alice));
+        assertEquals(false, copy.introSeen(bob));
+    }
 }

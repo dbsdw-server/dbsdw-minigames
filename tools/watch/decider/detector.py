@@ -3,11 +3,13 @@
 A chunk is part of a base of an owner (a BetterTeams team, or a player without a team) when that owner has at least
 12 surviving placed blocks in it, or a marker (chest, bed, furnace, door...) plus 6 blocks; two neighbouring chunks
 with 6+ blocks each together also count (a base on a chunk border). Neighbouring base chunks (8-neighbours) form one
-detection; chunks next to it with 3+ blocks of the owner come along. Deliberately low: the owner rather has a 10x10
-hut proposed than a whole build left unprotected; staff filter.
+detection; chunks next to it with 3+ blocks of the owner come along.
 
-Chunks are refused (staff see why) when another team has 3+ blocks there (no trapping someone and claiming the
-spot), when a WorldGuard region is within a chunk, or when another team claimed it.
+Only the bases of claimed teams are looked for (owner 2026-12-13): detection helps a claimed team find the chunks of
+its base it has not claimed yet, shown in its /claim menu. Players who may raid are never detected.
+
+Chunks are left out (the detection records why) when another team has 3+ blocks there (no trapping someone and
+claiming the spot), when a WorldGuard region is within a chunk, or when another team claimed it.
 """
 from __future__ import annotations
 
@@ -23,7 +25,9 @@ FRINGE_BLOCKS = 3
 FOREIGN_BLOCKS = 3
 DENIED_GROWTH = 50
 REGION_MARGIN_CHUNKS = 1
-OPEN_STATUSES = ("pending", "confirmed")
+OPEN_STATUSES = ("pending", "confirmed", "suggested")
+# A suggestion the team did not claim stops blocking a new one for the same chunks after this (the plugin drops it too).
+SUGGEST_LIFETIME_MS = 7 * 24 * 3600 * 1000
 CLAIMED_STATUSES = ("CLAIMED", "UNCLAIMING")
 
 
@@ -106,9 +110,9 @@ def _count(entries: dict, owners: Owners) -> _Chunk:
     return c
 
 
-def candidates(placements, state: dict, changed=None, detections=(), now_ms=None) -> list:
+def candidates(placements, state: dict, changed=None, detections=(), now_ms=None, claimed_only=True) -> list:
     """New detections. changed = chunks (world, cx, cz) to look around (None = every chunk in the index);
-    detections = the stored ones (for dedupe)."""
+    detections = the stored ones (for dedupe); claimed_only = only owners that are CLAIMED."""
     now_ms = now_ms or int(time.time() * 1000)
     owners = Owners(state)
     cache = {}
@@ -133,6 +137,8 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
     for key in start:
         for k in [key, *neighbours8(*key)]:
             for o in chunk(k).blocks:
+                if claimed_only and owners.status.get(o) != "CLAIMED":
+                    continue
                 if qualifies(k, o):
                     seeds.add((k, o))
 
@@ -141,6 +147,8 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
     denied = {}  # (owner, chunk key) -> block count when denied/declined
     for d in detections:
         st = d.get("status")
+        if st == "suggested" and now_ms - d.get("created", 0) >= SUGGEST_LIFETIME_MS:
+            continue
         for k in d.get("chunks") or []:
             if st in OPEN_STATUSES:
                 open_chunks[(d["owner"], k)] = d["id"]

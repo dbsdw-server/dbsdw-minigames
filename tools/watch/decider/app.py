@@ -505,13 +505,16 @@ def start_pulse(store: Store, decider: Decider) -> None:
 
 
 def start_claims(store: Store, decider: Decider) -> None:
-    """DbsdwClaims: the CoreProtect index, the base detector and the claims store (detections, staff decisions)."""
+    """DbsdwClaims: the CoreProtect index, the base detector (claimed teams only) and the claims store."""
     import claims
     import coreprotect
     from review import mem_available_mb
     from scheduler import cpu_idle_percent
     decider.placements = coreprotect.Placements(store.root)
     decider.claims = claims.ClaimsStore(store.root, store.push_command)
+    retired = decider.claims.retire_pending()
+    if retired:
+        print(f"claims: closed {retired} detection(s) still waiting for staff (players claim themselves now)", file=sys.stderr)
     decider.claims_loop = claims.ClaimsLoop(
         decider.claims, decider.placements, coreprotect.connect, coreprotect.worlds_from_env(),
         decide=lambda state, questions, priority: decider.scheduler.decide(state, questions, priority),

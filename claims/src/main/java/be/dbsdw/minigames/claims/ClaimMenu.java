@@ -1,6 +1,5 @@
 package be.dbsdw.minigames.claims;
 
-import be.dbsdw.minigames.claims.ClaimBook.Offer;
 import be.dbsdw.minigames.claims.ClaimBook.Result;
 import be.dbsdw.minigames.survivalcore.Menu;
 import be.dbsdw.minigames.survivalcore.SurvivalUi;
@@ -85,32 +84,13 @@ final class ClaimMenu {
         drawMap(m, p, owner, leader);
 
         // actions
-        m.button(ClaimMenuLayout.ACTION_SLOTS[0], ic(p, "claim_borders", item(Material.ENDER_EYE, msg(p, "menu.action.borders"),
+        hereButton(m, p, owner, leader);
+        baseButton(m, p, owner, st, leader, now);
+        m.button(ClaimMenuLayout.ACTION_SLOTS[2], ic(p, "claim_borders", item(Material.ENDER_EYE, msg(p, "menu.action.borders"),
                 lines(p, "menu.action.borders-lore"))), e -> {
                     p.closeInventory();
                     command.show(p);
                 });
-        m.button(ClaimMenuLayout.ACTION_SLOTS[1], ic(p, "claim_request", item(Material.SPYGLASS, msg(p, "menu.action.request"),
-                lines(p, "menu.action.request-lore"))), e -> {
-                    p.closeInventory();
-                    command.request(p);
-                });
-        List<Offer> open = c.book.offers(owner, now);
-        if (open.isEmpty()) {
-            m.set(ClaimMenuLayout.ACTION_SLOTS[2], ic(p, "claim_offers_none", item(Material.PAPER, msg(p, "menu.action.offers-none"),
-                    lines(p, "menu.action.offers-none-lore"))));
-        } else {
-            m.button(ClaimMenuLayout.ACTION_SLOTS[2], ic(p, "claim_offers", glow(amount(item(Material.PAPER, msg(p, "menu.action.offers",
-                    Placeholder.unparsed("count", Integer.toString(open.size()))), lines(p, "menu.action.offers-lore")),
-                    open.size()))), e -> {
-                        p.closeInventory();
-                        if (open.size() == 1) {
-                            offers.open(p, open.get(0).id());
-                        } else {
-                            command.offersList(p);
-                        }
-                    });
-        }
         m.button(ClaimMenuLayout.ACTION_SLOTS[3], ic(p, "claim_list", item(Material.CHEST, msg(p, "menu.action.chunks"),
                 lines(p, mine.isEmpty() ? "menu.action.chunks-none" : "menu.action.chunks-lore"))), e -> {
                     if (!mine.isEmpty()) {
@@ -133,6 +113,92 @@ final class ClaimMenu {
         m.button(ClaimMenuLayout.CLOSE, ic(p, "claim_close", item(Material.OAK_DOOR, msg(p, "menu.close"), List.of())), e -> p.closeInventory());
         unclaimButton(m, p, owner, st, leader, now);
         m.open(p);
+    }
+
+    /** The price of the next {@code n} chunks for this owner, as players read it. */
+    private String priceText(Player p, OwnerId owner, int n) {
+        return offers.price(p, c.pricing.priceOf(c.book.chunks(owner).size(), n));
+    }
+
+    /** "Claim this chunk": the chunk the player stands in, two clicks; or why it can't be claimed. */
+    private void hereButton(Menu m, Player p, OwnerId owner, boolean leader) {
+        Location l = p.getLocation();
+        ChunkKey k = ChunkKey.ofBlock(l.getWorld().getName(), l.getBlockX(), l.getBlockZ());
+        String why = offers.refusal(owner, k);
+        int slot = ClaimMenuLayout.ACTION_SLOTS[0];
+        if (why != null) {
+            m.set(slot, ic(p, "claim_here", item(Material.GRASS_BLOCK, msg(p, "menu.action.here-no"),
+                    lines(p, "claim.why." + why))));
+            return;
+        }
+        TagResolver r = Placeholder.unparsed("price", priceText(p, owner, 1));
+        if (!leader) {
+            m.set(slot, ic(p, "claim_here", item(Material.GRASS_BLOCK, msg(p, "menu.action.here", r), lines(p, "menu.leader-only"))));
+            return;
+        }
+        String what = "claim:" + k.encode();
+        boolean armed = armed(p, what);
+        ItemStack it = ic(p, "claim_here", item(Material.GRASS_BLOCK, msg(p, armed ? "menu.action.here-sure" : "menu.action.here", r),
+                lines(p, armed ? "menu.action.here-sure-lore" : "menu.action.here-lore", r)));
+        m.button(slot, armed ? glow(it) : it, e -> pick(p, k));
+    }
+
+    /**
+     * Claimed teams: the base the server found ("your base: 4 chunks, claim all"), or "look for my base". Unclaimed
+     * players get the short how-to instead: the server never looks at the bases of players who may raid.
+     */
+    private void baseButton(Menu m, Player p, OwnerId owner, Status st, boolean leader, long now) {
+        int slot = ClaimMenuLayout.ACTION_SLOTS[1];
+        if (!st.bound()) {
+            m.set(slot, ic(p, "claim_rules", item(Material.PAPER, msg(p, "menu.action.howto"), lines(p, "menu.action.howto-lore",
+                    Placeholder.unparsed("free", Integer.toString(c.pricing.freeChunks()))))));
+            return;
+        }
+        List<ChunkKey> found = c.book.suggested(owner, now);
+        if (found.isEmpty()) {
+            m.button(slot, ic(p, "claim_request", item(Material.SPYGLASS, msg(p, "menu.action.request"),
+                    lines(p, "menu.action.request-lore"))), e -> {
+                        p.closeInventory();
+                        command.request(p);
+                    });
+            return;
+        }
+        TagResolver r = TagResolver.resolver(Placeholder.unparsed("chunks", Integer.toString(found.size())),
+                Placeholder.unparsed("where", where(Set.copyOf(found))),
+                Placeholder.unparsed("price", priceText(p, owner, found.size())));
+        if (!leader) {
+            m.set(slot, ic(p, "claim_base", amount(item(Material.FILLED_MAP, msg(p, "menu.action.base", r),
+                    lines(p, "menu.leader-only")), found.size())));
+            return;
+        }
+        boolean armed = armed(p, "base");
+        ItemStack it = ic(p, "claim_base", amount(item(Material.FILLED_MAP, msg(p, armed ? "menu.action.base-sure" : "menu.action.base", r),
+                lines(p, armed ? "menu.action.base-sure-lore" : "menu.action.base-lore", r)), found.size()));
+        m.button(slot, glow(it), e -> {
+            if (!armed(p, "base")) {
+                arm(p, "base");
+                click(p);
+                reopen(p);
+                return;
+            }
+            pending.remove(p.getUniqueId());
+            p.closeInventory();
+            offers.claim(p, c.book.suggested(owner, System.currentTimeMillis()));
+        });
+    }
+
+    /** First click on a free chunk arms it ("click again: claim for X"), the second claims it. */
+    private void pick(Player p, ChunkKey k) {
+        String what = "claim:" + k.encode();
+        if (!armed(p, what)) {
+            arm(p, what);
+            click(p);
+            reopen(p);
+            return;
+        }
+        pending.remove(p.getUniqueId());
+        p.closeInventory();
+        offers.claim(p, List.of(k));
     }
 
     private ItemStack statusItem(Player p, OwnerId owner, Status st, long now) {
@@ -214,45 +280,84 @@ final class ClaimMenu {
         int cz0 = l.getBlockZ() >> 4;
         boolean here = c.claimWorld(world);
         Regions regions = offers.regions();
+        long now = System.currentTimeMillis();
+        String next = priceText(p, owner, 1);
         for (int slot : ClaimMenuLayout.MAP_SLOTS) {
             int[] d = ClaimMenuLayout.offset(slot);
             ChunkKey k = new ChunkKey(world, cx0 + d[0], cz0 + d[1]);
             OwnerId o = here ? c.book.ownerOf(k) : null;
             TagResolver at = TagResolver.resolver(
                     Placeholder.unparsed("x", Integer.toString(k.x() * 16 + 8)),
-                    Placeholder.unparsed("z", Integer.toString(k.z() * 16 + 8)));
-            if (d[0] == 0 && d[1] == 0) {
-                String key = !here ? "menu.map.you-noworld" : o == null ? "menu.map.you-free"
-                        : o.equals(owner) ? "menu.map.you-own" : "menu.map.you-other";
-                ItemStack head = item(Material.PLAYER_HEAD, msg(p, "menu.map.you"), lines(p, key,
-                        TagResolver.resolver(at, Placeholder.unparsed("owner", o == null ? "-" : c.ownerName(o)))));
-                head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(p.getPlayerProfile()));
-                boolean region = here && o == null && regions.near(k, 0);
-                head = ic(p, o == null && !region ? "claim_you_free"
-                        : "claim_you_" + (o == null ? "region" : o.equals(owner) ? "own" : "other") + "_" + mask(k, o, regions), head);
-                if (o != null && o.equals(owner) && leader) {
-                    m.button(slot, releaseLook(p, k, head), e -> release(p, owner, k));
-                } else {
-                    m.set(slot, head);
-                }
+                    Placeholder.unparsed("z", Integer.toString(k.z() * 16 + 8)),
+                    Placeholder.unparsed("price", next),
+                    Placeholder.unparsed("owner", o == null ? "-" : c.ownerName(o)));
+            boolean you = d[0] == 0 && d[1] == 0;
+            boolean region = here && o == null && regions.near(k, 0);
+            boolean suggested = here && o == null && !region && c.book.isSuggested(owner, k, now);
+            boolean picked = here && o == null && !region && armed(p, "claim:" + k.encode());
+            String model;
+            ItemStack it;
+            if (o != null && o.equals(owner)) {
+                model = (you ? "claim_you_own_" : "claim_tile_own_") + mask(k, o, regions);
+                it = item(Material.LIGHT_BLUE_STAINED_GLASS_PANE, msg(p, "menu.map.own"),
+                        lines(p, leader ? "menu.map.own-leader" : "menu.map.own-lore", at));
+            } else if (o != null) {
+                model = (you ? "claim_you_other_" : "claim_tile_other_") + mask(k, o, regions);
+                it = item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.map.other", at), lines(p, "menu.map.other-lore", at));
+            } else if (!here) {
+                model = you ? "claim_you_free" : null;
+                it = you ? item(Material.PLAYER_HEAD, msg(p, "menu.map.you"), lines(p, "menu.map.you-noworld")) : null;
+            } else if (region) {
+                model = (you ? "claim_you_region_" : "claim_tile_region_") + mask(k, null, regions);
+                it = item(Material.YELLOW_STAINED_GLASS_PANE, msg(p, "menu.map.region"), lines(p, "menu.map.region-lore", at));
+            } else if (picked) {
+                model = you ? "claim_you_pick" : "claim_tile_pick";
+                it = glow(item(Material.GOLD_BLOCK, msg(p, "menu.map.pick", at), lines(p, "menu.map.pick-lore", at)));
+            } else if (suggested) {
+                model = (you ? "claim_you_suggest_" : "claim_tile_suggest_") + suggestMask(k, owner, now);
+                it = item(Material.LIME_STAINED_GLASS_PANE, msg(p, "menu.map.suggest"),
+                        lines(p, leader ? "menu.map.suggest-leader" : "menu.map.suggest-lore", at));
+            } else {
+                model = you ? "claim_you_free" : "claim_tile_free";
+                it = item(you ? Material.PLAYER_HEAD : Material.GRAY_STAINED_GLASS_PANE, msg(p, you ? "menu.map.you" : "menu.map.free"),
+                        lines(p, leader ? "menu.map.free-leader" : "menu.map.free-lore", at));
+            }
+            if (it == null) {
                 continue;
             }
-            if (o != null && o.equals(owner)) {
-                ItemStack own = ic(p, "claim_tile_own_" + mask(k, o, regions), item(Material.LIGHT_BLUE_STAINED_GLASS_PANE, msg(p, "menu.map.own"),
-                        lines(p, leader ? "menu.map.own-leader" : "menu.map.own-lore", at)));
-                if (leader) {
-                    m.button(slot, releaseLook(p, k, own), e -> release(p, owner, k));
-                } else {
-                    m.set(slot, own);
+            if (you) {
+                // the player's own cell: their head (without the pack), "you are here" above what the chunk is
+                boolean glint = it.getItemMeta().hasEnchantmentGlintOverride();
+                List<Component> lore = it.lore();
+                it = item(Material.PLAYER_HEAD, msg(p, "menu.map.you"), lore == null ? List.of() : lore);
+                it.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(p.getPlayerProfile()));
+                if (glint) {
+                    glow(it);
                 }
-            } else if (o != null) {
-                m.set(slot, ic(p, "claim_tile_other_" + mask(k, o, regions), item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.map.other",
-                        Placeholder.unparsed("owner", c.ownerName(o))), lines(p, "menu.map.other-lore", at))));
-            } else if (here && regions.near(k, 0)) {
-                m.set(slot, ic(p, "claim_tile_region_" + mask(k, null, regions), item(Material.YELLOW_STAINED_GLASS_PANE, msg(p, "menu.map.region"),
-                        lines(p, "menu.map.region-lore", at))));
+            }
+            ItemStack shown = ic(p, model, it);
+            boolean free = here && o == null && !region;
+            if (free && leader) {
+                m.button(slot, shown, e -> pick(p, k));
+            } else if (o != null && o.equals(owner) && leader) {
+                m.button(slot, releaseLook(p, k, shown), e -> release(p, owner, k));
+            } else {
+                m.set(slot, shown);
             }
         }
+    }
+
+    /** Like {@link #mask}, for the free chunks the server found as the owner's base. */
+    private int suggestMask(ChunkKey k, OwnerId owner, long now) {
+        int[][] sides = {{0, -1, 1}, {1, 0, 2}, {0, 1, 4}, {-1, 0, 8}};
+        int mask = 0;
+        for (int[] sd : sides) {
+            ChunkKey n = new ChunkKey(k.world(), k.x() + sd[0], k.z() + sd[1]);
+            if (c.book.ownerOf(n) == null && c.book.isSuggested(owner, n, now)) {
+                mask |= sd[2];
+            }
+        }
+        return mask;
     }
 
     /**

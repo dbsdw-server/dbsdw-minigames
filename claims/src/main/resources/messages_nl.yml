@@ -1,5 +1,5 @@
 # Spelersberichten (MiniMessage), Nederlands. Zelfde sleutels als messages_en.yml.
-version: 3
+version: 4
 
 claim:
   denied: "<#E5544B>⛨ Dit is de geclaimde basis van <white><owner></white>."
@@ -14,6 +14,26 @@ claim:
     not-claimed: "<#E5544B>Je team heeft geen claim."
     unclaiming: "<#E5544B>Je claim loopt af. Annuleer dat eerst met <white>/claim unclaim cancel</white>."
     last-chunk: "<#E5544B>Dat is je laatste chunk: stop de claim in de plaats."
+  leader-only: "<#E5544B>Alleen de teameigenaar kan claimen. Vraag het aan <white><leader></white>."
+  combat: "<#E5544B>Niet tijdens een gevecht."
+  checking: "<gray>⏳ De chunk wordt nagekeken…"
+  no-base: "<gray>De server heeft niet meer van je basis gevonden. Klik op vrije chunks op de kaart van <white>/claim</white>."
+  done-first: "<#D9C78F>⛨ <white><player></white> heeft jullie basis geclaimd: <white><chunks></white> chunk(s) voor <white><price></white>.</#D9C78F> <gray>Vanaf nu niet raiden en niet eerst slaan."
+  done: "<#D9C78F>⛨ <white><player></white> heeft <white><chunks></white> chunk(s) extra geclaimd voor <white><price></white>."
+  skipped: "<gray><count> chunk(s) weggelaten: <why>"
+  why:
+    world: "<#E5544B>In deze wereld kun je niet claimen."
+    own: "<gray>Die chunk is al van jou."
+    taken: "<#E5544B>Iemand anders heeft die chunk geclaimd."
+    region: "<#E5544B>Te dicht bij spawn of een ander servergebied."
+    player: "<#E5544B>Daar staat iemand die niet in je team zit."
+    foreign: "<#E5544B>Daar heeft iemand gebouwd die niet in je team zit."
+    unchecked: "<#E5544B>De claimcheck werkt nu even niet. Probeer het over een minuut opnieuw."
+  first:
+    title: "Een geclaimd team worden?"
+    text: "Je claimt <chunks> chunk(s) voor <price>.\n\nVanaf nu kan je team <#E5544B>geen andere basissen raiden</#E5544B> of spelers eerst slaan. Je kunt de claim na 7 dagen stoppen."
+    yes: "Claimen"
+    yes-chat: "<#7FB6EA><u>[Claimen]</u>"
 
 raid:
   checking: "<gray>⏳ Nakijken wie dit gebouwd heeft… probeer het zo opnieuw."
@@ -35,40 +55,17 @@ team:
   accepted: "<#D9C78F>Geaccepteerd.</#D9C78F> <gray>Join <white><team></white> opnieuw binnen 2 minuten."
 
 offer:
-  new-base: "<#D9C78F>⛨ Staff heeft je basis gevonden (<white><chunks></white> chunks). Je kunt hem nu claimen.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
-  new-expansion: "<#D9C78F>⛨ Je basis is gegroeid (<white><chunks></white> nieuwe chunks). Je kunt het nieuwe deel claimen.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
-  ask-leader: "<#D9C78F>⛨ De basis van je team kan geclaimd worden.</#D9C78F> <gray>Vraag <white><leader></white> om <white>/claim offers</white> te openen."
-  waiting: "<#D9C78F>⛨ <white><count></white> claimaanbod(en) wachten.</#D9C78F> <gray><click:run_command:'/claim offers'><u>/claim offers</u></click>"
-  title-base: "Je basis claimen?"
-  title-expansion: "Het nieuwe deel van je basis claimen?"
-  text: "Staff heeft je basis bekeken: <chunks> chunks (<where>). Prijs: <price>.\n\nEen claim beschermt je basis, maar je team kan dan geen andere basissen meer raiden of spelers eerst slaan."
   rule-protect: "<white>Niemand kan iets breken, openen of in brand steken in je claim."
   rule-no-raid: "<white>Je team kan geen andere basissen raiden of eerst slaan."
   rule-combat: "<white>Tijdens een gevecht kan het team van je vijand je basis in."
-  skipped: "<gray><skipped> chunk(s) weggelaten: al geclaimd, beschermd, of er staat iemand anders."
-  claim: "Claimen"
-  claim-chat: "<#7FB6EA><u>[Claimen]</u>"
-  "no": "Nee"
-  no-chat: "<#E5544B><u>[Nee]</u>"
   rules: "Hoe werkt het?"
   rules-chat: "<gray><u>[Hoe werkt het?]</u>"
   free: "gratis"
-  declined: "<gray>Niet geclaimd. Je kunt nog 7 dagen van gedachten veranderen met <white>/claim offers</white>."
-  gone: "<#E5544B>Dat aanbod bestaat niet meer."
-  stale: "<#E5544B>Dat aanbod is veranderd. Open <white>/claim offers</white> opnieuw."
-  nothing-left: "<#E5544B>Niets meer te claimen: die chunks zijn bezet of er staat iemand anders in."
   cant-afford: "<#E5544B>Je hebt <white><price></white> nodig om de volgende chunk te claimen."
   pick-title: "Kies je chunks"
   pick-text: "Met <balance> kun je <count> chunk(s) betalen. Kies welke je claimt."
   chunk-option: "<world> rond <x>, <z>"
   payment-failed: "<#E5544B>De betaling is mislukt. Er is niets geclaimd."
-  claimed-first: "<#D9C78F>⛨ <white><player></white> heeft je basis geclaimd: <white><chunks></white> chunks voor <white><price></white>.</#D9C78F> <gray>Vanaf nu niet raiden en niet eerst slaan. <white>/claim</white>"
-  claimed: "<#D9C78F>⛨ <white><player></white> claimde <white><chunks></white> extra chunks voor <white><price></white>."
-
-offers:
-  none: "<gray>Geen claimaanbod. Staff bekijkt nieuwe basissen vanzelf, of vraag het met <white>/claim request</white>."
-  line-base: "<#7FB6EA><u>⛨ Je basis: <chunks> chunks</u> <gray>(klik)"
-  line-expansion: "<#7FB6EA><u>⛨ Nieuw deel van je basis: <chunks> chunks</u> <gray>(klik)"
 
 status:
   head: "<#D9C78F>⛨ Claim van <white><owner></white>"
@@ -81,7 +78,7 @@ status:
   raid-cooldown: "<gray>Je hebt onlangs geraid: je kunt claimen over <white><time></white>."
   reclaim-cooldown: "<gray>Je claim is net gestopt: je kunt claimen over <white><time></white>."
   in-combat: "<#E5544B>⚔ Je bent in een gevecht."
-  help: "<gray>/claim opent het menu · status · chunks · offers · request · escape · map · rules · unclaim"
+  help: "<gray>/claim opent het menu · here · base · status · chunks · escape · map · rules · unclaim"
 
 unclaim:
   leader-only: "<#E5544B>Alleen de teameigenaar kan dat."
@@ -109,12 +106,13 @@ map:
 request:
   cooldown: "<#E5544B>Je kunt het opnieuw vragen over <white><time></white>."
   world: "<#E5544B>In deze wereld kun je niet claimen."
-  sent: "<#D9C78F>Verstuurd.</#D9C78F> <gray>Staff bekijkt je basis; je krijgt een bericht als hij klaar is."
+  unclaimed: "<gray>Claim eerst een chunk: de server zoekt alleen basissen van geclaimde teams. Open <white>/claim</white> en klik twee keer op een vrije chunk."
+  sent: "<#D9C78F>Je basis wordt gezocht…</#D9C78F> <gray>Open <white>/claim</white> over een minuut opnieuw: de chunks worden groen op de kaart."
   offline: "<#E5544B>Dat lukte nu niet; probeer het later opnieuw."
 
 command:
   players-only: "<red>Alleen spelers kunnen dit gebruiken."
-  usage: "<gray>/claim [status|chunks|offers|request|escape|map|rules|unclaim]"
+  usage: "<gray>/claim [here|base|status|chunks|request|escape|map|rules|unclaim]"
 
 dialog:
   confirm: "Bevestigen"
@@ -123,30 +121,33 @@ dialog:
   cancel-chat: "<gray><u>[Annuleren]</u>"
 
 tutorial:
-  page: "<gray>Pagina <page> van <pages>"
+  page: "<gray> · <page>/<pages>"
   next: "Volgende"
   next-chat: "<#7FB6EA><u>[Volgende]</u>"
   back: "Terug"
   back-chat: "<gray><u>[Terug]</u>"
-  claim: "Mijn basis claimen"
-  claim-chat: "<#7FB6EA><u>[Mijn basis claimen]</u>"
-  close: "Sluiten"
-  close-chat: "<gray><u>[Sluiten]</u>"
+  skip: "Overslaan"
+  skip-chat: "<gray><u>[Overslaan]</u>"
+  done: "Begrepen"
+  done-chat: "<#7FB6EA><u>[Begrepen]</u>"
   "1":
-    title: "Claims: je basis is veilig"
-    text: "Een claim beschermt de chunks van je basis in de Overworld, de Nether en de End.\n\nNiemand buiten je team kan daar breken, bouwen, kisten openen, deuren gebruiken, vuur maken of iets opblazen.\n\nDe claim is van je hele team."
+    title: "Claims: een veilige basis"
+    text: "Een claim beschermt de chunks van je basis in de Overworld, de Nether en het End.\n\nNiemand buiten je team kan daar breken, plaatsen, kisten openen, deuren gebruiken, vuur maken of iets opblazen. De claim is van je hele team."
   "2":
-    title: "De prijs: niet raiden"
-    text: "Geclaimde teams spelen eerlijk:\n\n- je kunt niet inbreken in andere basissen\n- je mag spelers niet eerst slaan\n- geen TNT, lava of vuur bij andere basissen\n\nTerugvechten mag altijd als iemand jou aanvalt. De King is voor iedereen vrij spel."
+    title: "Zo claim je"
+    text: "Typ <#D9C78F>/claim</#D9C78F>. Het midden van het menu is een kaart van de chunks rond je.\n\n<#D9C78F>Klik twee keer op een vrije chunk</#D9C78F> en hij is meteen van jou. Of gebruik <#D9C78F>Deze chunk claimen</#D9C78F> voor de chunk waar je staat.\n\nNiet wachten op staff. Alleen de teameigenaar kan claimen."
   "3":
-    title: "Gevechten openen je basis"
-    text: "Als jij en een andere speler elkaar allebei geslagen hebben, zijn jullie in gevecht.\n\nTijdens het gevecht kunnen die speler en zijn team in je basis inbreken.\n\nHet gevecht stopt 30 seconden na de laatste slag, of als iemand sterft. Uitloggen tijdens een gevecht = dood."
+    title: "De afspraak: niet raiden"
+    text: "Geclaimde teams spelen eerlijk:\n\n- je kunt niet inbreken in andere basissen\n- je mag spelers niet eerst slaan\n- geen TNT, lava of vuur bij andere basissen\n\nTerugvechten mag altijd. De King is voor iedereen vrij spel."
   "4":
-    title: "Niemand zit vast"
-    text: "Blokken die minder dan 15 minuten geleden geplaatst zijn, kun je altijd breken, ook in een claim. Zo kan niemand ingemetseld worden.\n\nToch vast? Gebruik /claim escape: blijf 5 seconden stilstaan en je wordt naar een veilige plek buiten de claim gebracht."
+    title: "Gevechten openen je basis"
+    text: "Als jij en een andere speler elkaar allebei geslagen hebben, zijn jullie in gevecht.\n\nTijdens het gevecht kunnen die speler en zijn team je basis in. Het stopt 30 seconden na de laatste klap, of als iemand sterft. Uitloggen tijdens een gevecht = dood."
   "5":
+    title: "Niemand zit vast"
+    text: "Je kunt geen chunk claimen waar iemand anders staat of gebouwd heeft.\n\nBlokken die minder dan 15 minuten geleden geplaatst zijn, kun je altijd breken. Toch vast? <#D9C78F>/claim escape</#D9C78F>: sta 5 seconden stil en je wordt eruit gezet."
+  "6":
     title: "Chunks en kosten"
-    text: "De eerste <free> chunks zijn gratis. De volgende kost <start>, en elke chunk daarna kost <factor> keer meer.\n\nJe kunt een claim stoppen 7 dagen na het claimen. De bescherming stopt 24 uur later, en daarna kun je 7 dagen niet opnieuw claimen. Wie raidt, moet 24 uur wachten voor hij kan claimen."
+    text: "De eerste <free> chunks zijn gratis. De volgende kost <start>, en elke chunk daarna <factor> keer meer.\n\nAls je geclaimd bent, vindt de server de rest van je basis zelf: die wordt <#7EE0A0>groen</#7EE0A0> op de kaart, één klik om te claimen.\n\nJe kunt een claim 7 dagen na het claimen stoppen."
 
 menu:
   title: "⛨ Claim van <owner>"
@@ -161,14 +162,14 @@ menu:
     unclaiming: "<#E5544B>⛨ Stopt over <ends>"
     unclaiming-lore: "<gray>Bescherming stopt over <white><ends></white>.\n<gray>De eigenaar kan hem nog houden."
     unclaimed: "<gray>⛨ Niet geclaimd"
-    unclaimed-lore: "<gray>Je mag ongeclaimde basissen raiden,\n<gray>en zij de jouwe.\n<gray>Bouw een basis en vraag een check."
+    unclaimed-lore: "<gray>Je mag ongeclaimde basissen raiden,\n<gray>en zij de jouwe.\n<#D9C78F>Klik twee keer op een vrije chunk om te claimen."
     chunks: "<#D9C78F>Chunks: <white><chunks>"
     chunks-lore: "<gray><where>"
     price: "<#D9C78F>Volgende chunk: <white><next>"
     price-lore: "<gray>De eerste 2 chunks zijn gratis,\n<gray>elke volgende kost meer."
     team: "<#D9C78F>Team: <white><owner>"
-    team-leader: "<gray>Jij bent de eigenaar: jij beslist\n<gray>over aanbiedingen en unclaimen."
-    team-member: "<gray>Je teameigenaar beslist\n<gray>over aanbiedingen en unclaimen."
+    team-leader: "<gray>Jij bent de eigenaar: jij beslist\n<gray>over claimen en unclaimen."
+    team-member: "<gray>Je teameigenaar beslist\n<gray>over claimen en unclaimen."
     team-solo: "<gray>Je hebt geen team: de claim is van jou alleen."
     combat: "<#E5544B>⚔ In een gevecht"
     combat-lore: "<gray>Teleporteren en escape gaan niet\n<gray>tot het gevecht voorbij is."
@@ -181,9 +182,14 @@ menu:
     peace-unclaimed: "<gray>Alles mag: raiden en vechten."
   map:
     you: "<white>Hier sta jij"
-    you-own: "<gray>Chunk bij <white><x>, <z></white>\n<#7FB6EA>Jouw claim"
-    you-other: "<gray>Chunk bij <white><x>, <z></white>\n<#E5544B>Claim van <owner>"
-    you-free: "<gray>Chunk bij <white><x>, <z></white>\n<gray>Niet geclaimd"
+    free: "<gray>Vrije chunk"
+    free-lore: "<gray>Chunk bij <white><x>, <z>\n<gray>Je teameigenaar kan hem claimen."
+    free-leader: "<gray>Chunk bij <white><x>, <z>\n<#D9C78F>Klik twee keer om te claimen: <white><price>"
+    pick: "<#FFD65A>Klik nog eens om te claimen"
+    pick-lore: "<gray>Chunk bij <white><x>, <z>\n<gray>Prijs: <white><price>"
+    suggest: "<#7EE0A0>Deel van je basis"
+    suggest-lore: "<gray>Chunk bij <white><x>, <z>\n<gray>Gevonden door de server, nog niet geclaimd."
+    suggest-leader: "<gray>Chunk bij <white><x>, <z>\n<gray>Gevonden door de server, nog niet geclaimd.\n<#D9C78F>Klik twee keer om te claimen: <white><price>"
     you-noworld: "<gray>In deze wereld kun je niet claimen."
     own: "<#7FB6EA>Jouw claim"
     own-lore: "<gray>Chunk bij <white><x>, <z>"
@@ -195,12 +201,19 @@ menu:
   action:
     borders: "<#D9C78F>Grenzen tonen"
     borders-lore: "<gray>Deeltjes op de claimgrenzen\n<gray>rond je, 30 seconden lang."
-    request: "<#D9C78F>Check aanvragen"
-    request-lore: "<gray>Staff bekijkt de basis waar je staat.\n<gray>Je krijgt een bericht als hij klaar is."
-    offers: "<#7FB6EA>Aanbiedingen: <count>"
-    offers-lore: "<gray>Een basis of nieuw deel is klaar om te claimen.\n<gray>Klik om hem te bekijken."
-    offers-none: "<gray>Geen aanbiedingen"
-    offers-none-lore: "<gray>Als staff je basis bevestigt,\n<gray>verschijnt het aanbod hier."
+    here: "<#7EE0A0>Deze chunk claimen"
+    here-lore: "<gray>De chunk waar je staat.\n<gray>Prijs: <white><price>\n<dark_gray>Klik twee keer."
+    here-sure: "<#FFD65A>Klik nog eens om te claimen"
+    here-sure-lore: "<gray>Prijs: <white><price>"
+    here-no: "<gray>Deze chunk claimen"
+    base: "<#7EE0A0>Je basis: <chunks> chunk(s)"
+    base-lore: "<gray>De server vond meer van je basis\n<gray>(groen op de kaart): <where>.\n<gray>Prijs: <white><price>\n<dark_gray>Klik twee keer om alles te claimen."
+    base-sure: "<#FFD65A>Klik nog eens: <chunks> chunk(s) claimen"
+    base-sure-lore: "<gray>Prijs: <white><price>"
+    request: "<#D9C78F>Zoek mijn basis"
+    request-lore: "<gray>De server zoekt jouw blokken\n<gray>rond je; gevonden chunks worden groen."
+    howto: "<#D9C78F>Zo claim je"
+    howto-lore: "<gray>Klik twee keer op een vrije chunk op de kaart,\n<gray>of gebruik Deze chunk claimen.\n<gray>De eerste <free> chunks zijn gratis."
     chunks: "<#D9C78F>Jouw chunks"
     chunks-lore: "<gray>Elke chunk van je claim,\n<gray>in elke wereld."
     chunks-none: "<gray>Je hebt nog geen geclaimde chunks."
@@ -225,7 +238,7 @@ menu:
     where-far: "<#D9C78F>⛨ Chunk bij <white><x>, <z></white> <gray>in de <world>."
   release:
     sure: "<#E5544B>Klik nog eens om hem op te geven"
-    sure-lore: "<gray>De chunk is dan niet meer beschermd.\n<gray>Opnieuw claimen vraagt een nieuwe check."
+    sure-lore: "<gray>De chunk is dan niet meer beschermd.\n<gray>Je kunt hem opnieuw claimen op de kaart."
     done: "<#E5544B>⛨ <white><player></white> gaf de chunk bij <white><x>, <z></white> op."
     last: "<#E5544B>Dat is je laatste chunk: stop de claim in de plaats."
     gone: "<gray>Die chunk is niet meer van jou."

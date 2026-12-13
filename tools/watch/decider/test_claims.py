@@ -128,17 +128,30 @@ class StoreTest(unittest.TestCase):
         self.assertTrue(got["base"])
         self.assertFalse(self.store.placed(p, "world", 9, 9)["base"])
 
-    def test_loop_finds_requested_base(self):
+    def test_loop_suggests_claimed_teams_only(self):
         p = cp.Placements(self.dir)
         p.apply([(i + 1, 1_700_000_000, A, "world", i, 64, 3, "minecraft:stone", 1, 0) for i in range(12)])
         loop = claims.ClaimsLoop(self.store, p, lambda: None, ("world",),
-                                 decide=lambda s, q, pr: {"kind": {"base": 0.7, "farm": 0.3}})
+                                 decide=lambda s, q, pr: self.fail("the model is not asked any more"))
+        self.assertEqual([], loop.run_once())  # an unclaimed player: never detected
+        self.store.set_state({"owners": [{"id": f"player:{A}", "status": "CLAIMED", "chunks": []}], "teams": {}})
+        loop.first = True
         [det] = loop.run_once()
-        self.assertEqual("Looks like a base (70%)", det["ai"])
+        self.assertEqual("suggested", det["status"])
         self.assertEqual(f"player:{A}", det["owner"])
-        self.assertEqual([], loop.run_once())  # pending: not proposed again
+        sent = [c for q, c in self.pushed if c["type"] == "claims.suggest"]
+        self.assertEqual([{"type": "claims.suggest", "id": det["id"], "owner": f"player:{A}", "chunks": ["world:0:0"],
+                           "expansion": False, "time": sent[0]["time"]}], sent)
         loop.request({"world": "world", "x": 5, "z": 5, "name": "Steve", "player": A, "owner": f"player:{A}"})
-        self.assertEqual([], loop.run_once())
+        self.assertEqual([], loop.run_once())  # suggested: not sent again
+
+    def test_retire_pending(self):
+        self.store.add({"id": "p1", "owner": f"player:{A}", "chunks": ["world:0:0"], "world": "world"})
+        self.store.add({"id": "c1", "owner": f"player:{A}", "chunks": ["world:1:0"], "world": "world", "status": "claimed"})
+        self.assertEqual(1, self.store.retire_pending())
+        self.assertEqual("retired", self.store.get("p1")["status"])
+        self.assertEqual("claimed", self.store.get("c1")["status"])
+        self.assertEqual(0, self.store.retire_pending())
 
 
 class DiscordTest(unittest.TestCase):

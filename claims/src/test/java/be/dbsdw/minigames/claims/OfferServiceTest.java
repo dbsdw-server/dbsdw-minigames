@@ -32,7 +32,29 @@ class OfferServiceTest {
     }
 
     @Test
+    void foreignBlocksCountEveryoneOutsideTheTeam() {
+        UUID me = UUID.fromString("11111111-1111-4111-8111-111111111111");
+        UUID mate = UUID.fromString("22222222-2222-4222-8222-222222222222");
+        UUID stranger = UUID.fromString("33333333-3333-4333-8333-333333333333");
+        OwnerId team = OwnerId.team(UUID.fromString("44444444-4444-4444-8444-444444444444"));
+        java.util.function.Function<UUID, OwnerId> ownerOf = u -> u.equals(stranger) ? OwnerId.player(stranger) : team;
+        var known = new java.util.HashMap<Long, RaidRules.Placed>();
+        known.put(1L, new RaidRules.Placed(me, 1));
+        known.put(2L, new RaidRules.Placed(mate, 1));
+        known.put(3L, new RaidRules.Placed(stranger, 1));
+        known.put(4L, new RaidRules.Placed(stranger, 1));
+        var fresh = new java.util.HashMap<Long, RaidRules.Placed>();
+        fresh.put(5L, new RaidRules.Placed(stranger, 2));
+        // a fresh placement replaces what CoreProtect knew of the same spot
+        fresh.put(3L, new RaidRules.Placed(me, 2));
+        assertEquals(2, OfferService.foreignCount(known, fresh, team, ownerOf));
+        assertEquals(2, OfferService.foreignCount(known, java.util.Map.of(), team, ownerOf));
+        assertEquals(0, OfferService.foreignCount(java.util.Map.of(), java.util.Map.of(), team, ownerOf));
+    }
+
+    @Test
     void onlyClaimsCommandsAccepted() {
+        assertTrue(OfferService.ours(obj("{\"type\":\"claims.suggest\"}")));
         assertTrue(OfferService.ours(obj("{\"type\":\"claims.offer\"}")));
         assertFalse(OfferService.ours(obj("{\"type\":\"watch.ban\"}")));
         assertFalse(OfferService.ours(obj("{\"kind\":\"claims.offer\"}")));

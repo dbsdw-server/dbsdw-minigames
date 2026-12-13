@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -38,11 +39,17 @@ final class ClaimDialogs {
     private final Plugin plugin;
     private final LangMessages messages;
     private final boolean floodgate;
+    /** Whether a player has the survival pack (its fonts draw the picture cards); none without DbsdwSurvival. */
+    private volatile Predicate<Player> hasPack = p -> false;
 
     ClaimDialogs(Plugin plugin, LangMessages messages, boolean floodgate) {
         this.plugin = plugin;
         this.messages = messages;
         this.floodgate = floodgate;
+    }
+
+    void packCheck(Predicate<Player> check) {
+        this.hasPack = check;
     }
 
     /** Java players get dialogs; Bedrock players (Floodgate, or the zero-prefixed Geyser UUIDs) get chat. */
@@ -76,6 +83,11 @@ final class ClaimDialogs {
 
     /** A dialog, or for Bedrock players the same text in chat with clickable buttons. */
     void show(Player player, Component title, Component text, List<Item> items, List<Button> buttons) {
+        show(player, title, -1, text, items, buttons);
+    }
+
+    /** {@link #show} with picture card {@code card} ({@link ClaimCards}) above the text; -1 for none. */
+    void show(Player player, Component title, int card, Component text, List<Item> items, List<Button> buttons) {
         if (!dialogs(player)) {
             player.sendMessage(Component.empty());
             player.sendMessage(title);
@@ -96,6 +108,9 @@ final class ClaimDialogs {
             return;
         }
         List<DialogBody> body = new ArrayList<>();
+        if (card >= 0 && hasPack.test(player)) {
+            body.add(DialogBody.plainMessage(ClaimCards.card(card), TEXT_WIDTH));
+        }
         body.add(DialogBody.plainMessage(text, TEXT_WIDTH));
         for (Item item : items) {
             body.add(DialogBody.item(item.stack())

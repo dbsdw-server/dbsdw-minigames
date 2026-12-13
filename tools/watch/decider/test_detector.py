@@ -33,7 +33,8 @@ class DetectorTest(unittest.TestCase):
         return self.p.apply(rows)
 
     def run_detector(self, detections=()):
-        return detector.candidates(self.p, self.state, None, detections, now_ms=1)
+        # the threshold tests look at every owner; claimed-only is tested on its own below
+        return detector.candidates(self.p, self.state, None, detections, now_ms=1, claimed_only=False)
 
     def test_twelve_blocks_make_base(self):
         self.place(12)
@@ -152,8 +153,24 @@ class DetectorTest(unittest.TestCase):
     def test_changed_only_looks_around(self):
         self.place(20, cx=0)
         changed = self.place(20, cx=30)
-        found = detector.candidates(self.p, self.state, changed, (), now_ms=1)
+        found = detector.candidates(self.p, self.state, changed, (), now_ms=1, claimed_only=False)
         self.assertEqual([["world:30:0"]], [d["chunks"] for d in found])
+
+    def test_only_claimed_teams_are_detected(self):
+        self.place(12, uuid=A)
+        self.place(12, cx=5, uuid=B)
+        self.assertEqual([], detector.candidates(self.p, self.state, None, (), now_ms=1))
+        self.state["owners"] = [{"id": f"team:{TEAM}", "status": "CLAIMED", "chunks": []}]
+        found = detector.candidates(self.p, self.state, None, (), now_ms=1)
+        self.assertEqual([f"team:{TEAM}"], [d["owner"] for d in found])
+
+    def test_old_suggestion_no_longer_blocks(self):
+        self.place(12)
+        self.state["owners"] = [{"id": f"team:{TEAM}", "status": "CLAIMED", "chunks": []}]
+        old = {"id": "x", "owner": f"team:{TEAM}", "status": "suggested", "chunks": ["world:0:0"], "created": 1}
+        self.assertEqual([], detector.candidates(self.p, self.state, None, [old], now_ms=2))
+        later = 1 + detector.SUGGEST_LIFETIME_MS
+        self.assertEqual(1, len(detector.candidates(self.p, self.state, None, [old], now_ms=later)))
 
     def test_ai_line(self):
         self.place(20)

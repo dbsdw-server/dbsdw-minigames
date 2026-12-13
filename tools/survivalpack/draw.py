@@ -673,7 +673,28 @@ def icon_card(world: str) -> Image.Image:
     return img
 
 
+def icon_claim_here() -> Image.Image:
+    """Claim the chunk you stand in: a shield with a green plus."""
+    img, d = canvas()
+    shield_shape(d, BLUE, BLUE_DARK, (190, 222, 250, 255))
+    d.rectangle([9, 7, 15, 13], fill=GREEN_DARK)
+    d.rectangle([11, 8, 13, 12], fill=GREEN)
+    d.rectangle([10, 9, 14, 11], fill=GREEN)
+    return img
+
+
+def icon_claim_base() -> Image.Image:
+    """Your detected base: a little map with green chunks and a shield."""
+    img, d = canvas()
+    d.rectangle([1, 2, 14, 13], fill=MAP_PAPER, outline=WOOD_DARK)
+    for x, y in [(3, 4), (6, 4), (3, 7), (6, 7), (9, 7)]:
+        d.rectangle([x, y, x + 2, y + 2], fill=(126, 224, 160, 255), outline=(40, 130, 80, 255))
+    d.polygon([(9, 9), (14, 9), (14, 12), (11, 15), (9, 12)], fill=BLUE, outline=BLUE_DARK)
+    return img
+
+
 CLAIM_ICONS = {
+    "claim_here": icon_claim_here, "claim_base": icon_claim_base,
     "claim_claimed": lambda: icon_shield("claimed"), "claim_ending": lambda: icon_shield("ending"),
     "claim_unclaimed": lambda: icon_shield("unclaimed"), "claim_unclaim": lambda: icon_shield("unclaim"),
     "claim_keep": lambda: icon_shield("keep"), "claim_price": icon_coins, "claim_chunks": icon_map,
@@ -690,17 +711,32 @@ CLAIM_ICONS = {
 # neighbour there belongs to the same owner, so no edge on that side: a claim of several chunks reads as one area
 # with one outline. ClaimMenu picks claim_tile_<kind>_<mask>, and claim_you_<kind>_<mask> for the player's own cell.
 TILE_KINDS = {"own": ((127, 182, 234), (52, 92, 140)), "other": ((229, 84, 75), (130, 34, 28)),
-              "region": ((232, 195, 74), (150, 110, 20))}
+              "region": ((232, 195, 74), (150, 110, 20)), "suggest": ((126, 224, 160), (40, 130, 80))}
+# A free chunk the player clicked once: "click again to claim" (gold, a plus in the middle).
+PICK = ((255, 214, 90), (170, 120, 10))
 
 
 def map_tile(kind: str, mask: int, you: bool = False) -> Image.Image:
     img, d = canvas(18)
-    if kind != "free":
+    if kind == "free" and not you:  # see-through, a faint plus: clicking a free chunk claims it
+        d.line([7, 9, 11, 9], fill=(90, 66, 40, 70))
+        d.line([9, 7, 9, 11], fill=(90, 66, 40, 70))
+    if kind == "pick":
+        wash, edge = PICK
+        d.rectangle([0, 0, 17, 17], fill=wash + (130,), outline=edge + (255,))
+        d.rectangle([1, 1, 16, 16], outline=(255, 240, 180, 255))
+        if not you:
+            d.rectangle([8, 4, 9, 13], fill=(255, 255, 255, 255))
+            d.rectangle([4, 8, 13, 9], fill=(255, 255, 255, 255))
+    elif kind != "free":
         wash, edge = TILE_KINDS[kind]
         d.rectangle([0, 0, 17, 17], fill=wash + (105,))
         if kind == "other":  # diagonal hatching, so others' claims differ by more than colour
             for k in range(-18, 18, 4):
                 d.line([k, 17, k + 17, 0], fill=edge + (95,))
+        elif kind == "suggest":  # dashed diagonal: "this is your base, not claimed yet"
+            for k in range(-18, 18, 6):
+                d.line([k, 0, k + 17, 17], fill=edge + (80,))
         elif kind == "region":
             for x in range(2, 18, 5):
                 for y in range(2, 18, 5):
@@ -733,6 +769,9 @@ def claim_tiles() -> dict[str, Image.Image]:
             out[f"claim_tile_{kind}_{mask}"] = map_tile(kind, mask)
             out[f"claim_you_{kind}_{mask}"] = map_tile(kind, mask, you=True)
     out["claim_you_free"] = map_tile("free", 0, you=True)
+    out["claim_tile_free"] = map_tile("free", 0)
+    out["claim_tile_pick"] = map_tile("pick", 0)
+    out["claim_you_pick"] = map_tile("pick", 0, you=True)
     return out
 
 

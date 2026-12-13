@@ -101,8 +101,10 @@ public final class ClaimsPlugin extends JavaPlugin implements Listener {
         offers = new OfferService(claims, client, dialogs, eco == null ? null : new OfferService.VaultMoney(eco), this::changed);
         CombatListener combat = new CombatListener(claims, new HashSet<>(config.getStringList("combat.blocked-commands")), window);
         ClaimCommand command = new ClaimCommand(claims, offers, combat);
+        offers.wire(command::show, combat::inCombat);
         if (pm.isPluginEnabled("DbsdwSurvival")) {
             command.setMenu(new ClaimMenu(claims, offers, command, combat));
+            dialogs.packCheck(p -> be.dbsdw.minigames.survivalcore.SurvivalUi.get().hasPack(p));
         } else {
             getLogger().warning("DbsdwSurvival is not enabled: /claim prints the status instead of opening the menu");
         }
@@ -113,7 +115,6 @@ public final class ClaimsPlugin extends JavaPlugin implements Listener {
         pm.registerEvents(new ProtectionListener(claims), this);
         pm.registerEvents(new RaidListener(claims), this);
         pm.registerEvents(combat, this);
-        pm.registerEvents(offers, this);
         pm.registerEvents(command, this);
         if (pm.isPluginEnabled("PlaceholderAPI")) {
             new ClaimsExpansion(claims, combat, config.getString("status-symbol", "⛨")).register();
