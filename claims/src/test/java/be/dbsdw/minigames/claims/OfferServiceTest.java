@@ -53,6 +53,37 @@ class OfferServiceTest {
     }
 
     @Test
+    void oneChestOrAFreshBlockOfSomeoneElseIsEnough() {
+        UUID me = UUID.fromString("11111111-1111-4111-8111-111111111111");
+        UUID stranger = UUID.fromString("33333333-3333-4333-8333-333333333333");
+        OwnerId mine = OwnerId.player(me);
+        java.util.function.Function<UUID, OwnerId> ownerOf = OwnerId::player;
+        ChunkKey k = new ChunkKey("world", 1, 0);
+        long inChunk = PlacementTracker.pack(20, 64, 5);
+        long nextChunk = PlacementTracker.pack(40, 64, 5);
+        var none = java.util.Map.<Long, RaidRules.Placed>of();
+        var empty = new ForeignBlocks.ChunkData(none, false, java.util.List.of());
+        assertFalse(OfferService.builtByOthers(k, empty, none, mine, ownerOf));
+        // a stranger's chest in the chunk: refused, even though it is a single block
+        var chest = new ForeignBlocks.ChunkData(java.util.Map.of(inChunk, new RaidRules.Placed(stranger, 1)), false,
+                java.util.List.of(new ForeignBlocks.Marker(inChunk, stranger)));
+        assertTrue(OfferService.builtByOthers(k, chest, none, mine, ownerOf));
+        // markers of the 3x3 around do not count, my own chest does not count
+        var around = new ForeignBlocks.ChunkData(none, false, java.util.List.of(new ForeignBlocks.Marker(nextChunk, stranger),
+                new ForeignBlocks.Marker(inChunk, me)));
+        assertFalse(OfferService.builtByOthers(k, around, none, mine, ownerOf));
+        // one fresh block of someone else
+        assertTrue(OfferService.builtByOthers(k, empty, java.util.Map.of(inChunk, new RaidRules.Placed(stranger, 2)), mine, ownerOf));
+        // two old ordinary blocks: allowed; three: refused
+        var two = new java.util.HashMap<Long, RaidRules.Placed>();
+        two.put(1L, new RaidRules.Placed(stranger, 1));
+        two.put(2L, new RaidRules.Placed(stranger, 1));
+        assertFalse(OfferService.builtByOthers(k, new ForeignBlocks.ChunkData(two, false, java.util.List.of()), none, mine, ownerOf));
+        two.put(3L, new RaidRules.Placed(stranger, 1));
+        assertTrue(OfferService.builtByOthers(k, new ForeignBlocks.ChunkData(two, false, java.util.List.of()), none, mine, ownerOf));
+    }
+
+    @Test
     void onlyClaimsCommandsAccepted() {
         assertTrue(OfferService.ours(obj("{\"type\":\"claims.base\"}")));
         assertTrue(OfferService.ours(obj("{\"type\":\"claims.offer\"}")));

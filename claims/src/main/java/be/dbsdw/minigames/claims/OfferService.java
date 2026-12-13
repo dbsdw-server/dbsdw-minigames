@@ -44,7 +44,7 @@ import org.bukkit.inventory.ItemStack;
  */
 final class OfferService {
     static final int TUTORIAL_PAGES = 6;
-    /** This many surviving blocks of someone outside the team in a chunk, and it can't be claimed (spec: anti-trap). */
+    /** This many surviving blocks of someone outside the team in a chunk (or one base marker), and it can't be claimed. */
     static final int FOREIGN_BLOCKS = 3;
     /** Why a chunk can't be claimed; each has a claim.why.&lt;reason&gt; text. */
     static final List<String> REASONS = List.of("world", "own", "taken", "region", "player", "foreign", "unchecked");
@@ -141,6 +141,28 @@ final class OfferService {
 
     static String worldLabel(String world) {
         return world.endsWith("_nether") ? "Nether" : world.endsWith("_the_end") ? "End" : "Overworld";
+    }
+
+    /**
+     * Whether someone outside {@code owner} built in chunk {@code k}, so it can't be claimed over them: a base marker of
+     * theirs in the chunk (one chest or bed is enough: claiming over it would lock them out of their own things), any
+     * block of theirs placed in the last 15 minutes (newer than CoreProtect's index, material unknown), or
+     * {@link #FOREIGN_BLOCKS} of their surviving blocks.
+     */
+    static boolean builtByOthers(ChunkKey k, ForeignBlocks.ChunkData known, Map<Long, Placed> fresh, OwnerId owner,
+            Function<UUID, OwnerId> ownerOf) {
+        for (ForeignBlocks.Marker m : known.markers()) {
+            int[] at = PlacementTracker.unpack(m.pos());
+            if (at[0] >> 4 == k.x() && at[2] >> 4 == k.z() && !owner.equals(ownerOf.apply(m.placer()))) {
+                return true;
+            }
+        }
+        for (Placed pl : fresh.values()) {
+            if (!owner.equals(ownerOf.apply(pl.placer()))) {
+                return true;
+            }
+        }
+        return foreignCount(known.blocks(), fresh, owner, ownerOf) >= FOREIGN_BLOCKS;
     }
 
     /**
@@ -376,12 +398,12 @@ final class OfferService {
         List<CompletableFuture<Void>> all = new ArrayList<>();
         for (ChunkKey k : chunks) {
             CompletableFuture<ForeignBlocks.ChunkData> known = c.foreign.load(k.world(), k.x(), k.z(), now);
-            all.add(known.thenCombine(fresh(k, now), (d, f) -> foreignCount(d.blocks(), f, owner, c.teams::ownerOf))
+            all.add(known.thenCombine(fresh(k, now), (d, f) -> builtByOthers(k, d, f, owner, c.teams::ownerOf))
                     .orTimeout(CHECK_TIMEOUT_S, TimeUnit.SECONDS)
-                    .handle((n, err) -> {
+                    .handle((foreign, err) -> {
                         if (err != null) {
                             out.put(k, "unchecked");
-                        } else if (n >= FOREIGN_BLOCKS) {
+                        } else if (foreign) {
                             out.put(k, "foreign");
                         }
                         return null;

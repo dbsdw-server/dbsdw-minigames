@@ -15,7 +15,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 - **Claiming needs no staff.** The first `/claim` of a player opens a six-page explanation with picture cards (font
   `dbsdw:claims`, `tools/survivalpack/claim_cards.py`); `/claim rules` shows it again. In the menu map: click a free
   chunk twice, or "Claim this chunk". The first claim of a team asks once more. Refused when someone outside the team
-  stands in the chunk or built there (3+ blocks: CoreProtect via the decider plus the last 15 minutes), near a
+  stands in the chunk or built there (one chest, bed, door or other base block, any block of the last 15 minutes, or 3+ other blocks), near a
   WorldGuard region, or during the raid/re-claim cooldowns; when the decider can't answer, refused too.
 - **Detection is only for players who did not claim.** Their bases are detected and go to staff (Discord
   #base-claims and the site, Confirm/Deny). A detected base counts as a base for the no-raid rule while it waits and
