@@ -12,6 +12,8 @@ dependencies {
     compileOnly(apiStub.output)
     testImplementation(apiStub.output)
     compileOnly(project(":lang"))
+    compileOnly(project(":survivalcore"))
+    testImplementation(project(":survivalcore"))
     compileOnly(libs.placeholderapi) { isTransitive = false }
     compileOnly(libs.floodgate.api) { isTransitive = false }
     testImplementation(project(":lang"))

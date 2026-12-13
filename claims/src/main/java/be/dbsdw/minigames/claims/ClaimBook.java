@@ -33,7 +33,7 @@ public final class ClaimBook {
     /** Offers nobody answered are dropped after this. */
     static final long OFFER_LIFETIME = 7 * DAY;
 
-    public enum Result { OK, RAID_COOLDOWN, RECLAIM_COOLDOWN, TAKEN, TOO_EARLY, STATUS_MISMATCH, NEEDS_ACCEPT, NOT_CLAIMED, UNCLAIMING }
+    public enum Result { OK, RAID_COOLDOWN, RECLAIM_COOLDOWN, TAKEN, TOO_EARLY, STATUS_MISMATCH, NEEDS_ACCEPT, NOT_CLAIMED, UNCLAIMING, LAST_CHUNK }
 
     public record Offer(String id, OwnerId owner, List<ChunkKey> chunks, boolean expansion, long createdAt) {
         public Offer {
@@ -179,6 +179,23 @@ public final class ClaimBook {
             r.chunks.add(c);
             chunkOwners.put(c, owner);
         }
+        return Result.OK;
+    }
+
+    /**
+     * The owner gives up one chunk of their claim. The last chunk cannot go this way: ending a claim is
+     * {@link #requestUnclaim}, with its 7 days and 24 hours.
+     */
+    public synchronized Result releaseChunk(OwnerId owner, ChunkKey chunk) {
+        Rec r = owners.get(owner);
+        if (r == null || !owner.equals(chunkOwners.get(chunk))) {
+            return Result.NOT_CLAIMED;
+        }
+        if (r.chunks.size() <= 1) {
+            return Result.LAST_CHUNK;
+        }
+        chunkOwners.remove(chunk);
+        r.chunks.remove(chunk);
         return Result.OK;
     }
 

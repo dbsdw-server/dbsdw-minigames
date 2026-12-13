@@ -55,10 +55,17 @@ final class ClaimCommand implements BasicCommand, Listener {
     private final Map<UUID, ScheduledTask> escaping = new ConcurrentHashMap<>();
     private final Map<UUID, ScheduledTask> showing = new ConcurrentHashMap<>();
 
+    /** The menu of a bare /claim, or null without DbsdwSurvival (then /claim prints the status). */
+    private ClaimMenu menu;
+
     ClaimCommand(Claims claims, OfferService offers, CombatListener combat) {
         this.c = claims;
         this.offers = offers;
         this.combat = combat;
+    }
+
+    void setMenu(ClaimMenu menu) {
+        this.menu = menu;
     }
 
     /** "2d 3h", "5h 10m", "4m", "30s". */
@@ -95,7 +102,21 @@ final class ClaimCommand implements BasicCommand, Listener {
         }
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
-            case "", "status", "info" -> status(p);
+            case "" -> {
+                if (menu != null) {
+                    menu.open(p);
+                } else {
+                    status(p);
+                }
+            }
+            case "status", "info" -> status(p);
+            case "chunks" -> {
+                if (menu != null) {
+                    menu.openChunks(p, 0);
+                } else {
+                    status(p);
+                }
+            }
             case "offers" -> offersList(p);
             case "offer" -> {
                 if (args.length > 1) {
@@ -115,7 +136,7 @@ final class ClaimCommand implements BasicCommand, Listener {
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         if (args.length <= 1) {
             String a = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-            return List.of("offers", "request", "escape", "map", "rules", "unclaim").stream().filter(s -> s.startsWith(a)).toList();
+            return List.of("status", "chunks", "offers", "request", "escape", "map", "rules", "unclaim").stream().filter(s -> s.startsWith(a)).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("unclaim")) {
             return List.of("confirm", "cancel");
@@ -125,7 +146,7 @@ final class ClaimCommand implements BasicCommand, Listener {
 
     // ------------------------------------------------------------------ status
 
-    private void status(Player p) {
+    void status(Player p) {
         OwnerId owner = c.ownerOf(p);
         long now = System.currentTimeMillis();
         Status st = c.book.status(owner);
@@ -165,7 +186,7 @@ final class ClaimCommand implements BasicCommand, Listener {
         p.sendMessage(c.messages.get(p, "status.help"));
     }
 
-    private void offersList(Player p) {
+    void offersList(Player p) {
         List<Offer> list = c.book.offers(c.ownerOf(p), System.currentTimeMillis());
         if (list.isEmpty()) {
             p.sendMessage(c.messages.get(p, "offers.none"));
@@ -178,7 +199,7 @@ final class ClaimCommand implements BasicCommand, Listener {
         }
     }
 
-    private void request(Player p) {
+    void request(Player p) {
         long now = System.currentTimeMillis();
         Long last = requestUsed.get(p.getUniqueId());
         if (last != null && now - last < REQUEST_COOLDOWN_MS) {
@@ -195,7 +216,7 @@ final class ClaimCommand implements BasicCommand, Listener {
 
     // ------------------------------------------------------------------ unclaim
 
-    private void unclaim(Player p, String arg) {
+    void unclaim(Player p, String arg) {
         OwnerId owner = c.ownerOf(p);
         if (!c.teams.isLeader(p.getUniqueId())) {
             p.sendMessage(c.messages.get(p, "unclaim.leader-only"));
@@ -238,7 +259,7 @@ final class ClaimCommand implements BasicCommand, Listener {
     // ------------------------------------------------------------------ escape
 
     /** Is the player standing in, or within reach of, a claim that isn't theirs? */
-    private boolean nearForeignClaim(Player p) {
+    boolean nearForeignClaim(Player p) {
         OwnerId me = c.ownerOf(p);
         Location l = p.getLocation();
         for (int dx = -ESCAPE_REACH; dx <= ESCAPE_REACH; dx++) {
@@ -252,7 +273,7 @@ final class ClaimCommand implements BasicCommand, Listener {
         return false;
     }
 
-    private void escape(Player p) {
+    void escape(Player p) {
         long now = System.currentTimeMillis();
         if (!c.claimWorld(p.getWorld().getName()) || !nearForeignClaim(p)) {
             p.sendMessage(c.messages.get(p, "escape.not-needed"));
@@ -400,7 +421,7 @@ final class ClaimCommand implements BasicCommand, Listener {
     // ------------------------------------------------------------------ borders
 
     /** 30 seconds of particles on the chunk edges around the player: own claim green, other claims red. */
-    private void show(Player p) {
+    void show(Player p) {
         ScheduledTask old = showing.remove(p.getUniqueId());
         if (old != null) {
             old.cancel();

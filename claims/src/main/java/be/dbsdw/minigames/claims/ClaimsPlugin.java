@@ -101,6 +101,11 @@ public final class ClaimsPlugin extends JavaPlugin implements Listener {
         offers = new OfferService(claims, client, dialogs, eco == null ? null : new OfferService.VaultMoney(eco), this::changed);
         CombatListener combat = new CombatListener(claims, new HashSet<>(config.getStringList("combat.blocked-commands")), window);
         ClaimCommand command = new ClaimCommand(claims, offers, combat);
+        if (pm.isPluginEnabled("DbsdwSurvival")) {
+            command.setMenu(new ClaimMenu(claims, offers, command, combat));
+        } else {
+            getLogger().warning("DbsdwSurvival is not enabled: /claim prints the status instead of opening the menu");
+        }
         ClaimAdminCommand admin = new ClaimAdminCommand(claims, combat, offers);
 
         pm.registerEvents(this, this);

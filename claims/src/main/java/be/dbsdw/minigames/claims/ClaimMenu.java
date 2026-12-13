@@ -1,0 +1,455 @@
+package be.dbsdw.minigames.claims;
+
+import be.dbsdw.minigames.claims.ClaimBook.Offer;
+import be.dbsdw.minigames.claims.ClaimBook.Result;
+import be.dbsdw.minigames.survivalcore.Menu;
+import be.dbsdw.minigames.survivalcore.SurvivalUi;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+
+/**
+ * The {@code /claim} menu: your claim at a glance, a map of the chunks around you, and every action of
+ * {@code /claim} one click away. With the survival pack the menu gets its drawn background (glyph {@code \ue207} in
+ * {@code dbsdw:survival}); without it, it is a plain chest menu with the same items.
+ */
+final class ClaimMenu {
+    static final Key FONT = Key.key("dbsdw", "survival");
+    /** -8 px, the background, -169 px: like SurvivalUi's own titles. */
+    static final String BACKGROUND = "\uf800\ue207\uf801";
+    /** The "your chunks" pages: five full rows, back / previous / page / next. */
+    static final String LIST_BACKGROUND = "\uf800\ue208\uf801";
+    static final TextColor TITLE_COLOR = TextColor.color(0x3F2A14);
+    static final long CONFIRM_MS = 10_000;
+
+    private final Claims c;
+    private final OfferService offers;
+    private final ClaimCommand command;
+    private final CombatListener combat;
+    /** A chunk the player clicked once to give up, and when. */
+    private final Map<UUID, Pending> pending = new ConcurrentHashMap<>();
+
+    private record Pending(String what, long at) {}
+
+    ClaimMenu(Claims claims, OfferService offers, ClaimCommand command, CombatListener combat) {
+        this.c = claims;
+        this.offers = offers;
+        this.command = command;
+        this.combat = combat;
+    }
+
+    // ------------------------------------------------------------------ main menu
+
+    void open(Player p) {
+        OwnerId owner = c.ownerOf(p);
+        long now = System.currentTimeMillis();
+        Status st = c.book.status(owner);
+        Set<ChunkKey> mine = c.book.chunks(owner);
+        boolean leader = c.teams.isLeader(p.getUniqueId());
+        TagResolver who = Placeholder.unparsed("owner", c.ownerName(owner));
+        Menu m = new Menu(ClaimMenuLayout.ROWS, title(p, BACKGROUND, c.messages.get(p, "menu.title", who)));
+
+        // information
+        m.set(ClaimMenuLayout.INFO_SLOTS[0], statusItem(p, owner, st, now));
+        m.set(ClaimMenuLayout.INFO_SLOTS[1], amount(item(Material.GRASS_BLOCK, msg(p, "menu.info.chunks",
+                Placeholder.unparsed("chunks", Integer.toString(mine.size()))), lines(p, "menu.info.chunks-lore",
+                Placeholder.unparsed("where", where(mine)))), mine.size()));
+        m.set(ClaimMenuLayout.INFO_SLOTS[2], item(Material.GOLD_INGOT, msg(p, "menu.info.price",
+                Placeholder.unparsed("next", offers.fmt(c.pricing.priceOfChunk(mine.size())))), lines(p, "menu.info.price-lore")));
+        m.set(ClaimMenuLayout.INFO_SLOTS[3], fightItem(p, owner, st, now));
+        m.set(ClaimMenuLayout.INFO_SLOTS[4], item(Material.WHITE_BANNER, msg(p, "menu.info.team", who),
+                lines(p, !owner.isTeam() ? "menu.info.team-solo" : leader ? "menu.info.team-leader" : "menu.info.team-member")));
+
+        drawMap(m, p, owner, leader);
+
+        // actions
+        m.button(ClaimMenuLayout.ACTION_SLOTS[0], item(Material.ENDER_EYE, msg(p, "menu.action.borders"),
+                lines(p, "menu.action.borders-lore")), e -> {
+                    p.closeInventory();
+                    command.show(p);
+                });
+        m.button(ClaimMenuLayout.ACTION_SLOTS[1], item(Material.SPYGLASS, msg(p, "menu.action.request"),
+                lines(p, "menu.action.request-lore")), e -> {
+                    p.closeInventory();
+                    command.request(p);
+                });
+        List<Offer> open = c.book.offers(owner, now);
+        if (open.isEmpty()) {
+            m.set(ClaimMenuLayout.ACTION_SLOTS[2], item(Material.PAPER, msg(p, "menu.action.offers-none"),
+                    lines(p, "menu.action.offers-none-lore")));
+        } else {
+            m.button(ClaimMenuLayout.ACTION_SLOTS[2], glow(amount(item(Material.PAPER, msg(p, "menu.action.offers",
+                    Placeholder.unparsed("count", Integer.toString(open.size()))), lines(p, "menu.action.offers-lore")),
+                    open.size())), e -> {
+                        p.closeInventory();
+                        if (open.size() == 1) {
+                            offers.open(p, open.get(0).id());
+                        } else {
+                            command.offersList(p);
+                        }
+                    });
+        }
+        m.button(ClaimMenuLayout.ACTION_SLOTS[3], item(Material.CHEST, msg(p, "menu.action.chunks"),
+                lines(p, mine.isEmpty() ? "menu.action.chunks-none" : "menu.action.chunks-lore")), e -> {
+                    if (!mine.isEmpty()) {
+                        openChunks(p, 0);
+                    }
+                });
+        if (c.claimWorld(p.getWorld().getName()) && command.nearForeignClaim(p)) {
+            m.button(ClaimMenuLayout.ACTION_SLOTS[4], item(Material.ENDER_PEARL, msg(p, "menu.action.escape"),
+                    lines(p, "menu.action.escape-lore")), e -> {
+                        p.closeInventory();
+                        command.escape(p);
+                    });
+        }
+
+        // bottom row
+        m.button(ClaimMenuLayout.RULES, item(Material.BOOK, msg(p, "menu.action.rules"), lines(p, "menu.action.rules-lore")), e -> {
+            p.closeInventory();
+            offers.tutorial(p, 1, null);
+        });
+        m.button(ClaimMenuLayout.CLOSE, item(Material.OAK_DOOR, msg(p, "menu.close"), List.of()), e -> p.closeInventory());
+        unclaimButton(m, p, owner, st, leader, now);
+        m.open(p);
+    }
+
+    private ItemStack statusItem(Player p, OwnerId owner, Status st, long now) {
+        TagResolver r = TagResolver.resolver(
+                Placeholder.unparsed("unclaim", ClaimCommand.duration(c.book.claimedAt(owner) + ClaimBook.UNCLAIM_AFTER - now)),
+                Placeholder.unparsed("ends", ClaimCommand.duration(c.book.endsAt(owner) - now)));
+        return switch (st) {
+            case CLAIMED -> glow(item(Material.SHIELD, msg(p, "menu.info.claimed"), lines(p, "menu.info.claimed-lore", r)));
+            case UNCLAIMING -> item(Material.SHIELD, msg(p, "menu.info.unclaiming", r), lines(p, "menu.info.unclaiming-lore", r));
+            default -> item(Material.SHIELD, msg(p, "menu.info.unclaimed"), lines(p, "menu.info.unclaimed-lore"));
+        };
+    }
+
+    private ItemStack fightItem(Player p, OwnerId owner, Status st, long now) {
+        if (combat.inCombat(p)) {
+            return glow(item(Material.IRON_SWORD, msg(p, "menu.info.combat"), lines(p, "menu.info.combat-lore")));
+        }
+        long raid = Math.max(c.book.raidBlockedUntil(owner), c.book.playerRaidBlockedUntil(p.getUniqueId()));
+        if (!st.bound() && raid > now) {
+            return item(Material.IRON_SWORD, msg(p, "menu.info.raided"), lines(p, "menu.info.raided-lore",
+                    Placeholder.unparsed("time", ClaimCommand.duration(raid - now))));
+        }
+        long re = c.book.reclaimBlockedUntil(owner);
+        if (!st.bound() && re > now) {
+            return item(Material.IRON_SWORD, msg(p, "menu.info.reclaim"), lines(p, "menu.info.reclaim-lore",
+                    Placeholder.unparsed("time", ClaimCommand.duration(re - now))));
+        }
+        return item(Material.IRON_SWORD, msg(p, "menu.info.peace"),
+                lines(p, st.bound() ? "menu.info.peace-claimed" : "menu.info.peace-unclaimed"));
+    }
+
+    private void unclaimButton(Menu m, Player p, OwnerId owner, Status st, boolean leader, long now) {
+        if (st == Status.UNCLAIMING) {
+            ItemStack keep = item(Material.LIME_DYE, msg(p, "menu.action.keep"), lines(p, leader ? "menu.action.keep-lore" : "menu.leader-only"));
+            if (leader) {
+                m.button(ClaimMenuLayout.UNCLAIM, keep, e -> {
+                    command.unclaim(p, "cancel");
+                    reopen(p);
+                });
+            } else {
+                m.set(ClaimMenuLayout.UNCLAIM, keep);
+            }
+            return;
+        }
+        if (st != Status.CLAIMED) {
+            return;
+        }
+        long wait = c.book.claimedAt(owner) + ClaimBook.UNCLAIM_AFTER - now;
+        if (!leader) {
+            m.set(ClaimMenuLayout.UNCLAIM, item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.leader-only")));
+            return;
+        }
+        if (wait > 0) {
+            m.set(ClaimMenuLayout.UNCLAIM, item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.action.unclaim-wait",
+                    Placeholder.unparsed("time", ClaimCommand.duration(wait)))));
+            return;
+        }
+        boolean armed = armed(p, "unclaim");
+        m.button(ClaimMenuLayout.UNCLAIM, armed
+                ? glow(item(Material.TNT, msg(p, "menu.action.unclaim-sure"), lines(p, "menu.action.unclaim-sure-lore")))
+                : item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.action.unclaim-lore")), e -> {
+                    if (armed(p, "unclaim")) {
+                        pending.remove(p.getUniqueId());
+                        p.closeInventory();
+                        command.unclaim(p, "confirm");
+                    } else {
+                        arm(p, "unclaim");
+                        reopen(p);
+                    }
+                });
+    }
+
+    // ------------------------------------------------------------------ the chunk map
+
+    private void drawMap(Menu m, Player p, OwnerId owner, boolean leader) {
+        Location l = p.getLocation();
+        String world = l.getWorld().getName();
+        int cx0 = l.getBlockX() >> 4;
+        int cz0 = l.getBlockZ() >> 4;
+        boolean here = c.claimWorld(world);
+        Regions regions = offers.regions();
+        for (int slot : ClaimMenuLayout.MAP_SLOTS) {
+            int[] d = ClaimMenuLayout.offset(slot);
+            ChunkKey k = new ChunkKey(world, cx0 + d[0], cz0 + d[1]);
+            OwnerId o = here ? c.book.ownerOf(k) : null;
+            TagResolver at = TagResolver.resolver(
+                    Placeholder.unparsed("x", Integer.toString(k.x() * 16 + 8)),
+                    Placeholder.unparsed("z", Integer.toString(k.z() * 16 + 8)));
+            if (d[0] == 0 && d[1] == 0) {
+                String key = !here ? "menu.map.you-noworld" : o == null ? "menu.map.you-free"
+                        : o.equals(owner) ? "menu.map.you-own" : "menu.map.you-other";
+                ItemStack head = item(Material.PLAYER_HEAD, msg(p, "menu.map.you"), lines(p, key,
+                        TagResolver.resolver(at, Placeholder.unparsed("owner", o == null ? "-" : c.ownerName(o)))));
+                head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(p.getPlayerProfile()));
+                if (o != null && o.equals(owner) && leader) {
+                    m.button(slot, releaseLook(p, k, head), e -> release(p, owner, k));
+                } else {
+                    m.set(slot, head);
+                }
+                continue;
+            }
+            if (o != null && o.equals(owner)) {
+                ItemStack own = item(Material.LIGHT_BLUE_STAINED_GLASS_PANE, msg(p, "menu.map.own"),
+                        lines(p, leader ? "menu.map.own-leader" : "menu.map.own-lore", at));
+                if (leader) {
+                    m.button(slot, releaseLook(p, k, own), e -> release(p, owner, k));
+                } else {
+                    m.set(slot, own);
+                }
+            } else if (o != null) {
+                m.set(slot, item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.map.other",
+                        Placeholder.unparsed("owner", c.ownerName(o))), lines(p, "menu.map.other-lore", at)));
+            } else if (here && regions.near(k, 0)) {
+                m.set(slot, item(Material.YELLOW_STAINED_GLASS_PANE, msg(p, "menu.map.region"), lines(p, "menu.map.region-lore", at)));
+            }
+        }
+    }
+
+    /** The item of an own chunk, or the "click again" look when the player clicked it once already. */
+    private ItemStack releaseLook(Player p, ChunkKey k, ItemStack normal) {
+        if (!armed(p, "release:" + k.encode())) {
+            return normal;
+        }
+        return glow(item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.release.sure"), lines(p, "menu.release.sure-lore")));
+    }
+
+    /** First click arms, a second click within 10 s gives the chunk up. */
+    private void release(Player p, OwnerId owner, ChunkKey k) {
+        String what = "release:" + k.encode();
+        if (!armed(p, what)) {
+            arm(p, what);
+            click(p);
+            reopen(p);
+            return;
+        }
+        pending.remove(p.getUniqueId());
+        if (!c.teams.isLeader(p.getUniqueId()) || !owner.equals(c.ownerOf(p))) {
+            p.sendMessage(c.messages.get(p, "unclaim.leader-only"));
+            return;
+        }
+        if (combat.inCombat(p)) {
+            p.sendMessage(c.messages.get(p, "menu.release.combat"));
+            return;
+        }
+        Result r = c.book.releaseChunk(owner, k);
+        switch (r) {
+            case OK -> {
+                c.plugin.changed();
+                TagResolver at = TagResolver.resolver(Placeholder.unparsed("player", p.getName()),
+                        Placeholder.unparsed("x", Integer.toString(k.x() * 16 + 8)),
+                        Placeholder.unparsed("z", Integer.toString(k.z() * 16 + 8)),
+                        Placeholder.unparsed("world", OfferService.worldLabel(k.world())));
+                for (UUID id : c.teams.members(owner)) {
+                    Player mp = p.getServer().getPlayer(id);
+                    if (mp != null) {
+                        mp.sendMessage(c.messages.get(mp, "menu.release.done", at));
+                    }
+                }
+                if (!owner.isTeam()) {
+                    p.sendMessage(c.messages.get(p, "menu.release.done", at));
+                }
+            }
+            case LAST_CHUNK -> p.sendMessage(c.messages.get(p, "menu.release.last"));
+            default -> p.sendMessage(c.messages.get(p, "menu.release.gone"));
+        }
+        reopen(p);
+    }
+
+    // ------------------------------------------------------------------ your chunks
+
+    void openChunks(Player p, int page) {
+        OwnerId owner = c.ownerOf(p);
+        boolean leader = c.teams.isLeader(p.getUniqueId());
+        List<ChunkKey> all = new ArrayList<>(c.book.chunks(owner));
+        all.sort(Comparator.comparing(ChunkKey::world).thenComparingInt(ChunkKey::x).thenComparingInt(ChunkKey::z));
+        int pg = ClaimMenuLayout.page(page, all.size());
+        int pages = ClaimMenuLayout.pages(all.size());
+        Menu m = new Menu(ClaimMenuLayout.ROWS, title(p, LIST_BACKGROUND, c.messages.get(p, "menu.chunks.title",
+                Placeholder.unparsed("page", Integer.toString(pg + 1)), Placeholder.unparsed("pages", Integer.toString(pages)))));
+        Location l = p.getLocation();
+        for (int i = 0; i < ClaimMenuLayout.PAGE && pg * ClaimMenuLayout.PAGE + i < all.size(); i++) {
+            ChunkKey k = all.get(pg * ClaimMenuLayout.PAGE + i);
+            int bx = k.x() * 16 + 8;
+            int bz = k.z() * 16 + 8;
+            boolean sameWorld = l.getWorld().getName().equals(k.world());
+            TagResolver r = TagResolver.resolver(
+                    Placeholder.unparsed("x", Integer.toString(bx)),
+                    Placeholder.unparsed("z", Integer.toString(bz)),
+                    Placeholder.unparsed("world", OfferService.worldLabel(k.world())),
+                    Placeholder.unparsed("distance", sameWorld ? Long.toString(Math.round(Math.hypot(bx - l.getX(), bz - l.getZ()))) : "-"));
+            Material icon = k.world().endsWith("_nether") ? Material.NETHERRACK
+                    : k.world().endsWith("_the_end") ? Material.END_STONE : Material.GRASS_BLOCK;
+            List<Component> lore = new ArrayList<>(lines(p, sameWorld ? "menu.chunks.lore" : "menu.chunks.lore-far", r));
+            if (leader) {
+                lore.addAll(lines(p, "menu.chunks.release-hint"));
+            }
+            String what = "release:" + k.encode();
+            ItemStack it = armed(p, what)
+                    ? glow(item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.release.sure"), lines(p, "menu.release.sure-lore")))
+                    : item(icon, msg(p, "menu.chunks.entry", r), lore);
+            int at = i;
+            m.button(at, it, (InventoryClickEvent e) -> {
+                if (leader && (e.isShiftClick() || armed(p, what))) {
+                    if (!armed(p, what)) {
+                        arm(p, what);
+                        click(p);
+                        openChunks(p, pg);
+                        return;
+                    }
+                    pending.remove(p.getUniqueId());
+                    if (combat.inCombat(p)) {
+                        p.sendMessage(c.messages.get(p, "menu.release.combat"));
+                        return;
+                    }
+                    Result res = c.book.releaseChunk(owner, k);
+                    if (res == Result.OK) {
+                        c.plugin.changed();
+                        p.sendMessage(c.messages.get(p, "menu.release.done", TagResolver.resolver(r,
+                                Placeholder.unparsed("player", p.getName()))));
+                    } else {
+                        p.sendMessage(c.messages.get(p, res == Result.LAST_CHUNK ? "menu.release.last" : "menu.release.gone"));
+                    }
+                    openChunks(p, pg);
+                    return;
+                }
+                p.closeInventory();
+                p.sendMessage(c.messages.get(p, sameWorld ? "menu.chunks.where" : "menu.chunks.where-far", r));
+                if (sameWorld) {
+                    command.show(p);
+                }
+            });
+        }
+        m.button(ClaimMenuLayout.BACK, item(Material.ARROW, msg(p, "menu.back"), List.of()), e -> open(p));
+        if (pg > 0) {
+            m.button(ClaimMenuLayout.PREV, item(Material.SPECTRAL_ARROW, msg(p, "menu.prev"), List.of()), e -> openChunks(p, pg - 1));
+        }
+        if (pg < pages - 1) {
+            m.button(ClaimMenuLayout.NEXT, item(Material.SPECTRAL_ARROW, msg(p, "menu.next"), List.of()), e -> openChunks(p, pg + 1));
+        }
+        m.button(ClaimMenuLayout.CLOSE, item(Material.OAK_DOOR, msg(p, "menu.close"), List.of()), e -> p.closeInventory());
+        m.open(p);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private boolean armed(Player p, String what) {
+        Pending x = pending.get(p.getUniqueId());
+        return x != null && x.what().equals(what) && System.currentTimeMillis() - x.at() < CONFIRM_MS;
+    }
+
+    private void arm(Player p, String what) {
+        pending.put(p.getUniqueId(), new Pending(what, System.currentTimeMillis()));
+    }
+
+    private void reopen(Player p) {
+        open(p);
+    }
+
+    void forget(UUID player) {
+        pending.remove(player);
+    }
+
+    private static void click(Player p) {
+        p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+    }
+
+    private Component title(Player p, String background, Component text) {
+        if (!SurvivalUi.get().hasPack(p)) {
+            return text;
+        }
+        return Component.text()
+                .append(Component.text(background).font(FONT).color(NamedTextColor.WHITE))
+                .append(text.colorIfAbsent(TITLE_COLOR))
+                .build();
+    }
+
+    private Component msg(Player p, String key, TagResolver... r) {
+        return c.messages.get(p, key, r).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+    }
+
+    /** A multi-line text: one lore line per line of the message. */
+    private List<Component> lines(Player p, String key, TagResolver... r) {
+        String raw = c.messages.raw(p, key);
+        List<Component> out = new ArrayList<>();
+        if (raw == null || raw.isEmpty()) {
+            return out;
+        }
+        for (String line : raw.split("\n")) {
+            out.add(MiniMessage.miniMessage().deserialize(line, r)
+                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+        }
+        return out;
+    }
+
+    private static String where(Set<ChunkKey> chunks) {
+        Map<String, Integer> per = new java.util.TreeMap<>();
+        chunks.forEach(k -> per.merge(OfferService.worldLabel(k.world()), 1, Integer::sum));
+        StringBuilder sb = new StringBuilder();
+        per.forEach((w, n) -> sb.append(sb.isEmpty() ? "" : ", ").append(n).append(" × ").append(w));
+        return sb.isEmpty() ? "-" : sb.toString();
+    }
+
+    static ItemStack item(Material material, Component name, List<Component> lore) {
+        ItemStack it = new ItemStack(material);
+        it.editMeta(meta -> {
+            meta.displayName(name);
+            meta.lore(lore);
+            meta.addItemFlags(ItemFlag.values());
+        });
+        return it;
+    }
+
+    private static ItemStack amount(ItemStack it, int n) {
+        it.setAmount(Math.max(1, Math.min(64, n)));
+        return it;
+    }
+
+    private static ItemStack glow(ItemStack it) {
+        it.editMeta(meta -> meta.setEnchantmentGlintOverride(true));
+        return it;
+    }
+}

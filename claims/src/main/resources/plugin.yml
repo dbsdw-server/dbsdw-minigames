@@ -4,7 +4,7 @@ main: be.dbsdw.minigames.claims.ClaimsPlugin
 api-version: '26.3'
 folia-supported: true
 depend: [DbsdwLang]
-softdepend: [BetterTeams, Vault, PlaceholderAPI, floodgate, WorldGuard, CoreProtect]
+softdepend: [DbsdwSurvival, BetterTeams, Vault, PlaceholderAPI, floodgate, WorldGuard, CoreProtect]
 description: Detected bases become protected claims for teams that give up raiding and first hits.
 permissions:
   dbsdw.claims.admin:

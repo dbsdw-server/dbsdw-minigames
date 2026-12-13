@@ -33,6 +33,20 @@ class ClaimBookTest {
     }
 
     @Test
+    void releaseOneChunkKeepsTheRest() {
+        book.claim(team, List.of(c1, c2), 0);
+        assertEquals(Result.NOT_CLAIMED, book.releaseChunk(other, c1));
+        assertEquals(Result.OK, book.releaseChunk(team, c1));
+        assertNull(book.ownerOf(c1));
+        assertEquals(Set.of(c2), book.chunks(team));
+        assertEquals(Status.CLAIMED, book.status(team));
+        // the last chunk is never given up this way: that is /claim unclaim, with its waiting times
+        assertEquals(Result.LAST_CHUNK, book.releaseChunk(team, c2));
+        assertEquals(team, book.ownerOf(c2));
+        assertEquals(Result.NOT_CLAIMED, book.releaseChunk(team, c1));
+    }
+
+    @Test
     void chunkOfOtherOwnerIsTaken() {
         book.claim(other, List.of(c1), 0);
         assertEquals(Result.TAKEN, book.claim(team, List.of(c1, c2), 0));

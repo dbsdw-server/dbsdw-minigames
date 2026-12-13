@@ -11,6 +11,7 @@ Look: warm parchment inside an oak frame, leaf corners, recessed slots; survival
 Glyphs (font dbsdw:survival), kept in step with SurvivalUi:
   \\ue200-\\ue204 menu backgrounds (quests, quest tier, quest detail, profile, collections), 176x222,
   \\ue206 menu background of the daily and weekly quests (like the detail: rows drawn by row glyphs),
+  \\ue207 / \\ue208 the /claim menu and its "your chunks" pages (DbsdwClaims, ClaimMenu),
   \\ue210 / \\ue211 progress bar piece full / empty (white, tinted by the text colour),
   \\uf800 = -8 px, \\uf801 = -169 px (move to the menu's left edge and back).
 """
@@ -18,6 +19,7 @@ Glyphs (font dbsdw:survival), kept in step with SurvivalUi:
 from __future__ import annotations
 
 import json
+import math
 import random
 from pathlib import Path
 
@@ -300,6 +302,126 @@ def goal_fill() -> Image.Image:
     return img
 
 
+# ---- the /claim menu (DbsdwClaims) ------------------------------------------------------------------------------
+# Layout (ClaimMenuLayout): column 0 rows 0-4 information, columns 1-7 rows 0-4 a map of the chunks around the player
+# (north up, the player in the centre cell), column 8 rows 0-4 actions, bottom row slots 45 (rules), 49 (close) and
+# 53 (unclaim). Free chunks show the drawn map; claimed ones are covered by coloured panes.
+CLAIM_BLUE = (127, 182, 234, 255)
+CLAIM_BLUE_DARK = (70, 112, 160, 255)
+MAP_PAPER = (226, 212, 172, 255)
+MAP_PAPER_DARK = (205, 186, 140, 255)
+MAP_LINE = (168, 142, 98, 255)
+
+
+def frame(rnd: random.Random) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    """The oak frame and parchment every survival menu shares, with the vine divider and the player inventory."""
+    img = Image.new("RGBA", (176, 222), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, 175, 221], radius=4, fill=WOOD, outline=WOOD_DARK)
+    for _ in range(140):
+        x, y = rnd.randrange(2, 174), rnd.randrange(2, 220)
+        d.line([x, y, x + rnd.randrange(2, 6), y], fill=WOOD_LIGHT if rnd.random() < 0.5 else WOOD_DARK)
+    d.rounded_rectangle([4, 4, 171, 217], radius=2, fill=PARCHMENT)
+    for _ in range(900):
+        x, y = rnd.randrange(5, 171), rnd.randrange(5, 217)
+        d.point((x, y), fill=PARCHMENT_DARK)
+    d.line([6, 15, 169, 15], fill=PARCHMENT_DARK)
+    for x in range(70, 166):
+        d.point((x, 132 + (1 if (x // 6) % 2 else 0)), fill=LEAF)
+        if x % 12 == 3:
+            d.point((x, 131), fill=LEAF_LIGHT)
+            d.point((x + 1, 131), fill=LEAF_LIGHT)
+    for row in range(3):
+        for col in range(9):
+            slot(d, 7 + col * 18, 139 + row * 18)
+    for col in range(9):
+        slot(d, 7 + col * 18, 197)
+    leaf_corner(d, 2, 2, 1, 1)
+    leaf_corner(d, 173, 2, -1, 1)
+    leaf_corner(d, 2, 219, 1, -1)
+    leaf_corner(d, 173, 219, -1, -1)
+    return img, d
+
+
+def claim_shield(d: ImageDraw.ImageDraw, x: int, y: int) -> None:
+    """The 10x10 claim shield in the title band."""
+    d.polygon([(x + 1, y), (x + 8, y), (x + 8, y + 5), (x + 4, y + 9), (x + 1, y + 5)], fill=CLAIM_BLUE, outline=INK)
+    d.line([x + 2, y + 2, x + 7, y + 2], fill=(246, 238, 218, 255))
+    d.line([x + 4, y + 3, x + 4, y + 7], fill=CLAIM_BLUE_DARK)
+
+
+def compass(d: ImageDraw.ImageDraw, cx: int, cy: int) -> None:
+    """A small compass rose with its north point in the claim blue."""
+    d.polygon([(cx, cy - 7), (cx + 2, cy), (cx - 2, cy)], fill=CLAIM_BLUE_DARK)
+    d.polygon([(cx, cy + 7), (cx + 2, cy), (cx - 2, cy)], fill=MAP_LINE)
+    d.polygon([(cx - 7, cy), (cx, cy - 2), (cx, cy + 2)], fill=MAP_LINE)
+    d.polygon([(cx + 7, cy), (cx, cy - 2), (cx, cy + 2)], fill=MAP_LINE)
+    d.point((cx, cy), fill=(246, 238, 218, 255))
+    # an N next to the north point, 4x5 pixels
+    for px, py in [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (1, 1), (2, 2), (3, 0), (3, 1), (3, 2), (3, 3), (3, 4)]:
+        d.point((cx + 4 + px, cy - 8 + py), fill=INK)
+
+
+def claims_background(seed: int) -> Image.Image:
+    rnd = random.Random(seed)
+    img, d = frame(rnd)
+    claim_shield(d, 160, 4)
+    # information and action columns: slots on a slightly darker strip with a blue edge
+    for x0 in (6, 150):
+        d.rectangle([x0, 16, x0 + 19, 107], fill=PARCHMENT_DARK)
+        d.line([x0, 16, x0, 107], fill=CLAIM_BLUE if x0 == 150 else PARCHMENT_DARK)
+        d.line([x0 + 19, 16, x0 + 19, 107], fill=CLAIM_BLUE if x0 == 6 else PARCHMENT_DARK)
+    for row in range(5):
+        slot(d, 7, 17 + row * 18)
+        slot(d, 151, 17 + row * 18)
+    # the map: aged paper in a dark wood rim, a faint grid on the chunk cells and soft contour lines
+    mx0, my0, mx1, my1 = 25, 17, 25 + 7 * 18 - 1, 17 + 5 * 18 - 1
+    d.rectangle([mx0 - 1, my0 - 1, mx1 + 1, my1 + 1], outline=WOOD_DARK)
+    d.rectangle([mx0, my0, mx1, my1], fill=MAP_PAPER)
+    for _ in range(500):
+        d.point((rnd.randrange(mx0, mx1 + 1), rnd.randrange(my0, my1 + 1)), fill=MAP_PAPER_DARK)
+    for _ in range(5):  # contour lines: gentle waves across the map
+        y = rnd.randrange(my0 + 6, my1 - 6)
+        amp, phase = rnd.uniform(2, 5), rnd.uniform(0, 6.28)
+        prev = None
+        for x in range(mx0 + 1, mx1):
+            yy = int(y + amp * math.sin(phase + x / rnd.choice([9, 11, 13])))
+            if my0 < yy < my1 and (x % 3):
+                d.point((x, yy), fill=MAP_PAPER_DARK if prev else MAP_LINE)
+            prev = not prev
+    for col in range(1, 7):  # chunk grid, dotted
+        x = mx0 + col * 18
+        for y in range(my0, my1 + 1, 2):
+            d.point((x, y), fill=MAP_LINE)
+    for row in range(1, 5):
+        y = my0 + row * 18
+        for x in range(mx0, mx1 + 1, 2):
+            d.point((x, y), fill=MAP_LINE)
+    # "you are here": a blue ring around the centre cell
+    cx0, cy0 = mx0 + 3 * 18, my0 + 2 * 18
+    d.rectangle([cx0, cy0, cx0 + 17, cy0 + 17], outline=CLAIM_BLUE)
+    d.rectangle([cx0 + 1, cy0 + 1, cx0 + 16, cy0 + 16], outline=CLAIM_BLUE_DARK)
+    # bottom row: rules, close and unclaim slots, the compass and a shield ornament in between
+    for col in (0, 4, 8):
+        slot(d, 7 + col * 18, 107)
+    compass(d, 7 + 2 * 18 + 9, 116)
+    claim_shield(d, 7 + 6 * 18 + 4, 111)
+    return img
+
+
+def claims_list_background(seed: int) -> Image.Image:
+    """The "your chunks" pages: five full rows of chunks, back / previous / page / next at the bottom."""
+    rnd = random.Random(seed)
+    img, d = frame(rnd)
+    claim_shield(d, 160, 4)
+    for row in range(5):
+        for col in range(9):
+            slot(d, 7 + col * 18, 17 + row * 18)
+    for col in (0, 3, 4, 5):
+        slot(d, 7 + col * 18, 107)
+    return img
+
+
 # ---- JSON ----------------------------------------------------------------------------------------------------------
 
 BACKGROUNDS = [("quests", ""), ("tier", ""), ("detail", ""), ("profile", ""), ("collections", ""), ("periodic", "")]
@@ -322,6 +444,10 @@ def main() -> None:
     for n, (kind, char) in enumerate(BACKGROUNDS):
         save(background(kind, 1000 + n), f"font/menu_{kind}.png")
         providers.append({"type": "bitmap", "file": f"dbsdw:font/menu_{kind}.png", "ascent": 13, "height": 222, "chars": [char]})
+    save(claims_background(2000), "font/menu_claims.png")
+    providers.append({"type": "bitmap", "file": "dbsdw:font/menu_claims.png", "ascent": 13, "height": 222, "chars": ["\ue207"]})
+    save(claims_list_background(2001), "font/menu_claims_list.png")
+    providers.append({"type": "bitmap", "file": "dbsdw:font/menu_claims_list.png", "ascent": 13, "height": 222, "chars": ["\ue208"]})
     save(bar_piece(True), "font/bar_full.png")
     save(bar_piece(False), "font/bar_empty.png")
     providers.append({"type": "bitmap", "file": "dbsdw:font/bar_full.png", "ascent": 7, "height": 7, "chars": [""]})
