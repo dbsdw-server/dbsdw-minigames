@@ -61,4 +61,11 @@ public interface MatchContext {
 
     /** Ends the match with this outcome; ignored after the first call. */
     void finish(MatchOutcome outcome);
+
+    /**
+     * Writes a time-coded line to the event log of this match; ignored for every match that is not an event
+     * match. Values are strings, numbers or booleans. Call it on the main thread.
+     */
+    default void record(String type, java.util.Map<String, Object> fields) {
+    }
 }

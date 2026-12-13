@@ -142,6 +142,16 @@ final class RunningMatch implements MatchContext {
         }
         log.info("[match] " + mode.key() + " on " + arena.name() + " started: " + state.everyone().size() + " players"
                 + " (voice: " + voiceRule.name().toLowerCase(java.util.Locale.ROOT) + ")");
+        if (end != null) {
+            Map<String, Object> roster = new LinkedHashMap<>();
+            roster.put("mode", mode.key());
+            roster.put("arena", arena.name());
+            for (int team = 0; team < state.teamCount(); team++) {
+                roster.put("team" + team, state.members(team).stream()
+                        .map(id -> names.getOrDefault(id, id.toString())).toList().toString());
+            }
+            record("match.start", roster);
+        }
         guarded(() -> {
             handler = game.newMatch(this);
             handler.start();
@@ -180,6 +190,7 @@ final class RunningMatch implements MatchContext {
             return;
         }
         voice.clear(player.getUniqueId());
+        record("player.leave", Map.of("player", player.getName(), "team", team.getAsInt()));
         boolean wasRunning = state.phase() == MatchState.Phase.RUNNING;
         MatchState.LeaveResult result = state.leave(player.getUniqueId());
         if (wasRunning && handler != null) {
@@ -231,6 +242,7 @@ final class RunningMatch implements MatchContext {
             return false;
         }
         names.put(player.getUniqueId(), player.getName());
+        record("player.rejoin", Map.of("player", player.getName(), "team", team));
         LobbyService.locatorBar(player, false);
         joinVoice(player);
         onRejoin.accept(player.getUniqueId());
@@ -239,10 +251,24 @@ final class RunningMatch implements MatchContext {
     }
 
     @Override
+    public void record(String type, Map<String, Object> fields) {
+        if (end == null) {
+            return;
+        }
+        try {
+            end.record(ticks, type, fields);
+        } catch (RuntimeException e) {
+            log.log(Level.WARNING, "[match] the event log of " + mode.key() + " failed", e);
+        }
+    }
+
+    @Override
     public void finish(MatchOutcome outcome) {
         if (!state.finish()) {
             return;
         }
+        record("match.decided", Map.of("winner", outcome.paused() || outcome.winner().isEmpty() ? -1
+                : outcome.winner().getAsInt(), "paused", outcome.paused()));
         decided = true;
         noResult = outcome.paused();
         decidedWinner = outcome.paused() ? OptionalInt.empty() : outcome.winner();

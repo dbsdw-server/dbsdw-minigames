@@ -101,7 +101,8 @@ public final class EventPlugin extends JavaPlugin {
         store = new EventStore(getDataFolder().toPath().resolve("event.yml"), io, getLogger());
         EventState state = store.load().orElseGet(EventState::new);
         controller = new EventController(this, messages, settings, hooks, matches, bigMode.get(), tdm.get(),
-                ctfMode.orElse(null), play, lobby, state, store, Instant.now());
+                ctfMode.orElse(null), play, lobby, state, store,
+                new EventLog(getDataFolder().toPath().resolve("recordings"), io, getLogger()), Instant.now());
         controller.start();
 
         hooks.travelGate(controller::travelGate);

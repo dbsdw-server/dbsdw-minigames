@@ -122,10 +122,13 @@ final class EventController implements EventDialogs.Actions {
     private volatile String statusText = "";
     private volatile View view;
     private volatile boolean closed;
+    /** Writes each match's time-coded log; null when it is off. */
+    private final EventLog recorder;
 
     EventController(Plugin plugin, LangMessages messages, EventSettings settings, EventHooks hooks,
                     MatchStarter matches, ModeSpec bigMode, ModeSpec tdm, ModeSpec ctfMode, EventPlay play,
-                    LobbyService lobby, EventState state, EventStore store, Instant enabledAt) {
+                    LobbyService lobby, EventState state, EventStore store, EventLog recorder, Instant enabledAt) {
+        this.recorder = recorder;
         this.plugin = plugin;
         this.messages = messages;
         this.settings = settings;
@@ -545,7 +548,8 @@ final class EventController implements EventDialogs.Actions {
             }
             ModeSpec mode = big ? groupModes.getOrDefault(group, bigMode) : smallMode(here.size());
             List<List<UUID>> teams = hooks.balancedTeams(GAME, here);
-            MatchStarter.Result result = hooks.start(mode, teams, this::matchEnded);
+            MatchStarter.Result result = hooks.start(mode, teams,
+                    recorder == null ? this::matchEnded : recorder.forMatch(mode.key(), this::matchEnded));
             log.info("[event] " + mode.key() + " with " + here.size() + " of " + group.size() + " players: " + result);
             return switch (result) {
                 case STARTED -> RoundStarter.Result.STARTED;

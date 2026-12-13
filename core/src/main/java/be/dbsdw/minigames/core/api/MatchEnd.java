@@ -1,6 +1,7 @@
 package be.dbsdw.minigames.core.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -20,4 +21,14 @@ public interface MatchEnd {
      * @param aborted the match stopped without a result (game error, game disabled, no result to continue later)
      */
     void ended(List<List<UUID>> teams, Set<UUID> present, OptionalInt winner, long seconds, boolean aborted);
+
+    /**
+     * One thing that happened in the match (a hit, a flag, a score), told as it happens, on the main thread, only
+     * for matches started through {@link EventHooks#start}. Values are strings, numbers or booleans. The default
+     * ignores it. An exception thrown here is logged and changes nothing else.
+     *
+     * @param tick the match's own tick count, 20 per second
+     */
+    default void record(long tick, String type, Map<String, Object> fields) {
+    }
 }
