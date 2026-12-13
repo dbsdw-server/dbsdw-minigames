@@ -611,14 +611,12 @@ final class OfferService {
         TagResolver tr = TagResolver.resolver(Placeholder.unparsed("chunks", Integer.toString(chunks.size())),
                 Placeholder.unparsed("price", price(p, price)),
                 Placeholder.unparsed("player", p.getName()));
+        // members() of a solo player is that player, so this also tells a player without a team, once.
         for (UUID m : c.teams.members(owner)) {
             Player mp = Bukkit.getPlayer(m);
             if (mp != null) {
                 mp.sendMessage(c.messages.get(mp, first ? "claim.done-first" : "claim.done", tr));
             }
-        }
-        if (!owner.isTeam()) {
-            p.sendMessage(c.messages.get(p, first ? "claim.done-first" : "claim.done", tr));
         }
         Map<ChunkKey, String> skipped = new LinkedHashMap<>(why);
         skipped.values().removeIf("own"::equals);
