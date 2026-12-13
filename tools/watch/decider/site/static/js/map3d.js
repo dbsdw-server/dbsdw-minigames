@@ -103,7 +103,8 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       const [nx, , nz] = terrain.near.origin, [sx, , sz] = terrain.near.size;
       const group = new THREE.Group();
       // the surface is cheap: it goes first, so there is ground to look at while the real blocks are being built
-      group.add(buildFar(terrain, next, M, atlas, { x0: nx, z0: nz, x1: nx + sx, z1: nz + sz }));
+      const nearRect = { x0: nx, z0: nz, x1: nx + sx, z1: nz + sz };
+      let stand = null;
       const swap = () => {
         // keep the view where it was: only the origin of the numbers moves
         const shift = new THREE.Vector3(off.x - next.x, off.y - next.y, off.z - next.z);
@@ -116,6 +117,11 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
         scene.add(group);
       };
       if (!world) { // first load: show the surface now, the blocks a moment later
+        // the surface without a hole and a hair lower, so the columns still being built never show the sky
+        // through (that looked like light water in square patches); it gets its hole once the blocks are done
+        stand = buildFar(terrain, next, M, atlas, null);
+        stand.position.y = -0.05;
+        group.add(stand);
         swap();
         onStatus?.("Blokken bouwen…");
         request();
@@ -136,6 +142,8 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
         if (destroyed || srv !== server) return;
       }
       console.debug(`3D: ${terrain.near.size.join("x")} blocks built in ${Math.round(performance.now() - t0)} ms`);
+      if (stand) { group.remove(stand); stand.traverse((o) => o.geometry?.dispose()); }
+      group.add(buildFar(terrain, next, M, atlas, nearRect));
       if (!world || world.group !== group) { swap(); world.near = near; }
       if (first && wantDim === "world") { // stand on the ground, not in the air
         const t = worldTarget(), g = near.groundBelow(t.x, 400, t.z);

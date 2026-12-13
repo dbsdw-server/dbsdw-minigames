@@ -135,6 +135,11 @@ function crossQuads(buf, x, y, z, tile, uvTab, col) {
   buf.quad([x + a, y, z + b, x + b, y, z + a, x + b, top, z + a, x + a, top, z + b], 0.7, 0, 0.7, uvs, col);
 }
 
+// Water gets darker with depth, the same way in the near box and in every far ring, so their edges match.
+// depth counts the water blocks of the column from the surface down, the surface block included.
+export const wetDark = (depth) => 1 - Math.min(depth, 24) / 48;
+const WETTISH = /(^|:)(water|bubble_column)(\[|$)|kelp|seagrass/;
+
 // ------------------------------------------------------------------ materials
 export function makeMaterials(atlas, clipPlane, mats) {
   const reg = (m) => { m.clippingPlanes = [clipPlane]; m.userData.baseOpacity = m.opacity; m.userData.baseTransparent = m.transparent; mats.push(m); return m; };
@@ -144,6 +149,8 @@ export function makeMaterials(atlas, clipPlane, mats) {
     cross: reg(new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: map ? 0.5 : 0, side: THREE.DoubleSide })),
     glass: reg(new THREE.MeshLambertMaterial({ map, vertexColors: true, transparent: true, opacity: map ? 1 : 0.35, depthWrite: false })),
     water: reg(new THREE.MeshLambertMaterial({ map, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false })),
+    // water in 3D: opaque (the far rings know only its surface, see-through would show the sky there)
+    waterDeep: reg(new THREE.MeshLambertMaterial({ map, vertexColors: true })),
     flat: reg(new THREE.MeshLambertMaterial({ vertexColors: true })),
   };
 }
@@ -280,6 +287,9 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
   const ax = bx - off.x, ay = by - off.y, az = bz - off.z;
   const group = new THREE.Group();
   const water = new THREE.Color(0.25, 0.45, 0.95);
+  const wetIdx = blocks.palette.map((s, i) => styles[i].kind === KIND.WATER || WETTISH.test(s));
+  const depthAt = (x, y, z) => { let d = 0; while (y - d >= 0 && wetIdx[at(x, y - d, z)]) d++; return d; };
+  const shade = new THREE.Color();
 
   // One 32 x 32 column of the box as a LOD (fine blocks close by, a coarse version further away), or null when empty.
   const buildColumn = (cx0, cz0) => {
@@ -317,16 +327,22 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
         if (st.kind === KIND.WATER) {
           // water only shows where it meets air: inner faces against stairs, slabs and plants made see-through stripes
           const n = at(x + dx, y + dy, z + dz);
+          // the box edge is not air: the water goes on outside, so no wall of water there
+          const ox = x + dx, oz = z + dz;
+          if (ox < 0 || oz < 0 || ox >= sx || oz >= sz) continue;
           if (n !== 0 && styles[n].kind !== KIND.SKIP && !(d === 2 && styles[n].kind !== KIND.WATER && !tpls[n]?.full)) continue;
         }
-        face(buf, d, wx + b[0], wy + b[1], wz + b[2], wx + b[3], wy + b[4], wz + b[5], lk.f[d], uvTab, col, wx, wy, wz);
+        const c = st.kind === KIND.WATER && d === 2 ? shade.copy(col).multiplyScalar(wetDark(depthAt(x, y, z))) : col;
+        face(buf, d, wx + b[0], wy + b[1], wz + b[2], wx + b[3], wy + b[4], wz + b[5], lk.f[d], uvTab, c, wx, wy, wz);
       }
     }
     const fine = new THREE.Group();
     if (!solid.empty) fine.add(new THREE.Mesh(solid.geometry(), M.solid));
     if (!cross.empty) fine.add(new THREE.Mesh(cross.geometry(), M.cross));
     if (!glass.empty) { const m = new THREE.Mesh(glass.geometry(), M.glass); m.renderOrder = 1; fine.add(m); }
-    if (!wet.empty) { const m = new THREE.Mesh(wet.geometry(), M.water); m.renderOrder = 2; fine.add(m); }
+    // opaque and darker with depth, exactly like the far rings: see-through water showed the sand under it and
+    // made light patches that ended in a hard line at the edge of the box
+    if (!wet.empty) fine.add(new THREE.Mesh(wet.geometry(), M.waterDeep || M.water));
     if (!fine.children.length) return null;
     const coarse = coarseAt < Infinity ? coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M) : null;
     const lod = new THREE.LOD();
@@ -490,7 +506,7 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
     const colourOf = (k, side) => {
       const lk = looks[B[k]];
       tmp.copy(side ? lk.side : lk.top);
-      if (isWater[B[k]] && !side) tmp.multiplyScalar(1 - Math.min(D[k], 24) / 48);
+      if (isWater[B[k]] && !side) tmp.multiplyScalar(wetDark(D[k]));
       // a little variation per cell so large flat areas do not look painted
       const j = 0.94 + (((k * 2654435761) >>> 0) % 1000) / 1000 * 0.12;
       return tmp.multiplyScalar(j);
@@ -517,7 +533,8 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
             if (tex) {
               const lk = looks[B[kq]];
               // see-through tiles (leaves) would show the sky through a single surface: flat colour there
-              const [tile, col] = holes(lk, 2);
+              const [tile, col0] = holes(lk, 2);
+              const col = isWater[B[kq]] ? col0.clone().multiplyScalar(wetDark(D[kq])) : col0;
               face(isWater[B[kq]] ? texWet : tex, 2, qx0, tq - off.y, z0, qx1, tq - off.y, z1, tile, uvTab, col, qx0, H[kq] - off.y, z0);
             }
             walls(flat, tex, q, j, kq, qx0, z0, tq);
@@ -557,7 +574,7 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
       // level 1 sits right outside the near box: textured, no flat copy; coarser levels are flat colour
       if (tex && !tex.empty) {
         group.add(new THREE.Mesh(tex.geometry(), M.solid));
-        if (!texWet.empty) { const m = new THREE.Mesh(texWet.geometry(), M.water); m.renderOrder = 2; group.add(m); }
+        if (!texWet.empty) group.add(new THREE.Mesh(texWet.geometry(), M.waterDeep || M.water));
       } else {
         group.add(new THREE.Mesh(flat.geometry(), M.flat));
       }
