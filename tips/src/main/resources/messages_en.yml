@@ -152,6 +152,11 @@ tip:
     short: "Play together? Make a team with /team create <i>name</i>."
     hover: "<#D9C78F>/team create <i>name</i></#D9C78F>, <#D9C78F>/team invite <i>player</i></#D9C78F>,<newline><#D9C78F>/team join <i>team</i></#D9C78F>."
     text: "Start a team with <#D9C78F>/team create <i>name</i></#D9C78F> and invite friends with <#D9C78F>/team invite <i>player</i></#D9C78F>. They join with <#D9C78F>/team join <i>team</i></#D9C78F>.<newline><newline>Keep team names friendly: inappropriate team names are against the rules."
+  claim:
+    name: "Claim your base"
+    short: "Want a safe base? Type /claim and click a free chunk twice."
+    hover: "<#D9C78F>/claim</#D9C78F> opens a map of the chunks around you.<newline>Click a free chunk twice to claim it. The first 2 are free."
+    text: "Type <#D9C78F>/claim</#D9C78F>: the middle of the menu is a map of the chunks around you. <#D9C78F>Click a free chunk twice</#D9C78F> and it is yours right away, or use <#D9C78F>Claim this chunk</#D9C78F> where you stand. The first 2 chunks are free.<newline><newline>The deal: a claimed team cannot raid other bases or hit players first. You can always fight back."
   chunkloader:
     name: "Chunk loaders"
     short: "Farms that keep running while you're away: /chunkloader."
