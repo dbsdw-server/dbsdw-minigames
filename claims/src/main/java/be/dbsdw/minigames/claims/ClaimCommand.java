@@ -119,7 +119,6 @@ final class ClaimCommand implements BasicCommand, Listener {
                 }
             }
             case "here" -> claimHere(p);
-            case "base", "offers" -> claimBase(p);
             case "request" -> request(p);
             case "escape" -> escape(p);
             case "map", "border", "borders" -> show(p);
@@ -143,21 +142,11 @@ final class ClaimCommand implements BasicCommand, Listener {
         offers.claim(p, List.of(ChunkKey.ofBlock(l.getWorld().getName(), l.getBlockX(), l.getBlockZ())));
     }
 
-    /** Claim every chunk of the base the server found for a claimed team. */
-    void claimBase(Player p) {
-        List<ChunkKey> found = c.book.suggested(c.ownerOf(p), System.currentTimeMillis());
-        if (found.isEmpty()) {
-            p.sendMessage(c.messages.get(p, "claim.no-base"));
-            return;
-        }
-        offers.claim(p, found);
-    }
-
     @Override
     public Collection<String> suggest(CommandSourceStack source, String[] args) {
         if (args.length <= 1) {
             String a = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-            return List.of("here", "base", "status", "chunks", "request", "escape", "map", "rules", "unclaim").stream().filter(s -> s.startsWith(a)).toList();
+            return List.of("here", "status", "chunks", "request", "escape", "map", "rules", "unclaim").stream().filter(s -> s.startsWith(a)).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("unclaim")) {
             return List.of("confirm", "cancel");
@@ -218,9 +207,9 @@ final class ClaimCommand implements BasicCommand, Listener {
             p.sendMessage(c.messages.get(p, "request.world"));
             return;
         }
-        if (!c.book.status(c.ownerOf(p)).bound()) {
-            // the server only looks for the bases of claimed teams
-            p.sendMessage(c.messages.get(p, "request.unclaimed"));
+        if (c.book.status(c.ownerOf(p)).bound()) {
+            // only the bases of players who did not claim are detected; claimed teams claim their chunks themselves
+            p.sendMessage(c.messages.get(p, "request.claimed"));
             return;
         }
         requestUsed.put(p.getUniqueId(), now);

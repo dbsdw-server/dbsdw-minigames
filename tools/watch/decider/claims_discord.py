@@ -9,8 +9,7 @@ import io
 import detector
 
 COLORS = {"pending": 0xF1C40F, "confirmed": 0x3498DB, "claimed": 0x27AE60, "denied": 0x7F8C8D,
-          "declined": 0x7F8C8D, "expired": 0x7F8C8D, "failed": 0xC0392B, "suggested": 0x27AE60,
-          "retired": 0x7F8C8D}
+          "declined": 0x7F8C8D, "expired": 0x7F8C8D, "failed": 0xC0392B}
 WORLD_LABEL = {"world": "Overworld", "world_nether": "Nether", "world_the_end": "End"}
 REASONS = {"foreign-blocks": "blocks of another team", "near-region": "next to a protected area",
            "taken": "claimed by another team"}
@@ -43,11 +42,9 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
     desc = [f"{world_label(det['world'])} around **{cx}, {cy}, {cz}**"]
     if status != "pending":
         by = str(det.get("decidedBy") or "").replace("site:", "")
-        desc.append({"confirmed": f"✅ Confirmed by {by}: offer sent", "denied": f"❌ Denied by {by}",
+        desc.append({"confirmed": f"✅ Confirmed by {by}: protected against claimed players", "denied": f"❌ Denied by {by}",
                      "claimed": "🛡️ Claimed", "declined": "↩️ The player said no", "expired": "⌛ The offer expired",
-                     "failed": "⚠️ The claim failed",
-                     "suggested": "💡 Shown to the team in /claim (no staff check any more)",
-                     "retired": "🗄️ Closed: players claim chunks themselves now"}.get(status, status))
+                     "failed": "⚠️ The claim failed"}.get(status, status))
     fields = [
         ("Chunks", f"{len(chunks)} · {money(det.get('price'))}", True),
         ("Blocks", str(det.get("blocks", 0)), True),
@@ -59,7 +56,7 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
         fields.append(("Model", det["ai"] + " (advice only)", False))
     refused = det.get("refused") or {}
     if refused:
-        fields.append(("Not offered", "\n".join(f"`{at(k)}` {REASONS.get(r, r)}"
+        fields.append(("Not protected", "\n".join(f"`{at(k)}` {REASONS.get(r, r)}"
                                                  for k, r in sorted(refused.items()))[:1000], False))
     if det.get("unticked"):
         fields.append(("Unticked by staff", ", ".join(f"`{at(k)}`" for k in det["unticked"])[:1000], False))

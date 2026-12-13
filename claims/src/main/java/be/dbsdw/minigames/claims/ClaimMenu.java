@@ -144,47 +144,28 @@ final class ClaimMenu {
     }
 
     /**
-     * Claimed teams: the base the server found ("your base: 4 chunks, claim all"), or "look for my base". Unclaimed
-     * players get the short how-to instead: the server never looks at the bases of players who may raid.
+     * Players who did not claim: their base as staff confirmed it ("protected against claimed players"), or "check my
+     * base" to have it looked at. Claimed teams get the short how-to: they are never detected, they claim themselves.
      */
     private void baseButton(Menu m, Player p, OwnerId owner, Status st, boolean leader, long now) {
         int slot = ClaimMenuLayout.ACTION_SLOTS[1];
-        if (!st.bound()) {
+        if (st.bound()) {
             m.set(slot, ic(p, "claim_rules", item(Material.PAPER, msg(p, "menu.action.howto"), lines(p, "menu.action.howto-lore",
                     Placeholder.unparsed("free", Integer.toString(c.pricing.freeChunks()))))));
             return;
         }
-        List<ChunkKey> found = c.book.suggested(owner, now);
-        if (found.isEmpty()) {
-            m.button(slot, ic(p, "claim_request", item(Material.SPYGLASS, msg(p, "menu.action.request"),
-                    lines(p, "menu.action.request-lore"))), e -> {
-                        p.closeInventory();
-                        command.request(p);
-                    });
+        Set<ChunkKey> base = c.book.baseChunks(owner);
+        if (!base.isEmpty()) {
+            m.set(slot, ic(p, "claim_base", glow(amount(item(Material.FILLED_MAP, msg(p, "menu.action.base",
+                    Placeholder.unparsed("chunks", Integer.toString(base.size()))), lines(p, "menu.action.base-lore",
+                    Placeholder.unparsed("where", where(base))))), base.size()))));
             return;
         }
-        TagResolver r = TagResolver.resolver(Placeholder.unparsed("chunks", Integer.toString(found.size())),
-                Placeholder.unparsed("where", where(Set.copyOf(found))),
-                Placeholder.unparsed("price", priceText(p, owner, found.size())));
-        if (!leader) {
-            m.set(slot, ic(p, "claim_base", amount(item(Material.FILLED_MAP, msg(p, "menu.action.base", r),
-                    lines(p, "menu.leader-only")), found.size())));
-            return;
-        }
-        boolean armed = armed(p, "base");
-        ItemStack it = ic(p, "claim_base", amount(item(Material.FILLED_MAP, msg(p, armed ? "menu.action.base-sure" : "menu.action.base", r),
-                lines(p, armed ? "menu.action.base-sure-lore" : "menu.action.base-lore", r)), found.size()));
-        m.button(slot, glow(it), e -> {
-            if (!armed(p, "base")) {
-                arm(p, "base");
-                click(p);
-                reopen(p);
-                return;
-            }
-            pending.remove(p.getUniqueId());
-            p.closeInventory();
-            offers.claim(p, c.book.suggested(owner, System.currentTimeMillis()));
-        });
+        m.button(slot, ic(p, "claim_request", item(Material.SPYGLASS, msg(p, "menu.action.request"),
+                lines(p, "menu.action.request-lore"))), e -> {
+                    p.closeInventory();
+                    command.request(p);
+                });
     }
 
     /** First click on a free chunk arms it ("click again: claim for X"), the second claims it. */
@@ -293,7 +274,8 @@ final class ClaimMenu {
                     Placeholder.unparsed("owner", o == null ? "-" : c.ownerName(o)));
             boolean you = d[0] == 0 && d[1] == 0;
             boolean region = here && o == null && regions.near(k, 0);
-            boolean suggested = here && o == null && !region && c.book.isSuggested(owner, k, now);
+            // the player's own base as staff confirmed it (players who did not claim)
+            boolean suggested = here && o == null && !region && !c.book.status(owner).bound() && baseOf(owner).contains(k);
             boolean picked = here && o == null && !region && armed(p, "claim:" + k.encode());
             String model;
             ItemStack it;
@@ -315,8 +297,8 @@ final class ClaimMenu {
                 it = glow(item(Material.GOLD_BLOCK, msg(p, "menu.map.pick", at), lines(p, "menu.map.pick-lore", at)));
             } else if (suggested) {
                 model = (you ? "claim_you_suggest_" : "claim_tile_suggest_") + suggestMask(k, owner, now);
-                it = item(Material.LIME_STAINED_GLASS_PANE, msg(p, "menu.map.suggest"),
-                        lines(p, leader ? "menu.map.suggest-leader" : "menu.map.suggest-lore", at));
+                it = item(Material.LIME_STAINED_GLASS_PANE, msg(p, "menu.map.base"),
+                        lines(p, leader ? "menu.map.base-leader" : "menu.map.base-lore", at));
             } else {
                 model = you ? "claim_you_free" : "claim_tile_free";
                 it = item(you ? Material.PLAYER_HEAD : Material.GRAY_STAINED_GLASS_PANE, msg(p, you ? "menu.map.you" : "menu.map.free"),
@@ -347,13 +329,17 @@ final class ClaimMenu {
         }
     }
 
-    /** Like {@link #mask}, for the free chunks the server found as the owner's base. */
+    private Set<ChunkKey> baseOf(OwnerId owner) {
+        return c.book.baseChunks(owner);
+    }
+
+    /** Like {@link #mask}, for the chunks of the owner's protected base. */
     private int suggestMask(ChunkKey k, OwnerId owner, long now) {
         int[][] sides = {{0, -1, 1}, {1, 0, 2}, {0, 1, 4}, {-1, 0, 8}};
         int mask = 0;
         for (int[] sd : sides) {
             ChunkKey n = new ChunkKey(k.world(), k.x() + sd[0], k.z() + sd[1]);
-            if (c.book.ownerOf(n) == null && c.book.isSuggested(owner, n, now)) {
+            if (c.book.ownerOf(n) == null && baseOf(owner).contains(n)) {
                 mask |= sd[2];
             }
         }

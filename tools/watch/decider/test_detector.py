@@ -33,8 +33,7 @@ class DetectorTest(unittest.TestCase):
         return self.p.apply(rows)
 
     def run_detector(self, detections=()):
-        # the threshold tests look at every owner; claimed-only is tested on its own below
-        return detector.candidates(self.p, self.state, None, detections, now_ms=1, claimed_only=False)
+        return detector.candidates(self.p, self.state, None, detections, now_ms=1)
 
     def test_twelve_blocks_make_base(self):
         self.place(12)
@@ -104,13 +103,13 @@ class DetectorTest(unittest.TestCase):
         self.place(20)
         self.assertEqual(1, len(self.run_detector()))
 
-    def test_expansion_touching_claim(self):
+    def test_claimed_team_is_never_detected(self):
+        # claimed teams claim their chunks themselves; detection is only for players who did not claim
         self.state["owners"] = [{"id": f"team:{TEAM}", "status": "CLAIMED", "chunks": ["world:0:0"]}]
         self.place(20, cx=0)
         self.place(15, cx=1)
-        [d] = self.run_detector()
-        self.assertEqual("expansion", d["kind"])
-        self.assertEqual(["world:1:0"], d["chunks"])
+        self.place(15, cx=4, uuid=B)
+        self.assertEqual([f"player:{B}"], [d["owner"] for d in self.run_detector()])
 
     def test_claimed_by_other_team_is_taken(self):
         self.state["owners"] = [{"id": f"player:{B}", "status": "CLAIMED", "chunks": ["world:1:0"]}]
@@ -153,24 +152,8 @@ class DetectorTest(unittest.TestCase):
     def test_changed_only_looks_around(self):
         self.place(20, cx=0)
         changed = self.place(20, cx=30)
-        found = detector.candidates(self.p, self.state, changed, (), now_ms=1, claimed_only=False)
+        found = detector.candidates(self.p, self.state, changed, (), now_ms=1)
         self.assertEqual([["world:30:0"]], [d["chunks"] for d in found])
-
-    def test_only_claimed_teams_are_detected(self):
-        self.place(12, uuid=A)
-        self.place(12, cx=5, uuid=B)
-        self.assertEqual([], detector.candidates(self.p, self.state, None, (), now_ms=1))
-        self.state["owners"] = [{"id": f"team:{TEAM}", "status": "CLAIMED", "chunks": []}]
-        found = detector.candidates(self.p, self.state, None, (), now_ms=1)
-        self.assertEqual([f"team:{TEAM}"], [d["owner"] for d in found])
-
-    def test_old_suggestion_no_longer_blocks(self):
-        self.place(12)
-        self.state["owners"] = [{"id": f"team:{TEAM}", "status": "CLAIMED", "chunks": []}]
-        old = {"id": "x", "owner": f"team:{TEAM}", "status": "suggested", "chunks": ["world:0:0"], "created": 1}
-        self.assertEqual([], detector.candidates(self.p, self.state, None, [old], now_ms=2))
-        later = 1 + detector.SUGGEST_LIFETIME_MS
-        self.assertEqual(1, len(detector.candidates(self.p, self.state, None, [old], now_ms=later)))
 
     def test_ai_line(self):
         self.place(20)

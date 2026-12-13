@@ -261,11 +261,12 @@ class ReviewBot(discord.Client):
         try:
             if action == "confirm":
                 sure = discord.ui.View(timeout=120)
-                sure.add_item(discord.ui.Button(label=f"Sure? Offer {len(det['chunks'])} chunks",
+                sure.add_item(discord.ui.Button(label=f"Sure? Protect {len(det['chunks'])} chunks",
                                                 style=discord.ButtonStyle.success, custom_id=f"claims:sure:{det_id}"))
                 await interaction.response.send_message(
-                    f"This offers the base to **{det.get('ownerName') or det['owner']}** in game, in the name of "
-                    f"**{staff}**. Untick single chunks on the site instead if some are wrong.", view=sure, ephemeral=True)
+                    f"This protects the base of **{det.get('ownerName') or det['owner']}** against claimed players, in "
+                    f"the name of **{staff}**. Untick single chunks on the site instead if some are wrong.", view=sure,
+                    ephemeral=True)
                 return
             det = store.decide(det_id, "discord:" + staff, "confirm" if action == "sure" else "deny")
         except ValueError as e:
@@ -273,7 +274,7 @@ class ReviewBot(discord.Client):
             return
         data = claims_discord.claim_embed(det, SITE_URL)
         if action == "sure":
-            await interaction.response.edit_message(content="Offer sent to the server.", view=None)
+            await interaction.response.edit_message(content="Protected: claimed players can no longer raid this base.", view=None)
         else:
             await interaction.response.send_message("Denied.", ephemeral=True)
         if det.get("message_id"):

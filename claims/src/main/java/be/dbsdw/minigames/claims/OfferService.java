@@ -39,8 +39,8 @@ import org.bukkit.inventory.ItemStack;
  * claimed on the spot, after the checks that keep claims from being used as a weapon (nobody else stands in the chunk,
  * nobody else built there, no server area near, the raid and re-claim cooldowns) and the payment (Vault). The first
  * claim of a team asks once more, because it costs the right to raid. Also the explanation with picture cards that a
- * player's first /claim opens, the decider's silent suggestions ("these chunks are your base", only for claimed
- * teams, only shown in the menu) and the decider's state push.
+ * player's first /claim opens, the protected bases of players who did not claim (detected by the decider, confirmed
+ * by staff, shown only in the owner's /claim menu) and the decider's state push.
  */
 final class OfferService {
     static final int TUTORIAL_PAGES = 6;
@@ -187,13 +187,13 @@ final class OfferService {
 
     private void handle(JsonObject cmd) {
         switch (cmd.get("type").getAsString()) {
-            // a detected base of a claimed team: kept silently, the menu shows it ("claims.offer" from older deciders)
-            case "claims.suggest", "claims.offer" -> {
+            // staff confirmed the base of a player who did not claim: protected against claimed players; only the
+            // owner's /claim menu shows it, nobody is told
+            case "claims.base" -> {
                 List<ChunkKey> chunks = new ArrayList<>();
                 cmd.getAsJsonArray("chunks").forEach(e -> chunks.add(ChunkKey.decode(e.getAsString())));
-                OwnerId owner = OwnerId.parse(cmd.get("owner").getAsString());
-                boolean expansion = cmd.has("expansion") && cmd.get("expansion").getAsBoolean();
-                c.book.addOffer(cmd.get("id").getAsString(), owner, chunks, expansion, System.currentTimeMillis());
+                c.book.addBase(cmd.get("id").getAsString(), OwnerId.parse(cmd.get("owner").getAsString()), chunks);
+                c.foreign.invalidateAll();
                 changed.run();
             }
             case "claims.refresh" -> c.foreign.invalidateAll();
@@ -583,9 +583,6 @@ final class OfferService {
         }
         boolean first = before == Status.UNCLAIMED;
         c.book.setTutorialSeen(owner);
-        for (String id : c.book.settleOffers(owner)) {
-            report(id, "claimed", p.getName());
-        }
         changed.run();
         log(p.getName(), "claimed " + chunks.size() + " chunk(s) for " + fmt(price) + ": "
                 + String.join(" ", chunks.stream().map(ChunkKey::encode).toList()));

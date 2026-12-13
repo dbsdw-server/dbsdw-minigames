@@ -59,6 +59,7 @@ public final class ClaimBook {
     private final ConcurrentHashMap<ChunkKey, OwnerId> chunkOwners = new ConcurrentHashMap<>();
     private final Map<UUID, Long> playerRaids = new HashMap<>();
     private final Map<String, Offer> offers = new LinkedHashMap<>();
+    private final Map<String, Base> bases = new LinkedHashMap<>();
     /** Players who saw the claim explanation (it opens by itself on their first /claim). */
     private final Set<UUID> introSeen = new LinkedHashSet<>();
 
@@ -442,51 +443,28 @@ public final class ClaimBook {
         return offers.remove(id);
     }
 
-    /**
-     * Detected chunks of an owner that are still free to claim, over all its open suggestions (an offer is the
-     * decider's silent suggestion: "this is your base"), in the order the decider found them.
-     */
-    public synchronized List<ChunkKey> suggested(OwnerId owner, long now) {
-        LinkedHashSet<ChunkKey> out = new LinkedHashSet<>();
-        for (Offer o : offers(owner, now)) {
-            for (ChunkKey k : o.chunks()) {
-                if (chunkOwners.get(k) == null) {
-                    out.add(k);
-                }
-            }
+    // ------------------------------------------------------------------ protected bases
+
+    /** A base of a player (or team) that did not claim, confirmed by staff: claimed players may not raid it. */
+    public record Base(String id, OwnerId owner, List<ChunkKey> chunks) {
+        public Base {
+            chunks = List.copyOf(chunks);
         }
-        return List.copyOf(out);
     }
 
-    /** Whether {@code chunk} is in one of the owner's open suggestions. */
-    public synchronized boolean isSuggested(OwnerId owner, ChunkKey chunk, long now) {
-        for (Offer o : offers(owner, now)) {
-            if (o.chunks().contains(chunk)) {
-                return true;
-            }
-        }
-        return false;
+    public synchronized void addBase(String id, OwnerId owner, List<ChunkKey> chunks) {
+        bases.put(id, new Base(id, owner, chunks));
     }
 
-    /**
-     * Drops the owner's suggestions that are fully claimed now (by the owner); returns their ids, for the decider.
-     * A suggestion with chunks someone else claimed is dropped too: nothing left in it to claim.
-     */
-    public synchronized List<String> settleOffers(OwnerId owner) {
-        List<String> done = new ArrayList<>();
-        offers.values().removeIf(o -> {
-            if (!o.owner().equals(owner)) {
-                return false;
+    /** The chunks of the owner's protected bases. */
+    public synchronized Set<ChunkKey> baseChunks(OwnerId owner) {
+        Set<ChunkKey> out = new LinkedHashSet<>();
+        for (Base b : bases.values()) {
+            if (b.owner().equals(owner)) {
+                out.addAll(b.chunks());
             }
-            for (ChunkKey k : o.chunks()) {
-                if (chunkOwners.get(k) == null) {
-                    return false;
-                }
-            }
-            done.add(o.id());
-            return true;
-        });
-        return done;
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ storage
@@ -538,6 +516,17 @@ public final class ClaimBook {
             of.add(j);
         }
         root.add("offers", of);
+        JsonArray bs = new JsonArray();
+        for (Base b : bases.values()) {
+            JsonObject j = new JsonObject();
+            j.addProperty("id", b.id());
+            j.addProperty("owner", b.owner().id());
+            JsonArray cs = new JsonArray();
+            b.chunks().forEach(c -> cs.add(c.encode()));
+            j.add("chunks", cs);
+            bs.add(j);
+        }
+        root.add("bases", bs);
         JsonArray intro = new JsonArray();
         introSeen.forEach(u -> intro.add(u.toString()));
         root.add("introSeen", intro);
@@ -576,6 +565,14 @@ public final class ClaimBook {
                 b.offers.put(j.get("id").getAsString(), new Offer(j.get("id").getAsString(),
                         OwnerId.parse(j.get("owner").getAsString()), cs, j.get("expansion").getAsBoolean(),
                         j.get("createdAt").getAsLong()));
+            }
+        }
+        if (root.has("bases")) {
+            for (JsonElement el : root.getAsJsonArray("bases")) {
+                JsonObject j = el.getAsJsonObject();
+                List<ChunkKey> cs = new ArrayList<>();
+                j.getAsJsonArray("chunks").forEach(c -> cs.add(ChunkKey.decode(c.getAsString())));
+                b.addBase(j.get("id").getAsString(), OwnerId.parse(j.get("owner").getAsString()), cs);
             }
         }
         if (root.has("introSeen")) {

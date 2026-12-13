@@ -59,9 +59,9 @@ class StoreTest(unittest.TestCase):
         det = self.store.decide("d1", "site:Staff1", "confirm", ["world:1:0"])
         self.assertEqual("confirmed", det["status"])
         self.assertEqual(["world:0:0", "world:2:0"], det["offered"])
-        offer = [c for q, c in self.pushed if c["type"] == "claims.offer"]
-        self.assertEqual([{"type": "claims.offer", "id": "d1", "owner": OWNER, "chunks": ["world:0:0", "world:2:0"],
-                           "expansion": False, "time": 1000}], offer)
+        sent = [c for q, c in self.pushed if c["type"] == "claims.base"]
+        self.assertEqual([{"type": "claims.base", "id": "d1", "owner": OWNER, "chunks": ["world:0:0", "world:2:0"],
+                           "time": 1000}], sent)
         self.assertEqual({claims.QUEUE}, {q for q, _ in self.pushed})
         self.assertIn(("decided", "d1"), self.events)
 
@@ -128,30 +128,24 @@ class StoreTest(unittest.TestCase):
         self.assertTrue(got["base"])
         self.assertFalse(self.store.placed(p, "world", 9, 9)["base"])
 
-    def test_loop_suggests_claimed_teams_only(self):
+    def test_denied_base_is_not_protected(self):
+        self.store.add(detection(det_id="a", chunks=("world:0:0",)))
+        self.store.add(detection(det_id="b", chunks=("world:5:0",)))
+        self.store.decide("b", "site:Staff1", "deny")
+        self.store._bases = None
+        self.assertEqual({"world:0:0"}, self.store.base_chunks())
+
+    def test_loop_finds_requested_base(self):
         p = cp.Placements(self.dir)
         p.apply([(i + 1, 1_700_000_000, A, "world", i, 64, 3, "minecraft:stone", 1, 0) for i in range(12)])
         loop = claims.ClaimsLoop(self.store, p, lambda: None, ("world",),
-                                 decide=lambda s, q, pr: self.fail("the model is not asked any more"))
-        self.assertEqual([], loop.run_once())  # an unclaimed player: never detected
-        self.store.set_state({"owners": [{"id": f"player:{A}", "status": "CLAIMED", "chunks": []}], "teams": {}})
-        loop.first = True
+                                 decide=lambda s, q, pr: {"kind": {"base": 0.7, "farm": 0.3}})
         [det] = loop.run_once()
-        self.assertEqual("suggested", det["status"])
+        self.assertEqual("Looks like a base (70%)", det["ai"])
         self.assertEqual(f"player:{A}", det["owner"])
-        sent = [c for q, c in self.pushed if c["type"] == "claims.suggest"]
-        self.assertEqual([{"type": "claims.suggest", "id": det["id"], "owner": f"player:{A}", "chunks": ["world:0:0"],
-                           "expansion": False, "time": sent[0]["time"]}], sent)
+        self.assertEqual([], loop.run_once())  # pending: not proposed again
         loop.request({"world": "world", "x": 5, "z": 5, "name": "Steve", "player": A, "owner": f"player:{A}"})
-        self.assertEqual([], loop.run_once())  # suggested: not sent again
-
-    def test_retire_pending(self):
-        self.store.add({"id": "p1", "owner": f"player:{A}", "chunks": ["world:0:0"], "world": "world"})
-        self.store.add({"id": "c1", "owner": f"player:{A}", "chunks": ["world:1:0"], "world": "world", "status": "claimed"})
-        self.assertEqual(1, self.store.retire_pending())
-        self.assertEqual("retired", self.store.get("p1")["status"])
-        self.assertEqual("claimed", self.store.get("c1")["status"])
-        self.assertEqual(0, self.store.retire_pending())
+        self.assertEqual([], loop.run_once())
 
 
 class DiscordTest(unittest.TestCase):
@@ -163,7 +157,7 @@ class DiscordTest(unittest.TestCase):
         self.assertEqual("Base found: team Wolves", data["title"])
         fields = {n: v for n, v, _ in data["fields"]}
         self.assertEqual("3 · $500", fields["Chunks"])
-        self.assertEqual("`56, 8` blocks of another team", fields["Not offered"])
+        self.assertEqual("`56, 8` blocks of another team", fields["Not protected"])
         self.assertIn("Looks like a base", fields["Model"])
         ids = [b.get("custom_id") or b["url"] for b in data["buttons"]]
         self.assertEqual(["https://staff.example/map#claim=d1", "claims:confirm:d1", "claims:deny:d1"], ids)
@@ -268,7 +262,7 @@ class PluginApiTest(unittest.TestCase):
         self.decider.claims.add(detection())
         self.decider.claims.decide("d1", "x", "confirm")
         cmds = self.call("/commands?server=survival-claims")
-        self.assertEqual(["claims.offer", "claims.refresh"], [c["type"] for c in cmds])
+        self.assertEqual(["claims.base", "claims.refresh"], [c["type"] for c in cmds])
         self.assertEqual({"ok": True}, self.call("/claims/offer-result", {"id": "d1", "result": "claimed"}))
         self.assertEqual("claimed", self.decider.claims.get("d1")["status"])
 

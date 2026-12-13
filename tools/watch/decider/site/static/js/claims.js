@@ -7,11 +7,11 @@ import { btn, confirmDialog, h, num, toast } from "./ui.js";
 
 export const COLORS = { pending: "#f1c40f", confirmed: "#4ea3e8", claimed: "#46d17f", denied: "#97a3a0", declined: "#97a3a0",
   expired: "#97a3a0", failed: "#ef5a4b" };
-const STATUS = { pending: "Wacht op staff", confirmed: "Aangeboden", claimed: "Geclaimd", denied: "Geweigerd",
+const STATUS = { pending: "Wacht op staff", confirmed: "Beschermd", claimed: "Geclaimd", denied: "Geweigerd",
   declined: "Speler zei nee", expired: "Verlopen", failed: "Mislukt" };
 const WORLDS = { world: "Overworld", world_nether: "Nether", world_the_end: "End" };
 const REASONS = { "foreign-blocks": "blokken van een ander team", "near-region": "naast een beschermd gebied", taken: "al geclaimd" };
-const FILTERS = [["pending", "Wachtend"], ["confirmed", "Aangeboden"], ["", "Alles"]];
+const FILTERS = [["pending", "Wachtend"], ["confirmed", "Beschermd"], ["", "Alles"]];
 const parse = (k) => { const p = k.split(":"); return { w: p.slice(0, -2).join(":"), x: +p[p.length - 2], z: +p[p.length - 1] }; };
 const worldName = (w) => WORLDS[w] || w;
 const money = (v) => (v == null || v < 0 ? "te duur" : v === 0 ? "gratis" : "$" + num(Math.round(v)));

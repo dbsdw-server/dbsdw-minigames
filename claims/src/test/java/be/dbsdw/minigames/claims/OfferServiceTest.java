@@ -54,7 +54,7 @@ class OfferServiceTest {
 
     @Test
     void onlyClaimsCommandsAccepted() {
-        assertTrue(OfferService.ours(obj("{\"type\":\"claims.suggest\"}")));
+        assertTrue(OfferService.ours(obj("{\"type\":\"claims.base\"}")));
         assertTrue(OfferService.ours(obj("{\"type\":\"claims.offer\"}")));
         assertFalse(OfferService.ours(obj("{\"type\":\"watch.ban\"}")));
         assertFalse(OfferService.ours(obj("{\"kind\":\"claims.offer\"}")));

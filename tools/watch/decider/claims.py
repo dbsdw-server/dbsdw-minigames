@@ -1,15 +1,16 @@
-"""DbsdwClaims in the decider: detections, the plugin's state and its log.
+"""DbsdwClaims in the decider: detections, staff decisions and the plugin's state.
 
-Players claim chunks themselves in the /claim menu; no staff check (owner 2026-12-13). The detector only looks at
-claimed teams and sends what it finds to the plugin as a silent suggestion, shown green on the team's /claim map:
+Detection is only for players who did NOT claim (owner 2026-12-13): their bases are found, staff confirm them, and a
+confirmed base is protected against claimed players (who may not raid it). Claimed teams protect their own chunks by
+claiming them in game, without staff; they are never detected.
 
 data/claims/detections/<id>.json   one detection (detector.candidates) with its status:
-    suggested (sent to the plugin) -> claimed
-    pending / confirmed / denied ...  from the staff-review days; retire_pending() closes the open ones as retired
+    pending -> confirmed (a protected base, sent to the plugin) | denied
 data/claims/state.json             the plugin's last state push (owners, teams, WorldGuard regions, prices)
-data/claims/log.jsonl              plugin events (claims, offer results, /claimadmin)
+data/claims/log.jsonl              staff and plugin events (confirm, deny, /claimadmin)
 
-A suggestion queues {"type": "claims.suggest", ...} on the "survival-claims" command queue the plugin polls.
+Confirming queues {"type": "claims.base", ...} on the "survival-claims" command queue the plugin polls; the plugin
+shows the base in that player's /claim menu, nowhere else.
 """
 from __future__ import annotations
 
@@ -27,7 +28,6 @@ SAFE_ID = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 CHUNK_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}:-?\d{1,7}:-?\d{1,7}$")
 OWNER_RE = re.compile(r"^(team|player):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 RESULTS = {"claimed", "declined", "expired", "failed"}
-SUGGEST_STATUSES = ("suggested",)
 DETECT_EVERY_S = 600
 
 
@@ -172,28 +172,6 @@ class ClaimsStore:
             self._save(det)
         return det
 
-    def suggest(self, det: dict) -> dict:
-        """Store a detection of a claimed team and send it to the plugin; the team sees it in /claim, nobody is told."""
-        det = dict(det, status="suggested")
-        det = self.add(det)
-        self.push_command(QUEUE, {"type": "claims.suggest", "id": det["id"], "owner": det["owner"],
-                                  "chunks": det["chunks"], "expansion": det.get("kind") == "expansion",
-                                  "time": self.now()})
-        return det
-
-    def retire_pending(self) -> int:
-        """Close the detections still waiting for staff (staff review is gone); returns how many."""
-        n = 0
-        with self._lock:
-            for d in self.detections("pending"):
-                d.update(status="retired", decidedAt=self.now())
-                self._save(d)
-                n += 1
-        if n:
-            self.log({"event": "retired", "count": n})
-            self._emit("result", {})
-        return n
-
     def decide(self, det_id: str, staff: str, action: str, unticked=()) -> dict:
         """Staff confirm or deny a pending detection. Confirm offers its chunks minus unticked ones and minus chunks
         another owner claimed in the meantime."""
@@ -222,8 +200,8 @@ class ClaimsStore:
                 for k in gone:
                     det.setdefault("refused", {})[k] = "taken"
                 self._save(det)
-                self.push_command(QUEUE, {"type": "claims.offer", "id": det["id"], "owner": det["owner"],
-                                          "chunks": offer, "expansion": det.get("kind") == "expansion", "time": now})
+                self.push_command(QUEUE, {"type": "claims.base", "id": det["id"], "owner": det["owner"],
+                                          "chunks": offer, "time": now})
                 self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
         self.log({"event": action, "id": det_id, "staff": staff, "owner": det["owner"],
                   "chunks": len(det.get("offered") or det["chunks"])})
@@ -247,11 +225,12 @@ class ClaimsStore:
             return self._bases[1]
 
     def _base_chunks(self) -> set:
-        """Chunks that are a base for the plugin's raid checks: claimed, or in an open or denied detection
-        (denied = not offered, still somebody's base)."""
+        """Chunks that are a base for the plugin's raid checks (claimed players may not break in): claimed chunks and
+        detected bases of players who did not claim, confirmed by staff or still waiting for them (protected by
+        default until staff deny)."""
         out = set(self.claimed_chunks())
         for d in self.detections():
-            if d.get("status") in ("pending", "confirmed", "denied", "declined", "suggested"):
+            if d.get("status") in ("pending", "confirmed"):
                 out.update(d.get("chunks") or [])
         return out
 
@@ -315,9 +294,15 @@ class ClaimsLoop:
             around.add((w, cx, cz))
             around.update(detector.neighbours8(w, cx, cz))
         found = detector.candidates(self.placements, self.store.state(), None if self.first else around,
-                                    self.store.detections(), now_ms=self.store.now())
+                                    self.store.detections())
         self.first = False
-        added = [self.store.suggest(det) for det in found]
+        added = []
+        for det in found:
+            if self.decide is not None:
+                while self.busy():
+                    time.sleep(30)
+                det["ai"] = detector.ai_line(self.decide, det)
+            added.append(self.store.add(det))
         if added or changed:
             self.store.push_command(QUEUE, {"type": "claims.refresh", "time": self.store.now()})
         self.last_run = self.store.now()

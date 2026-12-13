@@ -10,22 +10,26 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 - TAB `groups.yml` `_DEFAULT_` tab/tag prefix: `%dbsdwclaims_status%%luckperms-prefix%` (backup `groups.yml.bak-claims`).
 - LuckPerms group `king` (empty) exists. `kingevent.sk` adds the King to it, and the plugin checks `group.king`.
 
-## How players claim (since 2026-12-13, no staff check)
+## How it works (owner, 2026-12-13)
 
-- The first `/claim` of a player opens a six-page explanation with picture cards (font `dbsdw:claims`,
-  `tools/survivalpack/claim_cards.py`); `/claim rules` shows it again.
-- In the menu map: click a free chunk twice, or "Claim this chunk". The first claim of a team asks once more.
-- Refused when someone outside the team stands in the chunk or built there (3+ blocks, CoreProtect via the decider
-  plus the last 15 minutes), near a WorldGuard region, or during the raid/re-claim cooldowns. When the decider can't
-  answer, the claim is refused ("check not available").
-- Detection only looks at claimed teams and is silent: found chunks show green in their `/claim` map.
+- **Claiming needs no staff.** The first `/claim` of a player opens a six-page explanation with picture cards (font
+  `dbsdw:claims`, `tools/survivalpack/claim_cards.py`); `/claim rules` shows it again. In the menu map: click a free
+  chunk twice, or "Claim this chunk". The first claim of a team asks once more. Refused when someone outside the team
+  stands in the chunk or built there (3+ blocks: CoreProtect via the decider plus the last 15 minutes), near a
+  WorldGuard region, or during the raid/re-claim cooldowns; when the decider can't answer, refused too.
+- **Detection is only for players who did not claim.** Their bases are detected and go to staff (Discord
+  #base-claims and the site, Confirm/Deny). A detected base counts as a base for the no-raid rule while it waits and
+  once confirmed (claimed players can't raid it); a denied one does not. Other players who did not claim can still
+  raid it. Claimed teams are never detected: their claimed chunks are untouchable anyway.
+- A confirmed base goes to the plugin (`claims.base`) and shows only in its owner's `/claim` menu (green on the
+  map, "Your base is protected"). No chat message.
 
 ## Survival pack
 
 The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
 replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
 
-## Decider (node1, `dbsdw-watch` image 0.29 (0.28 + claimed-only silent detection))
+## Decider (node1, `dbsdw-watch` image 0.30 (0.28 + detection only for players who did not claim))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
@@ -40,8 +44,8 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
 
 ## Staff
 
-- No approval step any more. #base-claims gets no new posts; detections that still waited were closed as `retired`.
-- Site: staff.dbsdw.com/map → panel "Basissen" shows detections (now `suggested`) and claims.
+- Discord: #🛡️・base-claims (`CLAIMS_CHANNEL_ID`). Confirm asks "Sure?" first; it protects the base against claimed players.
+- Site: staff.dbsdw.com/map → panel "Basissen" (confirmed = "Beschermd"). Click a chunk to untick it before confirming.
 - In game: `/claimadmin info|status|give|remove|combat|bypass`.
 
 ## Checks after a deploy
