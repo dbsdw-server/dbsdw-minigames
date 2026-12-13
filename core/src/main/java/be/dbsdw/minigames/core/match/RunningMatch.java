@@ -276,7 +276,7 @@ final class RunningMatch implements MatchContext {
             }
             Location l = p.getLocation();
             org.bukkit.util.Vector v = p.getVelocity();
-            int flags = (p.isSneaking() ? 1 : 0) | (p.isSprinting() ? 2 : 0) | (p.isOnGround() ? 4 : 0)
+            int flags = (p.isSneaking() ? 1 : 0) | (p.isSprinting() ? 2 : 0) | (((org.bukkit.entity.Entity) p).isOnGround() ? 4 : 0)
                     | (p.isSwimming() ? 8 : 0) | (p.isGliding() ? 16 : 0) | (p.isBlocking() ? 32 : 0)
                     | (p.isDead() ? 64 : 0);
             rows.add(List.of(names.getOrDefault(id, p.getName()), state.teamOf(id).orElse(-1),
