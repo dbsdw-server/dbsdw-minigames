@@ -35,6 +35,7 @@ async function mapPage(page, onLeave) {
   let totals = { placed: 0, broken: 0 };
   let effects = [];
   let selected = null, following = false, online = false, socket = null, retry = 0, closed = false, raf = 0;
+  let three = null, mode3d = false;
   let cursor = null, drag = null, fitted = false;
   const opts = { names: true, trails: true, grid: false, feed: true };
   const pointers = new Map();
@@ -60,14 +61,15 @@ async function mapPage(page, onLeave) {
     } }, label);
     return b;
   };
+  const mode3dBtn = h("button", { type: "button", class: "btn ghost small", "aria-pressed": "false", title: "Wissel tussen bovenaanzicht en 3D", onclick: () => set3d(!mode3d) }, "3D");
   const followBtn = h("button", { type: "button", class: "btn ghost small", onclick: () => { following = !following; syncFollow(); } }, "Volg");
-  const zoomBtn = (label, f, title) => h("button", { type: "button", class: "btn ghost small zoom", title, "aria-label": title, onclick: () => zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, f) }, label);
+  const zoomBtn = (label, f, title) => h("button", { type: "button", class: "btn ghost small zoom", title, "aria-label": title, onclick: () => (mode3d ? three.zoom(f) : zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, f)) }, label);
   const stage = h("div", { class: "map-stage" },
     h("div", { class: "map-view" },
       canvas,
       h("div", { class: "map-top" }, seg, pill, status),
       h("div", { class: "map-tools" }, toggle("names", "Namen"), toggle("trails", "Sporen"), toggle("grid", "Raster"), toggle("feed", "Paneel"),
-        followBtn, zoomBtn("+", 1.5, "Inzoomen"), zoomBtn("−", 1 / 1.5, "Uitzoomen")),
+        mode3dBtn, followBtn, zoomBtn("+", 1.5, "Inzoomen"), zoomBtn("−", 1 / 1.5, "Uitzoomen")),
       coords),
     h("aside", { class: "map-side" },
       h("section", {}, h("header", {}, h("h2", {}, "Spelers"), countChip), playerList),
@@ -305,6 +307,7 @@ async function mapPage(page, onLeave) {
   }
 
   function updateCoords() {
+    if (mode3d) { const c = three.center(); coords.textContent = `3D · kijkt naar x ${Math.round(c.x)}   z ${Math.round(c.z)}`; return; }
     if (!cursor) { coords.textContent = `${Math.round(view.cx)}, ${Math.round(view.cz)}`; return; }
     const [x, z] = toWorld(cursor[0], cursor[1]);
     coords.textContent = `x ${Math.floor(x)}   z ${Math.floor(z)}   ·   chunk ${Math.floor(x / 16)}, ${Math.floor(z / 16)}`;
@@ -314,11 +317,15 @@ async function mapPage(page, onLeave) {
   function select(uuid, center = false) {
     selected = uuid === selected && !center ? null : uuid;
     if (!selected) following = false;
-    if (center && selected) { const p = players.get(selected); if (p && p.w === MAIN) { view.cx = p.x; view.cz = p.z; view.scale = Math.max(view.scale, 2); } }
+    if (center && selected) {
+      const p = players.get(selected);
+      if (p && p.w === MAIN) { if (mode3d) three.focus(p.x, p.z, 70); else { view.cx = p.x; view.cz = p.z; view.scale = Math.max(view.scale, 2); } }
+    }
     syncFollow(); renderPlayers(); request();
   }
   function syncFollow() {
     followBtn.setAttribute("aria-pressed", String(following));
+    if (mode3d) three.follow(following && selected ? selected : null);
     followBtn.disabled = !selected; followBtn.textContent = following && selected ? `Volgt ${players.get(selected)?.n || ""}` : "Volg";
     request();
   }
@@ -353,6 +360,7 @@ async function mapPage(page, onLeave) {
     }
     for (const id of [...players.keys()]) if (!seen.has(id)) { players.delete(id); if (selected === id) { selected = null; following = false; } }
     if (initial && !fitted && list.length) { const p = list.find((x) => x.w === MAIN); if (p) { view.cx = p.x; view.cz = p.z; view.scale = 2; fitted = true; } }
+    if (mode3d) three.setPlayers(players);
     renderPlayers(); syncFollow(); request(); void now;
   }
 
@@ -370,7 +378,12 @@ async function mapPage(page, onLeave) {
     totalChip.textContent = `${num(totals.placed)} geplaatst · ${num(totals.broken)} gebroken`;
     if (!feed.length) { feedList.replaceChildren(h("li", { class: "map-empty" }, "Nog niets gebouwd sinds de kaart luistert.")); return; }
     feedList.replaceChildren(...feed.slice(0, 60).map((e) => h("li", { class: "ev " + e.a },
-      h("button", { type: "button", onclick: () => { view.cx = e.x; view.cz = e.z; view.scale = Math.max(view.scale, 4); following = false; syncFollow(); effects.push({ x: e.x, z: e.z, t: performance.now(), color: "#fff" }); request(); } },
+      h("button", { type: "button", onclick: () => {
+        following = false;
+        if (mode3d) three.focus(e.x, e.z, 60);
+        else { view.cx = e.x; view.cz = e.z; view.scale = Math.max(view.scale, 4); effects.push({ x: e.x, z: e.z, t: performance.now(), color: "#fff" }); }
+        syncFollow(); request();
+      } },
         styled(h("i", { class: "sw" }), { background: `rgb(${e.c[0]},${e.c[1]},${e.c[2]})` }),
         h("span", { class: "tx" }, h("b", {}, e.p || "Iets"), ` ${ACTION[e.a] || ACTION.other} `, h("em", {}, nice(e.pb)),
           h("small", {}, `${e.x}, ${e.py}, ${e.z}${e.w !== MAIN ? ` · ${e.w}` : ""}`)),
@@ -395,7 +408,7 @@ async function mapPage(page, onLeave) {
         feed = []; m.events.forEach((e) => addFeed(e, false));
         players.clear(); setPlayers(m.players, true); renderFeed(); showStatus();
       } else if (m.t === "p") setPlayers(m.players);
-      else if (m.t === "b") { m.blocks.forEach((e) => addFeed(e)); queueFeed(); request(); }
+      else if (m.t === "b") { m.blocks.forEach((e) => addFeed(e)); if (mode3d) three.addBlocks(m.blocks); queueFeed(); request(); }
       else if (m.t === "s") { online = m.online; showStatus(); renderPlayers(); }
     };
     ws.onclose = () => {
@@ -415,6 +428,7 @@ async function mapPage(page, onLeave) {
       const p = progress;
       status.textContent = p.total && p.built < p.total ? `Kaart wordt gebouwd: ${p.built}/${p.total} gebieden` : (regions.size ? `${regions.size} gebieden` : "Nog geen kaartdata");
       if (!fitted && regions.size) fitToRegions();
+      if (mode3d) three.refresh();
       request();
     } catch (e) { status.textContent = e.message; }
   }
@@ -435,7 +449,36 @@ async function mapPage(page, onLeave) {
     seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === key)));
     history.replaceState({}, "", `/map?server=${key}`);
     if (socket) { const s = socket; socket = null; s.close(); }
+    if (three) three.reset(key);
     retry = 0; connect(); loadRegions(); renderFeed(); renderPlayers();
+  }
+
+  // ---------------------------------------------------------------- 3D
+  async function set3d(on) {
+    if (on === mode3d) return;
+    try {
+      if (on) {
+        if (!three) {
+          const { create3d } = await import(`./map3d.js?v=${document.body.dataset.v}`);
+          three = create3d({ host: canvas.parentElement, getServer: () => server, getRegions: () => regions, getOptions: () => opts,
+            onPick: (id) => select(id), onCamera: (user) => { if (user && following) { following = false; syncFollow(); } updateCoords(); } });
+        }
+        mode3d = true; canvas.style.display = "none";
+        three.show({ cx: view.cx, cz: view.cz, scale: view.scale, width: W });
+        three.setPlayers(players);
+        three.addBlocks(feed.filter((e) => e.a === "place").slice(0, 400).reverse()); // what was built lately
+        three.follow(following && selected ? selected : null);
+      } else {
+        const v = three.hide(W);
+        Object.assign(view, v); mode3d = false; canvas.style.display = ""; following = following && !!selected;
+        request();
+      }
+    } catch (e) {
+      mode3d = false; canvas.style.display = "";
+      status.textContent = on ? "3D lukt niet in deze browser (WebGL nodig)" : e.message;
+    }
+    mode3dBtn.setAttribute("aria-pressed", String(mode3d));
+    syncFollow(); updateCoords();
   }
 
   // ---------------------------------------------------------------- start
@@ -444,5 +487,5 @@ async function mapPage(page, onLeave) {
   connect();
   const timer = setInterval(loadRegions, 20000);
   const coordTimer = setInterval(() => { if (!cursor) updateCoords(); }, 500);
-  onLeave(() => { closed = true; clearInterval(timer); clearInterval(coordTimer); ro.disconnect(); if (socket) socket.close(); cancelAnimationFrame(raf); });
+  onLeave(() => { closed = true; clearInterval(timer); clearInterval(coordTimer); ro.disconnect(); if (socket) socket.close(); cancelAnimationFrame(raf); three?.destroy(); });
 }

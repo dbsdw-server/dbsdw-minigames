@@ -133,6 +133,23 @@ class HubAndTiles(unittest.TestCase):
         small = self.tiles.tile("survival", 0, 0, 8)
         self.assertEqual(Image.open(io.BytesIO(small[0])).size, (64, 64))
 
+    def test_mesh_is_a_gzipped_height_grid_with_the_override_in_it(self):
+        import gzip
+        write_region(self.dir, "survival", 0, 0, ["air", "stone"], 1, 70)
+        self.hub.push({"server": "survival", "blocks": [{"x": 9, "z": 5, "y": 95, "b": "stone", "a": "place", "w": "world"}]})
+        data, ver = self.tiles.mesh("survival", 0, 0, 4)
+        body = gzip.decompress(data)
+        self.assertEqual(body[:2], b"M3")
+        self.assertEqual((body[2], body[3]), (1, 4))
+        n = int.from_bytes(body[4:6], "little")
+        self.assertEqual(n, 128)
+        heights = np.frombuffer(body[6:6 + n * n * 2], "<i2").reshape(n, n)
+        self.assertEqual(len(body), 6 + n * n * 2 + n * n * 3)
+        self.assertEqual(int(heights[0, 0]), 70)
+        self.assertEqual(int(heights[5 // 4, 9 // 4]), 95)  # the highest column of the cell wins
+        self.assertIsNone(self.tiles.mesh("survival", 3, 3, 4))
+        self.assertEqual(gzip.decompress(self.tiles.mesh("survival", 0, 0, 99)[0])[3], 4)  # a bad z becomes 4
+
     def test_override_is_dropped_when_the_saved_world_shows_it(self):
         write_region(self.dir, "survival", 0, 0, ["air", "stone"], 1, 70)
         self.hub.push({"server": "survival", "blocks": [{"x": 4, "z": 4, "y": 70, "b": "stone", "a": "place", "w": "world"}]})
@@ -285,6 +302,11 @@ class LiveSite(unittest.TestCase):
         self.assertEqual(r.status, 200)
         self.assertIsNone(r.getheader("X-Evil"))
         self.assertTrue(r.getheader("ETag").endswith('-1"'))
+        c.request("GET", "/api/map/survival/mesh/0/0?z=8", headers={"Cookie": cookie})
+        r = c.getresponse()
+        body = r.read()
+        self.assertEqual((r.status, r.getheader("Content-Encoding")), (200, "gzip"))
+        self.assertEqual(body[:2], b"\x1f\x8b")
         c.request("GET", "/api/map/survival/tile/7/7.png", headers={"Cookie": cookie})
         r = c.getresponse()
         r.read()

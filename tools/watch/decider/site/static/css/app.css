@@ -442,6 +442,7 @@ a.chip:hover { border-color: var(--line); background: var(--bark); }
 .map-view { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #0f1612; min-height: 0; }
 .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; outline-offset: -3px; }
 .map-canvas:active { cursor: grabbing; }
+.map-3d { background: #86b4e0; }
 .map-top, .map-tools { position: absolute; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none; }
 .map-top { top: 10px; left: 10px; right: 10px; }
 .map-tools { right: 10px; bottom: 10px; justify-content: flex-end; max-width: calc(100% - 20px); }
@@ -494,3 +495,4 @@ a.chip:hover { border-color: var(--line); background: var(--bark); }
   .map-stage { grid-template-columns: 1fr; grid-template-rows: 62dvh auto; height: auto; }
   .map-side { max-height: none; }
 }
+.map-top, .map-tools, .map-coords { z-index: 2; }
