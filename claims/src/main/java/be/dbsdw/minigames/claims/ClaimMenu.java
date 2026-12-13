@@ -21,12 +21,14 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 /**
  * The {@code /claim} menu: your claim at a glance, a map of the chunks around you, and every action of
@@ -461,12 +463,20 @@ final class ClaimMenu {
         return sb.isEmpty() ? "-" : sb.toString();
     }
 
+    /**
+     * The survival server's BoscoWorth plugin adds a "worth · via /ah" lore line to every item a
+     * player sees, except items tagged {@code bazaar:act}. Menu buttons carry that tag with the
+     * value {@code none}, which the bazaar's own click handler ignores.
+     */
+    static final NamespacedKey NO_WORTH = new NamespacedKey("bazaar", "act");
+
     static ItemStack item(Material material, Component name, List<Component> lore) {
         ItemStack it = new ItemStack(material);
         it.editMeta(meta -> {
             meta.displayName(name);
             meta.lore(lore);
             meta.addItemFlags(ItemFlag.values());
+            meta.getPersistentDataContainer().set(NO_WORTH, PersistentDataType.STRING, "none");
         });
         return it;
     }
