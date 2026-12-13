@@ -584,7 +584,12 @@ def main():
     start_site(store, decider)
     if os.environ.get("DISCORD_TOKEN_FILE") and Path(os.environ["DISCORD_TOKEN_FILE"]).is_file():
         import discord_bot
-        discord_bot.start(decider.review, store, decider.pulse_report)
+        claims_bot = None
+        if getattr(decider, "claims", None) is not None:
+            import claims_discord
+            claims_bot = (decider.claims, lambda det: claims_discord.picture(
+                det, decider.placements, getattr(decider.tiles, "colors", None), getattr(decider, "tiles", None)))
+        discord_bot.start(decider.review, store, decider.pulse_report, claims_bot)
     else:
         print("decider: no Discord token, the review bot is off (clips stay in data/cases)", file=sys.stderr)
     port = int(os.environ.get("WATCH_PORT", "8765"))

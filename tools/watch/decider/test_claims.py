@@ -141,6 +141,40 @@ class StoreTest(unittest.TestCase):
         self.assertEqual([], loop.run_once())
 
 
+class DiscordTest(unittest.TestCase):
+    def test_embed_lists_refused_chunks(self):
+        import claims_discord
+        det = detection()
+        det.update(status="pending", price=500)
+        data = claims_discord.claim_embed(det, "https://staff.example")
+        self.assertEqual("Base found: team Wolves", data["title"])
+        fields = {n: v for n, v, _ in data["fields"]}
+        self.assertEqual("3 · $500", fields["Chunks"])
+        self.assertEqual("`56, 8` blocks of another team", fields["Not offered"])
+        self.assertIn("Looks like a base", fields["Model"])
+        ids = [b.get("custom_id") or b["url"] for b in data["buttons"]]
+        self.assertEqual(["https://staff.example/map#claim=d1", "claims:confirm:d1", "claims:deny:d1"], ids)
+        self.assertFalse(any(b.get("disabled") for b in data["buttons"]))
+        det.update(status="denied", decidedBy="site:Staff1")
+        data = claims_discord.claim_embed(det)
+        self.assertIn("Denied by Staff1", data["description"])
+        self.assertTrue(all(b.get("disabled") for b in data["buttons"]))
+
+    def test_picture_without_tiles(self):
+        import claims_discord
+        d = Path(tempfile.mkdtemp())
+        try:
+            p = cp.Placements(d)
+            p.apply([(i + 1, 1, A, "world_nether", i, 70 + i % 3, 3, "minecraft:stone_bricks", 1, 0) for i in range(30)])
+            det = detection(chunks=("world_nether:0:0", "world_nether:1:0"))
+            det["world"] = "world_nether"
+            det["refused"] = {"world_nether:2:0": "foreign-blocks"}
+            png = claims_discord.picture(det, p)
+            self.assertTrue(png.startswith(b"\x89PNG"))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 class PluginApiTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

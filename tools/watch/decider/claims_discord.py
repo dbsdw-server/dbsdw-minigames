@@ -1,0 +1,133 @@
+"""DbsdwClaims in Discord (#base-claims): the post of a detection and its top-down picture.
+
+Kept free of discord.py so the tests can check what a post says; discord_bot.py turns it into an embed and buttons.
+"""
+from __future__ import annotations
+
+import io
+
+import detector
+
+COLORS = {"pending": 0xF1C40F, "confirmed": 0x3498DB, "claimed": 0x27AE60, "denied": 0x7F8C8D,
+          "declined": 0x7F8C8D, "expired": 0x7F8C8D, "failed": 0xC0392B}
+WORLD_LABEL = {"world": "Overworld", "world_nether": "Nether", "world_the_end": "End"}
+REASONS = {"foreign-blocks": "blocks of another team", "near-region": "next to a protected area",
+           "taken": "claimed by another team"}
+
+
+def world_label(world: str) -> str:
+    return WORLD_LABEL.get(world, "Nether" if world.endswith("_nether") else "End" if world.endswith("_the_end") else world)
+
+
+def money(v) -> str:
+    if v is None or v < 0:
+        return "too much"
+    return "free" if v == 0 else f"${v:,.0f}"
+
+
+def at(chunk_key: str) -> str:
+    """The block coordinates of a chunk's centre, as staff type them in /tp."""
+    _, cx, cz = detector.dec(chunk_key)
+    return f"{cx * 16 + 8}, {cz * 16 + 8}"
+
+
+def claim_embed(det: dict, site_url: str = "") -> dict:
+    """{"title", "description", "color", "fields": [(name, value, inline)], "buttons": [...], "footer"}."""
+    owner = det.get("ownerName") or det["owner"].split(":", 1)[1][:8]
+    who = "team " + owner if det["owner"].startswith("team:") else owner
+    title = ("Expansion: " if det.get("kind") == "expansion" else "Base found: ") + who
+    status = det.get("status", "pending")
+    chunks = det.get("offered") or det["chunks"]
+    cx, cy, cz = det.get("center") or [0, 0, 0]
+    desc = [f"{world_label(det['world'])} around **{cx}, {cy}, {cz}**"]
+    if status != "pending":
+        by = str(det.get("decidedBy") or "").replace("site:", "")
+        desc.append({"confirmed": f"✅ Confirmed by {by}: offer sent", "denied": f"❌ Denied by {by}",
+                     "claimed": "🛡️ Claimed", "declined": "↩️ The player said no", "expired": "⌛ The offer expired",
+                     "failed": "⚠️ The claim failed"}.get(status, status))
+    fields = [
+        ("Chunks", f"{len(chunks)} · {money(det.get('price'))}", True),
+        ("Blocks", str(det.get("blocks", 0)), True),
+        ("Score", f"{round(det.get('score', 0) * 100)}%", True),
+        ("Markers", ", ".join(f"{n}× {k.lower().replace('_', ' ')}" for k, n in sorted((det.get('markers') or {}).items()))
+         or "none", False),
+    ]
+    if det.get("ai"):
+        fields.append(("Model", det["ai"] + " (advice only)", False))
+    refused = det.get("refused") or {}
+    if refused:
+        fields.append(("Not offered", "\n".join(f"`{at(k)}` {REASONS.get(r, r)}"
+                                                 for k, r in sorted(refused.items()))[:1000], False))
+    if det.get("unticked"):
+        fields.append(("Unticked by staff", ", ".join(f"`{at(k)}`" for k in det["unticked"])[:1000], False))
+    placers = det.get("placers") or []
+    if placers:
+        fields.append(("Built by", f"{len(placers)} player(s)", True))
+    open_ = status == "pending"
+    buttons = []
+    if site_url:
+        buttons.append({"label": "Open map", "url": f"{site_url}/map#claim={det['id']}", "emoji": "🗺️"})
+    buttons.append({"label": "Confirm", "custom_id": f"claims:confirm:{det['id']}", "style": "success", "disabled": not open_})
+    buttons.append({"label": "Deny", "custom_id": f"claims:deny:{det['id']}", "style": "danger", "disabled": not open_})
+    return {"title": title, "description": "\n".join(desc), "color": COLORS.get(status, 0xF1C40F), "fields": fields,
+            "buttons": buttons, "footer": f"DbsdwClaims · detection {det['id']} · the model never decides alone"}
+
+
+# ---------------------------------------------------------------------------------------------------- picture
+
+def picture(det: dict, placements, colors=None, tiles=None, server: str = "survival") -> bytes:
+    """A top-down PNG: the overworld map under the chunks (when the live map has tiles), else the placed blocks
+    themselves; offered chunks outlined yellow, refused ones hatched red."""
+    from PIL import Image, ImageDraw
+    keys = [detector.dec(k) for k in list(det["chunks"]) + list((det.get("refused") or {}))]
+    world = det["world"]
+    xs = [k[1] for k in keys]
+    zs = [k[2] for k in keys]
+    x0, z0 = (min(xs) - 1) * 16, (min(zs) - 1) * 16
+    x1, z1 = (max(xs) + 2) * 16, (max(zs) + 2) * 16
+    w, h = x1 - x0, z1 - z0
+    img = Image.new("RGB", (w, h), (24, 26, 30))
+    used_tiles = False
+    if tiles is not None and world == "world":
+        for rx in range(x0 >> 9, ((x1 - 1) >> 9) + 1):
+            for rz in range(z0 >> 9, ((z1 - 1) >> 9) + 1):
+                got = tiles.tile(server, rx, rz, 1)
+                if got is None:
+                    continue
+                tile = Image.open(io.BytesIO(got[0])).convert("RGBA")
+                img.paste(tile, (rx * 512 - x0, rz * 512 - z0), tile)
+                used_tiles = True
+    if not used_tiles:
+        top = {}
+        for cxx in range(x0 // 16, x1 // 16):
+            for czz in range(z0 // 16, z1 // 16):
+                for packed, (_u, _t, material) in placements.entries(world, cxx, czz).items():
+                    x, y, z = detector.unpack(packed)
+                    if (x, z) not in top or top[(x, z)][0] < y:
+                        top[(x, z)] = (y, material)
+        if top:
+            ys = [v[0] for v in top.values()]
+            lo, hi = min(ys), max(ys)
+            px = img.load()
+            for (x, z), (y, material) in top.items():
+                c = colors.get(material.lower()) if colors is not None else (170, 150, 120)
+                f = 0.6 + 0.4 * ((y - lo) / (hi - lo) if hi > lo else 1)
+                px[x - x0, z - z0] = tuple(int(v * f) for v in c)
+    scale = max(1, min(6, 512 // max(w, h)))
+    img = img.resize((w * scale, h * scale), Image.NEAREST)
+    d = ImageDraw.Draw(img, "RGBA")
+    for k, reason in (det.get("refused") or {}).items():
+        _, cx, cz = detector.dec(k)
+        bx, bz = (cx * 16 - x0) * scale, (cz * 16 - z0) * scale
+        s = 16 * scale
+        for i in range(-s, s, max(4, s // 6)):
+            d.line([(bx + max(0, i), bz + max(0, -i)), (bx + min(s, s + i), bz + min(s, s - i))], fill=(231, 76, 60, 170),
+                   width=max(1, scale // 2))
+        d.rectangle([bx, bz, bx + s - 1, bz + s - 1], outline=(231, 76, 60, 255), width=max(1, scale // 2))
+    for k in det.get("offered") or det["chunks"]:
+        _, cx, cz = detector.dec(k)
+        bx, bz = (cx * 16 - x0) * scale, (cz * 16 - z0) * scale
+        d.rectangle([bx, bz, bx + 16 * scale - 1, bz + 16 * scale - 1], outline=(241, 196, 15, 255), width=max(2, scale))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
