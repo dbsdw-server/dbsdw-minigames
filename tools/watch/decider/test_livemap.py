@@ -278,6 +278,13 @@ class LiveSite(unittest.TestCase):
         r = c.getresponse()
         r.read()
         self.assertEqual(r.status, 304)
+        # a hostile z never reaches a header
+        c.request("GET", "/api/map/survival/tile/0/0.png?z=1%0d%0aX-Evil:%201", headers={"Cookie": cookie})
+        r = c.getresponse()
+        r.read()
+        self.assertEqual(r.status, 200)
+        self.assertIsNone(r.getheader("X-Evil"))
+        self.assertTrue(r.getheader("ETag").endswith('-1"'))
         c.request("GET", "/api/map/survival/tile/7/7.png", headers={"Cookie": cookie})
         r = c.getresponse()
         r.read()

@@ -445,11 +445,13 @@ def make_handler(site: Site):
             m = re.match(r"^/api/map/(survival|minigames)/tile/(-?\d{1,4})/(-?\d{1,4})\.png$", path)
             if m:
                 server, rx, rz = m.group(1), int(m.group(2)), int(m.group(3))
-                got = site.tiles.tile(server, rx, rz, as_int(q.get("z")) or 1)
+                zoom = as_int(q.get("z")) or 1
+                zoom = zoom if zoom in (1, 2, 4, 8) else 1  # only a validated number goes into the ETag header
+                got = site.tiles.tile(server, rx, rz, zoom)
                 if got is None:
                     return self.send_bytes(404, b"", "image/png", "no-store")
                 png, ver = got
-                etag = f'"{ver}-{q.get("z") or 1}"'
+                etag = f'"{ver}-{zoom}"'
                 if self.headers.get("If-None-Match") == etag:
                     self.send_response(304)
                     self.send_header("ETag", etag)
