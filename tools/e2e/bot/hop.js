@@ -27,7 +27,7 @@
 //                   drop = select hotbar slot + drop key, quit = disconnect now,
 //                   aim:<player> = look at that player's feet-to-feet line, fire:<n> = n right-clicks 200 ms apart,
 //                   move:<dx>:<dz>:<ticks> = walk that far each tick (50 ms) for that many ticks,
-//                   attack:<player> = look at that player, swing and hit them (melee),
+//                   attack:<player> = look at that player, swing and hit them (melee), dig:<x>:<y>:<z> = break that block,
 //                   look:<yaw>:<pitch> = turn to that view, swing = left click (arm swing), sneak:on|off = hold or release sneak, slot:<n> = select a hotbar slot (one wheel notch
 //                   when it is next to the current one).
 //                   --stay counts from the end of the steps (and applies to every earlier join too).
@@ -539,6 +539,13 @@ function connect(host, port, transferIntent) {
       client.write('arm_animation', { hand: 0 });
       client.write('attack', { entityId: target.entityId });
       emit('attacked', { at: arg, distance: Number(Math.hypot(dx, dy, dz).toFixed(1)) });
+    } else if (kind === 'dig') {
+      // break the block at x:y:z (start + finish digging; in creative the start alone breaks it)
+      const [x, y, z] = arg.split(':').map(Number);
+      client.write('arm_animation', { hand: 0 });
+      client.write('block_dig', { status: 0, location: { x, y, z }, face: 1, sequence: ++sequence });
+      client.write('block_dig', { status: 2, location: { x, y, z }, face: 1, sequence: ++sequence });
+      emit('dug', { x, y, z });
     } else if (kind === 'swing') {
       client.write('arm_animation', { hand: 0 });
     } else if (kind === 'look') {
