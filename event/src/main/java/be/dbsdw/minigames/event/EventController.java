@@ -103,6 +103,8 @@ final class EventController implements EventDialogs.Actions {
     private final Set<UUID> watching = new HashSet<>();
     /** The vote between Maanwoud team deathmatch (option 0) and Kristaldiep capture the flag (option 1). */
     private final VoteBox vote = new VoteBox(2);
+    /** Players shown the vote dialog who have not voted yet: it is closed for them when the vote closes. */
+    private final Set<UUID> voteDialogOpen = new HashSet<>();
     /** The vote was opened by staff (it is not tied to a planned start). */
     private boolean staffVote;
     /** Staff fixed the next round's option; null: the vote decides. */
@@ -304,6 +306,7 @@ final class EventController implements EventDialogs.Actions {
                 continue;
             }
             dialogs.showVote(p, seconds);
+            voteDialogOpen.add(id);
             p.sendMessage(messages.get(p, "vote.chat", Placeholder.unparsed("seconds", String.valueOf(seconds)))
                     .append(Component.space())
                     .append(clickable(p, "vote.chat-button-1", c -> vote(c, 0)))
@@ -318,6 +321,15 @@ final class EventController implements EventDialogs.Actions {
         staffVote = false;
         chosen = winner;
         log.info("[event] vote closed: " + counts[0] + " - " + counts[1] + ", option " + winner);
+        // The dialog shows a fixed countdown and stays until it is closed: take it away from who did not vote, so it
+        // does not hang over the match start (or the lobby when no match starts).
+        for (UUID id : voteDialogOpen) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                p.closeDialog();
+            }
+        }
+        voteDialogOpen.clear();
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (state.queued(p.getUniqueId())) {
                 p.sendMessage(messages.get(p, "vote.result",
@@ -856,6 +868,8 @@ final class EventController implements EventDialogs.Actions {
         if (!state.queued(player.getUniqueId())) {
             player.sendMessage(messages.get(player, "vote.not-queued"));
         } else if (vote.cast(player.getUniqueId(), option)) {
+            // a click on the dialog closes it already; leave a dialog opened since then alone
+            voteDialogOpen.remove(player.getUniqueId());
             player.sendMessage(messages.get(player, "vote.cast",
                     Placeholder.component("option", messages.get(player, "vote.option-" + (option + 1)))));
         } else {
