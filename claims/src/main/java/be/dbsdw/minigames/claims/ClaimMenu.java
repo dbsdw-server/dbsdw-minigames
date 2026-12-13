@@ -71,36 +71,36 @@ final class ClaimMenu {
 
         // information
         m.set(ClaimMenuLayout.INFO_SLOTS[0], statusItem(p, owner, st, now));
-        m.set(ClaimMenuLayout.INFO_SLOTS[1], amount(item(Material.GRASS_BLOCK, msg(p, "menu.info.chunks",
+        m.set(ClaimMenuLayout.INFO_SLOTS[1], ic(p, "claim_chunks", amount(item(Material.GRASS_BLOCK, msg(p, "menu.info.chunks",
                 Placeholder.unparsed("chunks", Integer.toString(mine.size()))), lines(p, "menu.info.chunks-lore",
-                Placeholder.unparsed("where", where(mine)))), mine.size()));
-        m.set(ClaimMenuLayout.INFO_SLOTS[2], item(Material.GOLD_INGOT, msg(p, "menu.info.price",
-                Placeholder.unparsed("next", offers.fmt(c.pricing.priceOfChunk(mine.size())))), lines(p, "menu.info.price-lore")));
+                Placeholder.unparsed("where", where(mine)))), mine.size())));
+        m.set(ClaimMenuLayout.INFO_SLOTS[2], ic(p, "claim_price", item(Material.GOLD_INGOT, msg(p, "menu.info.price",
+                Placeholder.unparsed("next", offers.fmt(c.pricing.priceOfChunk(mine.size())))), lines(p, "menu.info.price-lore"))));
         m.set(ClaimMenuLayout.INFO_SLOTS[3], fightItem(p, owner, st, now));
-        m.set(ClaimMenuLayout.INFO_SLOTS[4], item(Material.WHITE_BANNER, msg(p, "menu.info.team", who),
-                lines(p, !owner.isTeam() ? "menu.info.team-solo" : leader ? "menu.info.team-leader" : "menu.info.team-member")));
+        m.set(ClaimMenuLayout.INFO_SLOTS[4], ic(p, "claim_team", item(Material.WHITE_BANNER, msg(p, "menu.info.team", who),
+                lines(p, !owner.isTeam() ? "menu.info.team-solo" : leader ? "menu.info.team-leader" : "menu.info.team-member"))));
 
         drawMap(m, p, owner, leader);
 
         // actions
-        m.button(ClaimMenuLayout.ACTION_SLOTS[0], item(Material.ENDER_EYE, msg(p, "menu.action.borders"),
-                lines(p, "menu.action.borders-lore")), e -> {
+        m.button(ClaimMenuLayout.ACTION_SLOTS[0], ic(p, "claim_borders", item(Material.ENDER_EYE, msg(p, "menu.action.borders"),
+                lines(p, "menu.action.borders-lore"))), e -> {
                     p.closeInventory();
                     command.show(p);
                 });
-        m.button(ClaimMenuLayout.ACTION_SLOTS[1], item(Material.SPYGLASS, msg(p, "menu.action.request"),
-                lines(p, "menu.action.request-lore")), e -> {
+        m.button(ClaimMenuLayout.ACTION_SLOTS[1], ic(p, "claim_request", item(Material.SPYGLASS, msg(p, "menu.action.request"),
+                lines(p, "menu.action.request-lore"))), e -> {
                     p.closeInventory();
                     command.request(p);
                 });
         List<Offer> open = c.book.offers(owner, now);
         if (open.isEmpty()) {
-            m.set(ClaimMenuLayout.ACTION_SLOTS[2], item(Material.PAPER, msg(p, "menu.action.offers-none"),
-                    lines(p, "menu.action.offers-none-lore")));
+            m.set(ClaimMenuLayout.ACTION_SLOTS[2], ic(p, "claim_offers_none", item(Material.PAPER, msg(p, "menu.action.offers-none"),
+                    lines(p, "menu.action.offers-none-lore"))));
         } else {
-            m.button(ClaimMenuLayout.ACTION_SLOTS[2], glow(amount(item(Material.PAPER, msg(p, "menu.action.offers",
+            m.button(ClaimMenuLayout.ACTION_SLOTS[2], ic(p, "claim_offers", glow(amount(item(Material.PAPER, msg(p, "menu.action.offers",
                     Placeholder.unparsed("count", Integer.toString(open.size()))), lines(p, "menu.action.offers-lore")),
-                    open.size())), e -> {
+                    open.size()))), e -> {
                         p.closeInventory();
                         if (open.size() == 1) {
                             offers.open(p, open.get(0).id());
@@ -109,26 +109,26 @@ final class ClaimMenu {
                         }
                     });
         }
-        m.button(ClaimMenuLayout.ACTION_SLOTS[3], item(Material.CHEST, msg(p, "menu.action.chunks"),
-                lines(p, mine.isEmpty() ? "menu.action.chunks-none" : "menu.action.chunks-lore")), e -> {
+        m.button(ClaimMenuLayout.ACTION_SLOTS[3], ic(p, "claim_list", item(Material.CHEST, msg(p, "menu.action.chunks"),
+                lines(p, mine.isEmpty() ? "menu.action.chunks-none" : "menu.action.chunks-lore"))), e -> {
                     if (!mine.isEmpty()) {
                         openChunks(p, 0);
                     }
                 });
         if (c.claimWorld(p.getWorld().getName()) && command.nearForeignClaim(p)) {
-            m.button(ClaimMenuLayout.ACTION_SLOTS[4], item(Material.ENDER_PEARL, msg(p, "menu.action.escape"),
-                    lines(p, "menu.action.escape-lore")), e -> {
+            m.button(ClaimMenuLayout.ACTION_SLOTS[4], ic(p, "claim_escape", item(Material.ENDER_PEARL, msg(p, "menu.action.escape"),
+                    lines(p, "menu.action.escape-lore"))), e -> {
                         p.closeInventory();
                         command.escape(p);
                     });
         }
 
         // bottom row
-        m.button(ClaimMenuLayout.RULES, item(Material.BOOK, msg(p, "menu.action.rules"), lines(p, "menu.action.rules-lore")), e -> {
+        m.button(ClaimMenuLayout.RULES, ic(p, "claim_rules", item(Material.BOOK, msg(p, "menu.action.rules"), lines(p, "menu.action.rules-lore"))), e -> {
             p.closeInventory();
             offers.tutorial(p, 1, null);
         });
-        m.button(ClaimMenuLayout.CLOSE, item(Material.OAK_DOOR, msg(p, "menu.close"), List.of()), e -> p.closeInventory());
+        m.button(ClaimMenuLayout.CLOSE, ic(p, "claim_close", item(Material.OAK_DOOR, msg(p, "menu.close"), List.of())), e -> p.closeInventory());
         unclaimButton(m, p, owner, st, leader, now);
         m.open(p);
     }
@@ -138,33 +138,33 @@ final class ClaimMenu {
                 Placeholder.unparsed("unclaim", ClaimCommand.duration(c.book.claimedAt(owner) + ClaimBook.UNCLAIM_AFTER - now)),
                 Placeholder.unparsed("ends", ClaimCommand.duration(c.book.endsAt(owner) - now)));
         return switch (st) {
-            case CLAIMED -> glow(item(Material.SHIELD, msg(p, "menu.info.claimed"), lines(p, "menu.info.claimed-lore", r)));
-            case UNCLAIMING -> item(Material.SHIELD, msg(p, "menu.info.unclaiming", r), lines(p, "menu.info.unclaiming-lore", r));
-            default -> item(Material.SHIELD, msg(p, "menu.info.unclaimed"), lines(p, "menu.info.unclaimed-lore"));
+            case CLAIMED -> ic(p, "claim_claimed", glow(item(Material.SHIELD, msg(p, "menu.info.claimed"), lines(p, "menu.info.claimed-lore", r))));
+            case UNCLAIMING -> ic(p, "claim_ending", item(Material.SHIELD, msg(p, "menu.info.unclaiming", r), lines(p, "menu.info.unclaiming-lore", r)));
+            default -> ic(p, "claim_unclaimed", item(Material.SHIELD, msg(p, "menu.info.unclaimed"), lines(p, "menu.info.unclaimed-lore")));
         };
     }
 
     private ItemStack fightItem(Player p, OwnerId owner, Status st, long now) {
         if (combat.inCombat(p)) {
-            return glow(item(Material.IRON_SWORD, msg(p, "menu.info.combat"), lines(p, "menu.info.combat-lore")));
+            return ic(p, "claim_fight", glow(item(Material.IRON_SWORD, msg(p, "menu.info.combat"), lines(p, "menu.info.combat-lore"))));
         }
         long raid = Math.max(c.book.raidBlockedUntil(owner), c.book.playerRaidBlockedUntil(p.getUniqueId()));
         if (!st.bound() && raid > now) {
-            return item(Material.IRON_SWORD, msg(p, "menu.info.raided"), lines(p, "menu.info.raided-lore",
-                    Placeholder.unparsed("time", ClaimCommand.duration(raid - now))));
+            return ic(p, "claim_fight", item(Material.IRON_SWORD, msg(p, "menu.info.raided"), lines(p, "menu.info.raided-lore",
+                    Placeholder.unparsed("time", ClaimCommand.duration(raid - now)))));
         }
         long re = c.book.reclaimBlockedUntil(owner);
         if (!st.bound() && re > now) {
-            return item(Material.IRON_SWORD, msg(p, "menu.info.reclaim"), lines(p, "menu.info.reclaim-lore",
-                    Placeholder.unparsed("time", ClaimCommand.duration(re - now))));
+            return ic(p, "claim_fight", item(Material.IRON_SWORD, msg(p, "menu.info.reclaim"), lines(p, "menu.info.reclaim-lore",
+                    Placeholder.unparsed("time", ClaimCommand.duration(re - now)))));
         }
-        return item(Material.IRON_SWORD, msg(p, "menu.info.peace"),
-                lines(p, st.bound() ? "menu.info.peace-claimed" : "menu.info.peace-unclaimed"));
+        return ic(p, "claim_peace", item(Material.IRON_SWORD, msg(p, "menu.info.peace"),
+                lines(p, st.bound() ? "menu.info.peace-claimed" : "menu.info.peace-unclaimed")));
     }
 
     private void unclaimButton(Menu m, Player p, OwnerId owner, Status st, boolean leader, long now) {
         if (st == Status.UNCLAIMING) {
-            ItemStack keep = item(Material.LIME_DYE, msg(p, "menu.action.keep"), lines(p, leader ? "menu.action.keep-lore" : "menu.leader-only"));
+            ItemStack keep = ic(p, "claim_keep", item(Material.LIME_DYE, msg(p, "menu.action.keep"), lines(p, leader ? "menu.action.keep-lore" : "menu.leader-only")));
             if (leader) {
                 m.button(ClaimMenuLayout.UNCLAIM, keep, e -> {
                     command.unclaim(p, "cancel");
@@ -180,18 +180,18 @@ final class ClaimMenu {
         }
         long wait = c.book.claimedAt(owner) + ClaimBook.UNCLAIM_AFTER - now;
         if (!leader) {
-            m.set(ClaimMenuLayout.UNCLAIM, item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.leader-only")));
+            m.set(ClaimMenuLayout.UNCLAIM, ic(p, "claim_unclaim", item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.leader-only"))));
             return;
         }
         if (wait > 0) {
-            m.set(ClaimMenuLayout.UNCLAIM, item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.action.unclaim-wait",
-                    Placeholder.unparsed("time", ClaimCommand.duration(wait)))));
+            m.set(ClaimMenuLayout.UNCLAIM, ic(p, "claim_unclaim", item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.action.unclaim-wait",
+                    Placeholder.unparsed("time", ClaimCommand.duration(wait))))));
             return;
         }
         boolean armed = armed(p, "unclaim");
         m.button(ClaimMenuLayout.UNCLAIM, armed
-                ? glow(item(Material.TNT, msg(p, "menu.action.unclaim-sure"), lines(p, "menu.action.unclaim-sure-lore")))
-                : item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.action.unclaim-lore")), e -> {
+                ? ic(p, "claim_unclaim", glow(item(Material.TNT, msg(p, "menu.action.unclaim-sure"), lines(p, "menu.action.unclaim-sure-lore"))))
+                : ic(p, "claim_unclaim", item(Material.TNT, msg(p, "menu.action.unclaim"), lines(p, "menu.action.unclaim-lore"))), e -> {
                     if (armed(p, "unclaim")) {
                         pending.remove(p.getUniqueId());
                         p.closeInventory();
@@ -225,6 +225,9 @@ final class ClaimMenu {
                 ItemStack head = item(Material.PLAYER_HEAD, msg(p, "menu.map.you"), lines(p, key,
                         TagResolver.resolver(at, Placeholder.unparsed("owner", o == null ? "-" : c.ownerName(o)))));
                 head.editMeta(SkullMeta.class, meta -> meta.setPlayerProfile(p.getPlayerProfile()));
+                boolean region = here && o == null && regions.near(k, 0);
+                head = ic(p, o == null && !region ? "claim_you_free"
+                        : "claim_you_" + (o == null ? "region" : o.equals(owner) ? "own" : "other") + "_" + mask(k, o, regions), head);
                 if (o != null && o.equals(owner) && leader) {
                     m.button(slot, releaseLook(p, k, head), e -> release(p, owner, k));
                 } else {
@@ -233,20 +236,39 @@ final class ClaimMenu {
                 continue;
             }
             if (o != null && o.equals(owner)) {
-                ItemStack own = item(Material.LIGHT_BLUE_STAINED_GLASS_PANE, msg(p, "menu.map.own"),
-                        lines(p, leader ? "menu.map.own-leader" : "menu.map.own-lore", at));
+                ItemStack own = ic(p, "claim_tile_own_" + mask(k, o, regions), item(Material.LIGHT_BLUE_STAINED_GLASS_PANE, msg(p, "menu.map.own"),
+                        lines(p, leader ? "menu.map.own-leader" : "menu.map.own-lore", at)));
                 if (leader) {
                     m.button(slot, releaseLook(p, k, own), e -> release(p, owner, k));
                 } else {
                     m.set(slot, own);
                 }
             } else if (o != null) {
-                m.set(slot, item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.map.other",
-                        Placeholder.unparsed("owner", c.ownerName(o))), lines(p, "menu.map.other-lore", at)));
+                m.set(slot, ic(p, "claim_tile_other_" + mask(k, o, regions), item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.map.other",
+                        Placeholder.unparsed("owner", c.ownerName(o))), lines(p, "menu.map.other-lore", at))));
             } else if (here && regions.near(k, 0)) {
-                m.set(slot, item(Material.YELLOW_STAINED_GLASS_PANE, msg(p, "menu.map.region"), lines(p, "menu.map.region-lore", at)));
+                m.set(slot, ic(p, "claim_tile_region_" + mask(k, null, regions), item(Material.YELLOW_STAINED_GLASS_PANE, msg(p, "menu.map.region"),
+                        lines(p, "menu.map.region-lore", at))));
             }
         }
+    }
+
+    /**
+     * Which neighbours of {@code k} belong to the same area (owner {@code o}, or a server area when {@code o} is null):
+     * bit 1 north, 2 east, 4 south, 8 west. The pack draws an edge only on the other sides.
+     */
+    private int mask(ChunkKey k, OwnerId o, Regions regions) {
+        int[][] sides = {{0, -1, 1}, {1, 0, 2}, {0, 1, 4}, {-1, 0, 8}};
+        int mask = 0;
+        for (int[] sd : sides) {
+            ChunkKey n = new ChunkKey(k.world(), k.x() + sd[0], k.z() + sd[1]);
+            OwnerId no = c.book.ownerOf(n);
+            boolean same = o != null ? o.equals(no) : no == null && regions.near(n, 0);
+            if (same) {
+                mask |= sd[2];
+            }
+        }
+        return mask;
     }
 
     /** The item of an own chunk, or the "click again" look when the player clicked it once already. */
@@ -254,7 +276,7 @@ final class ClaimMenu {
         if (!armed(p, "release:" + k.encode())) {
             return normal;
         }
-        return glow(item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.release.sure"), lines(p, "menu.release.sure-lore")));
+        return ic(p, "claim_unclaim", glow(item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.release.sure"), lines(p, "menu.release.sure-lore"))));
     }
 
     /** First click arms, a second click within 10 s gives the chunk up. */
@@ -329,8 +351,9 @@ final class ClaimMenu {
             }
             String what = "release:" + k.encode();
             ItemStack it = armed(p, what)
-                    ? glow(item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.release.sure"), lines(p, "menu.release.sure-lore")))
-                    : item(icon, msg(p, "menu.chunks.entry", r), lore);
+                    ? ic(p, "claim_unclaim", glow(item(Material.RED_STAINED_GLASS_PANE, msg(p, "menu.release.sure"), lines(p, "menu.release.sure-lore"))))
+                    : ic(p, icon == Material.NETHERRACK ? "claim_card_nether" : icon == Material.END_STONE ? "claim_card_end"
+                            : "claim_card_overworld", item(icon, msg(p, "menu.chunks.entry", r), lore));
             int at = i;
             m.button(at, it, (InventoryClickEvent e) -> {
                 if (leader && (e.isShiftClick() || armed(p, what))) {
@@ -363,14 +386,14 @@ final class ClaimMenu {
                 }
             });
         }
-        m.button(ClaimMenuLayout.BACK, item(Material.ARROW, msg(p, "menu.back"), List.of()), e -> open(p));
+        m.button(ClaimMenuLayout.BACK, ic(p, "claim_prev", item(Material.ARROW, msg(p, "menu.back"), List.of())), e -> open(p));
         if (pg > 0) {
-            m.button(ClaimMenuLayout.PREV, item(Material.SPECTRAL_ARROW, msg(p, "menu.prev"), List.of()), e -> openChunks(p, pg - 1));
+            m.button(ClaimMenuLayout.PREV, ic(p, "claim_prev", item(Material.SPECTRAL_ARROW, msg(p, "menu.prev"), List.of())), e -> openChunks(p, pg - 1));
         }
         if (pg < pages - 1) {
-            m.button(ClaimMenuLayout.NEXT, item(Material.SPECTRAL_ARROW, msg(p, "menu.next"), List.of()), e -> openChunks(p, pg + 1));
+            m.button(ClaimMenuLayout.NEXT, ic(p, "claim_next", item(Material.SPECTRAL_ARROW, msg(p, "menu.next"), List.of())), e -> openChunks(p, pg + 1));
         }
-        m.button(ClaimMenuLayout.CLOSE, item(Material.OAK_DOOR, msg(p, "menu.close"), List.of()), e -> p.closeInventory());
+        m.button(ClaimMenuLayout.CLOSE, ic(p, "claim_close", item(Material.OAK_DOOR, msg(p, "menu.close"), List.of())), e -> p.closeInventory());
         m.open(p);
     }
 
@@ -391,6 +414,11 @@ final class ClaimMenu {
 
     void forget(UUID player) {
         pending.remove(player);
+    }
+
+    /** Our drawn icon {@code dbsdw:<model>} for players with the survival pack; the vanilla item otherwise. */
+    private static ItemStack ic(Player p, String model, ItemStack vanilla) {
+        return SurvivalUi.get().icon(p, vanilla, model);
     }
 
     private static void click(Player p) {
