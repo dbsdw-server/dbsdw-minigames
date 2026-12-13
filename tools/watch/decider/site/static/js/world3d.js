@@ -328,7 +328,7 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
     if (!glass.empty) { const m = new THREE.Mesh(glass.geometry(), M.glass); m.renderOrder = 1; fine.add(m); }
     if (!wet.empty) { const m = new THREE.Mesh(wet.geometry(), M.water); m.renderOrder = 2; fine.add(m); }
     if (!fine.children.length) return null;
-    const coarse = coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M);
+    const coarse = coarseAt < Infinity ? coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M) : null;
     const lod = new THREE.LOD();
     lod.addLevel(fine, 0);
     if (coarse) lod.addLevel(coarse, coarseAt);
