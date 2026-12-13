@@ -84,10 +84,11 @@ class Site:
 
     def __init__(self, store, archive: arch.Archive, accounts: acc.Accounts, review=None,
                  insecure: bool = False, trust_proxy: bool = True, avatars: Avatars | None = None,
-                 pulse=None, pulse_model=None, pulse_report=None, live=None, tiles=None, worlds=None):
+                 pulse=None, pulse_model=None, pulse_report=None, live=None, tiles=None, worlds=None, claims=None):
         self.store, self.archive, self.accounts, self.review = store, archive, accounts, review
         self.pulse, self.pulse_model, self.pulse_report = pulse, pulse_model, pulse_report
         self.live, self.tiles, self.worlds = live, tiles, worlds  # the live map (livemap.py); None = the map page says it is off
+        self.claims = claims  # claims.ClaimsStore: base detections (None = the Bases tab says it is off)
         self._pulse_cache: dict[str, tuple[float, object]] = {}
         self.avatars = avatars or Avatars(store.root / "avatars")
         self.insecure, self.trust_proxy = insecure, trust_proxy
@@ -366,6 +367,8 @@ def make_handler(site: Site):
                 return self.map_get(path, q, sess)
             if path.startswith("/api/pulse/"):
                 return self.pulse_get(path, q)
+            if path == "/api/claims":
+                return self.claims_get(q, sess)
             if path == "/api/me":
                 return self.send_json(200, {"user": sess["user"], "role": sess["role"], "csrf": sess["csrf"]})
             if path == "/api/overview":
@@ -716,6 +719,9 @@ def make_handler(site: Site):
             m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more|unban|ban-length|release)$", path)
             if m:
                 return self.case_action(sess, m.group(1), m.group(2), data)
+            m = re.match(r"^/api/claims/([A-Za-z0-9_.-]{1,80})/(confirm|deny)$", path)
+            if m:
+                return self.claim_action(sess, m.group(1), m.group(2), data)
             if path == "/api/users":
                 if not acc.can(sess["role"], "admin"):
                     return self.send_json(403, {"error": "admin only"})
@@ -801,6 +807,36 @@ def make_handler(site: Site):
             site.accounts.audit(sess["user"], "player_level", p["player"]["name"], level, ip=self.ip())
             return self.send_json(200, {"ok": True, "message": f"{p['player']['name']} wordt nu gevolgd op niveau {level} "
                                                               "(de server neemt het binnen 15 s over)."})
+
+        def claims_get(self, q: dict, sess: dict):
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff."})
+            if site.claims is None:
+                return self.send_json(200, {"enabled": False, "detections": [], "owners": []})
+            status = q.get("status") if q.get("status") in ("pending", "confirmed", "denied", "claimed", "declined", "expired", "failed") else None
+            state = site.claims.state()
+            return self.send_json(200, {
+                "enabled": True, "detections": site.claims.detections(status),
+                "owners": [{k: o.get(k) for k in ("id", "name", "status", "chunks", "claimedAt", "endsAt")}
+                           for o in state.get("owners", [])],
+                "stateAt": state.get("received")})
+
+        def claim_action(self, sess: dict, det_id: str, action: str, data: dict):
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff mag beslissen."})
+            if site.claims is None:
+                return self.send_json(503, {"error": "Claims staan uit."})
+            unticked = data.get("unticked") or []
+            if isinstance(unticked, str):
+                unticked = [u for u in unticked.split(",") if u]
+            if not isinstance(unticked, list):
+                return self.send_json(400, {"error": "bad unticked"})
+            try:
+                det = site.claims.decide(det_id, "site:" + sess["user"], action, unticked)
+            except ValueError as e:
+                return self.send_json(409 if "already" in str(e) else 400, {"error": str(e)})
+            site.accounts.audit(sess["user"], "claim_" + action, det_id, ip=self.ip())
+            return self.send_json(200, det)
 
         def case_action(self, sess: dict, case_id: str, action: str, data: dict):
             if not acc.can(sess["role"], "staff"):

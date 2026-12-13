@@ -16,6 +16,8 @@
     GET  /pulse/plan/player?uuid=, /pulse/plan/server, /pulse/plan/changed?since=ms   DbsdwPulse: values for Plan's
          "Pulse" tab (see pulse_plan.py)
     GET  /commands?server=survival   staff commands waiting for that server (then cleared)
+    POST /claims/state | /claims/request | /claims/offer-result | /claims/log   DbsdwClaims (claims.py)
+    GET  /claims/placed?world=&cx=&cz=   who placed the surviving blocks of a chunk (+ 3x3 markers, base flag)
     GET  /health       no token needed
 
 Every call but /health needs "Authorization: Bearer $WATCH_TOKEN". One decision runs at a time.
@@ -369,6 +371,18 @@ def make_handler(decider: Decider, token: str):
                 return self._send(200 if card else 404, card or {"error": "unknown player"})
             if url.path.startswith("/pulse/plan/"):
                 return self._pulse_plan(url.path, parse_qs(url.query))
+            if url.path == "/claims/placed":
+                if getattr(decider, "claims", None) is None:
+                    return self._send(503, {"error": "no claims"})
+                q = parse_qs(url.query)
+                world = (q.get("world") or [""])[0]
+                try:
+                    cx, cz = int((q.get("cx") or [""])[0]), int((q.get("cz") or [""])[0])
+                except ValueError:
+                    return self._send(400, {"error": "bad chunk"})
+                if not SAFE_ID.match(world) or abs(cx) > 2_000_000 or abs(cz) > 2_000_000:
+                    return self._send(400, {"error": "bad chunk"})
+                return self._send(200, decider.claims.placed(decider.placements, world, cx, cz))
             if url.path == "/commands":
                 server = (parse_qs(url.query).get("server") or [""])[0]
                 if not SAFE_ID.match(server):
@@ -405,6 +419,8 @@ def make_handler(decider: Decider, token: str):
                     if getattr(decider, "live", None) is None:
                         return self._send(503, {"error": "no live map"})
                     return self._send(200, decider.live.push(body))
+                if self.path.startswith("/claims/"):
+                    return self._claims(body)
                 if self.path == "/commands/result":
                     decider.store.append("command-results.jsonl", body)
                     case = decider.review.command_result(body) if decider.review else None
@@ -419,6 +435,23 @@ def make_handler(decider: Decider, token: str):
             except Exception as e:  # the engine failed: the plugin queues and retries
                 print(f"decider: error {e!r}", file=sys.stderr)
                 self._send(503, {"error": "engine failed"})
+
+        def _claims(self, body):
+            c = getattr(decider, "claims", None)
+            if c is None:
+                return self._send(503, {"error": "no claims"})
+            if not isinstance(body, dict):
+                raise ValueError("body must be an object")
+            if self.path == "/claims/state":
+                return self._send(200, c.set_state(body))
+            if self.path == "/claims/request":
+                return self._send(200, decider.claims_loop.request(body))
+            if self.path == "/claims/offer-result":
+                return self._send(200, c.offer_result(body))
+            if self.path == "/claims/log":
+                c.log({"event": "admin", "staff": str(body.get("staff", ""))[:32], "what": str(body.get("what", ""))[:300]})
+                return self._send(200, {"ok": True})
+            self._send(404, {"error": "not found"})
 
         def _pulse_plan(self, path: str, q: dict):
             if decider.pulse is None:
@@ -471,6 +504,24 @@ def start_pulse(store: Store, decider: Decider) -> None:
     decider.pulse_model.start()
 
 
+def start_claims(store: Store, decider: Decider) -> None:
+    """DbsdwClaims: the CoreProtect index, the base detector and the claims store (detections, staff decisions)."""
+    import claims
+    import coreprotect
+    from review import mem_available_mb
+    from scheduler import cpu_idle_percent
+    decider.placements = coreprotect.Placements(store.root)
+    decider.claims = claims.ClaimsStore(store.root, store.push_command)
+    decider.claims_loop = claims.ClaimsLoop(
+        decider.claims, decider.placements, coreprotect.connect, coreprotect.worlds_from_env(),
+        decide=lambda state, questions, priority: decider.scheduler.decide(state, questions, priority),
+        busy=lambda: mem_available_mb() < 300 or cpu_idle_percent() < 20)
+    if os.environ.get("CLAIMS_DETECT", "1") == "1":
+        decider.claims_loop.start()
+    if not os.environ.get("CP_MYSQL_HOST"):
+        print("claims: no CP_MYSQL_HOST, detection only reads the existing index", file=sys.stderr)
+
+
 def start_site(store: Store, decider: Decider) -> None:
     """The flag archive, the accounts and the cheats.dbsdw.com website (port WATCH_SITE_PORT, 0 = off)."""
     import accounts as acc
@@ -499,7 +550,8 @@ def start_site(store: Store, decider: Decider) -> None:
                            insecure=os.environ.get("WATCH_SITE_INSECURE") == "1",
                            pulse=getattr(decider, "pulse", None), pulse_model=getattr(decider, "pulse_model", None),
                            pulse_report=getattr(decider, "pulse_report", None),
-                           live=decider.live, tiles=decider.tiles, worlds=decider.worlds), port)
+                           live=decider.live, tiles=decider.tiles, worlds=decider.worlds,
+                           claims=getattr(decider, "claims", None)), port)
 
 
 def main():
@@ -528,6 +580,7 @@ def main():
 
     threading.Thread(target=render_loop, name="render", daemon=True).start()
     start_pulse(store, decider)
+    start_claims(store, decider)
     start_site(store, decider)
     if os.environ.get("DISCORD_TOKEN_FILE") and Path(os.environ["DISCORD_TOKEN_FILE"]).is_file():
         import discord_bot

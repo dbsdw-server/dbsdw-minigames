@@ -1,0 +1,261 @@
+"""Tests for DbsdwClaims in the decider: store, staff decisions, plugin API, site API."""
+from __future__ import annotations
+
+import http.client
+import json
+import shutil
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlencode
+
+import accounts as acc
+import app
+import archive as arch
+import claims
+import coreprotect as cp
+import engine
+import web
+from avatars import Avatars
+from db import Database
+
+TOKEN = "t" * 32
+A = "aaaaaaaa-1111-4222-8333-944455556666"
+B = "bbbbbbbb-1111-4222-8333-944455556666"
+TEAM = "11111111-2222-4333-8444-555555555555"
+OWNER = f"team:{TEAM}"
+
+
+def detection(det_id="d1", chunks=("world:0:0", "world:1:0", "world:2:0"), owner=OWNER, kind="base"):
+    return {"id": det_id, "kind": kind, "world": "world", "owner": owner, "ownerName": "Wolves", "placers": [A],
+            "chunks": list(chunks), "refused": {"world:3:0": "foreign-blocks"}, "counts": {}, "blocks": 40,
+            "markers": {"CHEST": 2, "BED": 1}, "beds": 1, "score": 0.9, "center": [8, 64, 8], "yRange": [64, 70],
+            "footprint": 30, "ai": "Looks like a base (80%)"}
+
+
+class StoreTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.pushed = []
+        self.store = claims.ClaimsStore(self.dir, lambda q, c: self.pushed.append((q, c)), now=lambda: 1000)
+        self.events = []
+        self.store.listeners.append(lambda e, d: self.events.append((e, d.get("id"))))
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_prices_match_java(self):
+        p = {"free": 2, "start": 500, "factor": 1.5}
+        self.assertEqual(0, claims.price_of(p, 0, 2))
+        self.assertEqual(500 + 750 + 1125, claims.price_of(p, 0, 5))
+        self.assertEqual(750, claims.price_of(p, 3, 1))
+
+    def test_confirm_queues_offer_without_unticked(self):
+        self.store.add(detection())
+        det = self.store.decide("d1", "site:Staff1", "confirm", ["world:1:0"])
+        self.assertEqual("confirmed", det["status"])
+        self.assertEqual(["world:0:0", "world:2:0"], det["offered"])
+        offer = [c for q, c in self.pushed if c["type"] == "claims.offer"]
+        self.assertEqual([{"type": "claims.offer", "id": "d1", "owner": OWNER, "chunks": ["world:0:0", "world:2:0"],
+                           "expansion": False, "time": 1000}], offer)
+        self.assertEqual({claims.QUEUE}, {q for q, _ in self.pushed})
+        self.assertIn(("decided", "d1"), self.events)
+
+    def test_refused_chunks_never_offered(self):
+        self.store.add(detection())
+        det = self.store.decide("d1", "x", "confirm")
+        self.assertNotIn("world:3:0", det["offered"])
+
+    def test_confirm_skips_chunks_claimed_meanwhile(self):
+        self.store.add(detection())
+        self.store.set_state({"owners": [{"id": f"player:{B}", "status": "CLAIMED", "chunks": ["world:0:0"]}], "teams": {}})
+        det = self.store.decide("d1", "x", "confirm")
+        self.assertEqual(["world:1:0", "world:2:0"], det["offered"])
+        self.assertEqual("taken", det["refused"]["world:0:0"])
+
+    def test_deny_queues_nothing(self):
+        self.store.add(detection())
+        det = self.store.decide("d1", "x", "deny")
+        self.assertEqual("denied", det["status"])
+        self.assertEqual([], self.pushed)
+
+    def test_decided_once(self):
+        self.store.add(detection())
+        self.store.decide("d1", "x", "deny")
+        with self.assertRaises(claims.ClaimsError):
+            self.store.decide("d1", "y", "confirm")
+
+    def test_everything_unticked_refused(self):
+        self.store.add(detection(chunks=("world:0:0",)))
+        with self.assertRaises(claims.ClaimsError):
+            self.store.decide("d1", "x", "confirm", ["world:0:0"])
+        self.assertEqual("pending", self.store.get("d1")["status"])
+
+    def test_state_roundtrip(self):
+        state = {"owners": [{"id": OWNER, "name": "Wolves", "status": "CLAIMED", "chunks": ["world_nether:-3:7"]}],
+                 "teams": {TEAM: [A]}, "teamNames": {TEAM: "Wolves"},
+                 "wg": [{"world": "world", "id": "spawn", "minX": 0, "minZ": 0, "maxX": 10, "maxZ": 10}],
+                 "pricing": {"free": 2, "start": 500, "factor": 1.5}}
+        self.store.set_state(state)
+        got = self.store.state()
+        for k in state:
+            self.assertEqual(state[k], got[k])
+        self.assertEqual({"world_nether:-3:7": OWNER}, self.store.claimed_chunks())
+        with self.assertRaises(claims.ClaimsError):
+            self.store.set_state({"owners": [{"id": "team:../x"}], "teams": {}})
+
+    def test_offer_result(self):
+        self.store.add(detection())
+        self.store.decide("d1", "x", "confirm")
+        self.store.offer_result({"id": "d1", "result": "declined", "detail": "No"})
+        self.assertEqual("declined", self.store.get("d1")["status"])
+        with self.assertRaises(claims.ClaimsError):
+            self.store.offer_result({"id": "d1", "result": "stolen"})
+
+    def test_placed_returns_3x3_markers(self):
+        p = cp.Placements(self.dir)
+        p.apply([(1, 1_700_000_000, A, "world", 5, 64, 5, "minecraft:stone", 1, 0),
+                 (2, 1_700_000_000, A, "world", 20, 64, 5, "minecraft:chest", 1, 0),
+                 (3, 1_700_000_000, A, "world", 40, 64, 5, "minecraft:chest", 1, 0)])
+        self.store.add(detection(chunks=("world:0:0",)))
+        got = self.store.placed(p, "world", 0, 0)
+        self.assertEqual([[cp.pack(5, 64, 5), A, 1_700_000_000_000]], got["blocks"])
+        self.assertEqual([[cp.pack(20, 64, 5), A]], got["markers"])
+        self.assertTrue(got["base"])
+        self.assertFalse(self.store.placed(p, "world", 9, 9)["base"])
+
+    def test_loop_finds_requested_base(self):
+        p = cp.Placements(self.dir)
+        p.apply([(i + 1, 1_700_000_000, A, "world", i, 64, 3, "minecraft:stone", 1, 0) for i in range(12)])
+        loop = claims.ClaimsLoop(self.store, p, lambda: None, ("world",),
+                                 decide=lambda s, q, pr: {"kind": {"base": 0.7, "farm": 0.3}})
+        [det] = loop.run_once()
+        self.assertEqual("Looks like a base (70%)", det["ai"])
+        self.assertEqual(f"player:{A}", det["owner"])
+        self.assertEqual([], loop.run_once())  # pending: not proposed again
+        loop.request({"world": "world", "x": 5, "z": 5, "name": "Steve", "player": A, "owner": f"player:{A}"})
+        self.assertEqual([], loop.run_once())
+
+
+class PluginApiTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.store = app.Store(Path(self.dir.name))
+        self.decider = d = app.Decider(engine.FakeEngine(), self.store)
+        d.placements = cp.Placements(self.store.root)
+        d.claims = claims.ClaimsStore(self.store.root, self.store.push_command)
+        d.claims_loop = claims.ClaimsLoop(d.claims, d.placements, lambda: None, ("world",))
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(d, TOKEN))
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.dir.cleanup()
+
+    def call(self, path, body=None, token=TOKEN):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data=data, method="POST" if data else "GET")
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        req.add_header("Content-Type", "application/json")
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_routes(self):
+        self.assertEqual({"ok": True}, self.call("/claims/state", {"owners": [], "teams": {TEAM: [A]}}))
+        self.assertEqual({TEAM: [A]}, self.decider.claims.state()["teams"])
+        self.assertEqual({"ok": True}, self.call("/claims/request", {"world": "world", "x": 1, "z": 2}))
+        self.assertEqual({"ok": True}, self.call("/claims/log", {"staff": "Admin", "what": "give world:0:0"}))
+        got = self.call("/claims/placed?world=world&cx=0&cz=0")
+        self.assertEqual({"blocks": [], "markers": [], "base": False}, got)
+        self.decider.claims.add(detection())
+        self.decider.claims.decide("d1", "x", "confirm")
+        cmds = self.call("/commands?server=survival-claims")
+        self.assertEqual(["claims.offer", "claims.refresh"], [c["type"] for c in cmds])
+        self.assertEqual({"ok": True}, self.call("/claims/offer-result", {"id": "d1", "result": "claimed"}))
+        self.assertEqual("claimed", self.decider.claims.get("d1")["status"])
+
+    def test_bad_input(self):
+        for path, body in (("/claims/placed?world=../x&cx=0&cz=0", None), ("/claims/placed?world=world&cx=a&cz=0", None),
+                           ("/claims/offer-result", {"id": "d1", "result": "x"})):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.call(path, body)
+            self.assertEqual(400, e.exception.code)
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.call("/claims/placed?world=world&cx=0&cz=0", token="wrong")
+        self.assertEqual(401, e.exception.code)
+
+
+class SiteApiTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = Path(tempfile.mkdtemp())
+        cls.store = app.Store(cls.dir)
+        db = Database(cls.dir / "site.db")
+        cls.accounts = acc.Accounts(db, "http://localhost")
+        cls.claims = claims.ClaimsStore(cls.dir, cls.store.push_command)
+        cls.site = web.Site(cls.store, arch.Archive(db), cls.accounts, None, insecure=True,
+                            avatars=Avatars(cls.dir / "avatars", fetch=lambda u: None), claims=cls.claims)
+        cls.server = web.Server(("127.0.0.1", 0), web.make_handler(cls.site))
+        cls.port = cls.server.server_address[1]
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        for name, role in (("Viewer1", "viewer"), ("Staff1", "staff")):
+            link = cls.accounts.add(name, role, "console")["link"]
+            cls.accounts.finish_setup(link.rsplit("/", 1)[1], "long enough password")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        shutil.rmtree(cls.dir)
+
+    def req(self, method, path, body=None, headers=None, cookie=None):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        hd = dict(headers or {})
+        if cookie:
+            hd["Cookie"] = cookie
+        if isinstance(body, dict):
+            body = json.dumps(body)
+            hd.setdefault("Content-Type", "application/json")
+        c.request(method, path, body=body, headers=hd)
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r, data
+
+    def login(self, user, ip):
+        r, _ = self.req("POST", "/login", urlencode({"user": user, "password": "long enough password", "next": "/map"}),
+                        {"Content-Type": "application/x-www-form-urlencoded", "X-Real-IP": ip})
+        cookie = r.getheader("Set-Cookie").split(";")[0]
+        r, data = self.req("GET", "/api/me", cookie=cookie)
+        return cookie, json.loads(data)["csrf"]
+
+    def test_site_requires_staff(self):
+        self.claims.add(detection("s1"))
+        r, _ = self.req("GET", "/api/claims")
+        self.assertEqual(401, r.status)
+        cookie, csrf = self.login("Viewer1", "10.0.1.1")
+        r, _ = self.req("GET", "/api/claims", cookie=cookie)
+        self.assertEqual(403, r.status)
+        r, _ = self.req("POST", "/api/claims/s1/confirm", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(403, r.status)
+        cookie, csrf = self.login("Staff1", "10.0.1.2")
+        r, _ = self.req("POST", "/api/claims/s1/confirm", {"unticked": ["world:2:0"]}, cookie=cookie)
+        self.assertEqual(403, r.status)  # no CSRF
+        r, data = self.req("GET", "/api/claims?status=pending", cookie=cookie)
+        self.assertEqual(["s1"], [d["id"] for d in json.loads(data)["detections"]])
+        r, data = self.req("POST", "/api/claims/s1/confirm", {"unticked": ["world:2:0"]}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(200, r.status, data)
+        det = json.loads(data)
+        self.assertEqual(["world:0:0", "world:1:0"], det["offered"])
+        self.assertEqual("site:Staff1", det["decidedBy"])
+        r, data = self.req("POST", "/api/claims/s1/deny", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(409, r.status)
+
+
+if __name__ == "__main__":
+    unittest.main()
