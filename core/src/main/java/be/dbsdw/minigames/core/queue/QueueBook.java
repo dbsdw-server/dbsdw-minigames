@@ -1,11 +1,11 @@
 package be.dbsdw.minigames.core.queue;
 
 import be.dbsdw.minigames.core.api.ModeSpec;
+import be.dbsdw.minigames.core.api.PublicQueueRules;
 import be.dbsdw.minigames.core.arena.ArenaDefinition;
 import be.dbsdw.minigames.core.arena.ArenaPool;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,6 +30,8 @@ public final class QueueBook {
     private final QueueTimings timings;
     private final RandomGenerator rnd;
     private final Map<String, ModeQueue> queues = new LinkedHashMap<>();
+    /** Ticks since the book was made; join times are on this clock. */
+    private long now;
 
     public QueueBook(ArenaPool pool, QueueTimings timings, RandomGenerator rnd) {
         this.pool = pool;
@@ -44,7 +46,31 @@ public final class QueueBook {
 
     /** A queue under its own key that starts matches of {@code mode} (its team sizes included). */
     public void addQueue(String key, ModeSpec mode) {
-        queues.putIfAbsent(key, new ModeQueue(key, mode));
+        queues.putIfAbsent(key, new ModeQueue(key, mode, null));
+    }
+
+    /**
+     * A queue with a wait clock (see {@link PublicQueueRules}): it starts at once when full
+     * ({@code mode.maximum()}), and otherwise only once the player who has waited longest has waited
+     * {@code rules.maxWaitSeconds()}. {@code mode} is the mode as the queue plays it ({@code rules.apply}).
+     */
+    public void addQueue(String key, ModeSpec mode, PublicQueueRules rules) {
+        queues.putIfAbsent(key, new ModeQueue(key, mode, rules));
+    }
+
+    /** How long the longest waiter of a queue with a wait clock has waited; empty otherwise or when nobody waits. */
+    public OptionalInt waitedSeconds(String key) {
+        ModeQueue queue = queues.get(key);
+        if (queue == null || queue.rules == null || queue.players.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of((int) (queue.waitedTicks() / TICKS_PER_SECOND));
+    }
+
+    /** The maximum wait of a queue with a wait clock; empty for other queues. */
+    public OptionalInt maxWaitSeconds(String key) {
+        ModeQueue queue = queues.get(key);
+        return queue == null || queue.rules == null ? OptionalInt.empty() : OptionalInt.of(queue.rules.maxWaitSeconds());
     }
 
     /** The mode a queue plays. */
@@ -70,7 +96,7 @@ public final class QueueBook {
             return List.of();
         }
         queue.stopCountdown();
-        return List.copyOf(queue.players);
+        return List.copyOf(queue.players.keySet());
     }
 
     public Toggle toggle(UUID player, String modeKey) {
@@ -78,18 +104,18 @@ public final class QueueBook {
         if (target == null) {
             throw new IllegalArgumentException("unknown mode " + modeKey);
         }
-        if (target.players.remove(player)) {
+        if (target.players.remove(player) != null) {
             return Toggle.LEFT;
         }
         boolean moved = remove(player);
-        target.players.add(player);
+        target.players.put(player, now);
         return moved ? Toggle.MOVED : Toggle.JOINED;
     }
 
     /** Takes the player out of whatever queue they are in. */
     public boolean remove(UUID player) {
         for (ModeQueue queue : queues.values()) {
-            if (queue.players.remove(player)) {
+            if (queue.players.remove(player) != null) {
                 return true;
             }
         }
@@ -98,7 +124,7 @@ public final class QueueBook {
 
     public Optional<String> queueOf(UUID player) {
         return queues.values().stream()
-                .filter(q -> q.players.contains(player))
+                .filter(q -> q.players.containsKey(player))
                 .map(q -> q.key)
                 .findFirst();
     }
@@ -106,7 +132,7 @@ public final class QueueBook {
     /** The players queued for the mode, in join order. */
     public List<UUID> queued(String key) {
         ModeQueue queue = queues.get(key);
-        return queue == null ? List.of() : List.copyOf(queue.players);
+        return queue == null ? List.of() : List.copyOf(queue.players.keySet());
     }
 
     /** The queued players who would start if the countdown ended now (the first {@code maximum}). */
@@ -115,17 +141,21 @@ public final class QueueBook {
         return queue == null ? List.of() : queue.starting();
     }
 
-    /** Puts players back at the front of a queue, in order (a start that fell through). */
+    /**
+     * Puts players back at the front of a queue, in order (a start that fell through). In a queue with
+     * a wait clock they count as having waited the full time, so they do not wait again.
+     */
     public void requeueFront(String key, List<UUID> players) {
         ModeQueue queue = queues.get(key);
         if (queue == null) {
             throw new IllegalArgumentException("unknown mode " + key);
         }
         players.forEach(this::remove);
-        List<UUID> rest = List.copyOf(queue.players);
+        Map<UUID, Long> rest = new LinkedHashMap<>(queue.players);
         queue.players.clear();
-        queue.players.addAll(players);
-        queue.players.addAll(rest);
+        long joined = queue.rules == null ? now : now - (long) queue.rules.maxWaitSeconds() * TICKS_PER_SECOND;
+        players.forEach(id -> queue.players.put(id, joined));
+        queue.players.putAll(rest);
     }
 
     /**
@@ -157,6 +187,7 @@ public final class QueueBook {
     }
 
     public List<QueueEvent> tick() {
+        now++;
         List<QueueEvent> events = new ArrayList<>();
         for (ModeQueue queue : queues.values()) {
             queue.tick(events);
@@ -167,28 +198,73 @@ public final class QueueBook {
     private final class ModeQueue {
         final String key;
         final ModeSpec mode;
-        final LinkedHashSet<UUID> players = new LinkedHashSet<>();
+        /** Null: no wait clock (the countdown starts as soon as the minimum is queued). */
+        final PublicQueueRules rules;
+        /** Queued players in join order, with their join time (book ticks). */
+        final LinkedHashMap<UUID, Long> players = new LinkedHashMap<>();
         ArenaDefinition arena;
         int ticksLeft;
         boolean waitingAnnounced;
+        boolean noticeSent;
+        boolean needOneMoreSent;
 
-        ModeQueue(String key, ModeSpec mode) {
+        ModeQueue(String key, ModeSpec mode, PublicQueueRules rules) {
             this.key = key;
             this.mode = mode;
+            this.rules = rules;
+        }
+
+        long waitedTicks() {
+            long first = players.values().stream().mapToLong(Long::longValue).min().orElse(now);
+            return now - first;
+        }
+
+        /** Wait clock: the notice and the lone-player line; true when the clock allows a start below full. */
+        boolean clock(List<QueueEvent> events) {
+            if (players.isEmpty()) {
+                noticeSent = false;
+                needOneMoreSent = false;
+                return false;
+            }
+            long waited = waitedTicks();
+            long notice = (long) rules.noticeSeconds() * TICKS_PER_SECOND;
+            long max = (long) rules.maxWaitSeconds() * TICKS_PER_SECOND;
+            if (waited < notice) {
+                noticeSent = false;
+            }
+            if (waited < max) {
+                needOneMoreSent = false;
+            }
+            if (arena == null && players.size() < mode.maximum()) {
+                if (!noticeSent && waited >= notice && waited < max) {
+                    noticeSent = true;
+                    events.add(new QueueEvent.WaitNotice(key, List.copyOf(players.keySet()),
+                            (int) ((max - waited) / TICKS_PER_SECOND)));
+                }
+                if (!needOneMoreSent && waited >= max && players.size() < mode.startMinimum()) {
+                    needOneMoreSent = true;
+                    events.add(new QueueEvent.NeedOneMore(key, players.keySet().iterator().next()));
+                }
+            }
+            return waited >= max;
         }
 
         void tick(List<QueueEvent> events) {
             int size = players.size();
+            boolean waitedOut = rules != null && clock(events);
             if (arena == null) {
                 if (size < mode.startMinimum()) {
                     waitingAnnounced = false;
+                    return;
+                }
+                if (rules != null && size < mode.maximum() && !waitedOut) {
                     return;
                 }
                 Optional<ArenaDefinition> reserved = pool.reserve(mode, rnd);
                 if (reserved.isEmpty()) {
                     if (!waitingAnnounced) {
                         waitingAnnounced = true;
-                        events.add(new QueueEvent.WaitingForArena(key, List.copyOf(players)));
+                        events.add(new QueueEvent.WaitingForArena(key, List.copyOf(players.keySet())));
                     }
                     return;
                 }
@@ -201,7 +277,7 @@ public final class QueueBook {
             }
             if (size < mode.startMinimum()) {
                 stopCountdown();
-                events.add(new QueueEvent.CountdownCancelled(key, List.copyOf(players)));
+                events.add(new QueueEvent.CountdownCancelled(key, List.copyOf(players.keySet())));
                 return;
             }
             int fullTicks = timings.fullCountdownSeconds() * TICKS_PER_SECOND;
@@ -224,7 +300,7 @@ public final class QueueBook {
         }
 
         List<UUID> starting() {
-            return players.stream().limit(mode.maximum()).toList();
+            return players.keySet().stream().limit(mode.maximum()).toList();
         }
 
         void stopCountdown() {

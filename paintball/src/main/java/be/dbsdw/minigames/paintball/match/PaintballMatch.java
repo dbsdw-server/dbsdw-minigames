@@ -36,6 +36,7 @@ import be.dbsdw.minigames.paintball.rules.Smokes;
 import be.dbsdw.minigames.paintball.rules.Spread;
 import be.dbsdw.minigames.paintball.rules.TeamScore;
 import be.dbsdw.minigames.paintball.rules.Wallet;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,6 +50,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -170,6 +172,18 @@ public final class PaintballMatch implements MatchHandler {
     private static final List<String> BOT_NAMES = List.of("Kwast", "Spetter", "Klodder", "Vlek", "Spat",
             "Druppel", "Verfje", "Pip", "Plons", "Sproet", "Kliek", "Smeer");
 
+    /**
+     * The opening event's matches start with this long frozen at the spawn while the mode is explained on screen;
+     * nobody can fire, flags cannot be taken, and the time limit starts after it.
+     */
+    public static final long PRELUDE_TICKS = 30 * 20;
+    /** How many explanation lines the prelude shows, one after the other (keys prelude.tdm.1 to .4, prelude.ctf.*). */
+    private static final int PRELUDE_LINES = 4;
+    private static final Title.Times PRELUDE_TIMES = Title.Times.times(Duration.ZERO, Duration.ofMillis(1400), Duration.ZERO);
+    private static final Title.Times GO_TIMES = Title.Times.times(Duration.ZERO, Duration.ofMillis(1200), Duration.ofMillis(400));
+    /** Ticks of {@link #PRELUDE_TICKS} for an event match, else 0. */
+    private final long prelude;
+
     public PaintballMatch(MatchContext ctx, PaintballGame game, Mode mode) {
         this.ctx = ctx;
         this.game = game;
@@ -179,11 +193,12 @@ public final class PaintballMatch implements MatchHandler {
         this.coach = pupil != null ? new TutorialCoach(pupil, game.messages()) : null;
         this.bombRules = coach != null ? game.guidedSettings() : game.bombSettings();
         this.rules = switch (mode) {
-            case CTF -> settings.ctf();
-            case TDM -> settings.tdm();
+            case CTF -> PaintballGame.isEvent(ctx.mode()) ? settings.eventCtf() : settings.ctf();
+            case TDM -> PaintballGame.isEvent(ctx.mode()) ? settings.event() : settings.tdm();
             case BOMB -> new ModeRules("bomb", bombRules.minPerTeam(), bombRules.maxPerTeam(), bombRules.winRounds(), 0,
                     bombRules.longestMatchTicks());
         };
+        this.prelude = PaintballGame.isEvent(ctx.mode()) ? PRELUDE_TICKS : 0;
         this.messages = game.messages();
         this.hud = new Hud(ctx, messages, settings, rules, switch (mode) {
             case CTF -> "hud.title-ctf";
@@ -260,12 +275,61 @@ public final class PaintballMatch implements MatchHandler {
         if (!ps.enabled().isEmpty()) {
             powerupDirector = PowerupPlaces.director(ctx.arena(), ps.catchUp());
             if (powerupDirector.hasSpots()) {
-                powerupSpawns = new PowerupSpawns(ps.maxActive(), ps.respawnTicks());
-                powerups = new PowerupView(ps.maxActive());
+                // The event's big matches scale the number with the players; spawns and view get the same one.
+                int active = PaintballGame.isEvent(ctx.mode()) ? ps.activeFor(size[0] + size[1]) : ps.maxActive();
+                powerupSpawns = new PowerupSpawns(active, ps.respawnTicks());
+                powerups = new PowerupView(active);
             }
         }
         hud.refresh(0, score, flagStatus());
         online().forEach(p -> updateBar(p, 0));
+        if (prelude > 0) {
+            String chat = mode == Mode.CTF ? "prelude.ctf.chat" : "prelude.tdm.chat";
+            for (Player p : online()) {
+                freeze(p, true);
+                p.sendMessage(messages.get(p, chat, preludeFacts()));
+            }
+            tickPrelude(0);
+        }
+    }
+
+    /** The numbers the prelude texts name: hits to go out, the score to win, the minutes. */
+    private TagResolver[] preludeFacts() {
+        return new TagResolver[] {
+            Placeholder.unparsed("hits", Integer.toString(settings.hitsToOut())),
+            Placeholder.unparsed("goal", Integer.toString(score.target())),
+            Placeholder.unparsed("minutes", Long.toString(rules.timeLimitTicks() / 20 / 60)),
+        };
+    }
+
+    /** True while nobody may fire or play: the bomb mode's buy phase, or the event's prelude. */
+    private boolean held(long now) {
+        return buyPhase() || now < prelude;
+    }
+
+    /** Once a second during the prelude: the countdown and the next explanation line; at its end everyone is let go. */
+    private void tickPrelude(long now) {
+        if (now == prelude) {
+            for (Player p : online()) {
+                if (!combat.isOut(p.getUniqueId())) {
+                    freeze(p, false);
+                }
+                p.showTitle(Title.title(messages.get(p, "prelude.go"), Component.empty(), GO_TIMES));
+                PackItems.play(p, PackAssets.SOUND_RESPAWN, 1f, 1.2f);
+            }
+            return;
+        }
+        if (now % 20 != 0) {
+            return;
+        }
+        String base = mode == Mode.CTF ? "prelude.ctf." : "prelude.tdm.";
+        int line = (int) Math.min(PRELUDE_LINES, now * PRELUDE_LINES / prelude + 1);
+        String seconds = Long.toString((prelude - now + 19) / 20);
+        TagResolver[] facts = preludeFacts();
+        for (Player p : online()) {
+            p.showTitle(Title.title(messages.get(p, base + "title"), messages.get(p, base + line, facts), PRELUDE_TIMES));
+            p.sendActionBar(messages.get(p, "prelude.countdown", Placeholder.unparsed("seconds", seconds)));
+        }
     }
 
     @Override
@@ -273,13 +337,13 @@ public final class PaintballMatch implements MatchHandler {
         if (mode == Mode.BOMB) {
             return -1; // rounds have their own clock, in the HUD
         }
-        return Math.max(0, rules.timeLimitTicks() - ctx.ticks());
+        return Math.max(0, rules.timeLimitTicks() + prelude - ctx.ticks());
     }
 
     @Override
     public void tick() {
         long now = ctx.ticks();
-        if (now >= rules.timeLimitTicks()) {
+        if (now >= rules.timeLimitTicks() + prelude) {
             if (mode == Mode.BOMB) {
                 finish(rounds.winner().isPresent() ? MatchOutcome.win(rounds.winner().getAsInt(), resultLines())
                         : MatchOutcome.draw(resultLines()));
@@ -293,7 +357,7 @@ public final class PaintballMatch implements MatchHandler {
         }
         for (Player p : online()) {
             FireGate gate = gates.get(p.getUniqueId());
-            if (gate != null && !combat.isOut(p.getUniqueId()) && !buyPhase() && gate.pollQueued(now, interval(p, now))) {
+            if (gate != null && !combat.isOut(p.getUniqueId()) && !held(now) && gate.pollQueued(now, interval(p, now))) {
                 fire(p, now);
             }
         }
@@ -326,10 +390,13 @@ public final class PaintballMatch implements MatchHandler {
                 respawn(p, now);
             }
         }
-        if (!buyPhase()) {
+        if (now <= prelude && prelude > 0) {
+            tickPrelude(now);
+        }
+        if (!held(now)) {
             tickBots(now);
         }
-        if (mode == Mode.CTF) {
+        if (mode == Mode.CTF && now >= prelude) {
             tickFlags(now);
             if (over) {
                 return;
@@ -427,7 +494,7 @@ public final class PaintballMatch implements MatchHandler {
             return;
         }
         long now = ctx.ticks();
-        if (combat.isOut(id) || buyPhase()) {
+        if (combat.isOut(id) || held(now)) {
             if (now - lastDry.getOrDefault(id, Long.MIN_VALUE / 2) >= 6) {
                 lastDry.put(id, now);
                 PackItems.play(p, PackAssets.SOUND_DRY_FIRE, 0.8f, 1f);
@@ -450,6 +517,8 @@ public final class PaintballMatch implements MatchHandler {
                 if (event.getHitBlock() != null && event.getHitBlockFace() != null) {
                     at = event.getHitBlock().getRelative(event.getHitBlockFace()).getLocation().add(0.5, 0, 0.5);
                 }
+                rec("grenade", "player", names.getOrDefault(grenade.thrower(), "?"), "team", grenade.team(),
+                        "kind", grenade.kind().name(), "x", at2(at.getX()), "y", at2(at.getY()), "z", at2(at.getZ()));
                 burst(grenade, at, event, ctx.ticks());
             }
             return;
@@ -467,6 +536,10 @@ public final class PaintballMatch implements MatchHandler {
         if (!(event.getHitEntity() instanceof Player victim)) {
             untrack(ballId);
             if (event.getHitBlock() != null) {
+                Location hit = event.getEntity().getLocation();
+                rec("splat", "team", shot.team(), "x", at2(hit.getX()), "y", at2(hit.getY()), "z", at2(hit.getZ()),
+                        "block", event.getHitBlock().getType().getKey().getKey(),
+                        "face", String.valueOf(event.getHitBlockFace()));
                 splats.add(event.getHitBlock(), event.getHitBlockFace(), event.getEntity(), shot.team(), now);
             }
             return;
@@ -490,6 +563,7 @@ public final class PaintballMatch implements MatchHandler {
         switch (result) {
             case ABSORBED -> PackItems.play(at, PackAssets.SOUND_SHIELD_BLOCK, 0.8f, 1f);
             case SHIELDED -> {
+                rec("shield", "shooter", names.getOrDefault(shot.shooter(), "?"), "victim", victim.getName());
                 PackItems.play(at, PackAssets.SOUND_SHIELD_BREAK, 1f, 1f);
                 if (loadout.take(victim.getUniqueId(), ShopItem.VEST)) {
                     victim.getInventory().setChestplate(null);
@@ -500,6 +574,8 @@ public final class PaintballMatch implements MatchHandler {
                 }
             }
             case HIT -> {
+                rec("hit", "shooter", names.getOrDefault(shot.shooter(), "?"), "shooterTeam", shot.team(),
+                        "victim", victim.getName(), "victimTeam", team(victim));
                 victim.playHurtAnimation(0);
                 PackItems.play(at, PackAssets.SOUND_HIT, 1f, 0.95f + ThreadLocalRandom.current().nextFloat() * 0.1f);
                 paintBurst(at.clone().add(0, 1, 0), shot.team(), 20, 1.4f);
@@ -508,6 +584,8 @@ public final class PaintballMatch implements MatchHandler {
                 creditHit(shooter, now);
             }
             case OUT -> {
+                rec("out", "shooter", names.getOrDefault(shot.shooter(), "?"), "shooterTeam", shot.team(),
+                        "victim", victim.getName(), "victimTeam", team(victim), "bot", false);
                 victim.playHurtAnimation(0);
                 creditOut(shot, shooter, victim.getUniqueId(), victim.getName(), team(victim), now);
                 eliminate(victim, shot.team(), now, false);
@@ -539,12 +617,16 @@ public final class PaintballMatch implements MatchHandler {
             case ABSORBED -> PackItems.play(at, PackAssets.SOUND_SHIELD_BLOCK, 0.8f, 1f);
             case SHIELDED -> PackItems.play(at, PackAssets.SOUND_SHIELD_BREAK, 1f, 1f);
             case HIT -> {
+                rec("hit", "shooter", names.getOrDefault(shot.shooter(), "?"), "shooterTeam", shot.team(),
+                        "victim", bot.name, "victimTeam", bot.team, "bot", true);
                 bot.body.playHurtAnimation(0);
                 PackItems.play(at, PackAssets.SOUND_HIT, 1f, 0.95f + ThreadLocalRandom.current().nextFloat() * 0.1f);
                 paintBurst(at.clone().add(0, 1, 0), shot.team(), 20, 1.4f);
                 creditHit(shooter, now);
             }
             case OUT -> {
+                rec("out", "shooter", names.getOrDefault(shot.shooter(), "?"), "shooterTeam", shot.team(),
+                        "victim", bot.name, "victimTeam", bot.team, "bot", true);
                 bot.body.playHurtAnimation(0);
                 creditOut(shot, shooter, bot.id, bot.name, bot.team, now);
                 eliminateBot(bot, shot.team(), now);
@@ -601,6 +683,7 @@ public final class PaintballMatch implements MatchHandler {
                 Placeholder.component("shooter", coloured(names.getOrDefault(shot.shooter(), "?"), shot.team()))));
         if (mode == Mode.TDM) {
             OptionalInt winner = score.add(shot.team());
+            rec("score", "team", shot.team(), "points", score.points(shot.team()));
             hud.refresh(now, score, flagStatus());
             if (winner.isPresent()) {
                 finish(MatchOutcome.win(winner.getAsInt(), resultLines()));
@@ -647,6 +730,14 @@ public final class PaintballMatch implements MatchHandler {
         Gun.tagBall(ball);
         balls.put(ball.getUniqueId(), new Shot(p.getUniqueId(), team, now));
         game.balls().put(ball.getUniqueId(), this);
+        Location from = ball.getLocation();
+        Vector v = ball.getVelocity();
+        rec("shot", "player", p.getName(), "team", team, "x", at2(from.getX()), "y", at2(from.getY()),
+                "z", at2(from.getZ()), "vx", at2(v.getX()), "vy", at2(v.getY()), "vz", at2(v.getZ()));
+    }
+
+    private static double at2(double value) {
+        return Math.round(value * 100) / 100.0;
     }
 
     private void untrack(UUID ballId) {
@@ -748,6 +839,7 @@ public final class PaintballMatch implements MatchHandler {
     }
 
     private void respawn(Player p, long now) {
+        rec("respawn", "player", p.getName(), "team", team(p));
         p.teleport(safestSpawn(team(p)));
         p.setFallDistance(0);
         for (Player other : Bukkit.getOnlinePlayers()) {
@@ -784,6 +876,7 @@ public final class PaintballMatch implements MatchHandler {
                     }
                     flagEvent("flag.captured", captured.getAsInt(), p);
                     OptionalInt winner = score.add(team);
+                    rec("score", "team", team, "points", score.points(team));
                     hud.refresh(now, score, flagStatus());
                     if (winner.isPresent()) {
                         finish(MatchOutcome.win(winner.getAsInt(), resultLines()));
@@ -827,6 +920,7 @@ public final class PaintballMatch implements MatchHandler {
 
     /** Chat line, title for everyone, sound, HUD refresh. */
     private void flagEvent(String key, int flag, LivingEntity who) {
+        rec(key, "flag", flag, "player", who == null ? "" : names.getOrDefault(who.getUniqueId(), who.getName()));
         Component line = messages.get(key,
                 Placeholder.component("flag", ctx.teamName(flag)),
                 Placeholder.component("player", who == null ? Component.empty()
@@ -1094,6 +1188,15 @@ public final class PaintballMatch implements MatchHandler {
         return lines;
     }
 
+    /** A time-coded line for the event log (only event matches keep it); pairs of key, value. */
+    private void rec(String type, Object... pairs) {
+        Map<String, Object> fields = new java.util.LinkedHashMap<>();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            fields.put((String) pairs[i], pairs[i + 1]);
+        }
+        ctx.record(type, fields);
+    }
+
     private void feed(Component line) {
         online().forEach(p -> p.sendMessage(line));
     }
@@ -1147,7 +1250,7 @@ public final class PaintballMatch implements MatchHandler {
         return true;
     }
 
-    /** The team spawn furthest from living enemies (ties picked at random). */
+    /** The team spawn furthest from living enemies (ties picked at random), or its base when the map has one. */
     private Location safestSpawn(int team) {
         List<Location> spawns = ctx.arena().spawns(spawnSide(team));
         List<double[]> at = spawns.stream().map(l -> new double[] {l.getX(), l.getY(), l.getZ()}).toList();
@@ -1163,7 +1266,8 @@ public final class PaintballMatch implements MatchHandler {
                 enemies.add(b.feet());
             }
         }
-        return spawns.get(SpawnPicker.safest(at, enemies, ThreadLocalRandom.current()));
+        int base = ctx.arena().baseSpawns(spawnSide(team));
+        return spawns.get(SpawnPicker.pick(at, base, enemies, ThreadLocalRandom.current()));
     }
 
     // --- bots ---
@@ -2171,7 +2275,7 @@ public final class PaintballMatch implements MatchHandler {
 
     private void refreshHud(long now) {
         if (mode != Mode.BOMB) {
-            hud.refresh(now, score, flagStatus());
+            hud.refresh(Math.max(0, now - prelude), score, flagStatus());
             return;
         }
         long left = rounds.ticksLeft(now);

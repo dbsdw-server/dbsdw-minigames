@@ -5,6 +5,7 @@ import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.ArenaView;
 import be.dbsdw.minigames.core.api.GameType;
 import be.dbsdw.minigames.core.api.MatchContext;
+import be.dbsdw.minigames.core.api.MatchEnd;
 import be.dbsdw.minigames.core.api.MatchHandler;
 import be.dbsdw.minigames.core.api.MatchOutcome;
 import be.dbsdw.minigames.core.api.ModeSpec;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -39,6 +41,8 @@ import org.bukkit.entity.Player;
 
 /** One match on one arena: the core side of the game's {@link MatchHandler}. */
 final class RunningMatch implements MatchContext {
+    /** An event match writes every player's position this many ticks (2 = ten times a second). */
+    private static final int POSITION_EVERY = 2;
     private final GameType game;
     private final ModeSpec mode;
     private final ArenaView arena;
@@ -60,8 +64,20 @@ final class RunningMatch implements MatchContext {
     /** Unique per match: the prefix of its voice group keys. */
     private final String voiceKey;
     private final TimeWarning timeWarning = new TimeWarning();
+    /** Public queue match of a game with public queue rules: rating and money after it; null otherwise. */
+    private final PublicPlay publicPlay;
+    /** The rosters at the start, leavers included. */
+    private final List<List<UUID>> startTeams;
     /** Room options the host switched on; none for public queue matches. */
     private final java.util.Set<String> options;
+    /** Told once when the match is closed (the event plugin's matches); null for every other match. */
+    private final MatchEnd end;
+    /** Set when the game decided the match (finish): who won, who was still in, whether it left no result. */
+    private boolean decided;
+    private boolean noResult;
+    private OptionalInt decidedWinner = OptionalInt.empty();
+    private Set<UUID> decidedPresent = Set.of();
+    private boolean endTold;
 
     /**
      * {@code onRejoin} is told about a player taken back in by {@link #rejoin}. Players are put in
@@ -69,8 +85,12 @@ final class RunningMatch implements MatchContext {
      */
     RunningMatch(GameType game, ModeSpec mode, ArenaView arena, List<List<UUID>> teams, int resultsTicks,
                  LangMessages messages, Logger log, StatsStore stats, ProgressService progress, Consumer<UUID> onRejoin,
-                 MatchVoice voice, VoiceRule voiceRule, String voiceKey, java.util.Set<String> options) {
+                 MatchVoice voice, VoiceRule voiceRule, String voiceKey, java.util.Set<String> options,
+                 PublicPlay publicPlay, MatchEnd end) {
+        this.end = end;
         this.options = java.util.Set.copyOf(options);
+        this.publicPlay = publicPlay;
+        this.startTeams = teams.stream().map(List::copyOf).toList();
         this.onRejoin = onRejoin;
         this.voice = voice;
         this.voiceRule = voiceRule;
@@ -124,6 +144,24 @@ final class RunningMatch implements MatchContext {
         }
         log.info("[match] " + mode.key() + " on " + arena.name() + " started: " + state.everyone().size() + " players"
                 + " (voice: " + voiceRule.name().toLowerCase(java.util.Locale.ROOT) + ")");
+        if (end != null) {
+            Map<String, Object> roster = new LinkedHashMap<>();
+            roster.put("mode", mode.key());
+            roster.put("arena", arena.name());
+            for (int team = 0; team < state.teamCount(); team++) {
+                List<Location> spawns = arena.spawns(team);
+                if (!spawns.isEmpty()) {
+                    Location s = spawns.get(0);
+                    roster.put("world", s.getWorld().getName());
+                    roster.put("spawn" + team, round(s.getX(), 10) + " " + round(s.getY(), 10) + " " + round(s.getZ(), 10));
+                }
+            }
+            for (int team = 0; team < state.teamCount(); team++) {
+                roster.put("team" + team, state.members(team).stream()
+                        .map(id -> names.getOrDefault(id, id.toString())).toList().toString());
+            }
+            record("match.start", roster);
+        }
         guarded(() -> {
             handler = game.newMatch(this);
             handler.start();
@@ -136,6 +174,9 @@ final class RunningMatch implements MatchContext {
             case RUNNING -> {
                 ticks++;
                 guarded(handler::tick);
+                if (end != null && ticks % POSITION_EVERY == 0) {
+                    recordPositions();
+                }
                 if (state.phase() == MatchState.Phase.RUNNING) {
                     guarded(() -> timeWarning.update(handler.ticksLeft()).ifPresent(this::timeWarning));
                 }
@@ -162,6 +203,7 @@ final class RunningMatch implements MatchContext {
             return;
         }
         voice.clear(player.getUniqueId());
+        record("player.leave", Map.of("player", player.getName(), "team", team.getAsInt()));
         boolean wasRunning = state.phase() == MatchState.Phase.RUNNING;
         MatchState.LeaveResult result = state.leave(player.getUniqueId());
         if (wasRunning && handler != null) {
@@ -213,6 +255,7 @@ final class RunningMatch implements MatchContext {
             return false;
         }
         names.put(player.getUniqueId(), player.getName());
+        record("player.rejoin", Map.of("player", player.getName(), "team", team));
         LobbyService.locatorBar(player, false);
         joinVoice(player);
         onRejoin.accept(player.getUniqueId());
@@ -220,11 +263,61 @@ final class RunningMatch implements MatchContext {
         return true;
     }
 
+    /**
+     * Every online player of the match: name, team, x, y, z, yaw, pitch, velocity, flags (1 sneaking, 2 sprinting,
+     * 4 on the ground, 8 swimming, 16 gliding, 32 blocking, 64 dead), held slot, held item, game mode, health.
+     */
+    private void recordPositions() {
+        List<Object> rows = new java.util.ArrayList<>();
+        for (UUID id : state.everyone()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) {
+                continue;
+            }
+            Location l = p.getLocation();
+            org.bukkit.util.Vector v = p.getVelocity();
+            int flags = (p.isSneaking() ? 1 : 0) | (p.isSprinting() ? 2 : 0) | (((org.bukkit.entity.Entity) p).isOnGround() ? 4 : 0)
+                    | (p.isSwimming() ? 8 : 0) | (p.isGliding() ? 16 : 0) | (p.isBlocking() ? 32 : 0)
+                    | (p.isDead() ? 64 : 0);
+            rows.add(List.of(names.getOrDefault(id, p.getName()), state.teamOf(id).orElse(-1),
+                    round(l.getX(), 100), round(l.getY(), 100), round(l.getZ(), 100),
+                    round(l.getYaw(), 10), round(l.getPitch(), 10),
+                    round(v.getX(), 100), round(v.getY(), 100), round(v.getZ(), 100), flags,
+                    p.getInventory().getHeldItemSlot(), p.getInventory().getItemInMainHand().getType().getKey().getKey(),
+                    p.getGameMode().name().toLowerCase(java.util.Locale.ROOT), round(p.getHealth(), 10)));
+        }
+        if (!rows.isEmpty()) {
+            record("pos", Map.of("players", rows));
+        }
+    }
+
+    private static double round(double value, int scale) {
+        return Math.round(value * scale) / (double) scale;
+    }
+
+    @Override
+    public void record(String type, Map<String, Object> fields) {
+        if (end == null) {
+            return;
+        }
+        try {
+            end.record(ticks, type, fields);
+        } catch (RuntimeException e) {
+            log.log(Level.WARNING, "[match] the event log of " + mode.key() + " failed", e);
+        }
+    }
+
     @Override
     public void finish(MatchOutcome outcome) {
         if (!state.finish()) {
             return;
         }
+        record("match.decided", Map.of("winner", outcome.paused() || outcome.winner().isEmpty() ? -1
+                : outcome.winner().getAsInt(), "paused", outcome.paused()));
+        decided = true;
+        noResult = outcome.paused();
+        decidedWinner = outcome.paused() ? OptionalInt.empty() : outcome.winner();
+        decidedPresent = onlineMembers();
         if (handler != null) {
             guarded(handler::end);
         }
@@ -246,6 +339,14 @@ final class RunningMatch implements MatchContext {
             deltas.clear();
         }
         Map<UUID, ProgressService.Gain> gains = awardXp(outcome);
+        if (publicPlay != null && !outcome.practice()) {
+            try {
+                publicPlay.finished(game, PublicResult.of(startTeams, decidedPresent, outcome.winner()), names, ticks / 20,
+                        withBots);
+            } catch (RuntimeException e) {
+                log.log(java.util.logging.Level.SEVERE, "[match] rating/reward after " + mode.key() + " failed", e);
+            }
+        }
         saveStats();
         Component title = outcome.winner().isPresent()
                 ? text("match.win", Placeholder.component("team", teamName(outcome.winner().getAsInt())))
@@ -280,6 +381,36 @@ final class RunningMatch implements MatchContext {
                 + (outcome.winner().isPresent() ? "winner team " + outcome.winner().getAsInt() : "draw")
                 + (outcome.gaveUp().isPresent() ? " (team " + outcome.gaveUp().getAsInt() + " gave up)" : "")
                 + (outcome.practice() ? ", practice: nothing counted" : ""));
+    }
+
+    /** The players in the match now who are online. */
+    private Set<UUID> onlineMembers() {
+        Set<UUID> online = new java.util.HashSet<>();
+        for (UUID id : state.everyone()) {
+            if (Bukkit.getPlayer(id) != null) {
+                online.add(id);
+            }
+        }
+        return online;
+    }
+
+    /**
+     * Tells the {@link MatchEnd}, if there is one, at most once; the manager calls it when it closes the match.
+     * What the game decided counts, unless the game failed or the match left no result: that is an abort.
+     * Whatever the callback throws is logged, so closing the match carries on.
+     */
+    void tellEnd() {
+        if (end == null || endTold) {
+            return;
+        }
+        endTold = true;
+        boolean aborted = failed || !decided || noResult;
+        try {
+            end.ended(startTeams, decided ? decidedPresent : onlineMembers(),
+                    aborted ? OptionalInt.empty() : decidedWinner, ticks / 20, aborted);
+        } catch (RuntimeException e) {
+            log.log(Level.SEVERE, "[match] the end handler of " + mode.key() + " on " + arena.name() + " failed", e);
+        }
     }
 
     /** XP for the players still in the match, added to their stats before these are saved. */

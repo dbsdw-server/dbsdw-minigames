@@ -12,8 +12,14 @@ discordsrv = "1.30.5"
 placeholderapi = "2.12.3"
 # The Plan API for the Pulse tab; Plan itself runs 5.9 build 3867 on survival.
 plan-api = "5.9-R0.1"
+# The version packetevents runs on survival.
+packetevents = "2.14.0"
 # Reads the DB-IP Lite country database; no dependencies of its own, bundled into DbsdwLang.
 maxmind-db = "4.0.0"
+# Tests only: Paper ships its own SQLite driver at runtime.
+sqlite-jdbc = "3.50.3.0"
+# Vault on survival (bridge pays minigame money through it).
+vault = "1.7.1"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
@@ -27,4 +33,8 @@ voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref =
 discordsrv = { module = "com.discordsrv:discordsrv", version.ref = "discordsrv" }
 placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
 plan-api = { module = "com.djrapitops:plan-api", version.ref = "plan-api" }
+packetevents-api = { module = "com.github.retrooper:packetevents-api", version.ref = "packetevents" }
+packetevents-spigot = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packetevents" }
 maxmind-db = { module = "com.maxmind.db:maxmind-db", version.ref = "maxmind-db" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
+vault-api = { module = "com.github.MilkBowl:VaultAPI", version.ref = "vault" }

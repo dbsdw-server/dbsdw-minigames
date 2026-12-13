@@ -1,12 +1,16 @@
 package be.dbsdw.minigames.paintball;
 
 import be.dbsdw.minigames.core.api.ModeSpec;
+import be.dbsdw.minigames.core.reward.RewardRules;
 import be.dbsdw.minigames.lang.LangMessages;
 import be.dbsdw.minigames.core.api.GameRegistry;
 import be.dbsdw.minigames.core.api.MatchStarter;
 import be.dbsdw.minigames.core.lobby.LobbyService;
 import be.dbsdw.minigames.paintball.bot.BotLevel;
 import be.dbsdw.minigames.paintball.match.PracticeRange;
+import be.dbsdw.minigames.paintball.match.Warmup;
+import be.dbsdw.minigames.core.api.EventPlay;
+import org.bukkit.plugin.ServicePriority;
 import be.dbsdw.minigames.paintball.tutorial.Tutorial;
 import be.dbsdw.minigames.paintball.tutorial.TutorialCommand;
 import be.dbsdw.minigames.paintball.rules.BombSettings;
@@ -24,9 +28,13 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class PaintballPlugin extends JavaPlugin {
     private PracticeRange range;
+    private Warmup warmup;
 
     @Override
     public void onDisable() {
+        if (warmup != null) {
+            warmup.shutdown();
+        }
         if (range != null) {
             range.shutdown();
         }
@@ -98,8 +106,15 @@ public final class PaintballPlugin extends JavaPlugin {
         LangMessages messages = LangMessages.load(this);
         PaintballGame game = new PaintballGame(this, settings, messages, ModeSpec.Names.of(messages, "mode.tdm"), ModeSpec.Names.of(messages, "mode.ctf"),
                 Math.max(1, c.getInt("shop.unlock-level", 5)),
-                ModeSpec.Names.of(messages, "mode.bomb"), bomb, cash);
-        game.tdmQueueSizes(c.isList("tdm.queue-sizes") ? c.getIntegerList("tdm.queue-sizes") : List.of(1, 2, 3, 4));
+                ModeSpec.Names.of(messages, "mode.bomb"), ModeSpec.Names.of(messages, "mode.event"),
+                ModeSpec.Names.of(messages, "mode.ctf-event"), bomb, cash);
+        try {
+            game.rewardRules(new RewardRules(c.getInt("reward.per-player", 25), c.getDouble("reward.loss-share", 1.0 / 3),
+                    c.getDouble("reward.draw-share", 0.5), c.getLong("reward.daily-cap", 3000),
+                    c.getInt("reward.repeat-window-minutes", 60)));
+        } catch (IllegalArgumentException e) {
+            getLogger().severe("[paintball] config.yml reward: " + e.getMessage() + " - using the default rewards");
+        }
         registry.register(this, game);
         try {
             range = practice(c, game);
@@ -111,10 +126,21 @@ public final class PaintballPlugin extends JavaPlugin {
             getLogger().info("[paintball] practice range: " + c.getList("practice.targets", List.of()).size()
                     + " targets in world " + c.getString("practice.world"));
         }
-        getServer().getPluginManager().registerEvents(new PaintballListener(game, range), this);
         MatchStarter starter = getServer().getServicesManager().load(MatchStarter.class);
-        RangeCommand rangeCommand = new RangeCommand(game, range,
-                getServer().getServicesManager().load(LobbyService.class), starter);
+        LobbyService lobbyService = getServer().getServicesManager().load(LobbyService.class);
+        PracticeRange rangeForWarmup = range;
+        // The opening event's warm-up and range button (EventPlay); the event plugin uses it when it runs.
+        warmup = new Warmup(game, starter, lobbyService, rangeForWarmup == null ? null : p -> {
+            if (!rangeForWarmup.bring(p)) {
+                return false;
+            }
+            p.sendMessage(messages.get(p, "practice.joined"));
+            return true;
+        });
+        getServer().getScheduler().runTaskTimer(this, warmup::tick, 1, 1);
+        getServer().getServicesManager().register(EventPlay.class, warmup, this, ServicePriority.Normal);
+        getServer().getPluginManager().registerEvents(new PaintballListener(game, range, warmup), this);
+        RangeCommand rangeCommand = new RangeCommand(game, range, lobbyService, starter);
         PracticeRange practiceRange = range;
         Tutorial tutorial;
         try {
@@ -134,7 +160,7 @@ public final class PaintballPlugin extends JavaPlugin {
                         new TutorialCommand(tutorialCommand));
             }
         });
-        getLogger().info("[paintball] enabled: tdm " + describe(settings.tdm()) + "; ctf " + describe(settings.ctf())
+        getLogger().info("[paintball] enabled: tdm " + describe(settings.tdm()) + "; ctf " + describe(settings.ctf()) + "; event " + describe(settings.event()) + "; ctf-event " + describe(settings.eventCtf())
                 + "; power-ups " + settings.powerups().enabled().size() + "; bomb " + bomb.minPerTeam() + "-"
                 + bomb.maxPerTeam() + " per team, first to " + bomb.winRounds() + " of " + bomb.maxRounds()
                 + " rounds, level " + bomb.unlockLevel());
@@ -152,6 +178,8 @@ public final class PaintballPlugin extends JavaPlugin {
         return new Settings(
                 mode(c, "tdm", "win-eliminations"),
                 mode(c, "ctf", "win-captures"),
+                event(c),
+                eventCtf(c),
                 c.getInt("player.hits-to-out"),
                 seconds(c, "player.respawn-seconds"),
                 seconds(c, "player.spawn-protection-seconds"),
@@ -196,6 +224,26 @@ public final class PaintballPlugin extends JavaPlugin {
                 c.getInt("shop.cash.capture"), c.getInt("shop.cash.return"), c.getInt("shop.cash.round-win"),
                 c.getInt("shop.cash.round-loss"), c.getInt("shop.cash.loss-step"), c.getInt("shop.cash.loss-max"),
                 c.getInt("shop.cash.objective"));
+    }
+
+    /**
+     * The event match's rules. The defaults are in the code too (config.yml also has them, which copyDefaults
+     * writes into an older file): a server whose config.yml lacks the block still plays the event.
+     */
+    private static ModeRules event(FileConfiguration c) {
+        ModeRules d = Settings.eventDefaults();
+        return new ModeRules("event", c.getInt("event.min-per-team", d.minPerTeam()),
+                c.getInt("event.max-per-team", d.maxPerTeam()), c.getInt("event.win-eliminations", d.winScore()),
+                c.getInt("event.win-eliminations-per-player", d.winScorePerPlayer()),
+                Math.round(c.getDouble("event.time-limit-minutes", d.timeLimitTicks() / 20.0 / 60) * 60 * 20));
+    }
+
+    /** The event's capture the flag; like {@link #event}, the defaults are in the code too. */
+    private static ModeRules eventCtf(FileConfiguration c) {
+        ModeRules d = Settings.eventCtfDefaults();
+        return new ModeRules("ctf-event", c.getInt("ctf-event.min-per-team", d.minPerTeam()),
+                c.getInt("ctf-event.max-per-team", d.maxPerTeam()), c.getInt("ctf-event.win-captures", d.winScore()), 0,
+                Math.round(c.getDouble("ctf-event.time-limit-minutes", d.timeLimitTicks() / 20.0 / 60) * 60 * 20));
     }
 
     private static ModeRules mode(FileConfiguration c, String key, String winKey) {

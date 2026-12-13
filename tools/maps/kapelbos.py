@@ -18,7 +18,7 @@ import math
 
 import analyze
 import parts as P
-from mcbuild import Canvas, Grad, Pal, fbm, h3, is_full
+from mcbuild import Canvas, Grad, Pal, edge_dist, fbm, h3, is_full
 from molenwaard import bomb_distances, letter, log_stack, sacks, stone_wall
 from woudfront import poly_dist, rect_dist
 
@@ -120,7 +120,7 @@ def height(x, z):
     flat = max(flat, 1 - min(1, min(poly_dist(x, z, p) for p in PATHS) / 4))
     flat = max(flat, 1 - min(1, poly_dist(x, z, RAVINE) / 6))
     flat = max(flat, 1 - min(1, poly_dist(x, z, LANE) / 5))
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 6 - edge) * 0.9
     if z > 112:   # the quarry face behind the attackers' spawn
         rise = max(rise, (z - 112) * 1.4)

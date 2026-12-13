@@ -13,12 +13,13 @@ fetch() { [ -f "$cache/$2" ] || curl -fsSL "https://repo1.maven.org/maven2/$1" -
 fetch org/junit/platform/junit-platform-console-standalone/1.12.2/junit-platform-console-standalone-1.12.2.jar console.jar
 fetch com/maxmind/db/maxmind-db/4.0.0/maxmind-db-4.0.0.jar maxmind-db.jar
 fetch org/yaml/snakeyaml/2.3/snakeyaml-2.3.jar snakeyaml.jar
+fetch org/xerial/sqlite-jdbc/3.50.3.0/sqlite-jdbc-3.50.3.0.jar sqlite-jdbc.jar
 [ -f "$cache/voicechat-api.jar" ] || curl -fsSL "https://maven.maxhenkel.de/repository/public/de/maxhenkel/voicechat/voicechat-api/2.6.25/voicechat-api-2.6.25.jar" -o "$cache/voicechat-api.jar" || true
 extra="${EXTRA_MODULES:-}"
 docker run --rm -e EXTRA_MODULES="$extra" -v "$root:/src:ro" -v "$cache:/libs:ro" -w /tmp eclipse-temurin:25-jdk bash -c '
   set -e
   mkdir -p out
-  cp="/libs/console.jar:/libs/maxmind-db.jar:/libs/snakeyaml.jar:/libs/paper/*:/libs/voicechat-api.jar"
+  cp="/libs/console.jar:/libs/maxmind-db.jar:/libs/snakeyaml.jar:/libs/sqlite-jdbc.jar:/libs/paper/*:/libs/voicechat-api.jar"
   for extra in '"$*"'; do cp="$cp:$extra"; done
   for m in '"$module"' $EXTRA_MODULES; do find /src/$m/src/main/java -name "*.java"; done > main.txt || true
   [ -s main.txt ] && javac -encoding UTF-8 --release 25 -Xlint:all,-classfile -Werror -Xmaxerrs 3000 -cp "$cp" -d out @main.txt

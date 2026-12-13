@@ -2,6 +2,7 @@ package be.dbsdw.minigames.paintball;
 
 import be.dbsdw.minigames.paintball.match.PaintballMatch;
 import be.dbsdw.minigames.paintball.match.PracticeRange;
+import be.dbsdw.minigames.paintball.match.Warmup;
 import org.bukkit.Color;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
@@ -28,10 +29,13 @@ final class PaintballListener implements Listener {
     private final PaintballGame game;
     /** The lobby practice range, or null when it is off. */
     private final PracticeRange range;
+    /** The opening event's warm-up (closed unless the event opened it). */
+    private final Warmup warmup;
 
-    PaintballListener(PaintballGame game, PracticeRange range) {
+    PaintballListener(PaintballGame game, PracticeRange range, Warmup warmup) {
         this.game = game;
         this.range = range;
+        this.warmup = warmup;
     }
 
     // No ignoreCancelled: Paper fires right-clicks in the air already marked cancelled.
@@ -58,6 +62,8 @@ final class PaintballListener implements Listener {
         }
         if (match != null) {
             match.trigger(event.getPlayer());
+        } else if (warmup.trigger(event.getPlayer())) {
+            return;
         } else if (range != null) {
             range.trigger(event.getPlayer());
         }
@@ -69,7 +75,7 @@ final class PaintballListener implements Listener {
         PaintballMatch match = game.players().get(event.getPlayer().getUniqueId());
         boolean zoomed = match != null
                 ? match.scroll(event.getPlayer(), event.getPreviousSlot(), event.getNewSlot())
-                : range != null && range.scroll(event.getPlayer(), event.getPreviousSlot(), event.getNewSlot());
+                : warmup.scroll(event.getPlayer(), event.getPreviousSlot(), event.getNewSlot()) || range != null && range.scroll(event.getPlayer(), event.getPreviousSlot(), event.getNewSlot());
         if (zoomed) {
             event.setCancelled(true);
         }
@@ -84,6 +90,8 @@ final class PaintballListener implements Listener {
         PaintballMatch match = game.balls().get(ball.getUniqueId());
         if (match != null) {
             match.onBallHit(event);
+        } else if (warmup.onBallHit(event)) {
+            // the warm-up handled it; a ball that flies on was cancelled there
         } else if (range == null || !range.onBallHit(event)) {
             event.setCancelled(true);
             ball.remove();
@@ -113,6 +121,7 @@ final class PaintballListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        warmup.quit(event.getPlayer());
         if (range != null) {
             range.quit(event.getPlayer());
         }

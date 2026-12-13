@@ -325,3 +325,85 @@ reaches the edge.
 - [Game Developer: deathmatch map design, the architecture of flow](https://www.gamedeveloper.com/design/deathmatch-map-design-the-architecture-of-flow)
 - [BuiltByBit: Desert Town minigame map (reference layout)](https://builtbybit.com/resources/desert-town-minigame-map-100-x-200.88129/)
 - [Wikipedia: Woodsball](https://en.wikipedia.org/wiki/Woodsball)
+
+**Maanwoud** (Moon Forest, 2026-12-02, 240 x 180 at x 4000..4239, z 0..179, ground at y -54). The opening event's
+first map, mode `paintball:event`, 18 spawn points per team spread over the whole side (no base). A moon temple on
+terraces with a gallery, a moon gate in a well and a crypt tunnel under it; four hollow giant trees per half (doorways,
+a ladder, a platform 12 blocks up) joined to each other, the temple gallery and the witch's tower by sky bridges; north
+lane a meadow with a druid circle, south lane a hollow with giant glowing mushrooms and a hollow log; a brook with three
+stone bridges. Checks: cover 70 %, 13.6 % of the pairs 30 to 70 blocks apart see each other (the standard check says
+4 % because on a map this size random pairs are mostly much further apart), no spawn-to-spawn sight, fully symmetric,
+every landmark reachable on foot (`CHECKS` in the module). On server 5 since 2026-12-02.
+
+*Maanwoud rework (2026-12-06, branch `maanwoud-asym`):* the owner wanted two different halves and a unique building per
+side. The layout stays shared and turned 180° (paths, brook, giant trees, spawns, temple), but nothing is copied with
+`rotate_west_half()` any more: each half is built by the same code with its own `Theme` (`WEST` timber woodland,
+`EAST` moonlit stone forest: blocks, tree species, scatter seed, lights) and its own buildings. The east half is drawn
+through `Turned(c)`, a canvas view that maps west coordinates onto the turned east half (block states turned, `team_`
+blue), so east buildings land exactly on the rotated spots. Bases: timber fort / moon observatory against the edge,
+three gates with baffles, a wall walk; witch's tower / bell tower; druid circle / standing stones; mushroom hollow /
+crystal glade. 8 base spawns + 10 edge spawns per team, `base-spawns` in the arena file (smart respawn, see
+`SpawnPicker.pick`). `report()` in the module adds a fairness check per half (cover and far sightlines within 5
+points, walk from base to temple within 5 %, no gate sees a base spawn); first result 70.5 / 68.9 % cover, 6.0 / 6.9 %
+sightlines, 115 / 115 steps. `VIEWS` holds the same first-person spots on both sides for `eye.py`.
+
+**Kristaldiep** (Crystal Deep, 2026-12-02, 240 x 180 at x 4000..4239, z 400..579). The opening event's second map, mode
+`paintball:event`, 18 spawn points per team spread over one wide cavern. Carved instead of built: features (caves,
+tunnels) add open cells, and only a two-block rock shell around them is placed. A central cavern (92 x 76, about 33 high)
+with a river, a crystal spire, a gallery along the wall, a high bridge and two low bridges; the lush cave, the old mine
+and the amethyst cave; two outer lanes; two highways at the bottom (under the mine and the river, and from flank to
+flank) behind hanging roots. Invisible `light` blocks on a grid keep it lit. Checks: cover 80 %, 5.2 % of the pairs 30 to
+70 blocks apart see each other, no spawn-to-spawn sight, symmetric, every area reachable on foot
+(`tools/maps/check_big.py`), and sealed (`tools/maps/cutaway.py`, which also renders the cutaway previews).
+On server 5 since 2026-12-02.
+
+*Side caves redone (2026-12-02, branch `kristaldiep-caves`, on server 5 since that day, every block verified).* The owner found them very boring: flat
+bowls, bare tunnels, one hard line between moss and amethyst. Same footprint and routes, but each side cave now has a
+landmark and a second level: the lush cave a root tree with a platform, pond, waterfall and ledge; the mine a headframe, a
+timber deck, ore in lumps and a closed drift; the amethyst cave a broken geode to walk through and a ledge. Walls have veins
+or bands instead of block noise, tunnels have niches and ribs, and the outer lanes meet in a chamber where the two themes
+blend. Checks: cover 83 %, 4.2 % of the pairs 30 to 70 blocks apart see each other, symmetric, sealed, every level reachable
+on foot. Design: `docs/superpowers/specs/2026-12-02-kristaldiep-side-caves-design.md`.
+
+*Second pass (2026-12-02, after the owner's walk).* Too many paths ended in something odd, and it was too dark. The three
+hidden highways and the mine's closed drift are gone, niches are shallow alcoves, the river is level with its banks (it was
+one block lower, so players could climb out at a few places only), every walking place has block light 10 or more (17 % was below 8),
+and glow blocks at both ends of each tunnel show where it leads: green lush, pink-white amethyst, orange mine, yellow spawn,
+sea lantern centre.
+
+*Roof and spawn cavern (2026-12-02, owner's wishes).* The roof of the central cavern is a night sky: deepslate tiles, veins of
+crying obsidian and amethyst, end rods as small stars and a dim glow (light level 7) so the tiles show. A fully dark roof was
+tried first and rejected ("not fully dark, magical"). The spawn caverns were one flat grey floor; now floor, walls and rocks follow the
+cave next door (moss, mine, amethyst), with worn trails to the three tunnels, a stream level with its banks along the outer wall
+and low rises. Spawn points did not move.
+
+**Walk the whole map in code.** `tools/maps/check_walk.py <map>` uses collision heights, jumps, falls and swimming, and lists
+traps (in but not out), stuck spots, dead ends, blocked or one-way tunnels and dark places. `build.py`'s walkable floor only
+tells that players can get somewhere, not that they can get back. Run it before every deploy of a closed map.
+
+**Look from inside.** A cutaway hides what a player sees. `tools/maps/eye.py` renders first-person views with the game's
+textures and block light (`VIEWS` in the module). Its first run showed the dark walls, the geode that looked like a black
+lump and the bare lane middle that the cutaways did not.
+
+## Polish pass and build lint (2026-12-06)
+
+The owner found many small faults on every map: trees standing on other trees' crowns, trunks through crowns,
+branch pieces floating, flat crowns, a straight cliff along the centre line of the rotated arenas, logs lying in
+walkways, plants on stone, and lanterns, ladders or a hoist beam with nothing holding them. Renders had not shown
+these, so they are now caught in code:
+
+- `tools/maps/lint.py`, run by build.py: errors (`floating`, `support`, `seam`) stop the build, and
+  warnings get magenta close-ups. Faults that are meant go in `c.allow(...)` boxes. A floating block is one that does
+  not reach the lowest layer through solid blocks. Leaves and decorations hold nothing up.
+- `tools/maps/trees.py`: every tree is drawn as a shape, checked (soil under it, 2 blocks from other trunks,
+  no crown in a building, inside the canvas and the west half of a rotated arena), then painted. Crowns are domes.
+  `trees.guard` does the same for a map's own tree functions. See the build-trees skill.
+- Seams: `centre_blend` makes the terrain equal on both sides of the centre line, and `rotate_west_half` heals
+  lone steps that are left. `edge_dist` and wobbled flattening distances stop terraces from running in dead-straight lines.
+- `drop_floating` also settles loose plants, removes sugar cane that has no water beside its foot, crystals that touch
+  nothing, and hanging moss with nothing above it.
+- `tools/maps/shot.py` renders a world position from an owner's screenshot. `tools/maps/verify.py`
+  checks 60 random blocks on the server after a deploy.
+
+All 12 maps were deployed to server 5 on 2026-12-06 with lint OK, the arena checks passing and 0 missing blocks.
+Backup: node1 `/root/server5-mappolish-backup-2026-12-06/`.

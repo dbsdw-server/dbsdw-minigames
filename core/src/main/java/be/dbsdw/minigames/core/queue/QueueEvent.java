@@ -27,6 +27,16 @@ public sealed interface QueueEvent {
         }
     }
 
+    /** The longest waiter of a queue with a wait clock has waited the notice time; the match starts in {@code secondsLeft}. */
+    record WaitNotice(String mode, List<UUID> queued, int secondsLeft) implements QueueEvent {
+        public WaitNotice {
+            queued = List.copyOf(queued);
+        }
+    }
+
+    /** The wait is over but {@code player} is alone; the match starts as soon as someone else joins. */
+    record NeedOneMore(String mode, UUID player) implements QueueEvent {}
+
     /** These players leave the queue {@code queue} for a match on the arena, which stays reserved. */
     record Start(String queue, ModeSpec mode, ArenaDefinition arena, List<UUID> players) implements QueueEvent {
         public Start {

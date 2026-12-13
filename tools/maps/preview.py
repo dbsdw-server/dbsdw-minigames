@@ -11,6 +11,10 @@ import zlib
 from mcbuild import Canvas, is_full, parse
 
 COLORS = {
+    "pale_moss_block": (106, 118, 104), "pale_oak_wood": (88, 80, 76), "stripped_pale_oak_wood": (245, 238, 236),
+    "pink_petals": (247, 181, 219), "purple_stained_glass": (127, 63, 178), "closed_eyeblossom": (110, 110, 100),
+    "large_amethyst_bud": (160, 120, 220), "quartz_pillar": (235, 230, 224), "lectern": (160, 120, 70),
+    "bell": (230, 190, 60),
     "grass_block": (95, 140, 55), "dirt": (134, 96, 67), "coarse_dirt": (119, 85, 59),
     "rooted_dirt": (144, 103, 76), "podzol": (91, 63, 24), "mud": (60, 57, 60),
     "packed_mud": (142, 106, 79), "mud_bricks": (137, 103, 79), "mud_brick_slab": (137, 103, 79),
@@ -66,6 +70,28 @@ COLORS = {
     "carved_pumpkin": (198, 118, 24), "bookshelf": (117, 94, 60), "smoker": (90, 85, 80),
     "chest": (160, 110, 40), "oak_fence": (162, 130, 78), "campfire": (90, 60, 40),
     "farmland": (110, 75, 45), "poppy": (200, 40, 30), "oxeye_daisy": (230, 230, 210),
+    "dark_oak_wood": (60, 46, 26), "cherry_log": (54, 33, 44), "cherry_leaves": (229, 173, 194),
+    "pale_oak_log": (88, 77, 75), "pale_oak_leaves": (116, 124, 114), "flowering_azalea_leaves": (110, 115, 70),
+    "shroomlight": (240, 146, 70), "sea_lantern": (172, 199, 190), "pearlescent_froglight": (245, 240, 240),
+    "verdant_froglight": (229, 244, 228), "ochre_froglight": (250, 245, 206), "quartz_bricks": (234, 229, 221),
+    "prismarine": (99, 156, 151), "prismarine_bricks": (99, 171, 158), "dark_prismarine": (51, 91, 75),
+    "warped_planks": (43, 104, 99), "warped_wart_block": (22, 119, 121), "warped_roots": (20, 138, 124),
+    "mycelium": (111, 98, 101), "mushroom_stem": (203, 196, 185), "red_mushroom_block": (200, 46, 45),
+    "brown_mushroom_block": (149, 111, 81), "red_mushroom": (216, 75, 67), "brown_mushroom": (153, 116, 92),
+    "soul_lantern": (90, 190, 200), "amethyst_block": (133, 97, 191), "amethyst_cluster": (163, 126, 207),
+    "deepslate_bricks": (70, 70, 71), "cracked_deepslate_bricks": (64, 64, 65), "deepslate_tiles": (54, 54, 55),
+    "cauldron": (73, 72, 74), "chiseled_stone_bricks": (119, 118, 119), "polished_diorite": (192, 193, 194),
+    "allium": (158, 137, 183), "lily_of_the_valley": (123, 174, 95), "fern": (90, 130, 60),
+    "deepslate": (80, 80, 83), "cobbled_deepslate": (77, 77, 81), "dripstone_block": (134, 108, 93),
+    "smooth_basalt": (72, 72, 78), "polished_tuff": (98, 104, 100), "tuff_bricks": (98, 103, 95),
+    "tuff_brick": (98, 103, 95), "azalea": (101, 125, 47), "flowering_azalea": (112, 122, 64),
+    "cave_vines": (225, 160, 60), "cave_vines_plant": (150, 140, 50), "spore_blossom": (207, 97, 159),
+    "gold_ore": (145, 133, 106), "raw_iron_block": (166, 135, 107), "raw_copper_block": (154, 105, 79),
+    "raw_gold_block": (221, 169, 46), "waxed_copper_grate": (192, 107, 79), "medium_amethyst_bud": (158, 120, 201),
+    "crying_obsidian": (50, 15, 90), "end_rod": (245, 235, 230), "cracked_deepslate_tiles": (52, 52, 53),
+    "polished_deepslate": (72, 73, 73), "hanging_roots": (161, 115, 92), "coal_ore": (106, 106, 105), "iron_ore": (136, 129, 123),
+    "copper_ore": (125, 126, 120), "rail": (126, 112, 89), "light": (255, 255, 200),
+    "magenta_concrete": (255, 0, 255),
 }
 
 FALLBACK = [

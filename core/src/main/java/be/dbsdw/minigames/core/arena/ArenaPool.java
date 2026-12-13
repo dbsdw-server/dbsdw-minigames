@@ -79,6 +79,15 @@ public final class ArenaPool {
         return Optional.of(take(arena));
     }
 
+    /** Reserves this arena (or a free copy of the template) for any use, whatever its modes; empty when busy. */
+    public Optional<ArenaDefinition> reserve(String name) {
+        ArenaDefinition arena = arenas.get(name);
+        if (arena == null || freeCopy(arena).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(take(arena));
+    }
+
     /** Marks the arena (or a free copy of the template) busy; returns what was reserved. */
     private ArenaDefinition take(ArenaDefinition arena) {
         ArenaDefinition reserved = freeCopy(arena).orElseThrow();

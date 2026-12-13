@@ -78,6 +78,89 @@ class Pal:
         return self.items[-1][0]
 
 
+class Patches:
+    """A floor of one main block with large, soft-edged patches of a few others, e.g.
+    Patches("stone", ("gravel", 0.0, 0.36), ("andesite", 0.62, 1.0), seed=5, scale=9).
+
+    Each patch block covers the cells where smooth noise lies between its two bounds; there is no
+    per-block hash, so there is no speckle and no lone odd block (owner, 2026-12-06: Pal floors read as
+    "random blocks in random places"). Use it for every surface people walk on.
+    """
+
+    # fbm(2 octaves) quantiles: 10 % 0.29, 30 % 0.41, 50 % 0.50, 70 % 0.59, 90 % 0.71
+
+    def __init__(self, base, *patches, seed: int = 0, scale: float = 9.0, solid: bool = False, detail=()):
+        self.base = base
+        self.patches = patches
+        self.seed = seed
+        self.scale = scale
+        self.solid = solid       # 3D patches, for walls and rock (a 2D floor pattern would make vertical stripes)
+        # (state, cut): small clusters of a close-tone block over everything, a few blocks across, so a floor
+        # is not dull (owner, 2026-12-06: the calm floor was "super saai")
+        self.detail = detail
+
+    def __call__(self, x, y, z):
+        for k, (state, cut) in enumerate(self.detail):
+            # vnoise at this scale: 0.79 is about the top 10 %, 0.82 the top 7 %, 0.85 the top 5 %
+            if vnoise(x + y * 0.7, z - y * 0.4, 2.3, self.seed + 500 + k * 31) > cut:
+                return resolve(state, x, y, z)
+        if self.solid:
+            f = y / self.scale
+            i, t = math.floor(f), _smooth(f - math.floor(f))
+            v = (fbm(x, z, self.scale, self.seed + i * 17, 2) * (1 - t)
+                 + fbm(x, z, self.scale, self.seed + (i + 1) * 17, 2) * t)
+        else:
+            v = fbm(x, z, self.scale, self.seed, 2)
+        for state, lo, hi in self.patches:
+            if lo <= v < hi:
+                return resolve(state, x, y, z)
+        return resolve(self.base, x, y, z)
+
+
+_FBM_Q = (0.10, 0.288, 0.355, 0.407, 0.454, 0.498, 0.543, 0.590, 0.642, 0.709, 0.90)   # fbm(2 oct.) deciles
+
+
+def _uniform(v):
+    """Map an fbm value to about [0, 1) with an even spread, from its measured deciles."""
+    for i in range(10):
+        if v < _FBM_Q[i + 1] or i == 9:
+            t = (v - _FBM_Q[i]) / (_FBM_Q[i + 1] - _FBM_Q[i])
+            return min(0.999, max(0.0, (i + t) / 10))
+    return 0.999
+
+
+class Mix:
+    """A lively floor or wall: many related blocks, each in clumps a few blocks across, with a slightly ragged
+    border between clumps, e.g. Mix(("stone", 4), ("andesite", 3), ("gravel", 2), seed=5, scale=4.5).
+
+    The middle ground the owner asked for (2026-12-06): Pal speckle read as "random blocks", Patches with one
+    main block read as "super saai". Every block here sits in a clump of its own kind; only the clump edges are
+    dithered (`dither`), never the middle of a clump.
+    """
+
+    def __init__(self, *items, seed: int = 0, scale: float = 4.5, dither: float = 0.04, solid: bool = False):
+        self.items = [(s, float(w)) for s, w in items]
+        self.total = sum(w for _, w in self.items)
+        self.seed, self.scale, self.dither, self.solid = seed, scale, dither, solid
+
+    def __call__(self, x, y, z):
+        if self.solid:
+            f = y / self.scale
+            i, t = math.floor(f), _smooth(f - math.floor(f))
+            v = (fbm(x, z, self.scale, self.seed + i * 17, 2) * (1 - t)
+                 + fbm(x, z, self.scale, self.seed + (i + 1) * 17, 2) * t)
+        else:
+            v = fbm(x, z, self.scale, self.seed, 2)
+        # neighbours in the list meet each other, so list blocks in order of tone
+        r = min(0.999, max(0.0, _uniform(v) + (h3(x, y, z, self.seed + 3) - 0.5) * self.dither))
+        r *= self.total
+        for state, w in self.items:
+            r -= w
+            if r < 0:
+                return resolve(state, x, y, z)
+        return resolve(self.items[-1][0], x, y, z)
+
+
 class Grad:
     """Bottom-to-top gradient over materials between y0 and y1, with a noisy edge.
 
@@ -157,7 +240,7 @@ _NOT_FULL = ("slab", "stairs", "fence", "pane", "wall", "door", "carpet", "ladde
              "barrier", "water", "lever", "plate", "candle", "head", "skull", "pot", "anvil",
              "dandelion", "poppy", "tulip", "daisy", "allium", "orchid", "bluet", "cornflower",
              "lily", "petals", "scaffolding", "dripleaf", "campfire", "bell", "hopper", "grindstone",
-             "cauldron", "composter", "lectern", "snow", "path", "farmland", "kelp", "seagrass",
+             "cauldron", "composter", "cluster", "amethyst_bud", "blossom", "lectern", "snow", "path", "farmland", "kelp", "seagrass",
              "pickle", "moss_carpet", "leaf_litter", "cactus", "sugar_cane", "roots", "grate")
 
 
@@ -166,7 +249,7 @@ def is_full(state: str | None) -> bool:
     if not state or state == "air":
         return False
     name = parse(state)[0]
-    if name.endswith("trapdoor"):
+    if name.endswith("trapdoor") or name == "light":
         return False
     return not any(k in name for k in _NOT_FULL)
 
@@ -180,9 +263,13 @@ def is_solid(state: str | None) -> bool:
             "sign", "banner", "vine", "water", "lever", "plate", "button", "carpet", "dandelion",
             "poppy", "tulip", "daisy", "allium", "orchid", "bluet", "cornflower", "petals",
             "leaf_litter", "lily", "candle", "snow", "kelp", "seagrass", "roots", "sugar_cane",
-            "propagule", "hanging_moss")
+            "propagule", "hanging_moss", "cluster", "amethyst_bud", "blossom")
     if name == "barrier":
         return True
+    if name == "light":
+        return False
+    if name.endswith("_leaves"):
+        return True     # flowering_azalea_leaves is not a flower
     return not any(k in name for k in soft)
 
 
@@ -198,6 +285,35 @@ def _family(name: str) -> str | None:
     return None
 
 
+def edge_dist(x, z, sx, sz, arena=False, wobble=2.2, seed=0):
+    """Distance to the edge of the build for the border slope, with a wobble so the terraces of the
+    slope do not run in dead-straight lines along the edge (they read as a seam). arena=True: west
+    half of a rotated arena (no east edge; the wobble is the same at z and sz-1-z, so the turned half
+    meets it on the centre line)."""
+    zz = min(z, sz - 1 - z) if arena else z
+    w = (fbm(x * 1.0, zz * 1.0, 11, seed + 7717) - 0.5) * 2 * wobble
+    e = min(x, z, sz - 1 - z) if arena else min(x, z, sx - 1 - x, sz - 1 - z)
+    return e + w
+
+
+def centre_blend(fn, sx, sz, band=12):
+    """For an arena that will be rotated (rotate_west_half): wrap a height function (float result) so
+    the west half meets its turned copy without a step. Within `band` columns of the centre line the
+    height fades into the mean of (x, z) and (x, sz-1-z); on the last west column both are equal, which
+    is exactly where the turned east half touches it."""
+    half = sx // 2
+
+    def h(x, z):
+        v = fn(x, z)
+        k = (half - 1 - x)
+        if 0 <= k < band:
+            w = 1 - k / band
+            w = w * w * (3 - 2 * w)
+            v = v * (1 - w) + (v + fn(x, sz - 1 - z)) / 2 * w
+        return v
+    return h
+
+
 # --------------------------------------------------------------------------- canvas
 
 
@@ -209,6 +325,16 @@ class Canvas:
         self.sx, self.sy, self.sz = sx, sy, sz
         self.seed = seed
         self.b: dict[tuple[int, int, int], str] = {}
+        # Boxes where the lint accepts a finding on purpose: (x1, y1, z1, x2, y2, z2, checks, why).
+        self.allowed: list[tuple] = []
+        self.rotated = False
+        self.will_rotate = False   # set by arenas before building: keeps trees out of the east half
+
+    def allow(self, x1, y1, z1, x2, y2, z2, why, checks=("floating", "support")):
+        """Tell the lint a fault in this box is meant (a floating cauldron, an island in the sky).
+        Rotated along with the west half. `why` shows up in the report."""
+        self.allowed.append((min(x1, x2), min(y1, y2), min(z1, z2), max(x1, x2), max(y1, y2), max(z1, z2),
+                             tuple(checks), why))
 
     # basic access
     def inside(self, x, y, z):
@@ -239,8 +365,13 @@ class Canvas:
         return y
 
     def top_solid(self, x, z) -> int:
+        """Highest full block that is not leaves: props placed at top_solid + 1 stand on the ground or a
+        building, never on a tree crown."""
         y = self.sy - 1
-        while y >= 0 and not is_full(self.b.get((x, y, z))):
+        while y >= 0:
+            s = self.b.get((x, y, z))
+            if is_full(s) and "_leaves" not in s:
+                return y
             y -= 1
         return y
 
@@ -266,6 +397,22 @@ class Canvas:
         for i in range(n + 1):
             t = i / n
             self.set(round(x1 + (x2 - x1) * t), round(y1 + (y2 - y1) * t), round(z1 + (z2 - z1) * t), m)
+
+    def beam(self, x1, y1, z1, x2, y2, z2, m):
+        """Like line, but every step is face-connected (branches, braces, roots): blocks never meet
+        only at an edge or corner, so nothing hangs by a corner and drop_floating keeps it whole."""
+        n = max(abs(x2 - x1), abs(y2 - y1), abs(z2 - z1), 1)
+        prev = (round(x1), round(y1), round(z1))
+        self.set(*prev, m)
+        for i in range(1, n + 1):
+            t = i / n
+            p = (round(x1 + (x2 - x1) * t), round(y1 + (y2 - y1) * t), round(z1 + (z2 - z1) * t))
+            cur = list(prev)
+            for k in (0, 2, 1):
+                if p[k] != cur[k]:
+                    cur[k] = p[k]
+                    self.set(*cur, m)
+            prev = p
 
     def disc(self, cx, y, cz, r, m, cond=None):
         ri = int(math.ceil(r))
@@ -298,12 +445,56 @@ class Canvas:
         self.b = {k: v.replace(TEAM, "red_") for k, v in west.items()}
         for (x, y, z), s in west.items():
             self.b[(self.sx - 1 - x, y, self.sz - 1 - z)] = rot180(s).replace(TEAM, "blue_")
+        for a in list(self.allowed):
+            x1, y1, z1, x2, y2, z2, checks, why = a
+            if x1 < half:
+                self.allowed.append((self.sx - 1 - x2, y1, self.sz - 1 - z2, self.sx - 1 - x1, y2,
+                                     self.sz - 1 - z1, checks, why))
+        self.rotated = True
+        self.heal_centre()
+
+    NATURAL = {"grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mycelium", "mud", "moss_block",
+               "sand", "red_sand", "gravel", "clay", "stone", "andesite", "diorite", "granite", "tuff",
+               "deepslate", "calcite", "dripstone_block", "snow_block", "pale_moss_block", "terracotta",
+               "sandstone", "red_sandstone", "smooth_basalt", "basalt", "blackstone", "dirt_path", "packed_mud"}
+
+    def ground_tops(self):
+        tops = {}
+        for (x, y, z), s in self.b.items():
+            if parse(s)[0] in self.NATURAL and y > tops.get((x, z), -1):
+                tops[(x, z)] = y
+        return tops
+
+    def heal_centre(self):
+        """After the rotation: where the ground has a lone one-block step exactly on the centre line
+        (flat on both sides), raise the low column, and its turned partner, so the halves meet."""
+        half = self.sx // 2
+        tops = self.ground_tops()
+        fixed = 0
+        for z in range(self.sz):
+            a, b = tops.get((half - 1, z)), tops.get((half, z))
+            l2, r2 = tops.get((half - 2, z)), tops.get((half + 1, z))
+            if None in (a, b, l2, r2) or abs(a - b) != 1 or l2 != a or r2 != b:
+                continue
+            x, y = (half - 1, a) if a < b else (half, b)
+            if (x, y + 1, z) in self.b and is_full(self.b[(x, y + 1, z)]):
+                continue
+            for px, pz in ((x, z), (self.sx - 1 - x, self.sz - 1 - z)):
+                above = self.b.get((px, y + 1, pz))
+                if above is not None:
+                    self.b[(px, y + 2, pz)] = above if (px, y + 2, pz) not in self.b else self.b[(px, y + 2, pz)]
+                self.b[(px, y + 1, pz)] = self.b[(px, y, pz)]
+            fixed += 1
+        return fixed
 
     def drop_floating(self, max_size=60, keep=("barrier",)):
         """Remove small groups of blocks that do not touch the ground through other blocks
         (sandbags over a dip, loose bits of a ruin, stray leaves). Returns how many groups."""
         from collections import deque
-        b = {k: v for k, v in self.b.items() if not any(s in v for s in keep)}
+        # soft blocks (plants, hanging moss, vines) do not hold anything up: a leaf touching only a
+        # strand of hanging moss is still floating
+        b = {k: v for k, v in self.b.items() if not any(s in v for s in keep)
+             and (is_solid(v) or "mangrove_roots" in v)}
         steps = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
         seen = {k for k in b if k[1] == 0}
         q = deque(seen)
@@ -334,7 +525,80 @@ class Canvas:
                 for p in group:
                     self.b.pop(p, None)
                 dropped += 1
+        self.settle_plants()
         return dropped
+
+    PLANTS = ("short_grass", "fern", "dandelion", "poppy", "tulip", "daisy", "allium", "orchid", "bluet",
+              "cornflower", "lily_of_the_valley", "petals", "wildflowers", "leaf_litter", "dry_grass",
+              "dead_bush", "sapling", "mushroom", "torchflower", "eyeblossom")
+    SOILS = ("grass_block", "dirt", "podzol", "moss_block", "mud", "mycelium", "rooted_dirt", "coarse_dirt",
+             "pale_moss_block", "farmland", "sand", "red_sand", "terracotta", "suspicious_sand", "gravel",
+             "clay", "packed_mud", "muddy_mangrove_roots", "dirt_path")
+    ATTACHED = ("amethyst_cluster", "amethyst_bud", "glow_lichen", "vine", "sculk_vein", "resin_clump")
+
+    def settle_plants(self):
+        """A small plant over air (its ground was dug away or it was placed at the wrong height) drops
+        to the ground below when that is soil, otherwise it goes. Tall plants keep their two halves."""
+        moved = 0
+        for (x, y, z), s in sorted(self.b.items(), key=lambda kv: kv[0][1]):
+            name = parse(s)[0]
+            if name.endswith(("_block", "_stem", "_leaves")) or not any(k in name for k in self.PLANTS):
+                continue
+            if "half=upper" in s:
+                continue
+            below = self.b.get((x, y - 1, z))
+            if below is not None:
+                bn = parse(below)[0]
+                # on stone, planks or a wall a plant pops off at the first block update
+                if not (bn.endswith("_leaves") or "carpet" in bn or any(bn == k or bn.endswith(k) for k in self.SOILS)):
+                    self.b.pop((x, y, z), None)
+                    if "half=lower" in s:
+                        self.b.pop((x, y + 1, z), None)
+                    moved += 1
+                continue
+            self.b.pop((x, y, z), None)
+            moved += 1
+            if "half=lower" in s:
+                self.b.pop((x, y + 1, z), None)
+                continue
+            g = y - 1
+            while g > 0 and (x, g, z) not in self.b:
+                g -= 1
+            if parse(self.b.get((x, g, z), "air"))[0] in self.SOILS and (x, g + 1, z) not in self.b:
+                self.b[(x, g + 1, z)] = s
+        # sugar cane breaks at the first update unless its foot is on sand, dirt or grass next to water
+        for (x, y, z), s in list(self.b.items()):
+            if not s.startswith("sugar_cane") or self.b.get((x, y - 1, z), "").startswith("sugar_cane"):
+                continue
+            foot = parse(self.b.get((x, y - 1, z), "air"))[0]
+            wet = any(parse(self.b.get((x + a, y - 1, z + b), "air"))[0] == "water" or
+                      "waterlogged=true" in self.b.get((x + a, y - 1, z + b), "")
+                      for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if foot not in ("grass_block", "dirt", "sand", "red_sand", "podzol", "coarse_dirt", "rooted_dirt",
+                            "mud", "moss_block", "mycelium", "suspicious_sand") or not wet:
+                k = y
+                while self.b.get((x, k, z), "").startswith("sugar_cane"):
+                    self.b.pop((x, k, z), None)
+                    k += 1
+                moved += 1
+        # crystals, lichen and vines that touch nothing
+        for (x, y, z), s in list(self.b.items()):
+            if any(k in s for k in self.ATTACHED) and not any(
+                    (x + a, y + b, z + d) in self.b for a, b, d in
+                    ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
+                self.b.pop((x, y, z), None)
+                moved += 1
+        # hanging plants whose block above is gone (top down, so whole strands go)
+        for (x, y, z), s in sorted(self.b.items(), key=lambda kv: -kv[0][1]):
+            name = parse(s)[0]
+            if name in self.HANGING or (name == "mangrove_propagule" and "hanging=true" in s):
+                if (x, y + 1, z) not in self.b:
+                    self.b.pop((x, y, z), None)
+                    moved += 1
+        return moved
+
+    HANGING = ("pale_hanging_moss", "hanging_roots", "spore_blossom", "cave_vines", "cave_vines_plant",
+               "weeping_vines", "weeping_vines_plant")
 
     def fix_connections(self):
         """Fences, panes and walls get their side states from their neighbours (fills run in

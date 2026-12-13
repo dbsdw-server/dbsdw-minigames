@@ -1,4 +1,4 @@
-"""Build an arena: python3 tools/maps/build.py <map> [--no-preview] [--no-report]
+"""Build an arena: python3 tools/maps/build.py <map> [--no-preview] [--no-report] [--no-lint]
 
 Writes to tools/maps/out/<map>/:
   datapack/dbsdw_maps/...   functions dbsdw_maps:<map>/build_<n> (clear + fill, strict)
@@ -18,6 +18,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import analyze  # noqa: E402
+import lint  # noqa: E402
 import preview  # noqa: E402
 from mcbuild import clear_cmds, fills, parse  # noqa: E402
 
@@ -83,6 +84,15 @@ def main():
     if unknown:
         sys.exit(f"unknown block ids for 26.3: {', '.join(unknown)}")
     out = os.path.join(here, "out", name)
+    # Lint: floating blocks, missing support, seams. Errors stop the build (out/<map>/lint.txt and
+    # close-ups in out/<map>/lint/). A fault that is meant goes in a c.allow(...) box in the module.
+    # --no-lint skips it for a work-in-progress build that will not be deployed.
+    if "--no-lint" not in sys.argv:
+        os.makedirs(out, exist_ok=True)
+        lines, errors = lint.report(m, out, closeups=0 if "--no-preview" in sys.argv else 24)
+        print("\n".join(lines[:30]))
+        if errors:
+            sys.exit(f"{errors} lint errors: fix them or allow them (see out/{name}/lint.txt), nothing written")
     fdir = os.path.join(out, "datapack", "dbsdw_maps", "data", "dbsdw_maps", "function", name)
     os.makedirs(fdir, exist_ok=True)
     for f in os.listdir(fdir):

@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 6
+version: 8
 
 not-logged-in: "<red>Log in first, then you can go to the minigames."
 bedrock: "<red>The minigames only work on Minecraft Java Edition for now."
@@ -20,3 +20,35 @@ leave-text-normal: "left the game"
 quit-to-minigames: "<yellow><name> went to the minigames"
 # The same for Discord (DiscordSRV, plain text). <name> = player.
 discord-quit-to-minigames: "<name> went to the minigames"
+# Minigame money paid on survival.
+reward-paid: "<green>You received <white><amount></white> from the minigames."
+
+# The opening event (paintball). Texts for the survival side of the gate.
+# Shown to a player who connects while survival is closed (before the event). <time> = opening time.
+gate-closed: "<#D9C78F><bold>SURVIVAL OPENS SOON</bold></#D9C78F><newline><newline><white>We start with a paintball event at <#FFB52E><time></#FFB52E>.<newline><gray>Come back then! Survival opens after the first match."
+# A player who cannot travel (Bedrock, old client) waits at spawn.
+gate-held: "<#FFB52E>Paintball opening event! <white>Your version can't travel to the minigames, so you wait here. <gray>Survival opens after the first match."
+gate-line: "<#9CC05A>Off to the paintball event in a moment..."
+gate-loop: "<#FFB52E>You were sent to the minigames a few times already. <white>Click when you want to go again. <click>"
+gate-loop-click: "<#9CC05A><bold>[Go to paintball]"
+gate-bar-line: "<#D9C78F>Paintball event <gray>·</gray> <white>You are number <#FFB52E><place></#FFB52E> of <total> in line"
+gate-bar-status: "<#D9C78F>Paintball event <gray>·</gray> <#FFB52E><ready>/<needed></#FFB52E> <white>ready <gray>·</gray> survival opens after the first match"
+gate-bar-held: "<#D9C78F>Paintball event <gray>·</gray> <white>Survival opens after the first match"
+gate-bar-nostatus: "<#D9C78F>Paintball event <gray>·</gray> <white>Survival opens at <time> at the latest"
+gate-open: "<newline><#9CC05A><bold>SURVIVAL IS OPEN!</bold></#9CC05A> <white>Have fun!<newline>"
+gate-queue-open: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>The event queue is open."
+# Players who are in the paintball queue. <time> = start, <minutes> = minutes to go, <click> = the leave button.
+queue-still: "<#FFB52E>You are still in the paintball queue. <white>Next match at <#FFB52E><time></#FFB52E>. <click>"
+queue-still-notime: "<#FFB52E>You are still in the paintball queue. <click>"
+queue-reminder: "<#D9C78F><bold>Paintball</bold></#D9C78F> <gray>·</gray> <white>Next match at <#FFB52E><time></#FFB52E>, in <minutes> min. <gray>You are sent there shortly before. <click>"
+queue-leave-click: "<red><bold>[Leave queue]"
+queue-leave-hover: "<gray>You give up your place in the paintball queue"
+queue-left: "<gray>You left the paintball queue."
+queue-leave-none: "<gray>You were not in the paintball queue."
+queue-leave-failed: "<red>The minigames did not answer. Try again in a moment."
+queue-over: "<#D9C78F>The paintball event is over. <white>Thanks for playing!"
+# /eventgate
+eventgate-no-permission: "<red>You may not do that."
+eventgate-usage: "<gray>Use <white>/eventgate closed, event, open</white> or <white>status</white>."
+eventgate-set: "<#9CC05A>The gate is now <white><state></white>."
+eventgate-same: "<gray>The gate is <white><state></white> already."

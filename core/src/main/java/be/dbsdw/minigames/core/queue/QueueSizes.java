@@ -14,6 +14,12 @@ public final class QueueSizes {
 
     private QueueSizes() {}
 
+    /** The {@code game:mode} part of a queue key: {@code paintball:tdm:2v2} gives {@code paintball:tdm}. */
+    public static String baseKey(String key) {
+        String[] parts = key.split(":", 3);
+        return parts.length < 3 ? key : parts[0] + ":" + parts[1];
+    }
+
     /** The key of the mode's queue with {@code perTeam} players per team. */
     public static String key(ModeSpec mode, int perTeam) {
         return mode.key() + ":" + label(mode.teams(), perTeam);

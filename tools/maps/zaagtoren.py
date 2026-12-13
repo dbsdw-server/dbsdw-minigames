@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 
 import parts as P
-from mcbuild import Canvas, Pal, fbm, h3, is_solid, parse
+from mcbuild import Canvas, Pal, edge_dist, fbm, h3, is_solid, parse
 
 WORLD = "world"
 SX, SY, SZ = 72, 58, 72
@@ -64,7 +64,7 @@ def height(x, z):
     d = dist(x, z)
     n = (fbm(x, z, 18, SEED) - 0.5) * 5
     flat = max(0.0, 1 - max(0.0, d - 23) / 8)
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 6 - edge) * 0.7
     return G + round(n * (1 - flat) + rise)
 
@@ -215,12 +215,16 @@ def crown(c: Canvas):
     z0 = int(CZ)
     for side in (-1, 1):
         px = int(CX + side * (RIM_R + 0.5)) - (1 if side < 0 else 0)
-        base = TOP + 1
-        for k in range(beam_y - base):
-            c.set(px, base + k, z0 - 1, "spruce_log[axis=y]")
-            c.set(px, base + k, z0 + 1, "spruce_log[axis=y]")
+        for pz in (z0 - 1, z0 + 1):
+            # the posts stand on the crown: go down until they meet it
+            base = TOP + 1
+            while base > TOP - 6 and c.empty(px, base - 1, pz):
+                base -= 1
+            for y in range(base, beam_y):
+                c.set(px, y, pz, "spruce_log[axis=y]")
         c.set(px, beam_y - 1, z0, "spruce_log[axis=z]")
-    for x in range(int(CX - RIM_R - 1), int(CX + RIM_R + 1)):
+    posts = [int(CX + side * (RIM_R + 0.5)) - (1 if side < 0 else 0) for side in (-1, 1)]
+    for x in range(posts[0], posts[1] + 1):       # the beam rests on both posts
         c.set(x, beam_y, z0, "dark_oak_log[axis=x]")
         c.set(x, beam_y, z0 - 1, "dark_oak_slab[type=bottom]")
         c.set(x, beam_y, z0 + 1, "dark_oak_slab[type=bottom]")

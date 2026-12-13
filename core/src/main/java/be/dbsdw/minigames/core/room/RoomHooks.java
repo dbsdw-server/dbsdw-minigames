@@ -24,6 +24,11 @@ public interface RoomHooks {
 
     boolean inMatch(UUID player);
 
+    /** Why the player may not make or join a room now (an event gate), or null. */
+    default Component playBlock(Player player) {
+        return null;
+    }
+
     /** Takes the player out of the public queue, if they are in one. */
     void leaveQueue(UUID player);
 

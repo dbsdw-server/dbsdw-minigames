@@ -54,7 +54,7 @@ public final class ModesMenu implements InventoryHolder {
         int slot = FIRST_SLOT;
         modeBySlot.clear();
         sizedBySlot.clear();
-        for (ModeSpec mode : game.modes()) {
+        for (ModeSpec mode : GameType.roomModes(game)) {
             if (slot >= SIZE) {
                 break;
             }

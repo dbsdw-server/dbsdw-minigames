@@ -29,19 +29,35 @@ Full background, research and per-map notes: `docs/building-method.md`. Tools: `
 4. **Paint with `Pal` / `Grad`**: no big single-block areas. Darker at the base. Add depth with
    frames, overhangs, posts sticking out and shutters.
 5. **Scatter** trees and props on a jittered grid, with a `blocked()` mask around everything
-   built, every path and water. Keep the inside sparse and the border dense.
-6. **Finish passes, in this order**: `rotate_west_half()` (arenas only) → `drop_floating()` →
-   barriers → `fix_connections()`.
+   built, every path and water. Keep the inside sparse and the border dense. Trees go through
+   `trees.py` (see the **build-trees** skill) and are planted after the buildings.
+6. **Finish passes, in this order**: `rotate_west_half()` (arenas only, heals lone steps on the
+   centre line) → `drop_floating()` (also settles loose plants, sugar cane away from water,
+   crystals touching nothing, and hanging moss with nothing above it) → barriers → `fix_connections()`.
+   For an arena, set `c.will_rotate = True` at the start of `build()`, and give its height function
+   `centre_blend` (see woudfront.py). Border slopes use `edge_dist`, so their terraces wobble.
 7. **Build and look**: `python3 tools/maps/build.py <map>`, then open `out/<map>/iso.png`,
    `top.png` and every `iso_<closeup>.png` (add a `CLOSEUPS` dict). Fix the code and rebuild
    until it looks right. The renders are cheap, so use them instead of in-game screenshots.
-8. **Checks must pass**: block ids known in 26.3 (build stops otherwise). For an arena, the
+   For a spot from an owner's screenshot: `~/.cache/dbsdw-maps-venv/bin/python tools/maps/shot.py <map>
+   <dir> name=X,Y,Z,*,PITCH` (world coordinates from F3; `*` renders 4 directions). It renders with
+   textures and sky light (`SKY = False` in cave modules).
+8. **Checks must pass**: block ids known in 26.3, and the **lint** (`lint.py`, run by build.py; the build
+   stops on errors). Lint errors: `floating` (leaves and plants hold nothing up), `support` (a
+   lantern, ladder, flower, cane or crystal without its block), `seam` (a step on the centre line).
+   Warnings, with magenta close-ups in `out/<map>/lint/`: `trees`, `soil`, `step` (straight
+   terrace edges), `path`. If a fault is meant (a floating cauldron, a sky island), add
+   `c.allow(x1, y1, z1, x2, y2, z2, "why", checks=("floating",))`. Never weaken the lint to get a map
+   through. For an arena, the
    report covers walkable spawns and flags, no spawn-to-spawn sight, cover at 55–85 % and long
    sightlines at 5–25 %. For a lobby (`LOBBY = True`), every `POINTS` entry must be reachable
    from `SPAWN`, with 0 floor at the edge.
-9. **Back up, then deploy** (see the table below). Then **verify on the server**: run
-   `execute unless block … run say MISSING` on about 60 random canvas blocks and `data get` the
-   entities.
+9. **Back up, then deploy** (see the table below). Server 5 regions are in
+   `world/dimensions/minecraft/overworld/{region,entities,poi}`. Before you overwrite, diff the live
+   world against the canvas it was built from (`anvil.read_box`) to catch in-game edits. Then **verify on the
+   server**: `python3 tools/maps/verify.py <map>` before deploy.sh, and after it
+   `mcc "function dbsdw_maps:<map>/forceload"` + `mcc "function dbsdw_maps:<map>/verify"` (only
+   `VERIFY <map> done`, no MISSING). Count the entities.
 10. **Update what moved**: if spawn, ground height, zones or NPCs changed, update the plugin
     configs on the server and the repo defaults, restart, and check the log. `lobby.txt` lists
     the world positions.
@@ -110,6 +126,11 @@ west-half block may differ from its rotated partner.
 | Plain `lightning_rod` (copper) turns green over days | Use `waxed_lightning_rod` (and waxed copper in general) |
 | `kill` on the game NPC does nothing (GameNpc cancels all damage, `/kill` included) | `execute as @e[type=minecraft:mannequin,tag=…] run data merge entity @s {Health:0f}` |
 | Old entities survive a redeploy: they load seconds after their chunk | Wait about 10 s after `forceload` before the entities function (deploy.sh does) and recount afterwards |
+| Props placed at `c.top(x, z) + 1` end up on tree crowns | `c.top_solid` skips leaves; trees use `trees.ground_y` |
+| Diagonal `c.line` for a branch or brace: blocks meet only at corners and float | `c.beam` |
+| Sugar cane on a bank one block above the water breaks at the first update (Moerasdorp lost 292) | Cane foot at water level with water beside it; `drop_floating` removes the rest |
+| Plant on planks, stone or a wall pops off | Plants only on soil or leaves (settled automatically) |
+| A beam that ends one block short of its posts (Zaagtoren hoist) | Compute the posts first, then run the beam from post to post |
 | Rails turned the wrong way on team 1's side | `rot180` flips rail `shape` (east_west stays valid); check new stateful blocks after rotating |
 | Backups overwrite each other (`region/r.0.0.mca` and `entities/r.0.0.mca` share a name) | Keep the `region/`, `entities/`, `poi/` folders in the backup |
 

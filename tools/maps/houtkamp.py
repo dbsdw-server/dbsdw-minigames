@@ -18,7 +18,7 @@ import math
 import analyze
 import parts as P
 from basiskamp import hall
-from mcbuild import Canvas, Pal, fbm, h3, parse
+from mcbuild import Canvas, Pal, edge_dist, fbm, h3, parse
 from woudfront import poly_dist, rect_dist
 
 WORLD = "world"
@@ -83,7 +83,7 @@ def height(x, z):
     for r in built():
         flat = max(flat, 1 - min(1, rect_dist(x, z, r) / 4))
     flat = max(flat, 1 - min(1, creek_d(x, z) / 6))
-    edge = min(x, z, SX - 1 - x, SZ - 1 - z)
+    edge = edge_dist(x, z, SX, SZ)
     rise = max(0, 7 - edge) * 0.6
     return G + round(n * (1 - flat) + rise)
 
@@ -325,7 +325,7 @@ def cabins(c: Canvas):
                     c.set(wx, G + 2, z, "oak_log[axis=z]")
     # the hut is where the seekers wait: a bench along the wall and a lantern
     x1, z1, x2, z2 = HUT
-    c.set(x2 - 1, G + 3, z1 + 1, "lantern[hanging=false]")
+    c.set(x2 - 1, G + 2, z1 + 1, "lantern[hanging=false]")   # on the pumpkin
     c.set(x2 + 2, on_ground(c, x2 + 2, z1), z1, "crafting_table")
     c.set(x2 + 2, on_ground(c, x2 + 2, z1 + 1), z1 + 1, "composter[level=1]")
 

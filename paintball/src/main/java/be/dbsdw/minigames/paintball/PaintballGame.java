@@ -7,6 +7,8 @@ import be.dbsdw.minigames.core.api.MatchContext;
 import be.dbsdw.minigames.core.api.MatchHandler;
 import be.dbsdw.minigames.core.api.ArenaFeature;
 import be.dbsdw.minigames.core.api.ModeSpec;
+import be.dbsdw.minigames.core.api.PublicQueueRules;
+import be.dbsdw.minigames.core.reward.RewardRules;
 import be.dbsdw.minigames.core.pack.PackItems;
 import be.dbsdw.minigames.paintball.bot.BotLevel;
 import be.dbsdw.minigames.paintball.match.PaintballMatch;
@@ -17,6 +19,7 @@ import be.dbsdw.minigames.paintball.tutorial.Tutorial;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -40,13 +43,16 @@ public final class PaintballGame implements GameType {
     private final ModeSpec tdm;
     private final ModeSpec ctf;
     private final ModeSpec bomb;
+    /** The opening event's big match: plays as team deathmatch, started by the event plugin only. */
+    private final ModeSpec event;
+    private final ModeSpec ctfEvent;
     private final int shopLevel;
     private final BombSettings bombSettings;
     private final ShopCash shopCash;
     private final Map<UUID, PaintballMatch> players = new HashMap<>();
     private final Map<UUID, PaintballMatch> balls = new HashMap<>();
     /** Team sizes of the public team deathmatch queues (1v1 to 4v4 by default); empty: one queue. */
-    private List<Integer> tdmQueueSizes = List.of();
+    private RewardRules rewardRules = RewardRules.defaults();
     private final Map<UUID, BotSetup> botSetups = new HashMap<>();
     private final Map<UUID, BotMenu.Choice> botChoices = new HashMap<>();
     /** Players whose next match is the guided match of /tutorial. */
@@ -79,8 +85,8 @@ public final class PaintballGame implements GameType {
      * unlocks at {@code bomb.unlockLevel()}.
      */
     PaintballGame(Plugin plugin, Settings settings, LangMessages messages, ModeSpec.Names tdmDisplayName, ModeSpec.Names ctfDisplayName,
-                  int shopLevel, ModeSpec.Names bombDisplayName,
-                  BombSettings bomb, ShopCash shopCash) {
+                  int shopLevel, ModeSpec.Names bombDisplayName, ModeSpec.Names eventDisplayName,
+                  ModeSpec.Names ctfEventDisplayName, BombSettings bomb, ShopCash shopCash) {
         this.shopLevel = shopLevel;
         this.bombSettings = bomb;
         this.shopCash = shopCash;
@@ -95,6 +101,10 @@ public final class PaintballGame implements GameType {
         // B on a bomb map (see BombSites); so the mode cannot ask for the two team flags.
         this.bomb = new ModeSpec("paintball", "bomb", bombDisplayName, 2, bomb.minPerTeam(), bomb.maxPerTeam(),
                 Set.of());
+        this.event = new ModeSpec("paintball", "event", eventDisplayName, 2, settings.event().minPerTeam(),
+                settings.event().maxPerTeam(), Set.of());
+        this.ctfEvent = new ModeSpec("paintball", "ctf-event", ctfEventDisplayName, 2, settings.eventCtf().minPerTeam(),
+                settings.eventCtf().maxPerTeam(), Set.of(ArenaFeature.FLAGS));
     }
 
     /** Whether the match has a shop: the bomb mode always, the other modes when the room's host switched it on. */
@@ -104,6 +114,14 @@ public final class PaintballGame implements GameType {
 
     public static boolean isBomb(ModeSpec mode) {
         return mode.id().equals("bomb");
+    }
+
+    /**
+     * Whether the mode is one of the opening event's big matches: {@code event} (team deathmatch with its own rules)
+     * or {@code ctf-event} (capture the flag with its own rules).
+     */
+    public static boolean isEvent(ModeSpec mode) {
+        return mode.id().equals("event") || mode.id().equals("ctf-event");
     }
 
     /** Whether the mode is capture the flag. */
@@ -127,7 +145,7 @@ public final class PaintballGame implements GameType {
     /** Team deathmatch and capture the flag: the room's host can switch the shop on (bomb always has it). */
     @Override
     public List<RoomOption> roomOptions(ModeSpec mode) {
-        if (isBomb(mode)) {
+        if (isBomb(mode) || isEvent(mode)) {
             return List.of();
         }
         return List.of(new RoomOption(SHOP_OPTION, messages.get("room-option.shop"),
@@ -168,26 +186,40 @@ public final class PaintballGame implements GameType {
         return isCtf(mode) ? PackItems.item(Material.PAPER, PackAssets.FLAG, PackAssets.BLUE) : iconItem();
     }
 
-    /** Sets the team sizes of the public team deathmatch queues; call before registering the game. */
-    void tdmQueueSizes(List<Integer> sizes) {
-        tdmQueueSizes = sizes.stream().filter(n -> n >= 1).distinct().sorted().toList();
+    /** Sets the survival money of public matches; call before registering the game. */
+    void rewardRules(RewardRules rules) {
+        rewardRules = rules;
     }
 
-    /** Plain team deathmatch has one public queue per team size; the other modes have one queue. */
+    /** One public queue per mode: aims for 3v3, starts with whoever is there after 2 minutes (at least 1v1). */
     @Override
-    public List<Integer> queueSizes(ModeSpec mode) {
-        return mode.id().equals("tdm") ? tdmQueueSizes : List.of();
+    public Optional<PublicQueueRules> publicQueueRules(ModeSpec mode) {
+        return isEvent(mode) ? Optional.empty() : Optional.of(PublicQueueRules.paintballDefaults());
     }
 
-    /** The bomb mode (it always has the shop) is played in rooms only, not in a public queue. */
+    @Override
+    public Optional<RewardRules> rewardRules() {
+        return Optional.of(rewardRules);
+    }
+
+    /**
+     * The bomb mode (it always has the shop) is played in rooms only, not in a public queue; the event mode
+     * has neither.
+     */
     @Override
     public boolean publicQueue(ModeSpec mode) {
-        return !isBomb(mode);
+        return !isBomb(mode) && !isEvent(mode);
+    }
+
+    /** The event mode is not offered in rooms, {@code /solo} or the modes menu; the event plugin starts it. */
+    @Override
+    public boolean roomMode(ModeSpec mode) {
+        return !isEvent(mode);
     }
 
     @Override
     public List<ModeSpec> modes() {
-        return List.of(tdm, ctf, bomb);
+        return List.of(tdm, ctf, bomb, event, ctfEvent);
     }
 
     @Override

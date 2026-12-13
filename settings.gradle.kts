@@ -12,7 +12,10 @@ dependencyResolutionManagement {
         }
         exclusiveContent {
             forRepository { maven("https://repo.codemc.io/repository/maven-public/") { name = "codemc" } }
-            filter { includeGroup("fr.xephi") }
+            filter {
+                includeGroup("fr.xephi")
+                includeGroup("com.github.retrooper")
+            }
         }
         exclusiveContent {
             forRepository { maven("https://repo.viaversion.com/") { name = "viaversion" } }
@@ -38,10 +41,14 @@ dependencyResolutionManagement {
             forRepository { maven("https://repo.playeranalytics.net/releases/") { name = "playeranalytics" } }
             filter { includeGroup("com.djrapitops") }
         }
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") { name = "jitpack" } }
+            filter { includeGroup("com.github.MilkBowl") }
+        }
     }
 }
 
 rootProject.name = "dbsdw-minigames"
 
 include("travel", "core", "paintball", "chess", "bridge", "testgame", "valvloer", "verstoppertje", "lang",
-    "survivalcore", "progress", "quests", "collections", "watch", "pulse", "claims")
+    "survivalcore", "progress", "quests", "collections", "watch", "pulse", "claims", "event")

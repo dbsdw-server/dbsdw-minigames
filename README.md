@@ -13,6 +13,7 @@ Runs on Paper 26.3 (Java 25).
 | `paintball/` | **Paintball** plugin: team deathmatch and capture the flag, built on MinigameCore |
 | `valvloer/` | **Valvloer** plugin: the floor drops away under your feet, last team standing wins (arena Zaagtoren) |
 | `verstoppertje/` | **Verstoppertje** plugin: hide and seek, hiders disguise as blocks (arena Houtkamp) |
+| `event/` | **DbsdwEvent** plugin (minigame server): the paintball opening event, with its queue, clock, big and small matches, dialogs and money. Off by default (`enabled: false`) |
 | `chess/` | **Chess** plugin: chess on a giant board, saved games you can continue, built on MinigameCore |
 | `resourcepack/` | The required resource pack (models, textures, sounds, HUD) |
 | `tools/` | Resource pack validation and build script; `tools/e2e/` throwaway test servers and bots; `tools/maps/` arena builder (see `docs/building-method.md`) |
@@ -28,7 +29,7 @@ Requires JDK 25.
 ```
 
 Each plugin's jar lands in its module's `build/libs/` (`core/`, `bridge/`, `paintball/`, `valvloer/`,
-`verstoppertje/`, `chess/`; `testgame/` is for the e2e checks only).
+`verstoppertje/`, `chess/`, `event/`; `testgame/` is for the e2e checks only).
 
 ## Resource pack
 
@@ -59,6 +60,14 @@ build. Jars and the pack are uploaded as workflow artifacts.
 4. Admins place the survival NPC with `/minigames npc set` (`/minigames npc remove` within 5 blocks).
 
 End-to-end checks: `tools/e2e/README.md`.
+
+## Paintball opening event
+
+`event/` holds the queue and the clock on the minigame server; the gate on survival (CLOSED, EVENT, OPEN) is part of
+DbsdwBridge. Both are off until `enabled: true` in `plugins/DbsdwEvent/config.yml` and `event.enabled: true` in
+`plugins/DbsdwBridge/config.yml`, with the same opening and latest-opening times. Staff commands: `/event status`,
+`/event start`, `/event stop`, and `/eventgate` on survival. Design: `docs/superpowers/specs/2026-12-02-paintball-opening-event-design.md`,
+checks and open points: `docs/superpowers/notes/2026-12-02-paintball-opening-event-results.md`.
 
 ## Lobby and arenas (minigame server)
 
@@ -107,11 +116,24 @@ Admin commands need `minigames.admin` (ops have it). Positions are taken from wh
   nothing is counted. Not during a match (a queue or room is fine; a starting match takes them).
   Spawn, zone and dummies: `practice.*` in Paintball's config.yml.
 - Team sizes: a game can split a mode's public queue into one queue per team size
-  (`GameType#queueSizes`). Paintball team deathmatch has 1v1, 2v2, 3v3 and 4v4
-  (`tdm.queue-sizes` in Paintball's config.yml): clicking TDM in the menu opens a sizes menu, and
-  each size starts with exactly that many players per team. Queue keys look like
-  `paintball:tdm:2v2`; `/queue <key>` joins one. Joining a size while players wait in another size
-  of the same mode shows those, with a clickable **[Wissel]**.
+  (`GameType#queueSizes`); keys then look like `game:mode:2v2` and the menu opens a sizes menu.
+- Public queues with a wait clock (`GameType#publicQueueRules`, used by Paintball): one queue per
+  mode (`paintball:tdm`, `paintball:ctf`) that aims for 3v3. Six players start the full countdown at
+  once. After 1 minute the queue is told the match starts in about a minute with whoever is there;
+  after 2 minutes (counted from the player who has waited longest) the countdown starts with at
+  least 2 players (1v1). A lone player is told the match starts as soon as someone joins. Old keys
+  such as `paintball:tdm:2v2` (survival cookies) land in the mode's queue.
+- Hidden rating: public paintball matches split players into teams by a hidden Elo-style rating
+  (table `ratings` in stats.db, start 1000), trying every split for the fairest; uneven teams put the
+  stronger players on the smaller side. It is never shown to players; staff see it with
+  `/mg rating <player> [game]`. Rooms and `/solo` do not use or change it.
+- Survival money: after a public match that counted (60 s or longer, no bots) every player still in
+  it earns money (`reward.*` in Paintball's config.yml: winner 25 x players, so 1v1 = 50 and 3v3 =
+  150; losers a third, draws half; the 3rd match against the same opponents within an hour pays half,
+  the 4th nothing; at most 3000 a day). MinigameCore records it in table `payouts` and serves unpaid
+  ones at `<pack.public-url>/payouts` (signed with `ticket-secret`); DbsdwBridge on survival fetches
+  them every 30 s (`payouts.url`), pays through Vault and confirms at `/payouts/confirm`. Paid ids
+  wait in `plugins/DbsdwBridge/paid-payouts.txt` until confirmed, so nothing is paid twice.
 - Queue notifications in survival: MinigameCore serves the queues with players waiting at
   `<pack.public-url>/queues` (plain text, needs the pack host). DbsdwBridge reads it
   (`queue-notify.status-url`, every `poll-seconds`) and tells logged-in Java players about the
@@ -123,6 +145,11 @@ Admin commands need `minigames.admin` (ops have it). Positions are taken from wh
   Each player hears of the fullest open queue they may join; when nobody in survival may join any,
   nothing is said and the 10 minutes do not start. Update MinigameCore and DbsdwBridge together
   (the status lines got two fields; the bridge still reads the old ones).
+- Minigames players in survival's TAB list: MinigameCore serves who is online at `<pack.public-url>/players`,
+  only to requests signed with the `ticket-secret` (403 otherwise), without vanished players and the bots in
+  `tab-list.hidden-names`. DbsdwBridge reads it every `tab-list.poll-seconds` (5) from
+  `tab-list.url` (the pack address without a path; empty = off) and shows them below the survival players with `[Minigames]`, using packetevents.
+  Both servers' clocks must be within 30 s of each other. Three failed reads in a row empty the entries.
 - Private rooms (`/room` or the **Speel met vrienden** lobby item, slot 6): the host invites friends
   (menu button or `/room invite <speler>`, clickable **[Meedoen]**, valid 60 s), picks the game (top row), its mode (second row), map and
   team rule (players pick / host assigns / random) and voice chat (per team / everyone together /

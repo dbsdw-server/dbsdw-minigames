@@ -147,7 +147,7 @@ def stand(north: bool):
     c.box(CX, G + 1, lz, CX, STAND, lz, "spruce_log[axis=y]")
     c.set(CX, STAND, lz, "spruce_planks")
     facing = "north" if north else "south"
-    c.box(CX, G + 1, lz + step, CX, STAND + 1, lz + step, f"ladder[facing={facing}]")
+    c.box(CX, G + 1, lz + step, CX, STAND, lz + step, f"ladder[facing={facing}]")
     # The railing stays closed over the ladder: players start on the stand and walk the bridge, they
     # never need to climb down, and nobody can fall through the gap.
 

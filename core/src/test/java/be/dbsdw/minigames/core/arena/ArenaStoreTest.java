@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,19 @@ class ArenaStoreTest {
         ArenaStore store = new ArenaStore(dir, log);
         store.save(full());
         assertEquals(List.of(full()), store.loadAll(w -> true));
+    }
+
+    @Test
+    void baseSpawnsRoundTripAndSurviveShifting() throws IOException {
+        ArenaDefinition a = full();
+        ArenaDefinition withBase = new ArenaDefinition(a.name(), a.world(), a.modes(), a.spawns(), a.flags(), a.powerups(),
+                a.corner1(), a.corner2(), a.copies(), Map.of(0, 1, 1, 1));
+        ArenaStore store = new ArenaStore(dir, log);
+        store.save(withBase);
+        assertEquals(List.of(withBase), store.loadAll(w -> true));
+        assertEquals(Map.of(0, 1, 1, 1), withBase.shifted("copy", 300, 0).baseSpawns());
+        assertEquals(Map.of(0, 1, 1, 1), withBase.withModes(Set.of("paintball:event")).baseSpawns());
+        assertEquals(Map.of(), full().baseSpawns(), "arenas without base spawns load as before");
     }
 
     @Test

@@ -50,6 +50,20 @@ Bot dependencies: `cd bot && npm install --ignore-scripts` (inside `node:22-book
   acknowledges chunk batches (without it the server stops sending chunks, and players in chunks it
   has not sent are never shown). The process exits once the bot is disconnected for good, so a
   container restart policy brings a long-running bot back.
+- Opening event (`bot/event-swarm.js`): up to 40 bots in one process go through survival (gate, line),
+  follow the `transfer` to minigames with their cookies, click the event dialog and fight:
+  ```sh
+  docker run --rm -i --memory 512m --network dbsdw-e2e_default -u 1000:1000 \
+    -v /opt/dbsdw-e2e/bot:/bot -w /bot node:22-bookworm-slim \
+    node event-swarm.js --host viaproxy --port 25565 --count 30 --password pw --join --fight \
+      --map minigames.test:25565=viaproxy-minigames:25565 --minigames minigames.test:25565 \
+      --leave-after 3 --leave-delay 30 --after-opening survival --to-survival 5 --for 900
+  ```
+  `--map` (repeatable) rewrites the host:port of a `transfer` packet to a ViaProxy. All bots share one
+  IP (spreading IPs is not possible), so the 4 s `connection-throttle` is part of the test and
+  `Connection throttled!` kicks are counted. One JSON line per event, a status line every 15 s and a
+  `summary` at the end; see the header of the file. Dialog buttons are found by label (English or Dutch)
+  and answered with the id and payload the dialog carries.
 - A match countdown is 30 s unless the queue is full; time bot steps after `Start!`.
   `--stay` also ends earlier legs of the trip, so keep it at 3 or more (the `--command` goes out
   1.5 s after a join).

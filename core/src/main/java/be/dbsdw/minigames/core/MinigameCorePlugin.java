@@ -6,6 +6,9 @@ import be.dbsdw.minigames.core.arena.ArenaDefinition;
 import be.dbsdw.minigames.core.arena.ArenaCopies;
 import be.dbsdw.minigames.core.arena.ArenaPool;
 import be.dbsdw.minigames.core.arena.ArenaStore;
+import be.dbsdw.minigames.core.api.EventHooks;
+import be.dbsdw.minigames.core.event.EventGates;
+import be.dbsdw.minigames.core.event.EventHooksImpl;
 import be.dbsdw.minigames.core.match.MatchManager;
 import be.dbsdw.minigames.core.npc.GameNpc;
 import be.dbsdw.minigames.core.pack.PackHost;
@@ -39,10 +42,13 @@ import be.dbsdw.minigames.core.lobby.LobbyService;
 import be.dbsdw.minigames.core.match.GameRegistryImpl;
 import be.dbsdw.minigames.core.travel.ArrivalListener;
 import be.dbsdw.minigames.core.travel.CoreTravel;
+import be.dbsdw.minigames.core.travel.OnlinePlayers;
 import be.dbsdw.minigames.core.travel.SurvivalCommand;
 import be.dbsdw.minigames.travel.Destination;
 import be.dbsdw.minigames.travel.NonceCache;
 import be.dbsdw.minigames.travel.TicketIssuer;
+import be.dbsdw.minigames.travel.PayoutLines;
+import be.dbsdw.minigames.travel.PayoutSignature;
 import be.dbsdw.minigames.travel.TicketSecrets;
 import be.dbsdw.minigames.travel.TicketSigner;
 import be.dbsdw.minigames.travel.TicketVerifier;
@@ -68,13 +74,14 @@ public final class MinigameCorePlugin extends JavaPlugin {
         saveConfig();
         LangMessages messages = LangMessages.load(this);
         getServer().getServicesManager().register(GameRegistry.class, games, this, ServicePriority.Normal);
+        EventGates gates = new EventGates(getLogger());
         TicketSigner signer = loadSigner();
         TicketVerifier verifier = null;
         if (signer != null) {
             Clock clock = Clock.systemUTC();
             verifier = new TicketVerifier(signer, Destination.MINIGAMES, clock, new NonceCache(clock));
             travel = new CoreTravel(this, new TicketIssuer(signer, clock, new SecureRandom()),
-                    getConfig().getString("survival.host"), getConfig().getInt("survival.port"), messages);
+                    getConfig().getString("survival.host"), getConfig().getInt("survival.port"), messages, gates);
         }
         String packUrl = getConfig().getString("pack.public-url", "");
         if (packUrl.isBlank()) {
@@ -113,11 +120,15 @@ public final class MinigameCorePlugin extends JavaPlugin {
         }
         ProgressService progress = new ProgressService(this, stats, loadCurve(), loadXpRules(), messages, getLogger());
         MatchManager manager = new MatchManager(this, games, pool, queues, lobby, messages,
-                getConfig().getInt("match.results-seconds") * 20, rnd, stats, progress, loadVoice(), voiceRule());
+                getConfig().getInt("match.results-seconds") * 20, rnd, stats, progress, loadVoice(), voiceRule(), gates);
         matches = manager;
         getServer().getServicesManager().register(MatchStarter.class, manager, this, ServicePriority.Normal);
         // DbsdwWatch pulls a player who trips the cheat threshold out of every game until staff review the case.
         getServer().getServicesManager().register(be.dbsdw.minigames.core.api.ReviewHolds.class, manager, this,
+                ServicePriority.Normal);
+        PayoutSignature signature = payoutSignature();
+        getServer().getServicesManager().register(EventHooks.class,
+                new EventHooksImpl(gates, manager, stats, pack, signature, travel, getLogger()), this,
                 ServicePriority.Normal);
         GameNpc npc = new GameNpc(games::game, manager::openModes);
         StatsCommands statsCommands = new StatsCommands(this, stats, games, messages);
@@ -132,6 +143,7 @@ public final class MinigameCorePlugin extends JavaPlugin {
         plugins.registerEvents(manager.rooms().listener(), this);
         plugins.registerEvents(manager.solo(), this);
         plugins.registerEvents(new ProgressListener(progress), this);
+        plugins.registerEvents(manager.publicPlay(), this);
         plugins.registerEvents(new ProgressMenuListener(this), this);
         getServer().getOnlinePlayers().forEach(p -> progress.load(p.getUniqueId()));
         plugins.registerEvents(npc, this);
@@ -142,10 +154,16 @@ public final class MinigameCorePlugin extends JavaPlugin {
             pack.serveText("/queues", manager::statusText);
             // ...and this, so it only tells players whose level lets them join a queue.
             pack.serveQuery("/levels", progress::levelsText);
+            servePayouts(pack, stats, signature);
+            if (signer != null) {
+                // ...and this, to show who is here in survival's TAB list (signed requests only).
+                pack.serveQuery("/players", new OnlinePlayers(signer, Clock.systemUTC(),
+                        getConfig().getStringList("tab-list.hidden-names"))::text);
+            }
         }
 
         CoreTravel commandTravel = travel;
-        MgCommand mg = new MgCommand(games, pool, store, lobby, npc, boards, progress, getLogger());
+        MgCommand mg = new MgCommand(games, pool, store, lobby, npc, boards, progress, manager.publicPlay(), getLogger());
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             if (commandTravel != null) {
                 event.registrar().register("survival", "Terug naar survival", new SurvivalCommand(commandTravel));
@@ -226,6 +244,45 @@ public final class MinigameCorePlugin extends JavaPlugin {
         return VoiceRule.parse(value).orElseGet(() -> {
             getLogger().warning("[voice] voice.rule '" + value + "' is not team, all or nearby; using team");
             return VoiceRule.TEAM;
+        });
+    }
+
+    /** The signature scheme of requests between the servers, or null when the ticket secret is invalid. */
+    private PayoutSignature payoutSignature() {
+        try {
+            return new PayoutSignature(TicketSecrets.fromBase64(getConfig().getString("ticket-secret")));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Survival's bridge fetches unpaid survival money at {@code /payouts} and confirms what it paid at
+     * {@code /payouts/confirm}; both need a request signed with the ticket secret.
+     */
+    private void servePayouts(PackHost pack, StatsStore stats, PayoutSignature signature) {
+        if (stats == null) {
+            return;
+        }
+        if (signature == null) {
+            getLogger().severe("[reward] ticket-secret is invalid: survival cannot collect payouts");
+            return;
+        }
+        pack.serveSigned("/payouts", "GET", signature, body -> {
+            try {
+                return PayoutLines.encode(stats.unconfirmedPayouts(200).get(5, java.util.concurrent.TimeUnit.SECONDS)
+                        .stream().map(p -> new PayoutLines.Line(p.id(), p.player(), p.name(), p.amount())).toList());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        pack.serveSigned("/payouts/confirm", "POST", signature, body -> {
+            try {
+                return String.valueOf(stats.confirmPayouts(PayoutLines.decodeIds(body))
+                        .get(5, java.util.concurrent.TimeUnit.SECONDS));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
         });
     }
 

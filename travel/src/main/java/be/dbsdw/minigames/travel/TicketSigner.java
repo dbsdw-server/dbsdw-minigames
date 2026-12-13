@@ -91,6 +91,20 @@ public final class TicketSigner {
         }
     }
 
+    /**
+     * HMAC of {@code text} as lowercase hex, for requests between the two servers. Text must not start with
+     * a ticket's version byte, so a signature can never pass for a ticket's.
+     */
+    String signText(String text) {
+        byte[] data = text.getBytes(StandardCharsets.UTF_8);
+        return HEX.formatHex(mac(data, data.length));
+    }
+
+    boolean verifyText(String text, String signature) {
+        return MessageDigest.isEqual(signText(text).getBytes(StandardCharsets.UTF_8),
+                signature.getBytes(StandardCharsets.UTF_8));
+    }
+
     private byte[] mac(byte[] data, int length) {
         try {
             Mac mac = Mac.getInstance(ALGORITHM);
