@@ -90,4 +90,16 @@ class RaidRulesTest {
         assertFalse(RaidRules.isContainer("ENDER_CHEST"));
         assertFalse(RaidRules.isContainer("CRAFTING_TABLE"));
     }
+
+    @Test
+    void terrainForOutages() {
+        assertTrue(RaidRules.isTerrain("STONE"));
+        assertTrue(RaidRules.isTerrain("DEEPSLATE_DIAMOND_ORE"));
+        assertTrue(RaidRules.isTerrain("OAK_LEAVES"));
+        assertTrue(RaidRules.isTerrain("ORANGE_TERRACOTTA"));
+        assertFalse(RaidRules.isTerrain("ORANGE_GLAZED_TERRACOTTA"));
+        assertFalse(RaidRules.isTerrain("COBBLESTONE"));
+        assertFalse(RaidRules.isTerrain("OAK_PLANKS"));
+        assertFalse(RaidRules.isTerrain("OAK_LOG"));
+    }
 }

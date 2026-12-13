@@ -268,8 +268,11 @@ public final class ClaimBook {
 
     // ------------------------------------------------------------------ teams
 
-    /** A player asks to join a team. */
-    public synchronized Result joinTeam(UUID player, OwnerId team, long now) {
+    /**
+     * Whether a player may join a team, without changing anything (BetterTeams' pre-join event; it may still be
+     * cancelled after us). {@code accepted}: the player clicked "become Claimed" for this team.
+     */
+    public synchronized Result checkJoin(UUID player, OwnerId team, boolean accepted, long now) {
         OwnerId personal = OwnerId.player(player);
         Status p = status(personal);
         Status t = status(team);
@@ -277,35 +280,48 @@ public final class ClaimBook {
             return Result.STATUS_MISMATCH;
         }
         if (!p.bound() && t.bound()) {
-            return Result.NEEDS_ACCEPT;
-        }
-        if (p.bound()) {
-            mergeInto(personal, team);
+            if (!accepted) {
+                return Result.NEEDS_ACCEPT;
+            }
+            Long raid = playerRaids.get(player);
+            if (raid != null && now < raid + RAID_COOLDOWN) {
+                return Result.RAID_COOLDOWN;
+            }
+            Rec r = owners.get(personal);
+            if (r != null && r.raidAt != Long.MIN_VALUE && now < r.raidAt + RAID_COOLDOWN) {
+                return Result.RAID_COOLDOWN;
+            }
+            if (r != null && r.endedAt != 0 && now < r.endedAt + RECLAIM_AFTER) {
+                return Result.RECLAIM_COOLDOWN;
+            }
         }
         return Result.OK;
     }
 
-    /** An unclaimed player accepted becoming Claimed by joining a claimed team. */
-    public synchronized Result acceptJoin(UUID player, OwnerId team, long now) {
-        if (!status(team).bound()) {
-            return joinTeam(player, team, now);
-        }
+    /** The join happened: a claimed player's own status and chunks move into the team. */
+    public synchronized void applyJoin(UUID player, OwnerId team) {
         OwnerId personal = OwnerId.player(player);
-        Long raid = playerRaids.get(player);
-        if (raid != null && now < raid + RAID_COOLDOWN) {
-            return Result.RAID_COOLDOWN;
-        }
-        Rec r = owners.get(personal);
-        if (r != null && r.raidAt != Long.MIN_VALUE && now < r.raidAt + RAID_COOLDOWN) {
-            return Result.RAID_COOLDOWN;
-        }
-        if (r != null && r.endedAt != 0 && now < r.endedAt + RECLAIM_AFTER) {
-            return Result.RECLAIM_COOLDOWN;
-        }
         if (status(personal).bound()) {
             mergeInto(personal, team);
         }
-        return Result.OK;
+    }
+
+    /** A player asks to join a team (check and apply in one step). */
+    public synchronized Result joinTeam(UUID player, OwnerId team, long now) {
+        Result r = checkJoin(player, team, false, now);
+        if (r == Result.OK) {
+            applyJoin(player, team);
+        }
+        return r;
+    }
+
+    /** An unclaimed player accepted becoming Claimed by joining a claimed team. */
+    public synchronized Result acceptJoin(UUID player, OwnerId team, long now) {
+        Result r = checkJoin(player, team, true, now);
+        if (r == Result.OK) {
+            applyJoin(player, team);
+        }
+        return r;
     }
 
     /** A player left (or was kicked from) a team: they keep the team's status personally. */

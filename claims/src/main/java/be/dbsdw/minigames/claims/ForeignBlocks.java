@@ -144,6 +144,17 @@ public final class ForeignBlocks {
         return RaidRules.Verdict.ALLOW;
     }
 
+    /** Whether the decider failed to answer for this chunk (and nothing older is known): it is down. */
+    public boolean failing(String world, int cx, int cz) {
+        Entry e = cache.get(world + ":" + cx + ":" + cz);
+        return e != null && e.data == null && e.failedAt != Long.MIN_VALUE;
+    }
+
+    /** Start fetching a chunk's data if it is not there (a claimed player walks towards it). */
+    public void prefetch(String world, int cx, int cz, long now) {
+        data(world, cx, cz, now);
+    }
+
     public void invalidate(String world, int cx, int cz) {
         cache.remove(world + ":" + cx + ":" + cz);
     }

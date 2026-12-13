@@ -85,7 +85,34 @@ final class RaidListener implements Listener {
         if (RaidRules.isMarker(type)) {
             return c.raid.markerOutside(actor, c.teams::ownerOf, l.placed(), l.known());
         }
-        return c.raid.breakOutside(actor, c.teams::ownerOf, l.placed(), l.known(), l.baseBlock(), now);
+        Verdict v = c.raid.breakOutside(actor, c.teams::ownerOf, l.placed(), l.known(), l.baseBlock(), now);
+        if (v == Verdict.CHECKING && RaidRules.isTerrain(type) && c.foreign.failing(b.getWorld().getName(), b.getX() >> 4, b.getZ() >> 4)) {
+            return Verdict.ALLOW; // the decider is down: mining natural ground must keep working
+        }
+        return v;
+    }
+
+    /** Ask the decider about the chunks around a claimed player before they start digging there. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMove(org.bukkit.event.player.PlayerMoveEvent e) {
+        Location from = e.getFrom();
+        Location to = e.getTo();
+        if (from.getBlockX() >> 4 == to.getBlockX() >> 4 && from.getBlockZ() >> 4 == to.getBlockZ() >> 4
+                && from.getWorld() == to.getWorld()) {
+            return;
+        }
+        Player p = e.getPlayer();
+        if (!c.claimWorld(to.getWorld().getName()) || !c.status(p).bound()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        int cx = to.getBlockX() >> 4;
+        int cz = to.getBlockZ() >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                c.foreign.prefetch(to.getWorld().getName(), cx + dx, cz + dz, now);
+            }
+        }
     }
 
     /** Tells the player why; true when the action must be cancelled. */

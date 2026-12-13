@@ -23,6 +23,21 @@ public final class RaidRules {
             "DECORATED_POT", "CHISELED_BOOKSHELF", "LECTERN", "JUKEBOX", "BEEHIVE", "BEE_NEST", "CAMPFIRE",
             "SOUL_CAMPFIRE", "SHELF");
 
+    /** Natural ground: while the decider is down a claimed player may still mine these (an outage must not stop
+     * mining); everything else waits for the decider. */
+    private static final Set<String> TERRAIN = Set.of("STONE", "DEEPSLATE", "GRANITE", "DIORITE", "ANDESITE", "TUFF",
+            "CALCITE", "DIRT", "GRASS_BLOCK", "COARSE_DIRT", "ROOTED_DIRT", "PODZOL", "MYCELIUM", "SAND", "RED_SAND",
+            "GRAVEL", "CLAY", "NETHERRACK", "SOUL_SAND", "SOUL_SOIL", "BASALT", "BLACKSTONE", "END_STONE", "SNOW",
+            "SNOW_BLOCK", "ICE", "PACKED_ICE", "DRIPSTONE_BLOCK", "MUD", "SANDSTONE", "RED_SANDSTONE", "MAGMA_BLOCK",
+            "OBSIDIAN", "SHORT_GRASS", "TALL_GRASS", "FERN", "LARGE_FERN", "SEAGRASS", "KELP", "KELP_PLANT",
+            "MOSS_BLOCK", "SMOOTH_BASALT", "AMETHYST_BLOCK", "BUDDING_AMETHYST", "TERRACOTTA", "CRIMSON_NYLIUM",
+            "WARPED_NYLIUM", "NETHER_QUARTZ_ORE", "NETHER_GOLD_ORE", "ANCIENT_DEBRIS", "GLOWSTONE", "POINTED_DRIPSTONE");
+
+    public static boolean isTerrain(String material) {
+        return TERRAIN.contains(material) || material.endsWith("_ORE") || material.endsWith("_LEAVES")
+                || material.endsWith("_TERRACOTTA") && !material.endsWith("GLAZED_TERRACOTTA");
+    }
+
     private final long freshMillis;
 
     public RaidRules(long freshMillis) {
