@@ -27,6 +27,7 @@
 //                   drop = select hotbar slot + drop key, quit = disconnect now,
 //                   aim:<player> = look at that player's feet-to-feet line, fire:<n> = n right-clicks 200 ms apart,
 //                   move:<dx>:<dz>:<ticks> = walk that far each tick (50 ms) for that many ticks,
+//                   attack:<player> = look at that player, swing and hit them (melee),
 //                   look:<yaw>:<pitch> = turn to that view, swing = left click (arm swing), sneak:on|off = hold or release sneak, slot:<n> = select a hotbar slot (one wheel notch
 //                   when it is next to the current one).
 //                   --stay counts from the end of the steps (and applies to every earlier join too).
@@ -525,6 +526,19 @@ function connect(host, port, transferIntent) {
         setTimeout(() => client.write('use_item', { hand: 0, sequence: ++sequence, rotation: { x: lastPos.yaw, y: lastPos.pitch } }), k * 200);
       }
       return n * 200 + 1000;
+    } else if (kind === 'attack') {
+      // a melee hit on a player in view: look at them, swing, then the attack packet (like a left click)
+      const md = require('minecraft-data')(VERSION);
+      const target = [...entities.values()].find((e) => md.entities[e.type] && md.entities[e.type].name === 'player'
+        && playerNames.get(e.objectUUID) === arg);
+      if (!target) { emit('attack_failed', { reason: `no player ${arg} in view` }); return 1000; }
+      const dx = target.x - lastPos.x; const dy = target.y - lastPos.y; const dz = target.z - lastPos.z;
+      lastPos.yaw = -Math.atan2(dx, dz) * 180 / Math.PI;
+      lastPos.pitch = -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI;
+      client.write('look', { yaw: lastPos.yaw, pitch: lastPos.pitch, flags: { onGround: true } });
+      client.write('arm_animation', { hand: 0 });
+      client.write('attack', { entityId: target.entityId });
+      emit('attacked', { at: arg, distance: Number(Math.hypot(dx, dy, dz).toFixed(1)) });
     } else if (kind === 'swing') {
       client.write('arm_animation', { hand: 0 });
     } else if (kind === 'look') {
