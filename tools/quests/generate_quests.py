@@ -835,7 +835,12 @@ def main() -> None:
         "# (or copy it and stop using the generator). Format: see QuestLoader.",
         "# Tiers: beginner, apprentice, skilled, expert, master. pool: story (once), daily, weekly.",
         "# <lang:...> shows Minecraft's own name of a block, item or mob in the player's client language.",
-        "unlock-after: 3",
+        "# A tier opens when this % of the tier below is complete (rounded up); a higher rank opens it at once.",
+        "unlock-percent:",
+        "  apprentice: 25",
+        "  skilled: 35",
+        "  expert: 45",
+        "  master: 55",
         "",
         "quests:",
     ]

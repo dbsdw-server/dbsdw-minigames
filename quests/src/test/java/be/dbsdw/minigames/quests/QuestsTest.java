@@ -2,6 +2,7 @@ package be.dbsdw.minigames.quests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import be.dbsdw.minigames.lang.Lang;
@@ -102,7 +103,7 @@ class QuestsTest {
     @Test
     void completingQuestsOpensTheNextTierWithoutTheRank() {
         QuestBook small = new QuestBook(List.of(
-                quest("a", Rank.BEGINNER), quest("b", Rank.BEGINNER), quest("c", Rank.APPRENTICE)), 2);
+                quest("a", Rank.BEGINNER), quest("b", Rank.BEGINNER), quest("c", Rank.APPRENTICE)), Map.of(Rank.APPRENTICE, 100));
         PlayerProgress progress = new PlayerProgress();
         progress.deliver("a", "g", 1);
         Snapshot s = Snapshot.of(small, progress, new Stats(Map.of(), List.of()), Rank.BEGINNER);
@@ -110,6 +111,23 @@ class QuestsTest {
         progress.deliver("b", "g", 1);
         s = Snapshot.of(small, progress, new Stats(Map.of(), List.of()), Rank.BEGINNER);
         assertTrue(s.open(Rank.APPRENTICE));
+    }
+
+    @Test
+    void shippedBookNeedsAGrowingShareOfEachTier() {
+        QuestBook book = bundled();
+        assertEquals(0, book.needed(Rank.BEGINNER));
+        Map<Rank, Integer> percent = Map.of(Rank.APPRENTICE, 25, Rank.SKILLED, 35, Rank.EXPERT, 45, Rank.MASTER, 55);
+        percent.forEach((tier, share) -> {
+            int size = book.tier(tier.previous()).size();
+            assertEquals((int) Math.ceil(size * share / 100.0), book.needed(tier), tier + " needs " + share + "% of the tier below");
+            assertTrue(book.needed(tier) < size, tier + " must stay below the whole tier");
+        });
+    }
+
+    @Test
+    void aMissingUnlockPercentFailsLoudly() {
+        assertThrows(IllegalArgumentException.class, () -> QuestLoader.lenient().load(new YamlConfiguration()));
     }
 
     @Test
@@ -126,7 +144,7 @@ class QuestsTest {
         Goal fish = new Goal("fish", Goal.Kind.STAT, "FISH_CAUGHT", List.of(), 10, 1, Text.EMPTY);
         Quest daily = new Quest("fishing-day", Rank.BEGINNER, "fishing", "COD", new Text("F", "F"), Text.EMPTY,
                 List.of(fish), Reward.NONE, Quest.Pool.DAILY);
-        QuestBook book = new QuestBook(List.of(daily), 3);
+        QuestBook book = new QuestBook(List.of(daily), Map.of());
         PlayerProgress progress = new PlayerProgress();
         progress.assign(Quest.Pool.DAILY, "2026-12-01", List.of("fishing-day"), Map.of("fishing-day.fish", 100L));
         Snapshot s = Snapshot.of(book, progress, new Stats(Map.of("FISH_CAUGHT", 104L), List.of()), Rank.BEGINNER);
