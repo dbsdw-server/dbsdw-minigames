@@ -108,7 +108,7 @@ final class ClaimMenu {
         // bottom row
         m.button(ClaimMenuLayout.RULES, ic(p, "claim_rules", item(Material.BOOK, msg(p, "menu.action.rules"), lines(p, "menu.action.rules-lore"))), e -> {
             p.closeInventory();
-            offers.tutorial(p, 1, null);
+            offers.intro(p, 1, pl -> { });
         });
         m.button(ClaimMenuLayout.CLOSE, ic(p, "claim_close", item(Material.OAK_DOOR, msg(p, "menu.close"), List.of())), e -> p.closeInventory());
         unclaimButton(m, p, owner, st, leader, now);
