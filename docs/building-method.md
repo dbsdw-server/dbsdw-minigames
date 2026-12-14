@@ -347,6 +347,19 @@ crystal glade. 8 base spawns + 10 edge spawns per team, `base-spawns` in the are
 points, walk from base to temple within 5 %, no gate sees a base spawn); first result 70.5 / 68.9 % cover, 6.0 / 6.9 %
 sightlines, 115 / 115 steps. `VIEWS` holds the same first-person spots on both sides for `eye.py`.
 
+*Base towers (2026-12-14, branch `maanwoud-obs-tower`):* the owner found the observatory's dome (a small deepslate
+lump with a one-block copper beam) weak and asked for a real tower. Both halls now carry a tower with its top floor
+at `PERCH` (G+18), reached by an 18-rung ladder from the hall floor, so neither team gets a better lookout. East
+(`observatory_tower`): a round pale-stone shaft out of the hall roof with dark deepslate pilasters, two bands and blue
+lancet windows; a corbelled gallery with a 1.5-high parapet and copper lanterns; a drum with doors, a window course
+and a copper rail; a ribbed, oxidised copper dome (radius 5.5) with the observing slit towards the yard and its
+north-east panels fallen in (ribs left standing, panels on the hall roof); inside, a white refractor with brass rings
+on a blackstone pier pointing out of the slit at 45 degrees, a copper golem statue and a lectern. Reference: 19th-century
+Dutch observatories (Leiden Sterrewacht, Sonnenborgh), copper domes on stone towers. West (`lookout_tower`): a square
+timber lookout through the longhouse ridge, X-braced and shuttered, a platform with a plank-and-slab breastwork, a
+pyramid roof with the alarm bell, eave lanterns and the team banner. Fairness after the change: cover 70.0 / 69.0 %,
+far sightlines 6.1 / 6.8 %, base to temple 115 / 115 steps.
+
 **Kristaldiep** (Crystal Deep, 2026-12-02, 240 x 180 at x 4000..4239, z 400..579). The opening event's second map, mode
 `paintball:event`, 18 spawn points per team spread over one wide cavern. Carved instead of built: features (caves,
 tunnels) add open cells, and only a two-block rock shell around them is placed. A central cavern (92 x 76, about 33 high)

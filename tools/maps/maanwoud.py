@@ -945,39 +945,20 @@ def hall(c: Canvas, t: Theme, fort: bool):
                             c.set(x, yy, z, "spruce_planks")
                 if z in (hz1 - 1, hz2 + 1) and d > 0:
                     c.set(x, y - 1, z, "air")
-        for z in (hz1 + 3, czh, hz2 - 3):
-            c.set(cxh, G + 9, z, "lantern[hanging=true]")
+        for z in (hz1 + 3, hz2 - 3):                    # under the ridge (the middle one is in the lookout now)
+            c.set(cxh, G + 10, z, "lantern[hanging=true]")
         c.box(hx1 + 1, G + 1, hz1 + 1, hx1 + 1, G + 2, hz1 + 3, "barrel[facing=up]")
         c.set(hx1 + 1, G + 1, hz2 - 1, "crafting_table")
         c.set(hx1 + 1, G + 1, hz2 - 2, "smithing_table")
         c.box(hx1 + 1, G + 1, czh - 1, hx1 + 2, G + 1, czh + 1, "hay_block[axis=y]")
         for z in range(hz1, hz2 + 1, 4):
             c.set(hx2 + 1, G + 4, z, "spruce_trapdoor[facing=east,half=top,open=false]")
+        lookout_tower(c, t)
         return
     # observatory: flat roof, a dome on top with a slit to the east, a telescope pointing out of it
     for x in range(hx1, hx2 + 1):
         for z in range(hz1, hz2 + 1):
             c.set(x, G + 6, z, t.stone[1] if x in (hx1, hx2) or z in (hz1, hz2) else "polished_deepslate")
-    dome = Pal(("deepslate_tiles", 4), ("polished_deepslate", 2), ("cracked_deepslate_tiles", 1), seed=212)
-    R = 4
-    for x in range(cxh - R, cxh + R + 1):
-        for z in range(czh - R, czh + R + 1):
-            for y in range(G + 7, G + 7 + R + 1):
-                d = math.sqrt((x - cxh) ** 2 + (z - czh) ** 2 + (y - G - 7) ** 2)
-                if not (R - 0.9 <= d <= R + 0.3):
-                    continue
-                slit = x > cxh and abs(z - czh) <= 1
-                broken = (x - cxh) + (czh - z) > 3 and y > G + 8 and (z < czh - 1)
-                if slit or broken:
-                    continue
-                c.set(x, y, z, dome)
-    c.set(cxh, G + 7 + R, czh, "waxed_oxidized_copper")
-    c.set(cxh, G + 8 + R, czh, "waxed_lightning_rod[facing=up]")
-    c.column(cxh, czh, G + 7, G + 8, "polished_deepslate_wall")
-    c.beam(cxh, G + 9, czh, cxh + 6, G + 13, czh, "waxed_copper_block")
-    c.set(cxh + 7, G + 13, czh, "waxed_cut_copper")
-    c.set(cxh + 1, G + 7, czh + 1, "lectern[facing=west]")
-    c.set(cxh - 2, G + 7, czh, f"{t.lantern}[hanging=false]")
     for z in range(hz1 + 1, hz2):
         if z % 3 == 0:
             c.set(hx1 + 1, G + 1, z, "bookshelf")
@@ -990,6 +971,218 @@ def hall(c: Canvas, t: Theme, fort: bool):
     for y in range(G + 1, G + 7):
         c.set(hx1 + 1, y, hz1 + 1, "ladder[facing=east]")
     c.set(hx1 + 1, G + 6, hz1 + 1, "ladder[facing=east]")
+    observatory_tower(c, t)
+
+
+# Both base towers stand on the hall's centre and have their top floor at the same height, reached by a ladder of
+# the same length from the hall floor: the observatory's gallery and the fort's lookout give the same view.
+PERCH = G + 18
+TOWER_LADDER = (11, 93)      # observatory ladder (the fort's sits one block north, inside its square shaft)
+
+
+def _inward(dx, dz):
+    """The stair facing that puts a stair's tall back towards the centre (dx, dz from the centre)."""
+    if abs(dx) >= abs(dz):
+        return "west" if dx > 0 else "east"
+    return "north" if dz > 0 else "south"
+
+
+def observatory_tower(c: Canvas, t: Theme):
+    """The moon observatory: a round pale stone tower out of the hall roof with dark pilasters, a corbelled gallery
+    with a parapet at PERCH, a drum and a patina copper dome with an open slit. A brass refractor points out of the
+    slit at the sky; the dome's north-east panels have fallen in onto the hall roof, its ribs still stand."""
+    hx1, hz1, hx2, hz2 = HALL
+    cx, cz = (hx1 + hx2) // 2, (hz1 + hz2) // 2
+    R = 4.5                                              # shaft and drum radius
+    shaft = Grad([Pal(("cobbled_deepslate", 2), ("stone_bricks", 3), ("mossy_stone_bricks", 2), seed=230),
+                  Pal(("stone_bricks", 3), ("calcite", 3), ("cracked_stone_bricks", 1), seed=231),
+                  Pal(("calcite", 5), ("polished_diorite", 2), ("stone_bricks", 1), seed=232)], G + 6, PERCH, seed=233)
+    rib = Pal(("polished_deepslate", 3), ("deepslate_bricks", 2), ("cracked_deepslate_bricks", 1), seed=234)
+    walk = Pal(("stone_bricks", 3), ("polished_diorite", 1), ("calcite", 1), seed=235)
+    drum = Pal(("calcite", 4), ("polished_diorite", 2), ("smooth_quartz", 1), seed=236)
+
+    def polar(x, z):
+        dx, dz = x - cx, z - cz
+        a = math.atan2(dz, dx) / (math.pi / 4) % 1       # 0 (or 1) on one of the eight pilaster lines
+        return dx, dz, math.hypot(dx, dz), min(a, 1 - a)
+
+    for x in range(cx - 7, cx + 8):
+        for z in range(cz - 7, cz + 8):
+            dx, dz, d, off = polar(x, z)
+            if d <= R:                                   # the shaft, hollow, with bands at the foot and halfway
+                for y in range(G + 7, PERCH):
+                    if d <= R - 1:
+                        c.set(x, y, z, "air")
+                    elif abs(off - 0.5) < 0.12 and y in (G + 9, G + 10, G + 14, G + 15):
+                        c.set(x, y, z, "light_blue_stained_glass")        # tall lancet windows
+                    else:
+                        c.set(x, y, z, rib if y in (G + 7, G + 12) else shaft)
+                c.set(x, PERCH, z, t.plank)
+            elif d <= R + 1:
+                if off < 0.13:                           # pilasters, from the roof (or a corbel) up to the gallery
+                    on_roof = hx1 - 1 <= x <= hx2 and hz1 <= z <= hz2
+                    lo = (G + 6 if x < hx1 else G + 7) if on_roof else G + 7
+                    if not on_roof:
+                        c.set(x, G + 6, z, f"deepslate_brick_stairs[facing={_inward(dx, dz)},half=top]")
+                    c.column(x, z, lo, PERCH - 1, rib)
+                else:                                    # corbels under the gallery
+                    c.set(x, PERCH - 1, z, f"stone_brick_stairs[facing={_inward(dx, dz)},half=top]")
+                c.set(x, PERCH, z, walk)
+            elif d <= R + 2:                             # gallery rim and its parapet (block + slab: 1.5 high)
+                c.set(x, PERCH, z, walk)
+                c.set(x, PERCH + 1, z, t.stone[1])
+                merlon = abs(off - 0.5) < 0.07 and d > R + 1.5
+                c.set(x, PERCH + 2, z, t.stone[1] if merlon else t.slab)
+                if merlon:
+                    c.set(x, PERCH + 3, z, "waxed_copper_lantern[hanging=false]")
+                elif h3(x, PERCH, z, 237) < 0.1:
+                    c.set(x, PERCH - 1, z, "pale_hanging_moss[tip=true]")
+    # the drum: two courses with doors to the gallery (north, south), a dark band, a course of little windows and
+    # the copper rail the dome turns on
+    for x in range(cx - 5, cx + 6):
+        for z in range(cz - 5, cz + 6):
+            dx, dz, d, off = polar(x, z)
+            if not R - 1 < d <= R:
+                continue
+            for y in range(PERCH + 1, PERCH + 6):
+                door = y < PERCH + 3 and dx == 0 and abs(dz) == 4
+                window = y == PERCH + 4 and abs(off - 0.5) < 0.12
+                c.set(x, y, z, "air" if door else "light_blue_stained_glass" if window else
+                      rib if y == PERCH + 3 else "waxed_cut_copper" if y == PERCH + 5 else drum)
+            if dx == 0 and abs(dz) == 4:
+                c.set(x, PERCH + 3, z, "chiseled_stone_bricks")              # door heads
+    for x, z in ((cx - 3, cz - 3), (cx - 3, cz + 3), (cx + 3, cz + 3)):
+        c.set(x, PERCH + 2, z, "waxed_copper_bulb[lit=true,powered=false]")  # glow in the drum wall
+    # the dome: oxidised copper panels between eight ribs and a ring, the slit open from the east rim over the top
+    dc, Rd = PERCH + 6, 5.5
+    panel = Pal(("waxed_oxidized_copper", 6), ("waxed_weathered_copper", 2), ("waxed_oxidized_cut_copper", 1), seed=238)
+    for x in range(cx - 6, cx + 7):
+        for z in range(cz - 6, cz + 7):
+            for y in range(dc, dc + 7):
+                dx, dz, _, off = polar(x, z)
+                d = math.sqrt(dx * dx + dz * dz + (y - dc) ** 2)
+                if not Rd - 1.0 < d <= Rd:
+                    continue
+                if abs(dz) <= 1 and dx >= -1:
+                    continue                             # the observing slit
+                is_rib = off < 0.1 or y == dc + 2 or (abs(dz) == 2 and dx >= -1)
+                broken = dz <= -2 and dx >= -2 and (y - dc) + 0.6 * dx > 1.6
+                if broken and not (is_rib and h3(x, y, z, 239) < 0.75):
+                    continue
+                c.set(x, y, z, "waxed_weathered_cut_copper" if is_rib else panel)
+    # the refractor at 45 degrees: a white tube with brass rings, a brass dew shade with the lens set back in it, on a
+    # blackstone pier; the eyepiece end low over the floor
+    p0, p1 = (cx - 2.5, PERCH + 3.2, cz + 0.0), (cx + 7.5, PERCH + 13.2, cz + 0.0)
+    L2 = sum((b - a) ** 2 for a, b in zip(p0, p1))
+    L = math.sqrt(L2)
+    for x in range(cx - 5, cx + 11):
+        for y in range(PERCH, PERCH + 17):
+            for z in range(cz - 2, cz + 3):
+                v = (x - p0[0], y - p0[1], z - p0[2])
+                s = sum(a * (b - q) for a, b, q in zip(v, p1, p0)) / L2
+                if not 0 <= s <= 1:
+                    continue
+                r = math.sqrt(max(0.0, sum(a * a for a in v) - (s * L) ** 2))
+                shade = s > 0.86
+                if r > 1.25:
+                    continue
+                if shade:
+                    m = ("light_blue_stained_glass" if s < 0.9 else "air") if r < 0.5 else "waxed_copper_block"
+                elif s < 0.08:
+                    m = "waxed_copper_block"                                   # the eyepiece end
+                else:
+                    m = "waxed_cut_copper" if int(s * L) % 3 == 0 else "smooth_quartz"
+                c.set(x, y, z, m)
+    c.set(cx + 1, PERCH + 1, cz, "chiseled_polished_blackstone")
+    for y in range(PERCH + 2, PERCH + 8):
+        if c.get(cx + 1, y, cz) != "air":
+            break
+        c.set(cx + 1, y, cz, "polished_blackstone_bricks")
+    c.set(cx - 2, PERCH + 1, cz + 2, "waxed_oxidized_copper_golem_statue[copper_golem_pose=standing,facing=east]")
+    c.set(cx - 3, PERCH + 1, cz - 2, "lectern[facing=east]")
+    # the ladder from the hall floor, through the roof and the shaft, up to the gallery floor
+    lx, lz = TOWER_LADDER
+    c.column(lx, lz + 1, G + 1, G + 5, t.stone[1])
+    for y in range(G + 1, PERCH + 1):
+        c.set(lx, y, lz, "ladder[facing=north]")
+    # the fallen panels lie on the hall roof below the broken side
+    for k in range(14):
+        x, z = cx - 1 + int(h3(k, 1, 0, 240) * 6), hz1 + int(h3(k, 2, 0, 241) * 3)
+        if (x, z) == (hx1 + 1, hz1 + 1) or not c.empty(x, G + 7, z):
+            continue
+        c.set(x, G + 7, z, ("waxed_oxidized_copper", "waxed_oxidized_cut_copper_slab[type=bottom]", "calcite",
+                            "waxed_weathered_cut_copper_stairs[facing=north,half=bottom]")[k % 4])
+
+
+def lookout_tower(c: Canvas, t: Theme):
+    """The fort's lookout: a square timber tower that rises through the longhouse ridge, timber-framed with X braces
+    and shuttered windows, a platform at PERCH with a 1.5-high breastwork, a pyramid roof with the alarm bell and the
+    team banner. Same top floor, ladder and cover as the observatory's gallery."""
+    hx1, hz1, hx2, hz2 = HALL
+    cx, cz = (hx1 + hx2) // 2, (hz1 + hz2) // 2
+    x1, z1, x2, z2 = cx - 3, cz - 3, cx + 3, cz + 3
+    boards = Pal(("spruce_planks", 5), ("dark_oak_planks", 1), ("stripped_spruce_wood[axis=y]", 1), seed=250)
+    deck = Pal(("spruce_planks", 4), ("dark_oak_planks", 1), seed=251)
+    brace = "stripped_dark_oak_wood[axis=y]"
+    for x, z in ((x1, z1), (x2, z1), (x1, z2), (x2, z2)):  # legs inside the longhouse
+        c.column(x, z, G + 1, PERCH - 1, "spruce_log[axis=y]")
+    for x in range(x1, x2 + 1):
+        for z in range(z1, z2 + 1):
+            edge = x in (x1, x2) or z in (z1, z2)
+            corner = x in (x1, x2) and z in (z1, z2)
+            for y in range(G + 6, PERCH):
+                if not edge:
+                    c.set(x, y, z, "air")
+                elif corner:
+                    continue
+                elif y in (G + 12, PERCH - 1):           # horizontal beams
+                    c.set(x, y, z, f"spruce_log[axis={'x' if z in (z1, z2) else 'z'}]")
+                else:
+                    u = (x - x1) if z in (z1, z2) else (z - z1)
+                    v = y - (G + 7)
+                    window = u == 3 and y in (G + 14, G + 15)
+                    cross = 0 <= v <= 4 and (u - 1 == v or 5 - u == v)
+                    c.set(x, y, z, "air" if window else brace if cross else boards)
+    for y in (G + 14, G + 15):                           # shutters beside the windows, flat against the wall
+        for k in (-1, 1):
+            c.set(cx + k, y, z1 - 1, "spruce_trapdoor[facing=north,half=bottom,open=true]")
+            c.set(cx + k, y, z2 + 1, "spruce_trapdoor[facing=south,half=bottom,open=true]")
+            c.set(x1 - 1, y, cz + k, "spruce_trapdoor[facing=west,half=bottom,open=true]")
+            c.set(x2 + 1, y, cz + k, "spruce_trapdoor[facing=east,half=bottom,open=true]")
+    # the platform, one block wider all round, on brackets; a breastwork of planks and slabs
+    for x in range(x1 - 1, x2 + 2):
+        for z in range(z1 - 1, z2 + 2):
+            rim = x in (x1 - 1, x2 + 1) or z in (z1 - 1, z2 + 1)
+            c.set(x, PERCH, z, deck)
+            if not rim:
+                continue
+            dx, dz = x - cx, z - cz
+            c.set(x, PERCH - 1, z, f"spruce_stairs[facing={_inward(dx, dz)},half=top]")
+            if x in (x1 - 1, x2 + 1) and z in (z1 - 1, z2 + 1):
+                c.column(x, z, PERCH + 1, PERCH + 5, "stripped_spruce_log[axis=y]")   # cabin posts
+            else:
+                c.set(x, PERCH + 1, z, "spruce_planks")
+                c.set(x, PERCH + 2, z, "spruce_slab[type=bottom]")
+    # pyramid roof, each course filled so it holds together; lanterns under the eaves, the bell under the top
+    for i in range(6):
+        h, y = 5 - i, PERCH + 5 + i
+        for x in range(cx - h, cx + h + 1):
+            for z in range(cz - h, cz + h + 1):
+                dx, dz = x - cx, z - cz
+                ring = max(abs(dx), abs(dz)) == h
+                hip = abs(dx) == abs(dz) == h
+                c.set(x, y, z, "dark_oak_planks" if hip or h == 0 else
+                      f"spruce_stairs[facing={_inward(dx, dz)},half=bottom]" if ring else "spruce_planks")
+    for x, z in ((cx - 5, cz - 5), (cx + 5, cz - 5), (cx - 5, cz + 5), (cx + 5, cz + 5)):
+        c.set(x, PERCH + 4, z, "lantern[hanging=true]")
+    c.set(cx, PERCH + 4, cz, "bell[attachment=ceiling,facing=north]")
+    c.set(cx, PERCH + 11, cz, "spruce_fence")
+    c.set(cx, PERCH + 12, cz, "team_banner[rotation=12]")
+    # the ladder from the hall floor to the platform, against the south wall of the shaft
+    lx, lz = TOWER_LADDER[0], z2 - 1
+    c.column(lx, z2, G + 1, G + 5, "spruce_planks")
+    for y in range(G + 1, PERCH + 1):
+        c.set(lx, y, lz, "ladder[facing=north]")
 
 
 def turret(c: Canvas, t: Theme, cx, cz):
