@@ -13,7 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -39,6 +43,14 @@ final class EventDialogs {
     private static final String FLAG_MODEL = "dbsdw:flag";
     private static final int RED = 0xFF3B30;
     private static final int BLUE = 0x2F7BFF;
+    /**
+     * The map pictures in the minigames pack (tools/pack_src/event_maps.py): Maanwoud from U+E400, Kristaldiep from
+     * U+E410, 8 strips each, top first; a space is the gap between them.
+     */
+    private static final Key MAPS_FONT = Key.key("dbsdw", "event");
+    private static final char MAANWOUD_PICTURE = '\uE400';
+    private static final char KRISTALDIEP_PICTURE = '\uE410';
+    private static final int PICTURE_STRIPS = 8;
     /** Tips on the tips screen: keys dialog.tips.1 to dialog.tips.TIPS. */
     static final int TIPS = 6;
 
@@ -156,6 +168,7 @@ final class EventDialogs {
         List<DialogBody> body = new ArrayList<>();
         body.add(plain(messages.get(player, "dialog.vote.text",
                 Placeholder.unparsed("seconds", String.valueOf(seconds)))));
+        body.add(DialogBody.plainMessage(mapPictures(), TEXT_WIDTH));
         body.add(card(player, PackItems.item(Material.PAPER, GUN_MODEL, RED), "dialog.vote.card-1"));
         body.add(card(player, PackItems.item(Material.PAPER, FLAG_MODEL, BLUE), "dialog.vote.card-2"));
         show(player, messages.get(player, "dialog.vote.title"), body, List.of(
@@ -175,6 +188,22 @@ final class EventDialogs {
         int filled = needed <= 0 ? marks : Math.max(0, Math.min(marks, ready * marks / needed));
         return MiniMessage.miniMessage().deserialize("<#9CC05A>" + "|".repeat(filled) + "</#9CC05A><dark_gray>"
                 + "|".repeat(marks - filled) + "</dark_gray> <#FFB52E>" + ready + "/" + needed);
+    }
+
+    /**
+     * Both map pictures side by side, Maanwoud (option 1) left and Kristaldiep (option 2) right: one line per strip,
+     * without the text shadow (which would draw a dark copy of the pictures one pixel off).
+     */
+    static Component mapPictures() {
+        StringBuilder lines = new StringBuilder();
+        for (int i = 0; i < PICTURE_STRIPS; i++) {
+            if (i > 0) {
+                lines.append('\n');
+            }
+            lines.append((char) (MAANWOUD_PICTURE + i)).append(' ').append((char) (KRISTALDIEP_PICTURE + i));
+        }
+        return Component.text(lines.toString(), Style.style().font(MAPS_FONT)
+                .color(NamedTextColor.WHITE).shadowColor(ShadowColor.none()).build());
     }
 
     private static DialogBody plain(Component text) {

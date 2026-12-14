@@ -1,0 +1,42 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/event/maanwoud.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue400",
+        "\ue401",
+        "\ue402",
+        "\ue403",
+        "\ue404",
+        "\ue405",
+        "\ue406",
+        "\ue407"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dbsdw:font/event/kristaldiep.png",
+      "ascent": 7,
+      "height": 9,
+      "chars": [
+        "\ue410",
+        "\ue411",
+        "\ue412",
+        "\ue413",
+        "\ue414",
+        "\ue415",
+        "\ue416",
+        "\ue417"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        " ": 8
+      }
+    }
+  ]
+}
