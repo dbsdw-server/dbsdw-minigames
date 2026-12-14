@@ -257,6 +257,17 @@ final class EventController implements EventDialogs.Actions {
         FlowPlan plan = settings.flow();
         Instant upcoming = upcoming();
         VoteStage stage = plan.vote(phase, upcoming, now);
+        // The warm-up first: it closes when the vote opens, and sending its players to the lobby closes their open
+        // screen (LobbyService.reset closes the inventory, which closes a dialog too). The vote dialog comes after.
+        boolean auto = plan.warmup(phase, settings.times().start(), upcoming, round.active(), now);
+        boolean safe = (phase == Phase.SIGNUP || phase == Phase.WAITING || phase == Phase.BREAK) && !round.active()
+                && stage == VoteStage.NONE && !vote.isOpen();
+        boolean want = warmupOverride == null ? auto : warmupOverride && safe;
+        if (want) {
+            openWarmup();
+        } else {
+            closeWarmup();
+        }
         if (vote.isOpen()) {
             if (!now.isBefore(vote.closesAt())) {
                 closeVote();
@@ -266,15 +277,6 @@ final class EventController implements EventDialogs.Actions {
             }
         } else if (stage == VoteStage.OPEN && picked == null && ctfMode != null && !vote.heldFor(upcoming)) {
             openVote(upcoming, plan.voteCloses(upcoming), false);
-        }
-        boolean auto = plan.warmup(phase, settings.times().start(), upcoming, round.active(), now);
-        boolean safe = (phase == Phase.SIGNUP || phase == Phase.WAITING || phase == Phase.BREAK) && !round.active()
-                && stage == VoteStage.NONE && !vote.isOpen();
-        boolean want = warmupOverride == null ? auto : warmupOverride && safe;
-        if (want) {
-            openWarmup();
-        } else {
-            closeWarmup();
         }
         if (manualAt != null && !now.isBefore(manualAt)) {
             manualAt = null;
@@ -302,8 +304,8 @@ final class EventController implements EventDialogs.Actions {
         log.info("[event] vote open for " + seconds + " s");
         for (Player p : Bukkit.getOnlinePlayers()) {
             UUID id = p.getUniqueId();
-            // Warm-up players count as in a match for the core (their arena is held), but the warm-up closes in this
-            // same tick: they vote too, or nobody coming from the warm-up would see the vote.
+            // Warm-up players count as in a match for the core (their arena is held). flow() closes the warm-up before
+            // the vote opens; should a warm-up still run (staff vote), its players vote too.
             boolean warmingUp = play != null && play.inWarmup(id);
             if (!state.queued(id) || (matches.inMatch(id) && !warmingUp)) {
                 continue;
