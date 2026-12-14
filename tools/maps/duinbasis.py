@@ -887,5 +887,6 @@ def build():
     owner_edits(c)
     c.rotate_west_half()
     c.drop_floating()
+    c.water_exits()
     border(c)
     c.fix_connections()

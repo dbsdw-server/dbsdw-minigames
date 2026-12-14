@@ -1034,4 +1034,5 @@ def build():
     c.drop_floating()
     border(c)
     c.drop_floating()       # leaves cut off by the barrier columns
+    c.water_exits()
     c.fix_connections()

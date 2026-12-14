@@ -254,6 +254,39 @@ def is_full(state: str | None) -> bool:
     return not any(k in name for k in _NOT_FULL)
 
 
+PASS = ("short_grass", "fern", "rail", "banner", "light", "vines", "roots", "blossom", "torch", "ladder", "flower", "lichen",
+        "orchid", "dandelion", "poppy", "allium", "bluet", "sapling", "button", "lever", "sign", "plate", "hanging_moss",
+        "propagule", "petals", "litter", "bush", "seagrass", "kelp", "daisy", "tulip", "cornflower", "sugar_cane", "mushroom_")
+
+
+def span(state):
+    """(bottom, top) of the collision box of a block in its cell, or None (players pass through).
+    Shared by water_exits and check_walk.py."""
+    name, pr = parse(state)
+    if name in ("water", "air", "cave_air", "void_air"):
+        return None
+    if name.startswith("rooted") or name.endswith("_block") or name.endswith("_stem"):
+        return 0.0, 1.0
+    if name in ("red_mushroom", "brown_mushroom") or name != "sea_lantern" and any(k in name for k in PASS) and not (
+            name in ("mangrove_roots", "muddy_mangrove_roots")):
+        return None
+    if name.endswith("_slab"):
+        return {"top": (0.5, 1.0), "double": (0.0, 1.0)}.get(pr.get("type"), (0.0, 0.5))
+    if "carpet" in name or name == "lily_pad":
+        return 0.0, 0.07
+    if name.endswith(("_fence", "_wall", "_fence_gate")):
+        return 0.0, 1.5
+    if "cluster" in name or name.endswith("_bud"):
+        return (0.0, 0.44) if pr.get("facing", "up") == "up" else (0.0, 1.0)
+    if "lantern" in name and name != "sea_lantern":
+        return (0.06, 0.63) if pr.get("hanging") == "true" else (0.0, 0.57)
+    if "trapdoor" in name and pr.get("open") == "true":
+        return None
+    if "trapdoor" in name:                               # closed: a thin plate at the bottom or the top
+        return (0.8125, 1.0) if pr.get("half") == "top" else (0.0, 0.1875)
+    return 0.0, 1.0
+
+
 def is_solid(state: str | None) -> bool:
     """Blocks a paintball or a player (cover). Slabs, stairs, fences and walls count."""
     if not state or state == "air":
@@ -487,6 +520,10 @@ class Canvas:
             fixed += 1
         return fixed
 
+    def water_exits(self, spacing=8, fix=True):
+        """See water_exits(): steps and ladders so nobody is stuck in the water. Run after drop_floating."""
+        return water_exits(self, spacing, fix)
+
     def drop_floating(self, max_size=60, keep=("barrier",)):
         """Remove small groups of blocks that do not touch the ground through other blocks
         (sandbags over a dip, loose bits of a ruin, stray leaves). Returns how many groups."""
@@ -636,6 +673,178 @@ class Canvas:
                 for d in dirs:
                     out[d] = "true" if links[d] else "false"
             self.b[(x, y, z)] = fmt(name, {k: out[k] for k in sorted(out)})
+
+
+# --------------------------------------------------------------------------- getting out of the water
+
+_N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+_FACING = {(1, 0): "west", (-1, 0): "east", (0, 1): "north", (0, -1): "south"}   # ladder facing away from the wall
+
+
+def _free(c, x, z, a, b):
+    """Nothing to bump into in column (x, z) between heights a and b."""
+    for y in range(math.floor(a), math.ceil(b)):
+        s = span(c.b.get((x, y, z), "air"))
+        if s and y + s[0] < b - 1e-6 and y + s[1] > a + 1e-6:
+            return False
+    return True
+
+
+def _floors(c, x, z, lo, hi):
+    """Heights a player can stand at in column (x, z), above lo and at most hi, with headroom."""
+    out = []
+    for y in range(math.floor(lo) - 1, math.ceil(hi) + 1):
+        s = span(c.b.get((x, y, z), "air"))
+        if s and lo + 1e-6 < y + s[1] <= hi + 1e-6 and _free(c, x, z, y + s[1], y + s[1] + 1.8):
+            out.append(y + s[1])
+    return out
+
+
+def _is_water(c, p):
+    return parse(c.b.get(p, "air"))[0] == "water"
+
+
+def ladder_top(c, x, y, z):
+    """The highest ladder cell of a ladder that starts in or just above the water at (x, y, z), or None."""
+    top = None
+    yy = y if parse(c.b.get((x, y, z), "air"))[0] == "ladder" else y + 1
+    while parse(c.b.get((x, yy, z), "air"))[0] == "ladder":
+        top, yy = yy, yy + 1
+    return top
+
+
+def _climbs_out(c, x, y, z):
+    """Can a swimmer at water cell (x, y, z) get onto dry ground (the rule check_walk.py uses: a floor no higher
+    than the top of the water block, or the top of a ladder)."""
+    if _is_water(c, (x, y + 1, z)):
+        return False
+    lt = ladder_top(c, x, y, z)
+    for dx, dz in _N4:
+        k = (x + dx, z + dz)
+        if not (0 <= k[0] < c.sx and 0 <= k[1] < c.sz):
+            continue
+        for t in _floors(c, *k, y, y + 1):
+            if _free(c, x, z, y + 0.1, t + 1.8):
+                return True
+        if lt is not None and _floors(c, *k, y, lt + 1):
+            return True
+    return False
+
+
+def _enterable(c, x, y, z):
+    """Can a player get into water cell (x, y, z) from outside: open to the sky, or a floor next to it from where
+    they walk or drop in (a covered pocket under a boardwalk or a well with a chain hanging in it is not)."""
+    if _is_water(c, (x, y + 1, z)):
+        return False
+    if all(span(c.b.get((x, yy, z), "air")) is None for yy in range(y + 1, c.sy)):
+        return True
+    for dx, dz in _N4:
+        for t in _floors(c, x + dx, z + dz, y + 0.5, y + 12):
+            if _free(c, x, z, y + 0.5, t + 1.8):
+                return True
+    return False
+
+
+def _swim(c, water, sources, dist, limit=10 ** 9):
+    """Breadth-first swim distance from the source cells through the water (dist is updated in place)."""
+    from collections import deque
+    q = deque()
+    for s in sources:
+        if dist.get(s, limit + 1) > 0:
+            dist[s] = 0
+            q.append(s)
+    while q:
+        x, y, z = q.popleft()
+        d = dist[(x, y, z)] + 1
+        if d > limit:
+            continue
+        for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+            if n in water and dist.get(n, 10 ** 9) > d:
+                dist[n] = d
+                q.append(n)
+
+
+def _exit_spots(c, p):
+    """How to make an exit at surface water cell p: ('step', p, block) when one block in the water against a bank
+    1 to 2.25 above the water gets a swimmer out, else ('ladder', p, cells) up a wall, else None."""
+    x, y, z = p
+    if _is_water(c, (x, y + 1, z)) or not (0 < x < c.sx - 1 and 0 < z < c.sz - 1):
+        return None
+    for dx, dz in _N4:
+        k = (x + dx, z + dz)
+        for t in _floors(c, *k, y + 1, y + 2.25):
+            if _free(c, x, z, y + 1, max(t, y + 1) + 1.8):
+                cell = c.b.get((k[0], math.ceil(t) - 1, k[1]), "air")
+                n = parse(cell)[0]
+                block = cell if is_full(cell) and not n.endswith(("_log", "_wood", "_leaves", "_planks")) \
+                    else "mossy_cobblestone"
+                return "step", p, block
+    for dx, dz in _N4:
+        k = (x + dx, z + dz)
+        for t in _floors(c, *k, y + 2.25, y + 12):
+            wall = range(y, math.ceil(t))
+            if all(is_full(c.b.get((k[0], yy, k[1]))) for yy in wall) and _free(c, x, z, y + 1, t + 1.8):
+                f = _FACING[(dx, dz)]
+                cells = [((x, yy, z), f"ladder[facing={f},waterlogged={'true' if yy == y else 'false'}]")
+                         for yy in wall]
+                return "ladder", p, cells
+    return None
+
+
+def water_exits(c: Canvas, spacing: int = 8, fix: bool = True):
+    """Make sure nobody gets stuck in the water: from every water cell an exit must be at most `spacing` swims away
+    (an exit = a place where a swimmer climbs onto dry ground). Where it is not, put a step block in the water against
+    the bank (in the bank's own block), or, against a wall that is too high, a ladder. Water nobody can get into
+    (a covered pocket, a well with a chain in it) is left alone. On a rotated map the
+    turned partner gets the same exit. Returns (exits placed, water cells with no way out after the fix).
+    With fix=False nothing changes (the lint uses it to count the trapped cells)."""
+    water = {p for p, s in c.b.items() if parse(s)[0] == "water"}
+    if not water:
+        return 0, set()
+    inside = {}                                          # only the water a player can get into counts
+    _swim(c, water, [p for p in water if _enterable(c, *p)], inside)
+    water = set(inside)
+    dist = {}
+    _swim(c, water, [p for p in water if _climbs_out(c, *p)], dist)
+    placed = 0
+    if fix:
+        rotated = getattr(c, "rotated", False)
+        gave_up = set()
+        while True:
+            far = sorted(p for p in water if dist.get(p, 10 ** 9) > spacing and p not in gave_up)
+            if not far:
+                break
+            u = far[0]
+            near = {}
+            _swim(c, water, [u], near, spacing - 1)
+            spot = None
+            for p in sorted(near, key=lambda q: (near[q], q)):
+                spot = _exit_spots(c, p)
+                if spot:
+                    break
+            if not spot:
+                gave_up.update(near)
+                continue
+            spots = [spot]
+            if rotated:
+                x, y, z = spot[1]
+                twin = _exit_spots(c, (c.sx - 1 - x, y, c.sz - 1 - z))
+                if twin and twin[1] != spot[1]:
+                    spots.append(twin)
+            for kind, p, what in spots:
+                if kind == "step":
+                    c.b[p] = what
+                    water.discard(p)
+                    dist.pop(p, None)
+                    src = [n for n in ((p[0] + dx, p[1], p[2] + dz) for dx, dz in _N4) if n in water]
+                else:
+                    for q, s in what:
+                        c.b[q] = s
+                    src = [p]
+                placed += 1
+                _swim(c, water, src, dist)
+    trapped = {p for p in water if p not in dist}
+    return placed, trapped
 
 
 def _gate_links(props, d):

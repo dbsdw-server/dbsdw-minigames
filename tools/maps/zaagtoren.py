@@ -322,6 +322,7 @@ def build():
     forest(c)
     ground_cover(c)
     c.drop_floating()
+    c.water_exits()
     c.fix_connections()
 
 

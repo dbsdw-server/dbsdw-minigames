@@ -245,6 +245,7 @@ def build():
     woods(c)
     clear_spawn(c)
     c.drop_floating()
+    c.water_exits()
     fence_in(c)
     border(c)
     c.fix_connections()

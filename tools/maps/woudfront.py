@@ -486,5 +486,6 @@ def build():
     ground_cover(c)
     c.rotate_west_half()
     c.drop_floating()
+    c.water_exits()
     border(c)
     c.fix_connections()

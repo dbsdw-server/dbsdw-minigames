@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from mcbuild import Canvas, is_full, parse  # noqa: E402
 
-ERRORS = ("floating", "support", "seam")
+ERRORS = ("floating", "support", "seam", "water")
 N6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
@@ -359,8 +359,16 @@ class Lint:
                     todo.append(q)
         return seen
 
+    # ----------------------------------------------------------------- water
+    def water(self):
+        """Water a swimmer cannot climb out of (no floor at most one block up, no ladder): c.water_exits() fixes it."""
+        _n, trapped = self.c.water_exits(fix=False)
+        for p in trapped:
+            self.add("water", p, "water nobody can climb out of (run c.water_exits() after drop_floating)")
+
     def run(self):
         self.floating()
+        self.water()
         self.support()
         self.trees()
         self.seams()

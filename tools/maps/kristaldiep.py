@@ -1363,5 +1363,6 @@ def build():
     stars(c, air)
     c.rotate_west_half()
     c.drop_floating()
+    c.water_exits()
     c.fix_connections()
     lights(c, air)

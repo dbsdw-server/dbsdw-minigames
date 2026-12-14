@@ -841,6 +841,7 @@ def build():
     woods(c)
     ground_cover(c)
     c.drop_floating()
+    c.water_exits()
     border(c)
     c.fix_connections()
 

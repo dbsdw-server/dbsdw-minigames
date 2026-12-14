@@ -1158,6 +1158,7 @@ def build():
     tall_grass_fix(c)
     clear_spawn(c)
     c.drop_floating()
+    c.water_exits()
     border(c)
     c.fix_connections()
 

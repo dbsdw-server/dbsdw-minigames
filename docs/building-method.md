@@ -360,6 +360,17 @@ timber lookout through the longhouse ridge, X-braced and shuttered, a platform w
 pyramid roof with the alarm bell, eave lanterns and the team banner. Fairness after the change: cover 70.0 / 69.0 %,
 far sightlines 6.1 / 6.8 %, base to temple 115 / 115 steps.
 
+*Getting out of the water (2026-12-14, all maps):* the owner fell into the Maanwoud brook and could not get out:
+its banks stand two blocks above the water and a swimmer can only climb onto a floor at most one block up. The
+brook (both halves) and the moon well were traps, as were Moerasdorp's four pools and a Duinbasis pool. Every map's
+build now runs `c.water_exits()` after `drop_floating()`: for all water a player can get into (open to the sky, or a
+floor next to it) it puts a step block in the water against the bank, in the bank's own block, or a ladder up a wall
+that is too high, until no water cell is more than 8 swims from a way out; on rotated maps the turned partner gets
+the same exit. The lint has a new error, `water`, for water nobody can climb out of. `check_walk.py` now counts a
+ladder that starts in the water, models closed trapdoors as thin plates (a duckboard is not a full block), and also
+runs on single-spawn maps (lobby, Oefenbaan). Result: 0 water traps on every map (36 exits in Maanwoud, 52 in
+Moerasdorp, 2 in Duinbasis, 2 in Kristaldiep).
+
 **Kristaldiep** (Crystal Deep, 2026-12-02, 240 x 180 at x 4000..4239, z 400..579). The opening event's second map, mode
 `paintball:event`, 18 spawn points per team spread over one wide cavern. Carved instead of built: features (caves,
 tunnels) add open cells, and only a two-block rock shell around them is placed. A central cavern (92 x 76, about 33 high)

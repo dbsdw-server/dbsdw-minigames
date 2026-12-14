@@ -3,7 +3,8 @@
 ~/.cache/dbsdw-maps-venv/bin/python tools/maps/check_walk.py <map>      (needs numpy and numba, see eye.py)
 
 Collision heights per block, steps up to 1.25 (a jump) with headroom, falls of any height, swimming, and for getting IN also
-jumps over a one-block gap. Getting OUT counts plain steps only, so a reported trap can still have a tricky way out.
+jumps over a one-block gap. Getting OUT counts plain steps only (and a ladder that starts in the water), so a reported
+trap can still have a tricky way out.
 - traps: places reachable from a spawn from which no spawn can be reached on foot;
 - stuck spots: places from which 25 steps on foot reach at most 90 other places (pits, basins, sealed corners);
 - dead ends: pockets behind one narrow place (cut of radius CUT), at least DEPTH steps deep;
@@ -21,39 +22,9 @@ from numba import njit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import eye  # noqa: E402
-from mcbuild import is_full, parse  # noqa: E402
+from mcbuild import is_full, ladder_top, parse, span  # noqa: E402
 
 CUT, DEPTH, DARK, STEPS, ROOM = 3.4, 5, 8, 25, 90
-PASS = ("short_grass", "fern", "rail", "banner", "light", "vines", "roots", "blossom", "torch", "ladder", "flower", "lichen",
-        "orchid", "dandelion", "poppy", "allium", "bluet", "sapling", "button", "lever", "sign", "plate", "hanging_moss",
-        "propagule", "petals", "litter", "bush", "seagrass", "kelp", "daisy", "tulip", "cornflower", "sugar_cane", "mushroom_")
-
-
-def span(state):
-    """(bottom, top) of the collision box in its cell, or None."""
-    name, pr = parse(state)
-    if name == "water":
-        return None
-    if name.startswith("rooted") or name.endswith("_block") or name.endswith("_stem"):
-        return 0.0, 1.0
-    if name in ("red_mushroom", "brown_mushroom") or name != "sea_lantern" and any(k in name for k in PASS) and not (
-            name in ("mangrove_roots", "muddy_mangrove_roots")):
-        return None
-    if name.endswith("_slab"):
-        return {"top": (0.5, 1.0), "double": (0.0, 1.0)}.get(pr.get("type"), (0.0, 0.5))
-    if "carpet" in name or name == "lily_pad":
-        return 0.0, 0.07
-    if name.endswith(("_fence", "_wall", "_fence_gate")):
-        return 0.0, 1.5
-    if "cluster" in name or name.endswith("_bud"):
-        return (0.0, 0.44) if pr.get("facing", "up") == "up" else (0.0, 1.0)
-    if "lantern" in name and name != "sea_lantern":
-        return (0.06, 0.63) if pr.get("hanging") == "true" else (0.0, 0.57)
-    if "trapdoor" in name and pr.get("open") == "true":
-        return None
-    return 0.0, 1.0
-
-
 def nodes_of(c):
     """Standing places (x, z, feet height) and water cells (x, z, y, 'w')."""
     cols, wet = {}, {}
@@ -107,6 +78,12 @@ def edges(c):
                     plain.append((i, index[(x, z, y, 1)]))
             if h + 1 in wet.get((x, z), ()):
                 top = h + 0.5
+            lt = ladder_top(c, x, int(h), z)             # a ladder from the water: climb it, step off at its top
+            if lt is not None:
+                for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    for t in stand.get((x + dx, z + dz), ()):
+                        if h < t <= lt + 1 + 1e-6:
+                            plain.append((i, index[(x + dx, z + dz, t, 0)]))
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             k = (x + dx, z + dz)
             for t in stand.get(k, ()):
@@ -254,7 +231,7 @@ def analyse(m):
     c, o = m.CANVAS, m.ORIGIN
     nodes, index, plain, jump = edges(c)
     starts = []
-    for lst in m.SPAWNS.values():
+    for lst in (getattr(m, "SPAWNS", None) or {0: [m.SPAWN]}).values():
         for sx, sy, sz in (s[:3] for s in lst):
             k = [i for (x, z, h, w), i in index.items() if x == int(sx) and z == int(sz) and abs(h - sy) <= 1.5]
             starts += k[:1]

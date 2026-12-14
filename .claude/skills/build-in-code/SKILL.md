@@ -33,7 +33,9 @@ Full background, research and per-map notes: `docs/building-method.md`. Tools: `
    `trees.py` (see the **build-trees** skill) and are planted after the buildings.
 6. **Finish passes, in this order**: `rotate_west_half()` (arenas only, heals lone steps on the
    centre line) → `drop_floating()` (also settles loose plants, sugar cane away from water,
-   crystals touching nothing, and hanging moss with nothing above it) → barriers → `fix_connections()`.
+   crystals touching nothing, and hanging moss with nothing above it) → `water_exits()` (a step block in the water
+   against the bank, or a ladder up a high wall, so a swimmer is never more than 8 blocks from a way out) → barriers →
+   `fix_connections()`.
    For an arena, set `c.will_rotate = True` at the start of `build()`, and give its height function
    `centre_blend` (see woudfront.py). Border slopes use `edge_dist`, so their terraces wobble.
 7. **Build and look**: `python3 tools/maps/build.py <map>`, then open `out/<map>/iso.png`,
@@ -44,7 +46,8 @@ Full background, research and per-map notes: `docs/building-method.md`. Tools: `
    textures and sky light (`SKY = False` in cave modules).
 8. **Checks must pass**: block ids known in 26.3, and the **lint** (`lint.py`, run by build.py; the build
    stops on errors). Lint errors: `floating` (leaves and plants hold nothing up), `support` (a
-   lantern, ladder, flower, cane or crystal without its block), `seam` (a step on the centre line).
+   lantern, ladder, flower, cane or crystal without its block), `seam` (a step on the centre line), `water`
+   (water a player can get into but not climb out of, banks more than one block above it: call `c.water_exits()`).
    Warnings, with magenta close-ups in `out/<map>/lint/`: `trees`, `soil`, `step` (straight
    terrace edges), `path`. If a fault is meant (a floating cauldron, a sky island), add
    `c.allow(x1, y1, z1, x2, y2, z2, "why", checks=("floating",))`. Never weaken the lint to get a map
@@ -127,6 +130,7 @@ west-half block may differ from its rotated partner.
 | `kill` on the game NPC does nothing (GameNpc cancels all damage, `/kill` included) | `execute as @e[type=minecraft:mannequin,tag=…] run data merge entity @s {Health:0f}` |
 | Old entities survive a redeploy: they load seconds after their chunk | Wait about 10 s after `forceload` before the entities function (deploy.sh does) and recount afterwards |
 | Props placed at `c.top(x, z) + 1` end up on tree crowns | `c.top_solid` skips leaves; trees use `trees.ground_y` |
+| Brook or pond banks two blocks above the water: players who fall in cannot get out (Maanwoud brook, 2026-12-14) | `c.water_exits()` after `drop_floating()`; the lint `water` error catches it |
 | Diagonal `c.line` for a branch or brace: blocks meet only at corners and float | `c.beam` |
 | Sugar cane on a bank one block above the water breaks at the first update (Moerasdorp lost 292) | Cane foot at water level with water beside it; `drop_floating` removes the rest |
 | Plant on planks, stone or a wall pops off | Plants only on soil or leaves (settled automatically) |

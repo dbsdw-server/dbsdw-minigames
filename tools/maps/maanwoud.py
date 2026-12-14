@@ -1406,6 +1406,7 @@ def build():
     c.rotated = True       # the ground is the same on both sides: let the lint look for a seam
     c.drop_floating()
     fill_pits(c, G + 6, DECK + 2)
+    c.water_exits()
     border(c)
     c.fix_connections()
 
