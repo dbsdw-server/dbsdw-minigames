@@ -10,7 +10,10 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.key.Key;
@@ -88,6 +91,8 @@ final class EventDialogs {
     private final Plugin plugin;
     private final LangMessages messages;
     private final Actions actions;
+    /** Players told once that /event opens the screen again (main thread only; for this server run). */
+    private final Set<UUID> toldReopen = new HashSet<>();
 
     EventDialogs(Plugin plugin, LangMessages messages, Actions actions) {
         this.plugin = plugin;
@@ -133,7 +138,6 @@ final class EventDialogs {
         if (q.survivalOpen()) {
             buttons.add(new Button("dialog.queue.button-survival", actions::survival));
         }
-        buttons.add(new Button("dialog.queue.button-close", p -> { }));
         show(player, messages.get(player, "dialog.queue.title"), List.of(plain(text)), buttons);
     }
 
@@ -228,6 +232,20 @@ final class EventDialogs {
                     }, CLICKS))
                     .build());
         }
+        // Close (also Escape): the first time, the player is told how to get the screen back.
+        ActionButton exit = ActionButton.builder(messages.get(player, "dialog.close"))
+                .tooltip(messages.get(player, "dialog.close-tooltip"))
+                .width(BUTTON_WIDTH)
+                .action(DialogAction.customClick((response, audience) -> {
+                    if (audience instanceof Player p) {
+                        Bukkit.getScheduler().runTask(plugin, () -> {
+                            if (p.isOnline() && toldReopen.add(p.getUniqueId())) {
+                                p.sendMessage(messages.get(p, "dialog.closed-hint"));
+                            }
+                        });
+                    }
+                }, CLICKS))
+                .build();
         DialogBase base = DialogBase.builder(title)
                 .canCloseWithEscape(true)
                 .pause(false)
@@ -235,7 +253,7 @@ final class EventDialogs {
                 .body(body)
                 .build();
         Dialog dialog = Dialog.create(factory -> factory.empty().base(base)
-                .type(DialogType.multiAction(built).columns(Math.min(2, Math.max(1, built.size()))).build()));
+                .type(DialogType.multiAction(built).exitAction(exit).columns(Math.min(2, Math.max(1, built.size()))).build()));
         player.showDialog(dialog);
     }
 }

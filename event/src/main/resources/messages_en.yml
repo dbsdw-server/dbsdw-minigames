@@ -1,7 +1,7 @@
 # Paintball opening event texts (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
 # Colours: khaki #D9C78F (headings), field green #9CC05A (good news), amber #FFB52E (alerts, numbers).
-version: 3
+version: 4
 
 join:
   joined: "<#9CC05A>You're in the paintball queue, place <#FFB52E><place></#FFB52E>. <gray>Your place stays if you go to survival or log out."
@@ -44,6 +44,9 @@ status:
   break: "<white>Next round at <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> of <#FFB52E><needed></#FFB52E> ready"
 
 dialog:
+  close: "<gray>Close"
+  close-tooltip: "/event opens this screen again."
+  closed-hint: "<gray>Closed the screen? Type <white>/event</white> to open it again."
   join:
     title: "<#D9C78F><bold>PAINTBALL OPENING EVENT"
     # Before survival opened, and after.

@@ -1,7 +1,7 @@
 # Teksten van het paintball-openingsevenement (MiniMessage-opmaak), Nederlands.
 # Verhoog "version" als teksten veranderen: servers met een ouder bestand krijgen een back-up en een vervanging.
 # Kleuren: kaki #D9C78F (titels), veldgroen #9CC05A (goed nieuws), amber #FFB52E (meldingen, cijfers).
-version: 3
+version: 4
 
 join:
   joined: "<#9CC05A>Je staat in de paintball-wachtrij, plaats <#FFB52E><place></#FFB52E>. <gray>Je plaats blijft als je naar survival gaat of uitlogt."
@@ -44,6 +44,9 @@ status:
   break: "<white>Volgende ronde om <#FFB52E><time></#FFB52E> <gray>·</gray> <#FFB52E><ready></#FFB52E> van <#FFB52E><needed></#FFB52E> klaar"
 
 dialog:
+  close: "<gray>Sluiten"
+  close-tooltip: "/event opent dit scherm opnieuw."
+  closed-hint: "<gray>Scherm gesloten? Typ <white>/event</white> om het terug te openen."
   join:
     title: "<#D9C78F><bold>PAINTBALL-OPENINGSEVENEMENT"
     # Voor en na de opening van survival.
