@@ -302,7 +302,10 @@ final class EventController implements EventDialogs.Actions {
         log.info("[event] vote open for " + seconds + " s");
         for (Player p : Bukkit.getOnlinePlayers()) {
             UUID id = p.getUniqueId();
-            if (!state.queued(id) || matches.inMatch(id)) {
+            // Warm-up players count as in a match for the core (their arena is held), but the warm-up closes in this
+            // same tick: they vote too, or nobody coming from the warm-up would see the vote.
+            boolean warmingUp = play != null && play.inWarmup(id);
+            if (!state.queued(id) || (matches.inMatch(id) && !warmingUp)) {
                 continue;
             }
             dialogs.showVote(p, seconds);
