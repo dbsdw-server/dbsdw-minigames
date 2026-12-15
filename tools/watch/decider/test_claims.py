@@ -67,6 +67,51 @@ class StoreTest(unittest.TestCase):
         self.assertEqual({claims.QUEUE}, {q for q, _ in self.pushed})
         self.assertIn(("decided", "d1"), self.events)
 
+    def test_same_builder_next_door_merges_into_the_waiting_base(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.now = lambda: 2000
+        got = self.store.add(dict(detection("d2", chunks=("world:1:0", "world:1:1"), owner=f"player:{A}"),
+                                  refused={"world:0:0": "foreign-blocks"}, blocks=10, markers={"CHEST": 1}))
+        self.assertEqual("d1", got["id"])
+        d1 = self.store.get("d1")
+        self.assertEqual("pending", d1["status"])
+        self.assertEqual(["world:0:0", "world:1:0", "world:1:1"], d1["chunks"])
+        self.assertEqual(f"player:{A}", d1["owner"])  # the newest owner id is the one the plugin knows now
+        self.assertEqual({"world:3:0": "foreign-blocks"}, d1["refused"])  # its own chunk is no longer refused
+        self.assertEqual(50, d1["blocks"])
+        self.assertEqual({"CHEST": 3, "BED": 1}, d1["markers"])
+        d2 = self.store.get("d2")
+        self.assertEqual(("merged", "d1"), (d2["status"], d2["mergedInto"]))
+        self.assertEqual([d1["id"]], [d["id"] for d in self.store.detections("pending")])
+        self.assertIn(("decided", "d2"), self.events)
+        self.assertIn(("decided", "d1"), self.events)
+
+    def test_other_builder_next_door_stays_apart(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.add(dict(detection("d2", chunks=("world:1:0",), owner=f"player:{B}"), placers=[B]))
+        self.assertEqual(2, len(self.store.detections("pending")))
+
+    def test_same_builder_far_away_stays_apart(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.add(detection("d2", chunks=("world:5:0",), owner=f"player:{A}"))
+        self.assertEqual(2, len(self.store.detections("pending")))
+
+    def test_decided_bases_are_not_merged(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.decide("d1", "x", "confirm")
+        self.store.add(detection("d2", chunks=("world:1:0",), owner=f"player:{A}"))
+        self.assertEqual("pending", self.store.get("d2")["status"])
+
+    def test_waiting_duplicates_already_stored_merge_on_start(self):
+        self.store._save(dict(detection("d1", chunks=("world:0:0",)), status="pending", created=1))
+        self.store._save(dict(detection("d2", chunks=("world:0:1",), owner=f"player:{A}"), status="pending", created=2))
+        self.store._save(dict(detection("d3", chunks=("world:0:2",), owner=f"player:{B}"), placers=[B],
+                              status="pending", created=3))
+        self.assertEqual(1, self.store.merge_waiting())
+        self.assertEqual(["d1", "d3"], sorted(d["id"] for d in self.store.detections("pending")))
+        self.assertEqual(["world:0:0", "world:0:1"], self.store.get("d1")["chunks"])
+        self.assertEqual(0, self.store.merge_waiting())
+
     def test_refused_chunks_never_offered(self):
         self.store.add(detection())
         det = self.store.decide("d1", "x", "confirm")

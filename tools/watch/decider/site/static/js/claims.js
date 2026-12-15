@@ -7,9 +7,9 @@ import { get, post } from "./api.js";
 import { btn, confirmDialog, copy, h, num, toast } from "./ui.js";
 
 export const COLORS = { pending: "#f1c40f", confirmed: "#4ea3e8", claimed: "#46d17f", denied: "#97a3a0", declined: "#97a3a0",
-  expired: "#97a3a0", failed: "#ef5a4b" };
+  expired: "#97a3a0", failed: "#ef5a4b", merged: "#97a3a0" };
 const STATUS = { pending: "Wacht op staff", confirmed: "Beschermd", claimed: "Geclaimd", denied: "Geweigerd",
-  declined: "Speler zei nee", expired: "Verlopen", failed: "Mislukt" };
+  declined: "Speler zei nee", expired: "Verlopen", failed: "Mislukt", merged: "Samengevoegd" };
 const WORLDS = { world: "Overworld", world_nether: "Nether", world_the_end: "End" };
 const REASONS = { "foreign-blocks": "blokken van een ander team", "near-region": "naast een beschermd gebied", taken: "al geclaimd" };
 // The blocks that make a base (beds, storage, furnaces...): drawn on the 2D map over the open base, with a letter.

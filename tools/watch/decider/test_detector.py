@@ -145,6 +145,34 @@ class DetectorTest(unittest.TestCase):
         d2["status"] = "confirmed"
         self.assertEqual([], self.run_detector([d, d2]))
 
+    def test_same_builder_under_a_new_owner_is_not_proposed_again(self):
+        # 2026-12-15 live: a team disbanded (or a player left it), so the same blocks counted for "player:<uuid>"
+        # and the base came back as a second detection next to the team's open one.
+        self.place(20)
+        [d] = self.run_detector()
+        d["status"] = "pending"
+        self.state["teams"] = {}
+        self.assertEqual([], self.run_detector([d]))
+        d["status"] = "confirmed"
+        self.assertEqual([], self.run_detector([d]))
+
+    def test_same_builder_denied_under_old_owner_stays_denied(self):
+        self.place(20)
+        [d] = self.run_detector()
+        d["status"] = "denied"
+        self.state["teams"] = {}
+        self.assertEqual([], self.run_detector([d]))
+        self.place(50, y=120)
+        self.assertEqual(1, len(self.run_detector([d])))
+
+    def test_other_builder_in_a_chunk_of_an_open_base_is_still_seen(self):
+        self.place(20, uuid=B)
+        [d] = self.run_detector()
+        d["status"] = "pending"
+        self.place(20, cx=5)
+        [d2] = self.run_detector([d])
+        self.assertEqual(f"team:{TEAM}", d2["owner"])
+
     def test_denied_chunk_waits_for_50_more(self):
         self.place(20)
         [d] = self.run_detector()

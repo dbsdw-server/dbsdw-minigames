@@ -205,20 +205,25 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
                 if qualifies(k, o):
                     seeds.add((k, o))
 
-    # dedupe info from stored detections
-    open_chunks = {}  # (owner, chunk key) of pending/confirmed detections
-    denied = {}  # (owner, chunk key) -> (blocks, markers) when denied/declined
+    # dedupe info from stored detections, keyed by owner and by each player who built it: an owner id changes when
+    # a player joins or leaves a team (or the team disbands), the builders do not (2026-12-15: one build came back
+    # as a detection per team and per former member).
+    open_chunks = {}  # (owner or "placer:<uuid>", chunk key) of pending/confirmed detections
+    denied = {}  # (owner or "placer:<uuid>", chunk key) -> (blocks, markers) when denied/declined
     for d in detections:
         st = d.get("status")
+        who = [d["owner"], *(f"placer:{u}" for u in d.get("placers") or [])]
         for k in set(d.get("chunks") or []) | set(d.get("added") or []):
             if st in OPEN_STATUSES:
-                open_chunks[(d["owner"], k)] = d["id"]
+                for w in who:
+                    open_chunks[(w, k)] = d["id"]
             elif st in ("denied", "declined"):
                 n = (d.get("counts") or {}).get(k, 0)
                 # older detections have no markers per chunk: take all of the detection's markers
                 m = (d.get("chunkMarkers") or {}).get(k, sum((d.get("markers") or {}).values()))
-                was = denied.get((d["owner"], k), (0, 0))
-                denied[(d["owner"], k)] = (max(was[0], n), max(was[1], m))
+                for w in who:
+                    was = denied.get((w, k), (0, 0))
+                    denied[(w, k)] = (max(was[0], n), max(was[1], m))
 
     done = set()
     out = []
@@ -253,10 +258,12 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
             c = chunk(k)
             counts[e] = c.blocks.get(o, 0)
             chunk_markers[e] = sum((c.markers.get(o) or {}).values())
-            if (o, e) in open_chunks:
+            who = [o, *(f"placer:{u}" for u in c.placers.get(o) or {})]
+            if any((w, e) in open_chunks for w in who):
                 continue
-            if (o, e) in denied:
-                was_blocks, was_markers = denied[(o, e)]
+            was = [denied[(w, e)] for w in who if (w, e) in denied]
+            if was:
+                was_blocks, was_markers = max(b for b, _ in was), max(m for _, m in was)
                 if counts[e] < was_blocks + DENIED_GROWTH and chunk_markers[e] <= was_markers:
                     continue
             taken = owners.claimed.get(e)

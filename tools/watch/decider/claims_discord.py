@@ -41,7 +41,8 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
         by = str(det.get("decidedBy") or "").replace("site:", "")
         desc.append({"confirmed": f"✅ Confirmed by {by}: protected against claimed players", "denied": f"❌ Denied by {by}",
                      "claimed": "🛡️ Claimed", "declined": "↩️ The player said no", "expired": "⌛ The offer expired",
-                     "failed": "⚠️ The claim failed"}.get(status, status))
+                     "failed": "⚠️ The claim failed",
+                     "merged": f"🔗 Same build as `{det.get('mergedInto')}`: merged into that post"}.get(status, status))
     fields = [
         ("Chunks", str(len(chunks)), True),
         ("Blocks", str(det.get("blocks", 0)), True),

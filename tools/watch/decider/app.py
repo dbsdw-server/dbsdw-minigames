@@ -525,6 +525,12 @@ def start_claims(store: Store, decider: Decider) -> None:
             print(f"claims: counted {n} older detection(s) again without liquids", file=sys.stderr)
     except Exception as e:
         print(f"claims: recount failed: {e!r}", file=sys.stderr)
+    try:
+        n = decider.claims.merge_waiting()
+        if n:
+            print(f"claims: merged {n} waiting duplicate(s) of one build", file=sys.stderr)
+    except Exception as e:
+        print(f"claims: merge failed: {e!r}", file=sys.stderr)
     if os.environ.get("CLAIMS_DETECT", "1") == "1":
         decider.claims_loop.start()
     if not os.environ.get("CP_MYSQL_HOST"):

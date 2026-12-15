@@ -154,15 +154,97 @@ class ClaimsStore:
         self._write(self.det_dir / f"{det['id']}.json", det)
 
     def add(self, det: dict) -> dict:
+        """Stores a new detection. When it is the same build as a waiting one (a player who built that one, in or next
+        to its chunks), it is merged into that one instead, and that one is returned."""
         det = dict(det)
         det.setdefault("status", "pending")
         det.setdefault("created", self.now())
         det["price"] = self.price(det)
         with self._lock:
             self._save(det)
+            merged = self._merge_waiting()
         self.log({"event": "detected", "id": det["id"], "owner": det["owner"], "chunks": len(det["chunks"])})
-        self._emit("new", det)
-        return det
+        into = dict(merged).get(det["id"])
+        self._emit_merged(merged)
+        if into is None:
+            self._emit("new", det)
+            return det
+        return self.get(into)
+
+    # ------------------------------------------------------------------ one build, one detection
+
+    @staticmethod
+    def _same_build(a: dict, b: dict) -> bool:
+        """Two waiting detections of one build: a player built both, and a chunk of one is in or next to the other.
+        Owner ids are not compared: they change when a player joins or leaves a team."""
+        if a.get("world") != b.get("world") or not set(a.get("placers") or []) & set(b.get("placers") or []):
+            return False
+        mine = {detector.dec(k) for k in ClaimsStore._det_chunks(a)}
+        return any(detector.dec(k) in mine or any(nb in mine for nb in detector.neighbours8(*detector.dec(k)))
+                   for k in ClaimsStore._det_chunks(b))
+
+    def _merge_into(self, target: dict, src: dict) -> None:
+        """src (newer) into target (older). The newer owner id wins: it is what the plugin knows now."""
+        chunks = sorted(set(target["chunks"]) | set(src["chunks"]))
+        added = sorted(set(target.get("added") or []) | set(src.get("added") or []))
+        refused = {**(src.get("refused") or {}), **(target.get("refused") or {})}
+        for k in chunks + added:
+            refused.pop(k, None)
+        markers = dict(target.get("markers") or {})
+        for k, n in (src.get("markers") or {}).items():
+            markers[k] = markers.get(k, 0) + n
+        placers = list(dict.fromkeys([*(target.get("placers") or []), *(src.get("placers") or [])]))
+        ys = [*(target.get("yRange") or []), *(src.get("yRange") or [])] or [0]
+        target.update(
+            chunks=chunks, refused=refused, markers=markers, placers=placers,
+            owner=src["owner"], ownerName=src.get("ownerName") or target.get("ownerName", ""),
+            kind="expansion" if "expansion" in (target.get("kind"), src.get("kind")) else "base",
+            claimed=bool(target.get("claimed") or src.get("claimed")),
+            counts={**(target.get("counts") or {}), **(src.get("counts") or {})},
+            chunkMarkers={**(target.get("chunkMarkers") or {}), **(src.get("chunkMarkers") or {})},
+            blocks=target.get("blocks", 0) + src.get("blocks", 0), beds=target.get("beds", 0) + src.get("beds", 0),
+            footprint=target.get("footprint", 0) + src.get("footprint", 0),
+            score=max(target.get("score", 0), src.get("score", 0)), yRange=[min(ys), max(ys)],
+            rev=target.get("rev", 0) + 1)
+        if added:
+            target["added"] = added
+        target.setdefault("history", []).append({"merged": src["id"], "owner": src["owner"], "time": self.now()})
+        target["price"] = self.price(target)
+        src.update(status="merged", mergedInto=target["id"], decidedBy="auto", decidedAt=self.now(),
+                   rev=src.get("rev", 0) + 1)
+
+    def _merge_waiting(self) -> list:
+        """Merges waiting detections of one build (see _same_build) into the oldest. Returns [(merged id, into id)]."""
+        out = []
+        with self._lock:
+            waiting = sorted(self.detections("pending"), key=lambda d: (d.get("created", 0), d["id"]))
+            changed = True
+            while changed:
+                changed = False
+                for i, target in enumerate(waiting):
+                    src = next((d for d in waiting[i + 1:] if self._same_build(target, d)), None)
+                    if src is None:
+                        continue
+                    self._merge_into(target, src)
+                    self._save(src)
+                    self._save(target)
+                    waiting.remove(src)
+                    out = [(s, target["id"] if t == src["id"] else t) for s, t in out] + [(src["id"], target["id"])]
+                    self.log({"event": "merged", "id": src["id"], "into": target["id"], "owner": target["owner"],
+                              "chunks": len(target["chunks"])})
+                    changed = True
+                    break
+        return out
+
+    def merge_waiting(self) -> int:
+        """On start: merges waiting duplicates stored before merging existed. Returns how many were merged away."""
+        merged = self._merge_waiting()
+        self._emit_merged(merged)
+        return len(merged)
+
+    def _emit_merged(self, merged: list) -> None:
+        for det_id in [s for s, _ in merged] + sorted({t for _, t in merged}):
+            self._emit("decided", self.get(det_id))
 
     def price(self, det: dict, chunks=None) -> float:
         owned = sum(1 for o in self.claimed_chunks().values() if o == det["owner"])

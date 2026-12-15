@@ -823,7 +823,7 @@ def make_handler(site: Site):
                 return self.send_json(403, {"error": "Alleen staff."})
             if site.claims is None:
                 return self.send_json(200, {"enabled": False, "detections": [], "owners": []})
-            status = q.get("status") if q.get("status") in ("pending", "confirmed", "denied", "claimed", "declined", "expired", "failed") else None
+            status = q.get("status") if q.get("status") in ("pending", "confirmed", "denied", "claimed", "declined", "expired", "failed", "merged") else None
             state = site.claims.state()
             dets = site.claims.detections(status)
             for d in dets:
