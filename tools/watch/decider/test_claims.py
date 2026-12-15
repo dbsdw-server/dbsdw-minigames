@@ -331,7 +331,8 @@ class StoreTest(unittest.TestCase):
 
     def test_loop_finds_requested_base(self):
         p = cp.Placements(self.dir)
-        p.apply([(i + 1, 1_700_000_000, A, "world", i % 4, 64, 3 + i // 4, "minecraft:stone", 1, 0) for i in range(12)])
+        p.apply([(i + 1, 1_700_000_000, A, "world", i % 4, 64, 3 + i // 4, "minecraft:stone", 1, 0) for i in range(11)]
+                + [(12, 1_700_000_000, A, "world", 9, 64, 9, "minecraft:chest", 1, 0)])
         loop = claims.ClaimsLoop(self.store, p, lambda: None, ("world",),
                                  decide=lambda s, q, pr: {"kind": {"base": 0.7, "farm": 0.3}})
         [det] = loop.run_once()

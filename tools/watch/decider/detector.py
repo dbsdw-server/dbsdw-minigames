@@ -9,9 +9,11 @@ hut proposed than a whole build left unprotected; staff filter.
 Only players who did not claim are detected (owner 2026-12-13): a confirmed base is protected against claimed
 players. Claimed teams claim their chunks themselves and are never detected.
 
-A cluster without any marker must also look like a building: blocks over at least 9 columns, at least 3 wide both
-ways. Pillars, towers of one column, bridges, paths and tunnel plugs are not bases (2026-12-15: a pillar of 27 blocks
-and a cobblestone path were flagged). Water, lava, portals and fire never count (coreprotect.NOT_BUILDING).
+A base has storage: a chest, trapped chest, barrel or shulker box of the owner in its chunks. Staff decisions of
+2026-12-15 taught this: of 33 bases staff decided on the map, 7 of the 8 with storage were confirmed and 24 of the 25
+without were denied (pillars, paths, bridges, huts with only a bed or a crafting table, big builds with nothing to
+lose). The one confirmed without storage was a loose piece of a storage base next door, which the store now merges.
+Water, lava, portals and fire never count (coreprotect.NOT_BUILDING).
 
 A denied chunk comes back when the owner adds 50 more blocks there, or any new marker (a chest, bed, furnace...).
 
@@ -31,8 +33,6 @@ PAIR_BLOCKS = 6
 FRINGE_BLOCKS = 3
 FOREIGN_BLOCKS = 3
 DENIED_GROWTH = 50
-MIN_FOOTPRINT = 9
-MIN_WIDTH = 3
 COUNTS_VERSION = 2  # counts without liquids, plus chunkMarkers
 REGION_MARGIN_CHUNKS = 1
 OPEN_STATUSES = ("pending", "confirmed")
@@ -119,6 +119,7 @@ def _count(entries: dict, owners: Owners) -> _Chunk:
 
 
 # Where /tp puts staff: on the first of these markers (nearest the middle), else on the block nearest the middle.
+STORAGE = {"CHEST", "TRAPPED_CHEST", "BARREL", "SHULKER_BOX"}  # marker names (marker_name)
 TP_MARKERS = ("BED", "CHEST", "BARREL", "TRAPPED_CHEST", "SHULKER_BOX", "FURNACE", "CRAFTING_TABLE")
 DIMENSIONS = {"world": "overworld", "world_nether": "the_nether", "world_the_end": "the_end"}
 
@@ -151,16 +152,6 @@ def marker_name(material: str) -> str:
     """A marker's short name: every bed is BED, every door DOOR, every shulker box SHULKER_BOX."""
     return "BED" if material.endswith("_BED") else "DOOR" if material.endswith("_DOOR") else \
         "SHULKER_BOX" if material.endswith("SHULKER_BOX") else material
-
-
-def building_shape(points) -> bool:
-    """Blocks (x, y, z) that could be a building: 9+ columns, 3+ wide along x and along z."""
-    cols = {(p[0], p[2]) for p in points}
-    if len(cols) < MIN_FOOTPRINT:
-        return False
-    xs = [c[0] for c in cols]
-    zs = [c[1] for c in cols]
-    return max(xs) - min(xs) + 1 >= MIN_WIDTH and max(zs) - min(zs) + 1 >= MIN_WIDTH
 
 
 def recount(placements, state: dict, det: dict) -> tuple:
@@ -289,8 +280,8 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
             pts += c.points.get(o, [])
             marked += c.materials.get(o, [])
         n_markers = sum(markers.values())
-        if not n_markers and not building_shape(pts):
-            continue  # a pillar, a bridge or a path
+        if not STORAGE & set(markers):
+            continue  # nothing stored: staff deny these (see the module docstring)
         score = min(1.0, blocks / 50 + 0.6 * min(n_markers, 5) / 5 + 0.4 * (beds > 0))
         center = [round(sum(p[i] for p in pts) / len(pts)) for i in range(3)] if pts else [0, 0, 0]
         ys = [p[1] for p in pts] or [0]

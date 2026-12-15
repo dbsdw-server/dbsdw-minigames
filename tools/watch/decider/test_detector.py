@@ -44,11 +44,18 @@ class DetectorTest(unittest.TestCase):
             rows.append((self.rowid, 1_700_000_000, uuid, world, x, y, z, material, 1, 0))
         return self.p.apply(rows)
 
+    def stocked(self, cx=0, cz=0, uuid=A, world="world", material="minecraft:chest"):
+        """One storage block in the chunk, away from the hut: every base needs storage."""
+        pos = (cx * 16 + 12, 200, cz * 16 + 12)
+        self.place_at([pos], uuid=uuid, material=material, world=world)
+        return pos
+
     def run_detector(self, detections=()):
         return detector.candidates(self.p, self.state, None, detections, now_ms=1)
 
-    def test_twelve_blocks_make_base(self):
-        self.place(12)
+    def test_twelve_blocks_with_storage_make_base(self):
+        self.place(11)
+        self.stocked()
         [d] = self.run_detector()
         self.assertEqual("base", d["kind"])
         self.assertEqual(f"team:{TEAM}", d["owner"])
@@ -74,12 +81,14 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual([], self.run_detector())
 
     def test_border_pair_counts(self):
+        self.stocked()
         self.place(6, cx=0)
         self.place(6, cx=1)
         [d] = self.run_detector()
         self.assertEqual(["world:0:0", "world:1:0"], d["chunks"])
 
     def test_cluster_and_fringe(self):
+        self.stocked()
         self.place(20, cx=0)
         self.place(20, cx=1, cz=1)
         self.place(3, cx=2, cz=1)
@@ -88,6 +97,7 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual(["world:0:0", "world:1:1", "world:2:1"], d["chunks"])
 
     def test_foreign_chunk_refused(self):
+        self.stocked()
         self.place(20, cx=0)
         self.place(20, cx=1)
         self.place(3, cx=1, uuid=B, y=100)
@@ -96,7 +106,8 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual({"world:1:0": "foreign-blocks"}, d["refused"])
 
     def test_teammate_blocks_are_not_foreign(self):
-        self.place(20)
+        self.place(19)
+        self.stocked()
         self.place(5, uuid=A2, y=100)
         [d] = self.run_detector()
         self.assertEqual({}, d["refused"])
@@ -104,6 +115,7 @@ class DetectorTest(unittest.TestCase):
 
     def test_near_region_refused(self):
         self.state["wg"] = [{"world": "world", "id": "spawn", "minX": 40, "minZ": -50, "maxX": 100, "maxZ": 50}]
+        self.stocked()
         self.place(20, cx=0)
         self.place(20, cx=1)
         [d] = self.run_detector()
@@ -112,6 +124,7 @@ class DetectorTest(unittest.TestCase):
 
     def test_region_in_other_world_ignored(self):
         self.state["wg"] = [{"world": "world_nether", "id": "x", "minX": 0, "minZ": 0, "maxX": 10, "maxZ": 10}]
+        self.stocked()
         self.place(20)
         self.assertEqual(1, len(self.run_detector()))
 
@@ -121,10 +134,13 @@ class DetectorTest(unittest.TestCase):
         self.place(20, cx=0)
         self.place(15, cx=1)
         self.place(15, cx=4, uuid=B)
+        self.stocked()
+        self.stocked(cx=4, uuid=B)
         self.assertEqual([f"player:{B}"], [d["owner"] for d in self.run_detector()])
 
     def test_claimed_by_other_team_is_taken(self):
         self.state["owners"] = [{"id": f"player:{B}", "status": "CLAIMED", "chunks": ["world:1:0"]}]
+        self.stocked()
         self.place(20, cx=0)
         self.place(20, cx=1)
         [d] = self.run_detector()
@@ -136,6 +152,7 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual([], self.run_detector())
 
     def test_overlap_not_offered_twice(self):
+        self.stocked()
         self.place(20, cx=0)
         [d] = self.run_detector()
         d["status"] = "pending"
@@ -148,6 +165,7 @@ class DetectorTest(unittest.TestCase):
     def test_same_builder_under_a_new_owner_is_not_proposed_again(self):
         # 2026-12-15 live: a team disbanded (or a player left it), so the same blocks counted for "player:<uuid>"
         # and the base came back as a second detection next to the team's open one.
+        self.stocked()
         self.place(20)
         [d] = self.run_detector()
         d["status"] = "pending"
@@ -157,6 +175,7 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual([], self.run_detector([d]))
 
     def test_same_builder_denied_under_old_owner_stays_denied(self):
+        self.stocked()
         self.place(20)
         [d] = self.run_detector()
         d["status"] = "denied"
@@ -167,13 +186,16 @@ class DetectorTest(unittest.TestCase):
 
     def test_other_builder_in_a_chunk_of_an_open_base_is_still_seen(self):
         self.place(20, uuid=B)
+        self.stocked(uuid=B)
         [d] = self.run_detector()
         d["status"] = "pending"
         self.place(20, cx=5)
+        self.stocked(cx=5)
         [d2] = self.run_detector([d])
         self.assertEqual(f"team:{TEAM}", d2["owner"])
 
     def test_denied_chunk_waits_for_50_more(self):
+        self.stocked()
         self.place(20)
         [d] = self.run_detector()
         d["status"] = "denied"
@@ -192,9 +214,10 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual({}, self.p.entries("world", 0, 0))
 
     def test_water_over_a_block_takes_it(self):
-        self.place(12)
+        self.place(11)
+        pos = self.stocked()
         self.assertEqual(1, len(self.run_detector()))
-        self.place(1, material="minecraft:water")  # same spot as the first block
+        self.place_at([pos], material="minecraft:water")  # over the chest
         self.assertEqual([], self.run_detector())
 
     def test_old_water_in_index_is_ignored(self):
@@ -215,22 +238,38 @@ class DetectorTest(unittest.TestCase):
         self.place_at([(x, 17, z) for x in range(1, 13) for z in (6, 7)])
         self.assertEqual([], self.run_detector())
 
-    def test_pillar_with_a_bed_still_counts(self):
-        # markers keep the low bar: a bed or chest plus 6 blocks is proposed whatever the shape
-        self.place_at([(5, 60 + i, 5) for i in range(8)])
+    def test_no_storage_no_base(self):
+        # 2026-12-15 staff decisions: 24 of 25 builds without storage were denied (a hut with a bed, a crafting
+        # table, nine furnaces, 2000 blocks of wall), 7 of 8 with storage confirmed
+        self.place(200)
         self.place_at([(6, 60, 5)], material="minecraft:red_bed")
+        self.place_at([(7, 60, 5)], material="minecraft:crafting_table")
+        self.place_at([(8, 60, 5)], material="minecraft:furnace")
+        self.assertEqual([], self.run_detector())
+
+    def test_every_kind_of_storage_counts(self):
+        for i, m in enumerate(("minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "minecraft:red_shulker_box")):
+            self.place(11, cx=i * 4)
+            self.stocked(cx=i * 4, material=m)
+        self.assertEqual(4, len(self.run_detector()))
+
+    def test_pillar_with_a_chest_still_counts(self):
+        # storage keeps the low bar: a chest plus 6 blocks is proposed whatever the shape
+        self.place_at([(5, 60 + i, 5) for i in range(8)])
+        self.place_at([(6, 60, 5)], material="minecraft:chest")
         [d] = self.run_detector()
-        self.assertEqual({"BED": 1}, d["markers"])
+        self.assertEqual({"CHEST": 1}, d["markers"])
 
     def test_denied_chunk_comes_back_with_a_marker(self):
         self.place(20)
+        self.stocked()
         [d] = self.run_detector()
         d["status"] = "denied"
-        self.assertEqual({"world:0:0": 0}, d["chunkMarkers"])
+        self.assertEqual({"world:0:0": 1}, d["chunkMarkers"])
         self.assertEqual([], self.run_detector([d]))
         self.place_at([(10, 64, 10)], material="minecraft:chest")
         [d2] = self.run_detector([d])
-        self.assertEqual({"CHEST": 1}, d2["markers"])
+        self.assertEqual({"CHEST": 2}, d2["markers"])
 
     def test_recount_leaves_out_water(self):
         self.place(20)
@@ -241,6 +280,7 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual({"world:0:0": 9}, markers)
 
     def test_tp_lands_on_the_bed(self):
+        self.stocked()
         self.place(20)
         self.place_at([(10, 70, 12)], material="minecraft:red_bed")
         [d] = self.run_detector()
@@ -248,11 +288,13 @@ class DetectorTest(unittest.TestCase):
 
     def test_tp_without_markers_lands_on_a_block_near_the_middle(self):
         self.place(20)
+        self.stocked(material="minecraft:shulker_box")  # not a teleport marker
         [d] = self.run_detector()
         x, y, z = d["tp"]
         self.assertIn((x, y - 1, z), {cp.unpack(k) for k in self.p.entries("world", 0, 0)})
 
     def test_added_chunks_are_not_proposed_again(self):
+        self.stocked()
         self.place(20)
         [d] = self.run_detector()
         d.update(status="confirmed", offered=d["chunks"] + ["world:1:0"], added=["world:1:0"])
@@ -260,18 +302,22 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual([], self.run_detector([d]))
 
     def test_nether_base(self):
-        self.place(12, world="world_nether", cx=-3, cz=7)
+        self.place(11, world="world_nether", cx=-3, cz=7)
+        self.stocked(world="world_nether", cx=-3, cz=7)
         [d] = self.run_detector()
         self.assertEqual("world_nether", d["world"])
         self.assertEqual(["world_nether:-3:7"], d["chunks"])
 
     def test_changed_only_looks_around(self):
+        self.stocked()
         self.place(20, cx=0)
         changed = self.place(20, cx=30)
+        self.stocked(cx=30)
         found = detector.candidates(self.p, self.state, changed, (), now_ms=1)
         self.assertEqual([["world:30:0"]], [d["chunks"] for d in found])
 
     def test_ai_line(self):
+        self.stocked()
         self.place(20)
         self.place(1, material="minecraft:red_bed")
         [d] = self.run_detector()
