@@ -1,9 +1,10 @@
 // DbsdwClaims on the live map: the "Basissen" panel (detections with Confirm / Deny) and the chunk outlines on the
 // 2D map. Pending detections are yellow, confirmed blue, claimed chunks green, denied grey; chunks that are not
 // offered (blocks of another team, next to a protected area, claimed by someone else) are hatched red. Clicking a
-// chunk of the open pending detection ticks it off or on before confirming.
+// chunk of the open pending detection ticks it off or on before confirming; clicking a chunk next to the open base
+// (waiting or protected) adds it, a dashed outline with a plus until it is confirmed or saved.
 import { get, post } from "./api.js";
-import { btn, confirmDialog, h, num, toast } from "./ui.js";
+import { btn, confirmDialog, copy, h, num, toast } from "./ui.js";
 
 export const COLORS = { pending: "#f1c40f", confirmed: "#4ea3e8", claimed: "#46d17f", denied: "#97a3a0", declined: "#97a3a0",
   expired: "#97a3a0", failed: "#ef5a4b" };
@@ -11,16 +12,29 @@ const STATUS = { pending: "Wacht op staff", confirmed: "Beschermd", claimed: "Ge
   declined: "Speler zei nee", expired: "Verlopen", failed: "Mislukt" };
 const WORLDS = { world: "Overworld", world_nether: "Nether", world_the_end: "End" };
 const REASONS = { "foreign-blocks": "blokken van een ander team", "near-region": "naast een beschermd gebied", taken: "al geclaimd" };
+// The blocks that make a base (beds, storage, furnaces...): drawn on the 2D map over the open base, with a letter.
+// Groups share a colour (GROUP_COLORS for the canvas, .bases-spot i[data-g] in the CSS for the list).
+const GROUP_COLORS = { bed: "#ef5a4b", store: "#c99a4e", shulker: "#b07be0", oven: "#aab4b8", wood: "#c08552", magic: "#6c8cff", metal: "#8e979b", other: "#f2f6f0" };
+const SPOTS = { BED: ["bed", "B", "bed"], CHEST: ["store", "K", "kist"], TRAPPED_CHEST: ["store", "K", "valkist"],
+  BARREL: ["store", "T", "ton"], SHULKER_BOX: ["shulker", "S", "shulker"], FURNACE: ["oven", "O", "oven"],
+  BLAST_FURNACE: ["oven", "O", "hoogoven"], SMOKER: ["oven", "O", "roker"], CRAFTING_TABLE: ["wood", "W", "werkbank"],
+  DOOR: ["wood", "D", "deur"], ENCHANTING_TABLE: ["magic", "E", "betoveringstafel"], ANVIL: ["metal", "A", "aambeeld"],
+  CHIPPED_ANVIL: ["metal", "A", "aambeeld"], DAMAGED_ANVIL: ["metal", "A", "aambeeld"], BREWING_STAND: ["magic", "Br", "brouwstandaard"],
+  HOPPER: ["metal", "H", "trechter"], RESPAWN_ANCHOR: ["magic", "R", "respawn-anker"] };
+const spot = (name) => SPOTS[name] || ["other", name[0], name.toLowerCase().replace(/_/g, " ")];
 const FILTERS = [["pending", "Wachtend"], ["confirmed", "Beschermd"], ["", "Alles"]];
 const parse = (k) => { const p = k.split(":"); return { w: p.slice(0, -2).join(":"), x: +p[p.length - 2], z: +p[p.length - 1] }; };
 const worldName = (w) => WORLDS[w] || w;
 const money = (v) => (v == null || v < 0 ? "te duur" : v === 0 ? "gratis" : "$" + num(Math.round(v)));
+const near8 = (a, b) => { const p = parse(a), q = parse(b); return p.w === q.w && a !== b && Math.abs(p.x - q.x) <= 1 && Math.abs(p.z - q.z) <= 1; };
+const baseChunks = (d) => (d.status === "confirmed" && d.offered ? d.offered : [...d.chunks, ...(d.added || [])]);
 const ownerLabel = (d) => d.ownerName || (d.owner.startsWith("team:") ? "team " : "speler ") + d.owner.split(":")[1].slice(0, 8);
 
 export function createBases({ onFocus, onOpen3d, onChange }) {
   let data = { enabled: true, detections: [], owners: [] };
   let filter = "pending", openId = null, loaded = false;
   const unticked = new Map(); // detection id -> Set of chunk keys
+  const added = new Map(); // detection id -> Set of chunk keys staff clicked next to the base
   const list = h("div", { class: "map-list bases-list" });
   const count = h("span", { class: "chip" }, "–");
   const select = h("select", { class: "bases-filter", "aria-label": "Welke basissen", onchange: () => { filter = select.value; render(); } },
@@ -47,15 +61,42 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
   }
 
   async function decide(d, action) {
-    const chunks = offered(d);
+    const chunks = offered(d), extra = [...(added.get(d.id) || [])];
     const ok = await confirmDialog(action === "confirm"
-      ? { title: `${chunks.length} chunks aanbieden?`, text: `${ownerLabel(d)} krijgt in het spel de vraag om deze basis te claimen (${worldName(d.world)}). Het model gaf alleen advies; jij beslist.`, ok: "Bevestigen", kind: "primary" }
-      : { title: "Weigeren?", text: `${ownerLabel(d)} krijgt geen aanbod voor deze basis. Dezelfde chunks komen pas terug na 50 nieuwe blokken.`, ok: "Weigeren", kind: "danger" });
+      ? { title: `${chunks.length + extra.length} chunks beschermen?`, text: `De basis van ${ownerLabel(d)} (${worldName(d.world)}) wordt beschermd tegen spelers die claimden. Het model gaf alleen advies; jij beslist.`, ok: "Bevestigen", kind: "primary" }
+      : { title: "Weigeren?", text: `${ownerLabel(d)} krijgt geen aanbod voor deze basis. Dezelfde chunks komen pas terug na 50 nieuwe blokken of een nieuwe kist, bed, oven of deur.`, ok: "Weigeren", kind: "danger" });
     if (!ok) return;
     try {
-      const got = await post(`/api/claims/${encodeURIComponent(d.id)}/${action}`, action === "confirm" ? { unticked: [...(unticked.get(d.id) || [])] } : {});
+      const got = await post(`/api/claims/${encodeURIComponent(d.id)}/${action}`, action === "confirm" ? { unticked: [...(unticked.get(d.id) || [])], added: extra } : {});
       Object.assign(d, got);
-      toast(action === "confirm" ? "Aanbod verstuurd naar de server." : "Geweigerd.");
+      added.delete(d.id);
+      toast(action === "confirm" ? "Bevestigd: de server beschermt de basis." : "Geweigerd.");
+    } catch (e) { toast(e.message, true); }
+    render(); onChange?.();
+  }
+
+  async function teleport(d) {
+    try {
+      const { request } = await post(`/api/claims/${encodeURIComponent(d.id)}/tp`, {});
+      toast("Verstuurd: de server zoekt een veilige plek…");
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const got = await get(`/api/claims/tp/${request}`);
+        if (got.status === "done") { toast(`Geteleporteerd (${got.detail}).`); return; }
+        if (got.status === "failed") { toast(`Niet geteleporteerd: ${got.detail}`, true); return; }
+      }
+      toast("De server antwoordde niet binnen 20 s.", true);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function addChunks(d) {
+    const extra = [...(added.get(d.id) || [])];
+    const ok = await confirmDialog({ title: `${extra.length} chunk(s) toevoegen?`, text: `De beschermde basis van ${ownerLabel(d)} wordt groter. Spelers die claimden mogen daar dan ook niet breken.`, ok: "Toevoegen", kind: "primary" });
+    if (!ok) return;
+    try {
+      Object.assign(d, await post(`/api/claims/${encodeURIComponent(d.id)}/add`, { added: extra }));
+      added.delete(d.id);
+      toast("Toegevoegd: de server beschermt ze binnen enkele seconden.");
     } catch (e) { toast(e.message, true); }
     render(); onChange?.();
   }
@@ -70,18 +111,44 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     const out = h("div", { class: "map-player bases-row", "aria-selected": String(open) }, head);
     if (!open) return out;
     const refused = Object.entries(d.refused || {});
-    const off = unticked.get(d.id) || new Set();
+    const off = unticked.get(d.id) || new Set(), plus = added.get(d.id) || new Set();
+    const confirmed = d.status === "confirmed", onMap = d.world === "world";
+    const hint = !onMap ? null : pending
+      ? (off.size || plus.size ? `${off.size} uitgevinkt, ${plus.size} toegevoegd. ` : "") + "Klik op een chunk van de basis om hem uit te vinken, op een chunk ernaast om hem toe te voegen."
+      : confirmed ? (plus.size ? `${plus.size} chunk(s) klaar om toe te voegen. ` : "") + "Klik op een chunk naast de basis om hem toe te voegen." : null;
     out.append(h("div", { class: "bases-detail" },
       h("p", {}, h("b", {}, STATUS[d.status] || d.status), d.decidedBy ? ` door ${String(d.decidedBy).replace(/^(site|discord):/, "")}` : ""),
       h("p", {}, `${num(d.blocks)} blokken · markers: ${markers}`),
       d.ai ? h("p", { class: "muted" }, `Model: ${d.ai} (alleen advies)`) : null,
       refused.length ? h("p", { class: "muted" }, "Niet aangeboden: ", refused.map(([k, r]) => `${parse(k).x * 16 + 8}, ${parse(k).z * 16 + 8} (${REASONS[r] || r})`).join("; ")) : null,
-      pending && d.world === "world" ? h("p", { class: "muted" }, off.size ? `${off.size} chunk(s) uitgevinkt. Klik op een chunk om hem aan of uit te vinken.` : "Klik op een chunk op de kaart om hem uit te vinken.") : null,
+      (data.features || []).includes("tp")
+        ? h("div", { class: "bases-tp" }, btn("Teleporteer mij", { kind: "small", disabled: !data.online, title: data.online ? "Naar een veilige plek bij de basis" : "Je bent niet online op survival", onclick: () => teleport(d) }),
+          data.online ? null : h("small", { class: "muted" }, "Alleen als je online bent op survival."))
+        : d.tpCommand ? h("div", {}, h("div", { class: "bases-tp" }, h("code", {}, d.tpCommand),
+          btn("Kopieer", { kind: "ghost small", onclick: () => copy(d.tpCommand, "Teleport-commando gekopieerd") })),
+          h("small", { class: "muted" }, "De teleport-knop komt met de volgende herstart van survival.")) : null,
+      spotList(d),
+      hint ? h("p", { class: "muted" }, hint) : null,
       h("div", { class: "row" },
-        pending ? btn(`Bevestigen (${offered(d).length})`, { kind: "primary small", disabled: !offered(d).length, onclick: () => decide(d, "confirm") }) : null,
+        pending ? btn(`Bevestigen (${offered(d).length + plus.size})`, { kind: "primary small", disabled: !offered(d).length && !plus.size, onclick: () => decide(d, "confirm") }) : null,
+        confirmed && plus.size ? btn(`Toevoegen (${plus.size})`, { kind: "primary small", onclick: () => addChunks(d) }) : null,
+        plus.size ? btn("Wissen", { kind: "ghost small", onclick: () => { added.delete(d.id); render(); onChange?.(); } }) : null,
         pending ? btn("Weigeren", { kind: "danger small", onclick: () => decide(d, "deny") }) : null,
         btn("3D", { kind: "ghost small", icon: "cube", onclick: () => onOpen3d?.(d) }))));
     return out;
+  }
+
+  function spotList(d) {
+    const spots = d.spots || [];
+    if (!spots.length) return null;
+    const shown = spots.slice(0, 8);
+    return h("div", { class: "bases-spots" }, h("b", {}, "Belangrijke blokken"),
+      h("ul", {}, shown.map(([x, y, z, name]) => {
+        const [group, letter, label] = spot(name);
+        return h("li", {}, h("button", { type: "button", class: "bases-spot", title: "Toon op de kaart", onclick: () => d.world === "world" && onFocus?.(x, z, d) },
+          h("i", { dataset: { g: group } }, letter), `${label} `, h("small", {}, `${x}, ${y}, ${z}`)));
+      })),
+      spots.length > shown.length ? h("small", { class: "muted" }, `en nog ${spots.length - shown.length}`) : null);
   }
 
   function render() {
@@ -148,19 +215,42 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
         ctx.fillRect(...r);
         ctx.strokeStyle = COLORS[d.status]; ctx.lineWidth = open ? 2.5 : 1.5; ctx.strokeRect(...r);
       }
+      for (const k of (open && added.get(d.id)) || []) { // staged by staff: dashed, with a plus
+        const r = chunkRect(ctx, toScreen, k);
+        ctx.fillStyle = COLORS[d.status] + "1a"; ctx.fillRect(...r);
+        ctx.setLineDash([6, 4]); ctx.strokeStyle = COLORS[d.status]; ctx.lineWidth = 2; ctx.strokeRect(...r); ctx.setLineDash([]);
+        const cx = r[0] + r[2] / 2, cz = r[1] + r[3] / 2, a = Math.max(3, Math.min(r[2], r[3]) / 5);
+        ctx.beginPath(); ctx.moveTo(cx - a, cz); ctx.lineTo(cx + a, cz); ctx.moveTo(cx, cz - a); ctx.lineTo(cx, cz + a); ctx.stroke();
+      }
       if (scale < 0.6 || open) { // a label so small bases can be found when zoomed out
-        const [sx, sz] = toScreen(d.center[0], d.center[2]);
+        let [sx, sz] = toScreen(d.center[0], d.center[2]);
+        if (open && (d.spots || []).length) { // above the base, so the important blocks stay visible
+          sz = Math.min(...(d.offered || d.chunks).map((k) => chunkRect(ctx, toScreen, k)[1])) - 14;
+        }
         ctx.font = "600 12px Plex, system-ui, sans-serif"; ctx.textAlign = "center";
         const t = ownerLabel(d), w = ctx.measureText(t).width + 12;
         ctx.fillStyle = "rgba(14,20,16,.85)"; ctx.beginPath(); ctx.roundRect(sx - w / 2, sz - 9, w, 18, 5); ctx.fill();
         ctx.strokeStyle = COLORS[d.status]; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = "#f2f6f0"; ctx.fillText(t, sx, sz + 4);
       }
+      if (open) { // the important blocks of the open base, drawn last so the name label never hides them
+        const size = Math.max(12, Math.min(22, scale * 1.6));
+        ctx.font = `700 ${Math.round(size * 0.62)}px Plex, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (const [x, , z, name] of d.spots || []) {
+          const [group, letter] = spot(name), [sx, sz] = toScreen(x + 0.5, z + 0.5);
+          ctx.fillStyle = GROUP_COLORS[group]; ctx.strokeStyle = "rgba(14,20,16,.9)"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(sx - size / 2, sz - size / 2, size, size, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#0e1410"; ctx.fillText(letter, sx, sz + 0.5);
+        }
+        ctx.textBaseline = "alphabetic";
+      }
     }
     ctx.restore();
   }
 
-  /** A click on the 2D map at world (x, z): ticks a chunk of the open detection or opens the detection there. */
+  /** A click on the 2D map at world (x, z): ticks a chunk of the open detection off or on, adds or drops a chunk next
+   * to the open base, or opens the detection there. The decider checks added chunks again (claimed, someone else's
+   * base, next to a protected area). */
   function pick(x, z) {
     if (!loaded) return false;
     const k = `world:${Math.floor(x / 16)}:${Math.floor(z / 16)}`;
@@ -172,7 +262,19 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       render(); onChange?.();
       return true;
     }
-    const hit = data.detections.find((d) => d.world === "world" && (!filter || d.status === filter) && d.chunks.includes(k));
+    const growable = cur && cur.world === "world" && (cur.status === "pending" || cur.status === "confirmed");
+    if (growable) {
+      const plus = added.get(cur.id) || new Set();
+      if (plus.has(k)) { plus.delete(k); render(); onChange?.(); return true; }
+      const mine = [...baseChunks(cur), ...plus];
+      const elsewhere = data.detections.some((d) => d.id !== cur.id && (d.status === "pending" || d.status === "confirmed") && baseChunks(d).includes(k));
+      if (!mine.includes(k) && !elsewhere && mine.some((m) => near8(m, k))) {
+        plus.add(k); added.set(cur.id, plus);
+        render(); onChange?.();
+        return true;
+      }
+    }
+    const hit = data.detections.find((d) => d.world === "world" && (!filter || d.status === filter) && baseChunks(d).includes(k));
     if (hit) { openDetection(hit.id); return true; }
     return false;
   }

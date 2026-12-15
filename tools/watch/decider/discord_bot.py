@@ -218,13 +218,14 @@ class ReviewBot(discord.Client):
         channel = self.get_channel(int(target)) or await self.fetch_channel(int(target))
         for det in store.detections():
             status = det.get("status")
-            if det.get("posted_status") == status:
+            # rev: changes after the decision (staff added chunks to a confirmed base)
+            if det.get("posted_status") == status and det.get("posted_rev", 0) == det.get("rev", 0):
                 continue
             data = claims_discord.claim_embed(det, SITE_URL)
             embed = claim_discord_embed(data)
             if not det.get("message_id"):
                 if status != "pending":
-                    store.update(det["id"], posted_status=status)  # handled before the bot saw it
+                    store.update(det["id"], posted_status=status, posted_rev=det.get("rev", 0))  # handled before the bot saw it
                     continue
                 files = []
                 try:
@@ -235,7 +236,7 @@ class ReviewBot(discord.Client):
                     print(f"bot: claim picture failed: {e!r}", file=sys.stderr)
                 msg = await channel.send(embed=embed, view=claim_view(data), files=files,
                                          allowed_mentions=discord.AllowedMentions.none())
-                store.update(det["id"], message_id=msg.id, posted_status=status)
+                store.update(det["id"], message_id=msg.id, posted_status=status, posted_rev=det.get("rev", 0))
             else:
                 try:
                     msg = await channel.fetch_message(det["message_id"])
@@ -244,7 +245,7 @@ class ReviewBot(discord.Client):
                     await msg.edit(embed=embed, view=claim_view(data))
                 except discord.NotFound:
                     pass
-                store.update(det["id"], posted_status=status)
+                store.update(det["id"], posted_status=status, posted_rev=det.get("rev", 0))
 
     async def on_claim_interaction(self, interaction: discord.Interaction, action: str, det_id: str):
         import claims_discord
@@ -285,7 +286,7 @@ class ReviewBot(discord.Client):
                 if msg.embeds and msg.embeds[0].image and msg.embeds[0].image.url:
                     embed.set_image(url=msg.embeds[0].image.url)
                 await msg.edit(embed=embed, view=claim_view(data))
-                store.update(det_id, posted_status=det["status"])
+                store.update(det_id, posted_status=det["status"], posted_rev=det.get("rev", 0))
             except discord.NotFound:
                 pass
 

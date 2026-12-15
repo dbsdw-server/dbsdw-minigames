@@ -3,7 +3,10 @@
     docker exec dbsdw-watch python claimsadmin.py list [pending|confirmed|denied|...]
     docker exec dbsdw-watch python claimsadmin.py show <id>
     docker exec dbsdw-watch python claimsadmin.py deny <id> <staff name>
-    docker exec dbsdw-watch python claimsadmin.py confirm <id> <staff name> [chunk to untick ...]
+    docker exec dbsdw-watch python claimsadmin.py confirm <id> <staff name> [chunk to untick ...] [+chunk to add ...]
+    docker exec dbsdw-watch python claimsadmin.py add <id> <staff name> <chunk> [chunk ...]
+
+Chunks are world:cx:cz (block x // 16, block z // 16). An added chunk must touch the base.
 
 Decisions go through the same ClaimsStore.decide as the site; the Discord post follows within a minute (the bot
 edits every post whose status changed). The staff name lands in the post and the log as "console:<name>".
@@ -16,6 +19,7 @@ import sys
 from pathlib import Path
 
 import claims
+import detector
 
 
 def push_command(server: str, cmd: dict) -> None:
@@ -34,11 +38,11 @@ def push_command(server: str, cmd: dict) -> None:
 def line(d: dict) -> str:
     who = d.get("ownerName") or d["owner"]
     return (f"{d['id']}  {d.get('status', ''):9}  {who:24}  {len(d.get('chunks') or [])} chunk(s)  "
-            f"{d.get('blocks', 0)} blocks  markers {d.get('markers') or {}}  at {d.get('center')}")
+            f"{d.get('blocks', 0)} blocks  markers {d.get('markers') or {}}  {detector.tp_command(d)}")
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("list", "show", "deny", "confirm"):
+    if not argv or argv[0] not in ("list", "show", "deny", "confirm", "add"):
         print(__doc__)
         return 2
     store = claims.ClaimsStore(Path(os.environ.get("WATCH_DATA", "data")), push_command)
@@ -56,8 +60,14 @@ def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__)
         return 2
+    staff = "console:" + argv[2]
     try:
-        d = store.decide(argv[1], "console:" + argv[2], argv[0], argv[3:])
+        if argv[0] == "add":
+            d = store.add_chunks(argv[1], staff, argv[3:])
+        else:
+            untick = [a for a in argv[3:] if not a.startswith("+")]
+            add = [a[1:] for a in argv[3:] if a.startswith("+")]
+            d = store.decide(argv[1], staff, argv[0], untick, add)
     except claims.ClaimsError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

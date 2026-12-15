@@ -16,7 +16,7 @@
     GET  /pulse/plan/player?uuid=, /pulse/plan/server, /pulse/plan/changed?since=ms   DbsdwPulse: values for Plan's
          "Pulse" tab (see pulse_plan.py)
     GET  /commands?server=survival   staff commands waiting for that server (then cleared)
-    POST /claims/state | /claims/request | /claims/offer-result | /claims/log   DbsdwClaims (claims.py)
+    POST /claims/state | /claims/request | /claims/offer-result | /claims/tp-result | /claims/log   DbsdwClaims
     GET  /claims/placed?world=&cx=&cz=   who placed the surviving blocks of a chunk (+ 3x3 markers, base flag)
     GET  /health       no token needed
 
@@ -448,6 +448,8 @@ def make_handler(decider: Decider, token: str):
                 return self._send(200, decider.claims_loop.request(body))
             if self.path == "/claims/offer-result":
                 return self._send(200, c.offer_result(body))
+            if self.path == "/claims/tp-result":
+                return self._send(200, c.tp_result(body))
             if self.path == "/claims/log":
                 c.log({"event": "admin", "staff": str(body.get("staff", ""))[:32], "what": str(body.get("what", ""))[:300]})
                 return self._send(200, {"ok": True})
@@ -512,6 +514,7 @@ def start_claims(store: Store, decider: Decider) -> None:
     from scheduler import cpu_idle_percent
     decider.placements = coreprotect.Placements(store.root)
     decider.claims = claims.ClaimsStore(store.root, store.push_command)
+    decider.claims.placements = decider.placements  # the site's marker spots read it
     decider.claims_loop = claims.ClaimsLoop(
         decider.claims, decider.placements, coreprotect.connect, coreprotect.worlds_from_env(),
         decide=lambda state, questions, priority: decider.scheduler.decide(state, questions, priority),

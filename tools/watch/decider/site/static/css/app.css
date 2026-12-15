@@ -502,7 +502,8 @@ a.chip:hover { border-color: var(--line); background: var(--bark); }
 .map-side section.bases .map-list { max-height: none; flex: 1; }
 .map-side section.bases header .row { display: flex; align-items: center; gap: 6px; }
 .bases-filter { background: var(--bark); color: var(--text, #f2f6f0); border: 1px solid var(--line-soft); border-radius: var(--radius-s); font: inherit; font-size: 12px; padding: 2px 6px; }
-.bases-row { grid-template-columns: 1fr; }
+.bases-row { grid-template-columns: minmax(0, 1fr); }
+.bases-detail { min-width: 0; }
 .bases-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; background: #97a3a0; }
 .bases-dot[data-s="pending"] { background: #f1c40f; }
 .bases-dot[data-s="confirmed"] { background: #4ea3e8; }
@@ -512,3 +513,19 @@ a.chip:hover { border-color: var(--line); background: var(--bark); }
 .bases-detail p { margin: 4px 0; }
 .bases-detail .muted { color: var(--faint); }
 .bases-detail .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bases-tp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.bases-spots { margin: 6px 0; }
+.bases-spots ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.bases-spot { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bases-spot:hover { color: var(--text, #f2f6f0); text-decoration: underline; }
+.bases-spot i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; font-style: normal; font-size: 10px; font-weight: 700; color: #0e1410; flex: none; }
+.bases-spot i[data-g="bed"] { background: #ef5a4b; }
+.bases-spot i[data-g="store"] { background: #c99a4e; }
+.bases-spot i[data-g="shulker"] { background: #b07be0; }
+.bases-spot i[data-g="oven"] { background: #aab4b8; }
+.bases-spot i[data-g="wood"] { background: #c08552; }
+.bases-spot i[data-g="magic"] { background: #6c8cff; }
+.bases-spot i[data-g="metal"] { background: #8e979b; }
+.bases-spot i[data-g="other"] { background: #f2f6f0; }
+.bases-spot small { color: var(--faint); font-variant-numeric: tabular-nums; }
+.bases-tp code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; padding: 4px 6px; background: var(--bark); border: 1px solid var(--line-soft); border-radius: var(--radius-s); user-select: all; }

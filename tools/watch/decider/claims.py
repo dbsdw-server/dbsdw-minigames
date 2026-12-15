@@ -14,6 +14,7 @@ shows the base in that player's /claim menu, nowhere else.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -29,6 +30,7 @@ CHUNK_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}:-?\d{1,7}:-?\d{1,7}$")
 OWNER_RE = re.compile(r"^(team|player):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 RESULTS = {"claimed", "declined", "expired", "failed"}
 DETECT_EVERY_S = 600
+MAX_ADDED = 32
 
 
 class ClaimsError(ValueError):
@@ -58,6 +60,8 @@ class ClaimsStore:
         self._lock = threading.RLock()
         self.listeners = []  # fn(event, detection): Discord posts, the live map
         self._bases = None
+        self.placements = None  # coreprotect.Placements, for marker_spots (None: no spots)
+        self._tp = {}  # staff teleport request id -> {"status", "detail", "at"}
 
     # ------------------------------------------------------------------ files
 
@@ -110,7 +114,9 @@ class ClaimsStore:
             if not OWNER_RE.match(str(o.get("id", ""))) or not all(CHUNK_RE.match(str(k)) for k in o.get("chunks") or []):
                 raise ClaimsError("bad owner in state")
         clean = {"owners": body["owners"], "teams": body["teams"], "teamNames": body.get("teamNames") or {},
-                 "wg": body.get("wg") or [], "pricing": body.get("pricing") or {}, "received": self.now()}
+                 "wg": body.get("wg") or [], "pricing": body.get("pricing") or {},
+                 "features": [str(f)[:32] for f in body.get("features") or [] if isinstance(f, str)][:16],
+                 "received": self.now()}
         with self._lock:
             old = {k for o in self.state().get("owners", []) for k in o.get("chunks") or []}
             self._write(self.dir / "state.json", clean)
@@ -172,9 +178,73 @@ class ClaimsStore:
             self._save(det)
         return det
 
-    def decide(self, det_id: str, staff: str, action: str, unticked=()) -> dict:
+    def check_added(self, det: dict, added, keep=()) -> list:
+        """Chunks staff add to a base by hand (clicked on the map): same world, each one touching the base or another
+        added chunk (8-neighbours), not claimed, not in someone else's base and not next to a protected area. keep =
+        the base's chunks they must touch. Returns them sorted; raises ClaimsError naming the first bad one."""
+        added = sorted({str(k) for k in added or ()})
+        if len(added) > MAX_ADDED:
+            raise ClaimsError(f"at most {MAX_ADDED} chunks at once")
+        state = self.state()
+        owners = detector.Owners(state)
+        claimed = self.claimed_chunks()
+        others = {k for d in self.detections() if d.get("owner") != det["owner"] and d.get("status") in detector.OPEN_STATUSES
+                  for k in self._det_chunks(d)}
+        for k in added:
+            if not CHUNK_RE.match(k):
+                raise ClaimsError(f"bad chunk {k}")
+            world, cx, cz = detector.dec(k)
+            if world != det["world"]:
+                raise ClaimsError(f"{k} is in another world than the base")
+            if k in claimed:
+                raise ClaimsError(f"{k} is claimed")
+            if k in others:
+                raise ClaimsError(f"{k} is in the base of someone else")
+            if owners.near_region(world, cx, cz):
+                raise ClaimsError(f"{k} is next to a protected area")
+        joined, todo = set(keep), set(added) - set(keep)
+        while todo:
+            step = {k for k in todo if any(detector.enc(*nb) in joined for nb in detector.neighbours8(*detector.dec(k)))}
+            if not step:
+                raise ClaimsError(f"{sorted(todo)[0]} does not touch the base")
+            joined |= step
+            todo -= step
+        return [k for k in added if k not in set(keep)]
+
+    @staticmethod
+    def _det_chunks(d: dict) -> list:
+        """The chunks a detection protects: what was offered once confirmed, else what was found plus what staff
+        added."""
+        if d.get("status") == "confirmed" and d.get("offered"):
+            return list(d["offered"])
+        return list(dict.fromkeys(list(d.get("chunks") or []) + list(d.get("added") or [])))
+
+    def add_chunks(self, det_id: str, staff: str, chunks) -> dict:
+        """Staff add chunks to a confirmed base: the plugin gets the whole base again (claims.base replaces by id)."""
+        with self._lock:
+            det = self.get(det_id)
+            if det is None:
+                raise ClaimsError("unknown detection")
+            if det.get("status") != "confirmed":
+                raise ClaimsError("only a confirmed base gets chunks added; a waiting one gets them when confirmed")
+            have = self._det_chunks(det)
+            new = self.check_added(det, chunks, have)
+            if not new:
+                raise ClaimsError("no new chunks")
+            now = self.now()
+            det.update(offered=have + new, added=sorted(set(det.get("added") or []) | set(new)), rev=det.get("rev", 0) + 1)
+            det.setdefault("history", []).append({"by": staff, "added": new, "time": now})
+            self._save(det)
+            self.push_command(QUEUE, {"type": "claims.base", "id": det["id"], "owner": det["owner"],
+                                      "chunks": det["offered"], "time": now})
+            self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
+        self.log({"event": "add", "id": det_id, "staff": staff, "owner": det["owner"], "chunks": new})
+        self._emit("decided", det)
+        return det
+
+    def decide(self, det_id: str, staff: str, action: str, unticked=(), added=()) -> dict:
         """Staff confirm or deny a pending detection. Confirm offers its chunks minus unticked ones and minus chunks
-        another owner claimed in the meantime."""
+        another owner claimed in the meantime, plus chunks staff added on the map (check_added)."""
         if action not in ("confirm", "deny"):
             raise ClaimsError("action must be confirm or deny")
         with self._lock:
@@ -191,10 +261,13 @@ class ClaimsStore:
             else:
                 unticked = {str(u) for u in unticked or ()}
                 claimed = self.claimed_chunks()
-                offer = [k for k in det["chunks"] if k not in unticked and k not in claimed]
+                extra = self.check_added(det, added, det["chunks"]) if added else []
+                offer = [k for k in det["chunks"] if k not in unticked and k not in claimed] + extra
                 gone = [k for k in det["chunks"] if k not in unticked and k not in offer]
                 if not offer:
                     raise ClaimsError("no chunks left to offer")
+                if extra:
+                    det["added"] = extra
                 det.update(status="confirmed", offered=offer, unticked=sorted(unticked & set(det["chunks"])),
                            price=self.price(det, offer))
                 for k in gone:
@@ -226,6 +299,54 @@ class ClaimsStore:
             self.log({"event": "recount", "detections": n})
         return n
 
+    def marker_spots(self, det: dict) -> list:
+        """[[x, y, z, MARKER], ...]: the owner's beds, chests, furnaces... standing now in the base's chunks, for the
+        map. Empty without the CoreProtect index."""
+        if self.placements is None:
+            return []
+        owners = detector.Owners(self.state())
+        out = []
+        for k in self._det_chunks(det):
+            for packed, (uuid, _ms, material) in self.placements.entries(*detector.dec(k)).items():
+                if owners.owner(uuid) == det["owner"] and detector.is_marker(material):
+                    out.append([*detector.unpack(packed), detector.marker_name(material)])
+        return out
+
+    # ------------------------------------------------------------------ staff teleport (site button)
+
+    def request_tp(self, det_id: str, player: str) -> str:
+        """Queue a teleport of the staff member (their Minecraft name) to a base; the plugin answers on
+        /claims/tp-result. Refused while the plugin has not said it can (state.features has no "tp")."""
+        det = self.get(det_id)
+        if det is None:
+            raise ClaimsError("unknown detection")
+        if "tp" not in (self.state().get("features") or []):
+            raise ClaimsError("the server does not know the teleport button yet (it comes with the next restart)")
+        x, y, z = det.get("tp") or det.get("center") or [0, 64, 0]
+        rid = hashlib.sha1(f"{det_id}|{player}|{self.now()}".encode()).hexdigest()[:12]
+        now = self.now()
+        with self._lock:
+            self._tp = {k: v for k, v in self._tp.items() if now - v["at"] < 600_000}
+            self._tp[rid] = {"status": "sent", "detail": "", "at": now}
+        self.push_command(QUEUE, {"type": "claims.tp", "id": rid, "player": player, "world": det["world"],
+                                  "x": int(x), "y": int(y), "z": int(z), "ownerName": det.get("ownerName") or "",
+                                  "time": now})
+        self.log({"event": "tp", "id": det_id, "staff": player, "request": rid})
+        return rid
+
+    def tp_result(self, body: dict) -> dict:
+        rid = str(body.get("id", ""))
+        with self._lock:
+            if rid not in self._tp:
+                return {"ok": False}
+            self._tp[rid].update(status="done" if body.get("ok") is True else "failed", detail=str(body.get("detail", ""))[:200])
+        return {"ok": True}
+
+    def tp_status(self, rid: str) -> dict | None:
+        with self._lock:
+            got = self._tp.get(rid)
+            return dict(got) if got else None
+
     def offer_result(self, body: dict) -> dict:
         det_id, result = str(body.get("id", "")), str(body.get("result", ""))
         if result not in RESULTS:
@@ -249,7 +370,7 @@ class ClaimsStore:
         out = set(self.claimed_chunks())
         for d in self.detections():
             if d.get("status") in ("pending", "confirmed"):
-                out.update(d.get("chunks") or [])
+                out.update(self._det_chunks(d))
         return out
 
     def placed(self, placements, world: str, cx: int, cz: int, bases=None) -> dict:

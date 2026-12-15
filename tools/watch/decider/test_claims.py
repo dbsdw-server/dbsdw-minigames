@@ -5,6 +5,7 @@ import http.client
 import json
 import shutil
 import tempfile
+from types import SimpleNamespace
 import threading
 import unittest
 import urllib.error
@@ -18,6 +19,7 @@ import app
 import archive as arch
 import claims
 import coreprotect as cp
+import detector
 import engine
 import web
 from avatars import Avatars
@@ -76,6 +78,80 @@ class StoreTest(unittest.TestCase):
         det = self.store.decide("d1", "x", "confirm")
         self.assertEqual(["world:1:0", "world:2:0"], det["offered"])
         self.assertEqual("taken", det["refused"]["world:0:0"])
+
+    def test_confirm_with_added_chunks(self):
+        self.store.add(detection())
+        det = self.store.decide("d1", "site:Staff1", "confirm", [], ["world:2:1", "world:3:2"])  # 3:2 touches 2:1
+        self.assertEqual(["world:0:0", "world:1:0", "world:2:0", "world:2:1", "world:3:2"], det["offered"])
+        self.assertEqual(["world:2:1", "world:3:2"], det["added"])
+        self.assertEqual(set(det["offered"]), self.store.base_chunks())
+
+    def test_added_chunk_must_touch_the_base(self):
+        self.store.add(detection())
+        with self.assertRaisesRegex(claims.ClaimsError, "does not touch"):
+            self.store.decide("d1", "x", "confirm", [], ["world:5:5"])
+        self.assertEqual("pending", self.store.get("d1")["status"])
+
+    def test_added_chunk_checks(self):
+        self.store.add(detection())
+        self.store.add(detection(det_id="other", chunks=("world:0:2",), owner=f"player:{B}"))
+        self.store.set_state({"owners": [{"id": f"player:{B}", "status": "CLAIMED", "chunks": ["world:-1:0"]}], "teams": {},
+                              "wg": [{"world": "world", "id": "spawn", "minX": 64, "minZ": 0, "maxX": 80, "maxZ": 10}]})
+        base = ["world:0:0", "world:1:0", "world:2:0"]
+        for chunk, why in (("world:-1:0", "claimed"), ("world_nether:0:1", "another world"), ("world:3:1", "protected area"),
+                           ("nope", "bad chunk")):
+            with self.assertRaisesRegex(claims.ClaimsError, why):
+                self.store.check_added(self.store.get("d1"), [chunk], base)
+        self.assertEqual(["world:0:1", "world:1:1"], self.store.check_added(self.store.get("d1"), ["world:1:1", "world:0:1"], base))
+        with self.assertRaisesRegex(claims.ClaimsError, "someone else"):
+            self.store.check_added(self.store.get("d1"), ["world:0:1", "world:0:2"], ["world:0:0"])
+
+    def test_add_chunks_to_confirmed_base(self):
+        self.store.add(detection())
+        with self.assertRaisesRegex(claims.ClaimsError, "only a confirmed"):
+            self.store.add_chunks("d1", "x", ["world:0:1"])
+        self.store.decide("d1", "site:Staff1", "confirm", ["world:2:0"])
+        self.pushed.clear()
+        det = self.store.add_chunks("d1", "site:Staff2", ["world:0:1"])
+        self.assertEqual(["world:0:0", "world:1:0", "world:0:1"], det["offered"])
+        self.assertEqual(1, det["rev"])
+        self.assertEqual([("site:Staff2", ["world:0:1"])], [(h["by"], h["added"]) for h in det["history"]])
+        base = [c for _, c in self.pushed if c["type"] == "claims.base"]
+        self.assertEqual([["world:0:0", "world:1:0", "world:0:1"]], [c["chunks"] for c in base])
+        self.store._bases = None
+        self.assertEqual({"world:0:0", "world:1:0", "world:0:1"}, self.store.base_chunks())  # unticked 2:0 is not a base
+        with self.assertRaisesRegex(claims.ClaimsError, "no new chunks"):
+            self.store.add_chunks("d1", "x", ["world:0:1"])
+
+    def test_tp_needs_the_plugin_feature(self):
+        self.store.add(detection())
+        with self.assertRaisesRegex(claims.ClaimsError, "next restart"):
+            self.store.request_tp("d1", "Staff1")
+        self.store.set_state({"owners": [], "teams": {}, "features": ["tp", 7]})
+        self.assertEqual(["tp"], self.store.state()["features"])
+        rid = self.store.request_tp("d1", "Staff1")
+        [cmd] = [c for _, c in self.pushed if c["type"] == "claims.tp"]
+        self.assertEqual({"id": rid, "player": "Staff1", "world": "world", "x": 8, "y": 64, "z": 8, "ownerName": "Wolves"},
+                         {k: cmd[k] for k in ("id", "player", "world", "x", "y", "z", "ownerName")})
+        self.assertEqual("sent", self.store.tp_status(rid)["status"])
+        self.store.tp_result({"id": rid, "ok": True, "detail": "8 65 8"})
+        self.assertEqual(("done", "8 65 8"), (self.store.tp_status(rid)["status"], self.store.tp_status(rid)["detail"]))
+        self.assertEqual({"ok": False}, self.store.tp_result({"id": "nope"}))
+
+    def test_marker_spots(self):
+        p = cp.Placements(self.dir)
+        p.apply([(1, 1, A, "world", 3, 64, 4, "minecraft:red_bed", 1, 0), (2, 1, A, "world", 5, 64, 4, "minecraft:stone", 1, 0),
+                 (3, 1, B, "world", 6, 64, 4, "minecraft:chest", 1, 0), (4, 1, A, "world", 20, 70, 4, "minecraft:blast_furnace", 1, 0)])
+        self.store.placements = p
+        self.store.set_state({"owners": [], "teams": {TEAM: [A]}})
+        det = detection()
+        self.assertEqual([[3, 64, 4, "BED"], [20, 70, 4, "BLAST_FURNACE"]], sorted(self.store.marker_spots(det)))
+
+    def test_tp_command(self):
+        det = detection()
+        self.assertEqual("/execute in minecraft:overworld run tp @s 8 64 8", detector.tp_command(det))
+        det.update(world="world_nether", tp=[1, 70, -3])
+        self.assertEqual("/execute in minecraft:the_nether run tp @s 1 70 -3", detector.tp_command(det))
 
     def test_deny_queues_nothing(self):
         self.store.add(detection())
@@ -355,6 +431,31 @@ class SiteApiTest(unittest.TestCase):
         self.assertEqual("site:Staff1", det["decidedBy"])
         r, data = self.req("POST", "/api/claims/s1/deny", {}, {"X-CSRF": csrf}, cookie)
         self.assertEqual(409, r.status)
+        self.assertIn("tpCommand", det)
+        r, data = self.req("POST", "/api/claims/s1/add", {"added": ["world:9:9"]}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(400, r.status)
+        r, data = self.req("POST", "/api/claims/s1/add", {"added": ["world:1:1"]}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(200, r.status, data)
+        self.assertEqual(["world:0:0", "world:1:0", "world:1:1"], json.loads(data)["offered"])
+        r, data = self.req("GET", "/api/claims", cookie=cookie)
+        self.assertTrue(all(d["tpCommand"].startswith("/execute in minecraft:") for d in json.loads(data)["detections"]))
+        self.assertFalse(json.loads(data)["online"])
+        r, data = self.req("POST", "/api/claims/s1/tp", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(409, r.status)
+        self.assertIn("niet online", json.loads(data)["error"])
+        self.site.live = SimpleNamespace(lock=threading.RLock(), players={"survival": {"u": {"n": "staff1"}}})
+        try:
+            r, data = self.req("POST", "/api/claims/s1/tp", {}, {"X-CSRF": csrf}, cookie)
+            self.assertEqual(409, r.status)  # the plugin has not said it can teleport
+            self.claims.set_state({"owners": [], "teams": {}, "features": ["tp"]})
+            r, data = self.req("POST", "/api/claims/s1/tp", {}, {"X-CSRF": csrf}, cookie)
+            self.assertEqual(200, r.status, data)
+            rid = json.loads(data)["request"]
+            self.claims.tp_result({"id": rid, "ok": False, "detail": "no safe spot within 16 blocks"})
+            r, data = self.req("GET", f"/api/claims/tp/{rid}", cookie=cookie)
+            self.assertEqual("failed", json.loads(data)["status"])
+        finally:
+            self.site.live = None
 
 
 if __name__ == "__main__":

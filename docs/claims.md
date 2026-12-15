@@ -29,7 +29,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
 replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
 
-## Decider (node1, `dbsdw-watch` image 0.31 (0.30 + no water, pillars or paths as bases))
+## Decider (node1, `dbsdw-watch` image 0.32 (0.31 + add chunks on the map, important blocks, teleport button))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
@@ -51,7 +51,15 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
 ## Staff
 
 - Discord: #🛡️・base-claims (`CLAIMS_CHANNEL_ID`). Confirm asks "Sure?" first; it protects the base against claimed players.
-- Site: staff.dbsdw.com/map → panel "Basissen" (confirmed = "Beschermd"). Click a chunk to untick it before confirming.
+- Site: staff.dbsdw.com/map → panel "Basissen" (confirmed = "Beschermd"). Click a chunk of a waiting base to untick
+  it; click a chunk next to the open base (waiting or protected) to add it (dashed with a plus), then Bevestigen or
+  Toevoegen. The decider checks every added chunk: it must touch the base, and it may not be claimed, in someone
+  else's base or next to a protected area. Adding to a protected base sends the whole base again (`claims.base`
+  replaces by id). The open base shows its important blocks (bed, chests, furnaces...) on the map and in a list.
+- "Teleporteer mij" (site): the site account is the staff member's Minecraft name. Only when they are online on
+  survival (live map) and the plugin announced `features: ["tp"]` in its state push (DbsdwClaims with `claims.tp`).
+  The plugin checks `dbsdw.claims.admin`, finds a safe spot within 16 blocks (same search as `/claim escape`) and
+  reports back on `/claims/tp-result`. Without the feature the site shows the `/execute in ... run tp` command.
 - In game: `/claimadmin info|status|give|remove|combat|bypass`.
 - Console (node1): `docker exec dbsdw-watch python claimsadmin.py list pending | show <id> | deny <id> <name> |
   confirm <id> <name> [chunks to untick]`. Same decision as the site; the Discord post follows.

@@ -45,6 +45,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import accounts as acc
 import archive as arch
+import detector
 import livemap
 import replay
 import ws as websocket
@@ -369,6 +370,9 @@ def make_handler(site: Site):
                 return self.pulse_get(path, q)
             if path == "/api/claims":
                 return self.claims_get(q, sess)
+            m = re.match(r"^/api/claims/tp/([0-9a-f]{12})$", path)
+            if m:
+                return self.claims_tp_status(sess, m.group(1))
             if path == "/api/me":
                 return self.send_json(200, {"user": sess["user"], "role": sess["role"], "csrf": sess["csrf"]})
             if path == "/api/overview":
@@ -723,7 +727,7 @@ def make_handler(site: Site):
             m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more|unban|ban-length|release)$", path)
             if m:
                 return self.case_action(sess, m.group(1), m.group(2), data)
-            m = re.match(r"^/api/claims/([A-Za-z0-9_.-]{1,80})/(confirm|deny)$", path)
+            m = re.match(r"^/api/claims/([A-Za-z0-9_.-]{1,80})/(confirm|deny|add|tp)$", path)
             if m:
                 return self.claim_action(sess, m.group(1), m.group(2), data)
             if path == "/api/users":
@@ -819,8 +823,14 @@ def make_handler(site: Site):
                 return self.send_json(200, {"enabled": False, "detections": [], "owners": []})
             status = q.get("status") if q.get("status") in ("pending", "confirmed", "denied", "claimed", "declined", "expired", "failed") else None
             state = site.claims.state()
+            dets = site.claims.detections(status)
+            for d in dets:
+                d["tpCommand"] = detector.tp_command(d)
+                if d.get("status") in detector.OPEN_STATUSES:
+                    d["spots"] = site.claims.marker_spots(d)
             return self.send_json(200, {
-                "enabled": True, "detections": site.claims.detections(status),
+                "enabled": True, "detections": dets, "features": state.get("features") or [],
+                "online": self.online_on_survival(sess["user"]),
                 "owners": [{k: o.get(k) for k in ("id", "name", "status", "chunks", "claimedAt", "endsAt")}
                            for o in state.get("owners", [])],
                 "stateAt": state.get("received")})
@@ -830,17 +840,49 @@ def make_handler(site: Site):
                 return self.send_json(403, {"error": "Alleen staff mag beslissen."})
             if site.claims is None:
                 return self.send_json(503, {"error": "Claims staan uit."})
-            unticked = data.get("unticked") or []
-            if isinstance(unticked, str):
-                unticked = [u for u in unticked.split(",") if u]
-            if not isinstance(unticked, list):
-                return self.send_json(400, {"error": "bad unticked"})
+            lists = {}
+            for name in ("unticked", "added"):
+                v = data.get(name) or []
+                if isinstance(v, str):
+                    v = [u for u in v.split(",") if u]
+                if not isinstance(v, list):
+                    return self.send_json(400, {"error": "bad " + name})
+                lists[name] = v
+            if action == "tp":
+                return self.claims_tp(sess, det_id)
             try:
-                det = site.claims.decide(det_id, "site:" + sess["user"], action, unticked)
+                if action == "add":
+                    det = site.claims.add_chunks(det_id, "site:" + sess["user"], lists["added"])
+                else:
+                    det = site.claims.decide(det_id, "site:" + sess["user"], action, lists["unticked"], lists["added"])
             except ValueError as e:
                 return self.send_json(409 if "already" in str(e) else 400, {"error": str(e)})
             site.accounts.audit(sess["user"], "claim_" + action, det_id, ip=self.ip())
-            return self.send_json(200, det)
+            return self.send_json(200, dict(det, tpCommand=detector.tp_command(det)))
+
+        def online_on_survival(self, name: str) -> bool:
+            """Whether the site user (their account is their Minecraft name) is on survival now, per the live map."""
+            if site.live is None:
+                return False
+            with site.live.lock:
+                return any(p["n"].lower() == name.lower() for p in site.live.players.get("survival", {}).values())
+
+        def claims_tp(self, sess: dict, det_id: str):
+            """The "teleport me" button: the plugin moves the logged-in staff member to the base if they are online."""
+            if not self.online_on_survival(sess["user"]):
+                return self.send_json(409, {"error": f"{sess['user']} is niet online op survival."})
+            try:
+                rid = site.claims.request_tp(det_id, sess["user"])
+            except ValueError as e:
+                return self.send_json(409, {"error": str(e)})
+            site.accounts.audit(sess["user"], "claim_tp", det_id, ip=self.ip())
+            return self.send_json(200, {"request": rid})
+
+        def claims_tp_status(self, sess: dict, rid: str):
+            if not acc.can(sess["role"], "staff") or site.claims is None:
+                return self.send_json(403, {"error": "Alleen staff."})
+            got = site.claims.tp_status(rid)
+            return self.send_json(200 if got else 404, got or {"error": "unknown request"})
 
         def case_action(self, sess: dict, case_id: str, action: str, data: dict):
             if not acc.can(sess["role"], "staff"):

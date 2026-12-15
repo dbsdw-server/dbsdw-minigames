@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,10 +29,12 @@ import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
 
 /**
@@ -43,6 +46,7 @@ import org.bukkit.inventory.ItemStack;
  * by staff, shown only in the owner's /claim menu) and the decider's state push.
  */
 final class OfferService {
+    static final int STAFF_TP_RADIUS = 16;
     static final int TUTORIAL_PAGES = 6;
     /** This many surviving blocks of someone outside the team in a chunk (or one base marker), and it can't be claimed. */
     static final int FOREIGN_BLOCKS = 3;
@@ -218,11 +222,66 @@ final class OfferService {
                 c.foreign.invalidateAll();
                 changed.run();
             }
+            case "claims.tp" -> staffTeleport(cmd);
             case "claims.refresh" -> c.foreign.invalidateAll();
             case "claims.invalidate" -> c.foreign.invalidate(cmd.get("world").getAsString(), cmd.get("cx").getAsInt(),
                     cmd.get("cz").getAsInt());
             default -> c.plugin.getLogger().warning("unknown claims command " + cmd);
         }
+    }
+
+    /** Staff pressed "teleport me" on the staff site: the site account is their Minecraft name. Only an online player
+     * with dbsdw.claims.admin goes, to a safe spot near the base; the result goes back to the site. */
+    private void staffTeleport(JsonObject cmd) {
+        String id = cmd.get("id").getAsString();
+        Player p = Bukkit.getPlayerExact(cmd.get("player").getAsString());
+        World w = Bukkit.getWorld(cmd.get("world").getAsString());
+        if (p == null) {
+            reportTeleport(id, false, "not online on this server");
+            return;
+        }
+        if (!p.hasPermission("dbsdw.claims.admin")) {
+            reportTeleport(id, false, "no dbsdw.claims.admin permission");
+            return;
+        }
+        if (w == null) {
+            reportTeleport(id, false, "unknown world " + cmd.get("world").getAsString());
+            return;
+        }
+        int x = cmd.get("x").getAsInt();
+        int y = cmd.get("y").getAsInt();
+        int z = cmd.get("z").getAsInt();
+        String owner = cmd.has("ownerName") ? cmd.get("ownerName").getAsString() : "?";
+        SafeSpots.snapshots(c.plugin, w, x >> 4, z >> 4, 1).thenAcceptAsync(snaps -> {
+            Optional<int[]> spot = EscapeSearch.find(SafeSpots.probe(snaps, (a, b) -> false), x, y, z, STAFF_TP_RADIUS,
+                    w.getMinHeight(), w.getMaxHeight() - 1);
+            p.getScheduler().run(c.plugin, t -> {
+                if (spot.isEmpty()) {
+                    p.sendMessage(c.messages.get(p, "staff-tp.no-spot"));
+                    reportTeleport(id, false, "no safe spot within " + STAFF_TP_RADIUS + " blocks");
+                    return;
+                }
+                int[] s = spot.get();
+                Location to = new Location(w, s[0] + 0.5, s[1], s[2] + 0.5, p.getLocation().getYaw(), p.getLocation().getPitch());
+                p.teleportAsync(to, PlayerTeleportEvent.TeleportCause.PLUGIN).thenAccept(ok -> {
+                    if (ok) {
+                        p.sendMessage(c.messages.get(p, "staff-tp.done", Placeholder.unparsed("owner", owner)));
+                    }
+                    reportTeleport(id, ok, ok ? s[0] + " " + s[1] + " " + s[2] : "the teleport was cancelled");
+                });
+            }, () -> reportTeleport(id, false, "left the game"));
+        });
+    }
+
+    private void reportTeleport(String id, boolean ok, String detail) {
+        if (client == null) {
+            return;
+        }
+        JsonObject b = new JsonObject();
+        b.addProperty("id", id);
+        b.addProperty("ok", ok);
+        b.addProperty("detail", detail);
+        client.post("claims/tp-result", b).exceptionally(e -> null);
     }
 
     void report(String offerId, String result, String detail) {
@@ -290,6 +349,9 @@ final class OfferService {
         price.addProperty("start", c.pricing.start());
         price.addProperty("factor", c.pricing.factor());
         body.add("pricing", price);
+        JsonArray features = new JsonArray();
+        features.add("tp"); // the staff site shows its teleport button only to a plugin that handles claims.tp
+        body.add("features", features);
         client.post("claims/state", body).exceptionally(e -> null);
     }
 

@@ -1,5 +1,5 @@
 # Spelersberichten (MiniMessage), Nederlands. Zelfde sleutels als messages_en.yml.
-version: 5
+version: 6
 
 claim:
   denied: "<#E5544B>⛨ Dit is de geclaimde basis van <white><owner></white>."
@@ -102,6 +102,9 @@ escape:
 map:
   showing: "<gray>De claimgrenzen worden 30 seconden met deeltjes getoond."
 
+staff-tp:
+  done: "<gray>⛨ Geteleporteerd naar de basis van <white><owner></white> (staff-site)."
+  no-spot: "<#E5544B>Geen veilige plek bij die basis. Gebruik het commando van de staff-site."
 request:
   cooldown: "<#E5544B>Je kunt het opnieuw vragen over <white><time></white>."
   world: "<#E5544B>In deze wereld kun je niet claimen."

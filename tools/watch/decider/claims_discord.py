@@ -52,12 +52,15 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
         ("Markers", ", ".join(f"{n}× {k.lower().replace('_', ' ')}" for k, n in sorted((det.get('markers') or {}).items()))
          or "none", False),
     ]
+    fields.append(("Teleport", f"`{detector.tp_command(det)}`", False))
     if det.get("ai"):
         fields.append(("Model", det["ai"] + " (advice only)", False))
     refused = det.get("refused") or {}
     if refused:
         fields.append(("Not protected", "\n".join(f"`{at(k)}` {REASONS.get(r, r)}"
                                                  for k, r in sorted(refused.items()))[:1000], False))
+    if det.get("added"):
+        fields.append(("Added by staff", ", ".join(f"`{at(k)}`" for k in det["added"])[:1000], False))
     if det.get("unticked"):
         fields.append(("Unticked by staff", ", ".join(f"`{at(k)}`" for k in det["unticked"])[:1000], False))
     placers = det.get("placers") or []

@@ -4,7 +4,6 @@ import be.dbsdw.minigames.claims.ClaimBook.Result;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -13,16 +12,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import org.bukkit.Chunk;
-import org.bukkit.ChunkSnapshot;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -42,9 +37,6 @@ final class ClaimCommand implements BasicCommand, Listener {
     static final long REQUEST_COOLDOWN_MS = 10 * 60_000L;
     static final int ESCAPE_RADIUS = 48;
     static final int ESCAPE_REACH = 2;
-    private static final Set<Material> HAZARDS = Set.of(Material.LAVA, Material.FIRE, Material.SOUL_FIRE,
-            Material.MAGMA_BLOCK, Material.CACTUS, Material.POWDER_SNOW, Material.SWEET_BERRY_BUSH, Material.WITHER_ROSE,
-            Material.CAMPFIRE, Material.SOUL_CAMPFIRE, Material.POINTED_DRIPSTONE);
 
     private final Claims c;
     private final OfferService offers;
@@ -326,67 +318,16 @@ final class ClaimCommand implements BasicCommand, Listener {
         Location at = p.getLocation();
         World w = at.getWorld();
         OwnerId me = c.ownerOf(p);
-        int cx0 = at.getBlockX() >> 4;
-        int cz0 = at.getBlockZ() >> 4;
         int r = (ESCAPE_RADIUS >> 4) + 1;
-        Map<Long, ChunkSnapshot> snaps = new ConcurrentHashMap<>();
-        List<CompletableFuture<Void>> all = new ArrayList<>();
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                int cx = cx0 + dx;
-                int cz = cz0 + dz;
-                CompletableFuture<Void> f = new CompletableFuture<>();
-                all.add(f);
-                c.plugin.getServer().getRegionScheduler().run(c.plugin, w, cx, cz, t -> {
-                    // never generate new land for an escape: a missing chunk just counts as blocked
-                    w.getChunkAtAsync(cx, cz, false).thenAccept((Chunk ch) -> {
-                        if (ch != null) {
-                            snaps.put(key(cx, cz), ch.getChunkSnapshot(true, false, false));
-                        }
-                        f.complete(null);
-                    }).exceptionally(ex -> {
-                        f.complete(null);
-                        return null;
-                    });
-                });
-            }
-        }
         String world = w.getName();
         int minY = w.getMinHeight();
         int maxY = w.getMaxHeight() - 1;
         Regions regions = offers.regions();
-        CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRunAsync(() -> {
-            EscapeSearch.Probe probe = new EscapeSearch.Probe() {
-                private Material type(int x, int y, int z) {
-                    ChunkSnapshot s = snaps.get(key(x >> 4, z >> 4));
-                    return s == null ? Material.BEDROCK : s.getBlockType(x & 15, y, z & 15);
-                }
-
-                @Override
-                public boolean solid(int x, int y, int z) {
-                    return type(x, y, z).isSolid();
-                }
-
-                @Override
-                public boolean air(int x, int y, int z) {
-                    Material m = type(x, y, z);
-                    return !m.isSolid() && m != Material.WATER && m != Material.LAVA && !HAZARDS.contains(m);
-                }
-
-                @Override
-                public boolean hazard(int x, int y, int z) {
-                    return HAZARDS.contains(type(x, y, z));
-                }
-
-                @Override
-                public boolean blocked(int x, int z) {
-                    if (!snaps.containsKey(key(x >> 4, z >> 4))) {
-                        return true;
-                    }
-                    OwnerId o = c.book.ownerOf(new ChunkKey(world, x >> 4, z >> 4));
-                    return o != null && !o.equals(me) || regions.entryDenied(world, x, z);
-                }
-            };
+        SafeSpots.snapshots(c.plugin, w, at.getBlockX() >> 4, at.getBlockZ() >> 4, r).thenAcceptAsync(snaps -> {
+            EscapeSearch.Probe probe = SafeSpots.probe(snaps, (x, z) -> {
+                OwnerId o = c.book.ownerOf(new ChunkKey(world, x >> 4, z >> 4));
+                return o != null && !o.equals(me) || regions.entryDenied(world, x, z);
+            });
             Optional<int[]> spot = EscapeSearch.find(probe, at.getBlockX(), at.getBlockY(), at.getBlockZ(), ESCAPE_RADIUS, minY, maxY);
             p.getScheduler().run(c.plugin, t -> {
                 if (spot.isEmpty()) {
@@ -403,10 +344,6 @@ final class ClaimCommand implements BasicCommand, Listener {
                 });
             }, null);
         });
-    }
-
-    private static long key(int cx, int cz) {
-        return ((long) cx << 32) ^ (cz & 0xffffffffL);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

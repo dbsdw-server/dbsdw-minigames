@@ -1,6 +1,6 @@
 # Player messages (MiniMessage format), English.
 # Raise "version" when texts change: servers with an older file get it backed up and replaced.
-version: 5
+version: 6
 
 claim:
   denied: "<#E5544B>⛨ This is <white><owner></white>'s claimed base."
@@ -103,6 +103,9 @@ escape:
 map:
   showing: "<gray>Claim borders are shown with particles for 30 seconds."
 
+staff-tp:
+  done: "<gray>⛨ Teleported to the base of <white><owner></white> (staff site)."
+  no-spot: "<#E5544B>No safe spot near that base. Use the command from the staff site instead."
 request:
   cooldown: "<#E5544B>You can ask again in <white><time></white>."
   world: "<#E5544B>Claims are not possible in this world."

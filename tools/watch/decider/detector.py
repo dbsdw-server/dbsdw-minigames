@@ -110,12 +110,47 @@ def _count(entries: dict, owners: Owners) -> _Chunk:
         c.points.setdefault(o, []).append(unpack(packed))
         if is_marker(material):
             mk = c.markers.setdefault(o, {})
-            name = "BED" if material.endswith("_BED") else "DOOR" if material.endswith("_DOOR") else \
-                "SHULKER_BOX" if material.endswith("SHULKER_BOX") else material
+            name = marker_name(material)
             mk[name] = mk.get(name, 0) + 1
+            c.materials.setdefault(o, []).append((unpack(packed), name))
             if material.endswith("_BED"):
                 c.beds[o] = c.beds.get(o, 0) + 1
     return c
+
+
+# Where /tp puts staff: on the first of these markers (nearest the middle), else on the block nearest the middle.
+TP_MARKERS = ("BED", "CHEST", "BARREL", "TRAPPED_CHEST", "SHULKER_BOX", "FURNACE", "CRAFTING_TABLE")
+DIMENSIONS = {"world": "overworld", "world_nether": "the_nether", "world_the_end": "the_end"}
+
+
+def tp_point(points, marked, center) -> list:
+    """[x, y, z] to stand on: one block above a marker or a placed block, the one nearest the centre."""
+    def near(p):
+        return (p[0] - center[0]) ** 2 + (p[2] - center[2]) ** 2 + (p[1] - center[1]) ** 2
+    for name in TP_MARKERS:
+        spots = [p for p, n in marked if n == name]
+        if spots:
+            x, y, z = min(spots, key=near)
+            return [x, y + 1, z]
+    if not points:
+        return list(center)
+    x, y, z = min(points, key=near)
+    return [x, y + 1, z]
+
+
+def tp_command(det: dict) -> str:
+    """The command staff paste in game to go to a detection, from any dimension."""
+    world = det.get("world", "world")
+    dim = DIMENSIONS.get(world) or ("the_nether" if world.endswith("_nether") else "the_end" if world.endswith("_the_end")
+                                    else "overworld")
+    x, y, z = det.get("tp") or det.get("center") or [0, 64, 0]
+    return f"/execute in minecraft:{dim} run tp @s {x} {y} {z}"
+
+
+def marker_name(material: str) -> str:
+    """A marker's short name: every bed is BED, every door DOOR, every shulker box SHULKER_BOX."""
+    return "BED" if material.endswith("_BED") else "DOOR" if material.endswith("_DOOR") else \
+        "SHULKER_BOX" if material.endswith("SHULKER_BOX") else material
 
 
 def building_shape(points) -> bool:
@@ -175,7 +210,7 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
     denied = {}  # (owner, chunk key) -> (blocks, markers) when denied/declined
     for d in detections:
         st = d.get("status")
-        for k in d.get("chunks") or []:
+        for k in set(d.get("chunks") or []) | set(d.get("added") or []):
             if st in OPEN_STATUSES:
                 open_chunks[(d["owner"], k)] = d["id"]
             elif st in ("denied", "declined"):
@@ -236,7 +271,7 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
         if not chunks:
             continue
         blocks = sum(chunk(k).blocks.get(o, 0) for k in all_keys)
-        markers, beds, placers, pts = {}, 0, {}, []
+        markers, beds, placers, pts, marked = {}, 0, {}, [], []
         for k in all_keys:
             c = chunk(k)
             for name, n in (c.markers.get(o) or {}).items():
@@ -245,6 +280,7 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
             for u, n in (c.placers.get(o) or {}).items():
                 placers[u] = placers.get(u, 0) + n
             pts += c.points.get(o, [])
+            marked += c.materials.get(o, [])
         n_markers = sum(markers.values())
         if not n_markers and not building_shape(pts):
             continue  # a pillar, a bridge or a path
@@ -262,7 +298,8 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
             "chunks": chunks, "refused": refused, "counts": counts, "chunkMarkers": chunk_markers,
             "countsV": COUNTS_VERSION, "blocks": blocks, "markers": markers,
             "beds": beds, "score": round(score, 3), "center": center, "yRange": [min(ys), max(ys)],
-            "footprint": len({(p[0], p[2]) for p in pts}), "created": now_ms, "ai": "",
+            "footprint": len({(p[0], p[2]) for p in pts}), "tp": tp_point(pts, marked, center), "created": now_ms,
+            "ai": "",
         })
     out.sort(key=lambda d: -d["score"])
     return out

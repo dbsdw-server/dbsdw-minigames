@@ -212,6 +212,25 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual({"world:0:0": 29}, counts)
         self.assertEqual({"world:0:0": 9}, markers)
 
+    def test_tp_lands_on_the_bed(self):
+        self.place(20)
+        self.place_at([(10, 70, 12)], material="minecraft:red_bed")
+        [d] = self.run_detector()
+        self.assertEqual([10, 71, 12], d["tp"])
+
+    def test_tp_without_markers_lands_on_a_block_near_the_middle(self):
+        self.place(20)
+        [d] = self.run_detector()
+        x, y, z = d["tp"]
+        self.assertIn((x, y - 1, z), {cp.unpack(k) for k in self.p.entries("world", 0, 0)})
+
+    def test_added_chunks_are_not_proposed_again(self):
+        self.place(20)
+        [d] = self.run_detector()
+        d.update(status="confirmed", offered=d["chunks"] + ["world:1:0"], added=["world:1:0"])
+        self.place(20, cx=1)
+        self.assertEqual([], self.run_detector([d]))
+
     def test_nether_base(self):
         self.place(12, world="world_nether", cx=-3, cz=7)
         [d] = self.run_detector()
