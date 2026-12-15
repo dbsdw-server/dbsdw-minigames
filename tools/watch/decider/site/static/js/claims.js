@@ -32,6 +32,11 @@ const ownerLabel = (d) => d.ownerName || (d.owner.startsWith("team:") ? "team " 
 export function createBases({ onFocus, onOpen3d, onChange }) {
   let data = { enabled: true, detections: [], owners: [] };
   let filter = "pending", openId = null, loaded = false;
+  // Staff clicks were lost: the 20 s poll rebuilt every button (a click across the rebuild never fires), and a poll
+  // that left before a decision came back after it and showed the base as waiting again. Now a poll only redraws
+  // when something changed, a poll older than the last decision is dropped, and a decision lands on the current
+  // copy of the base. busy = a decision on its way: its buttons are off so a second click cannot send it twice.
+  let gen = 0, seen = "", busy = null;
   const unticked = new Map(); // detection id -> Set of chunk keys
   const added = new Map(); // detection id -> Set of chunk keys staff clicked next to the base
   const list = h("div", { class: "map-list bases-list" });
@@ -44,13 +49,33 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
   const shown = () => data.detections.filter((d) => !filter || d.status === filter);
 
   async function load() {
+    const mine = gen;
+    let got;
     try {
-      data = await get("/api/claims");
-      loaded = true;
+      got = await get("/api/claims");
     } catch (e) {
-      list.replaceChildren(h("p", { class: "map-empty" }, e.message));
+      if (!loaded) list.replaceChildren(h("p", { class: "map-empty" }, e.message));
       return;
     }
+    if (mine !== gen) return; // a decision went out meanwhile: this answer may predate it
+    const sig = JSON.stringify(got);
+    if (loaded && sig === seen) return;
+    data = got; seen = sig; loaded = true;
+    render(); onChange?.();
+  }
+
+  /** Sends one staff action for detection d; its buttons stay off until the answer. The answer is put on the
+   * current copy of d (a poll may have replaced the list meanwhile). */
+  async function act(d, send, done) {
+    if (busy) return;
+    busy = d.id; gen++; render();
+    try {
+      const got = await send();
+      const cur = byId(d.id) || d;
+      done(cur, got);
+      seen = "";
+    } catch (e) { toast(e.message, true); }
+    finally { busy = null; gen++; }
     render(); onChange?.();
   }
 
@@ -65,13 +90,12 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       ? { title: `${chunks.length + extra.length} chunks beschermen?`, text: `De basis van ${ownerLabel(d)} (${worldName(d.world)}) wordt beschermd tegen spelers die claimden. Het model gaf alleen advies; jij beslist.`, ok: "Bevestigen", kind: "primary" }
       : { title: "Weigeren?", text: `${ownerLabel(d)} wordt niet beschermd. De detector stelt dezelfde chunks pas weer voor na 50 nieuwe blokken of een nieuwe kist, bed, oven of deur; jij kunt hem altijd heropenen.`, ok: "Weigeren", kind: "danger" });
     if (!ok) return;
-    try {
-      const got = await post(`/api/claims/${encodeURIComponent(d.id)}/${action}`, action === "confirm" ? { unticked: [...(unticked.get(d.id) || [])], added: extra } : {});
-      Object.assign(d, got);
-      added.delete(d.id);
-      toast(action === "confirm" ? "Bevestigd: de server beschermt de basis." : "Geweigerd.");
-    } catch (e) { toast(e.message, true); }
-    render(); onChange?.();
+    await act(d, () => post(`/api/claims/${encodeURIComponent(d.id)}/${action}`, action === "confirm" ? { unticked: [...(unticked.get(d.id) || [])], added: extra } : {}),
+      (cur, got) => {
+        Object.assign(cur, got);
+        added.delete(d.id);
+        toast(action === "confirm" ? "Bevestigd: de server beschermt de basis." : "Geweigerd.");
+      });
   }
 
   async function teleport(d) {
@@ -92,12 +116,11 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     const extra = [...(added.get(d.id) || [])], off = [...(unticked.get(d.id) || [])];
     const ok = await confirmDialog({ title: `Basis aanpassen: +${extra.length} / −${off.length} chunks?`, text: `De beschermde basis van ${ownerLabel(d)} wordt ${baseChunks(d).length - off.length + extra.length} chunks. Spelers die claimden mogen daar niet breken.`, ok: "Opslaan", kind: "primary" });
     if (!ok) return;
-    try {
-      Object.assign(d, await post(`/api/claims/${encodeURIComponent(d.id)}/edit`, { added: extra, removed: off }));
+    await act(d, () => post(`/api/claims/${encodeURIComponent(d.id)}/edit`, { added: extra, removed: off }), (cur, got) => {
+      Object.assign(cur, got);
       added.delete(d.id); unticked.delete(d.id);
       toast("Opgeslagen: de server neemt het binnen enkele seconden over.");
-    } catch (e) { toast(e.message, true); }
-    render(); onChange?.();
+    });
   }
 
   async function reopen(d) {
@@ -105,15 +128,13 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       ? `De basis van ${ownerLabel(d)} gaat terug naar Wachtend en uit de lijst beschermde basissen van de server. Zolang hij wacht telt hij nog als basis; pas hem aan en bevestig opnieuw.`
       : `De geweigerde basis van ${ownerLabel(d)} gaat terug naar Wachtend. Pas hem aan en bevestig of weiger hem opnieuw.`, ok: "Heropenen", kind: "primary" });
     if (!ok) return;
-    try {
-      const got = await post(`/api/claims/${encodeURIComponent(d.id)}/reopen`, {});
-      for (const k of ["decidedBy", "decidedAt", "offered", "unticked"]) delete d[k];
-      Object.assign(d, got);
+    await act(d, () => post(`/api/claims/${encodeURIComponent(d.id)}/reopen`, {}), (cur, got) => {
+      for (const k of ["decidedBy", "decidedAt", "offered", "unticked"]) delete cur[k];
+      Object.assign(cur, got);
       added.delete(d.id); unticked.delete(d.id);
       if (filter && filter !== "pending") { filter = "pending"; select.value = "pending"; }
       toast("Heropend: de basis wacht weer op staff.");
-    } catch (e) { toast(e.message, true); }
-    render(); onChange?.();
+    });
   }
 
   function row(d) {
@@ -128,6 +149,7 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     const refused = Object.entries(d.refused || {});
     const off = unticked.get(d.id) || new Set(), plus = added.get(d.id) || new Set();
     const confirmed = d.status === "confirmed", denied = d.status === "denied", onMap = d.world === "world";
+    const wait = busy === d.id;
     const reopened = (d.history || []).filter((x) => x.reopened).pop();
     const changes = off.size || plus.size ? `${off.size} eraf, ${plus.size} erbij. ` : "";
     const hint = denied ? "Heropen deze basis om hem aan te passen en later te bevestigen."
@@ -149,11 +171,11 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       spotList(d),
       hint ? h("p", { class: "muted" }, hint) : null,
       h("div", { class: "row" },
-        pending ? btn(`Bevestigen (${offered(d).length + plus.size})`, { kind: "primary small", disabled: !offered(d).length && !plus.size, onclick: () => decide(d, "confirm") }) : null,
-        confirmed && (plus.size || off.size) ? btn(`Opslaan (+${plus.size} −${off.size})`, { kind: "primary small", disabled: off.size >= baseChunks(d).length && !plus.size, onclick: () => editChunks(d) }) : null,
+        pending ? btn(`Bevestigen (${offered(d).length + plus.size})`, { kind: "primary small", disabled: wait || (!offered(d).length && !plus.size), onclick: () => decide(d, "confirm") }) : null,
+        confirmed && (plus.size || off.size) ? btn(`Opslaan (+${plus.size} −${off.size})`, { kind: "primary small", disabled: wait || (off.size >= baseChunks(d).length && !plus.size), onclick: () => editChunks(d) }) : null,
         plus.size || off.size ? btn("Wissen", { kind: "ghost small", onclick: () => { added.delete(d.id); unticked.delete(d.id); render(); onChange?.(); } }) : null,
-        pending ? btn("Weigeren", { kind: "danger small", onclick: () => decide(d, "deny") }) : null,
-        confirmed || denied ? btn("Heropenen", { kind: "ghost small", onclick: () => reopen(d) }) : null,
+        pending ? btn("Weigeren", { kind: "danger small", disabled: wait, onclick: () => decide(d, "deny") }) : null,
+        confirmed || denied ? btn("Heropenen", { kind: "ghost small", disabled: wait, onclick: () => reopen(d) }) : null,
         btn("3D", { kind: "ghost small", icon: "cube", onclick: () => onOpen3d?.(d) }))));
     return out;
   }
