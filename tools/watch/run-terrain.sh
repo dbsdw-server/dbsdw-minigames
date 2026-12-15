@@ -5,7 +5,7 @@
 # (never the running server) and writes cases/<id>.terrain.json.gz and terrain-cache/ into the decider's data.
 # On first start it downloads Mojang's client jar once and bakes data/mc/atlas.* (block textures, staff only).
 set -eu
-IMAGE=${IMAGE:-dbsdw-watch:0.15}
+IMAGE=${IMAGE:-dbsdw-watch:0.33}
 VOL=/var/lib/pterodactyl/volumes
 SURVIVAL=$VOL/9c30a937-af2e-4640-9e2d-a37bb5c99c7a/world   # server 4, Folia survival
 MINIGAMES=$VOL/7512ee6f-f994-417f-8945-47967bd4ca25/world  # server 5, minigames
