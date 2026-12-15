@@ -2,6 +2,7 @@ import base64
 import gzip
 import io
 import json
+import os
 import struct
 import tempfile
 import unittest
@@ -151,6 +152,23 @@ class AnvilTest(unittest.TestCase):
         (self.dir / "r.0.0.mca").write_bytes(bytes(data))
         self.assertIsNone(anvil.World(self.dir).chunk(0, 0))
 
+    def test_a_saved_region_is_read_again_and_its_cached_chunks_dropped(self):
+        write_region(self.dir / "r.0.0.mca", {(0, 0): chunk_nbt(hill)})
+        w = anvil.World(self.dir, chunk_cache=4)
+        first = w.chunk(0, 0)
+        self.assertIs(w.chunk(0, 0), first)  # decoded once
+        self.assertEqual(first.sections[4][1].dtype, np.uint16)
+        write_region(self.dir / "r.0.0.mca", {(0, 0): chunk_nbt(lambda x, y, z: "sand" if y == 64 else hill(x, y, z))})
+        os.utime(self.dir / "r.0.0.mca", ns=(1, first_mtime(self.dir) + 10**9))
+        self.assertEqual(w.chunk(0, 0).state_at(0, 64, 0), "sand")
+        for cx in range(1, 6):
+            w.chunk(cx, 0)
+        self.assertLessEqual(len(w._chunks), 4)
+
+
+def first_mtime(d: Path) -> int:
+    return (d / "r.0.0.mca").stat().st_mtime_ns
+
 
 class TerrainTest(unittest.TestCase):
     def setUp(self):
@@ -212,6 +230,20 @@ class TerrainTest(unittest.TestCase):
         near = out["near"]
         self.assertEqual(near["size"][0], terrain.NEAR_XZ)
         self.assertLessEqual(near["origin"][1], 60)
+
+    def test_box_heights_exact_snapped_and_kept(self):
+        def box(**kw):
+            out = terrain.build_around(self.world, self.surface, 8, 8, near_xz=32, levels_spec=(), **kw)
+            return out["near"]["origin"][1], out["near"]["origin"][1] + out["near"]["size"][1] - 1
+        auto = box()
+        lo, hi = box(snap=16)
+        self.assertEqual((lo % 16, (hi + 1) % 16), (0, 0))
+        self.assertTrue(lo <= auto[0] and hi >= auto[1])
+        self.assertEqual(box(box_y=(-20, 30)), (-20, 30))  # a level: exactly that, nothing above
+        self.assertEqual(box(box_y=(-64, 400))[1], -64 + terrain.NEAR_Y_MAX - 1)
+        self.assertEqual(box(snap=16, keep_y=(lo - 16, hi + 16)), (lo - 16, hi + 16))  # the range on show fits: kept
+        self.assertEqual(box(snap=16, keep_y=(lo + 16, hi)), (lo, hi))  # the ground does not fit in it
+        self.assertEqual(box(snap=16, keep_y=(lo - 64, hi + 64)), (lo, hi))  # far taller than needed
 
     def test_worker_writes_gzipped_terrain_and_skips_unknown_worlds(self):
         data = self.root / "data"

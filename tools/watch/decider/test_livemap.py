@@ -151,6 +151,32 @@ class HubAndTiles(unittest.TestCase):
         self.assertEqual(box[0, 0, 2], 0)
         self.assertEqual(int(box[3, 3, 3]), 2)
 
+    def test_world_payload_levels_and_kept_heights(self):
+        import gzip
+
+        import anvil
+        import terrain
+        from test_terrain import chunk_nbt, hill, write_region
+        region = self.dir / "worlds" / "s" / "dimensions" / "minecraft" / "overworld" / "region"
+        region.mkdir(parents=True)
+        write_region(region / "r.0.0.mca", {(x, z): chunk_nbt(hill) for x in range(2) for z in range(2)})
+        terrain.Surface(anvil.World(region), self.dir / "terrain-cache" / "survival" / "minecraft_overworld").region(0, 0)
+        wb = livemap.WorldBuilder(self.dir, self.hub, {"survival": self.dir / "worlds" / "s"})
+        load = lambda **kw: json.loads(gzip.decompress(wb.payload("survival", 16, 16, 96, **kw)))
+        full = load()
+        y0 = full["near"]["origin"][1]
+        y1 = y0 + full["near"]["size"][1] - 1
+        self.assertEqual((y0 % 16, (y1 + 1) % 16), (0, 0))
+        self.assertEqual(len(full["levels"]), len(livemap.LIVE_LEVELS))
+        level = load(y0=40, y1=62)  # a level: the box from 40 to 62, no far surface
+        self.assertEqual((level["near"]["origin"][1], level["near"]["size"][1]), (40, 23))
+        self.assertEqual(level["levels"], [])
+        deep = load(y0=-300, y1=10)
+        self.assertEqual((deep["near"]["origin"][1], deep["near"]["size"][1]), (-64, 75))
+        kept = load(keep=(y0 - 16, y1 + 16))
+        self.assertEqual(kept["near"]["origin"][1], y0 - 16)
+        self.assertEqual(load(y0=40, y1=62, keep=(0, 100))["near"]["origin"][1], 40)  # a level ignores keep
+
     def test_override_is_dropped_when_the_saved_world_shows_it(self):
         write_region(self.dir, "survival", 0, 0, ["air", "stone"], 1, 70)
         self.hub.push({"server": "survival", "blocks": [{"x": 4, "z": 4, "y": 70, "b": "stone", "a": "place", "w": "world"}]})

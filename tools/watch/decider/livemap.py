@@ -43,6 +43,8 @@ MAX_EVENTS = 300
 # 3D map: the real blocks close to the camera, then the surface with textured cells (1 block) out to 224 blocks, 2 to 384, ...
 MAX_NEAR = 224
 LIVE_LEVELS = ((1, 224), (2, 384), (4, 640), (8, 1024))
+LEVEL_DEPTH = 160  # blocks of a level of the 3D map, from its top down
+CHUNK_CACHE = 320  # decoded chunks kept per world: a box of 224 is 225 chunks, a move of the camera reads only the new ones
 ONLINE_S = 30
 STALE_S = 600  # a region file written this long after a change certainly holds it (autosave is 5 minutes)
 ACTIONS = {"place", "break", "burn", "explode", "fade", "form", "other"}
@@ -467,16 +469,18 @@ class WorldBuilder:
                     except Exception:
                         return self._empty()
 
-            w = anvil.World(rdir)
+            w = anvil.World(rdir, keep=8, chunk_cache=CHUNK_CACHE)
             got = (w, ReadOnlySurface(w, self.root / "terrain-cache" / server / key))
             self._open[(server, dim)] = got
         return got
 
     def payload(self, server: str, x: float, z: float, near: int = 128, dim: str = "world",
-                y0: int | None = None, y1: int | None = None) -> bytes | None:
+                y0: int | None = None, y1: int | None = None, keep: tuple[int, int] | None = None) -> bytes | None:
         """gzip JSON of the terrain around (x, z); None when this server's world is not mounted here.
         Another dimension (a Nether or End base, DbsdwClaims) gets only the box of real blocks between y0 and y1,
-        cut off above the base so the Nether roof does not hide it."""
+        cut off above the base so the Nether roof does not hide it. The overworld with y0 and y1 (a level of the
+        3D map) gets exactly that box and no far surface: everything above y1 is left out, so you look into the
+        ground from there. keep: the height range of the box on show (terrain.build_around keep_y)."""
         if not self.available(server) or dim not in DIMS:
             return None
         near = min(MAX_NEAR, max(96, near // 32 * 32))
@@ -484,7 +488,14 @@ class WorldBuilder:
         if dim != "world":
             y0 = max(-64, min(300, int(y0 if y0 is not None else 30)))
             y1 = max(y0 + 8, min(y0 + 180, int(y1 if y1 is not None else y0 + 60)))
-        key = (server, cx, cz, near, dim, y0, y1)
+        elif y0 is not None and y1 is not None:
+            y0 = max(-64, min(319, int(y0)))
+            y1 = max(y0, min(319, y0 + LEVEL_DEPTH - 1, int(y1)))
+        else:
+            y0 = y1 = None
+        if keep is not None and (dim != "world" or y0 is not None):
+            keep = None
+        key = (server, cx, cz, near, dim, y0, y1, keep)
         now = time.time()
         with self._lock:
             hit = self._cache.get(key)
@@ -508,10 +519,12 @@ class WorldBuilder:
                 for bx, by, bz, block, ts in recent:
                     if abs(bx - cx) <= near and abs(bz - cz) <= near and world.region_mtime(bx >> 9, bz >> 9) <= ts / 1000.0 + STALE_S:
                         changes.append((bx, by, bz, block))
-                out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near, levels_spec=LIVE_LEVELS)
+                cut = (y0, y1) if y0 is not None else None
+                out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near, box_y=cut,
+                                           levels_spec=() if cut else LIVE_LEVELS, snap=16, keep_y=keep)
             if out is None:
                 return None
-            data = gzip.compress(json.dumps(out, separators=(",", ":")).encode(), compresslevel=4)
+            data = gzip.compress(json.dumps(out, separators=(",", ":")).encode(), compresslevel=1)
             self._cache[key] = (now, data)
             while len(self._cache) > 8:
                 self._cache.popitem(last=False)

@@ -495,7 +495,7 @@ a.chip:hover { border-color: var(--line); background: var(--bark); }
   .map-stage { grid-template-columns: 1fr; grid-template-rows: 62dvh auto; height: auto; }
   .map-side { max-height: none; }
 }
-.map-top, .map-tools, .map-coords { z-index: 2; }
+.map-top, .map-tools, .map-coords, .map-level { z-index: 2; }
 
 /* Basissen (DbsdwClaims) on the live map */
 .map-side section.bases { flex: 0 1 auto; max-height: 46%; }
@@ -529,3 +529,11 @@ a.chip:hover { border-color: var(--line); background: var(--bark); }
 .bases-spot i[data-g="other"] { background: #f2f6f0; }
 .bases-spot small { color: var(--faint); font-variant-numeric: tabular-nums; }
 .bases-tp code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; padding: 4px 6px; background: var(--bark); border: 1px solid var(--line-soft); border-radius: var(--radius-s); user-select: all; }
+
+/* 3D map levels: a vertical slider on the right, from everything down to the bottom of the world */
+.map-level { position: absolute; right: 10px; top: 56px; bottom: 56px; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border: 1px solid var(--line-soft); border-radius: var(--radius-s); background: rgba(17, 25, 20, .86); backdrop-filter: blur(6px); }
+.map-level[hidden] { display: none; }
+.map-level-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.map-level-y { font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-level .btn { width: 44px; min-height: 28px; padding: 0; justify-content: center; }
+.map-level input[type="range"] { flex: 1; min-height: 60px; width: 24px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--lantern); writing-mode: vertical-lr; direction: rtl; }

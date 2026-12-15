@@ -7,6 +7,7 @@ writing it at that moment). Supports zlib, gzip and uncompressed chunks and the 
 """
 from __future__ import annotations
 
+import collections
 import gzip
 import struct
 import zlib
@@ -91,11 +92,19 @@ def parse_nbt(data: bytes) -> dict:
 
 
 # ------------------------------------------------------------------ region files
+def _mtime_ns(path: Path) -> int:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
 class Region:
-    """One r.<x>.<z>.mca file, read once into memory."""
+    """One r.<x>.<z>.mca file, read into memory (World reads it again when the server saved it)."""
 
     def __init__(self, path: Path):
         self.path = path
+        self.mtime = _mtime_ns(path)  # before the read: a save in between only makes the next look read it again
         self.data = path.read_bytes() if path.is_file() else b""
         self.offsets = struct.unpack_from(">1024I", self.data, 0) if len(self.data) >= SECTOR else (0,) * 1024
 
@@ -181,6 +190,7 @@ class Chunk:
                 bits = max(4, (len(states) - 1).bit_length())
                 idx = unpack(data, bits, 4096)
                 np.clip(idx, 0, len(states) - 1, out=idx)
+                idx = idx.astype(np.uint16)  # a palette never has more than 4096 entries; half the memory of int32
             self.sections[int(y)] = (states, idx)
             ys.append(int(y))
         self.min_section = int(nbt.get("yPos", min(ys) if ys else -4))
@@ -202,25 +212,47 @@ class Chunk:
 
 
 class World:
-    """A dimension's region folder, with a small cache of open region files."""
+    """A dimension's region folder, with a small cache of open region files (read again once the server saved
+    them) and, with chunk_cache > 0, of that many decoded chunks (dropped with their region file's version)."""
 
-    def __init__(self, region_dir: Path, keep: int = 6):
+    def __init__(self, region_dir: Path, keep: int = 6, chunk_cache: int = 0):
         self.dir = Path(region_dir)
         self.keep = keep
         self._open: dict[tuple[int, int], Region] = {}
+        self.chunk_cache = chunk_cache
+        self._chunks: collections.OrderedDict = collections.OrderedDict()
 
     def region(self, rx: int, rz: int) -> Region:
         key = (rx, rz)
+        path = self.dir / f"r.{rx}.{rz}.mca"
         r = self._open.get(key)
+        if r is not None and r.mtime != _mtime_ns(path):
+            del self._open[key]
+            r = None
         if r is None:
             if len(self._open) >= self.keep:
                 self._open.pop(next(iter(self._open)))
-            r = Region(self.dir / f"r.{rx}.{rz}.mca")
+            r = Region(path)
             self._open[key] = r
         return r
 
     def chunk(self, cx: int, cz: int) -> Chunk | None:
-        nbt = self.region(cx >> 5, cz >> 5).chunk(cx & 31, cz & 31)
+        region = self.region(cx >> 5, cz >> 5)
+        key = (cx, cz)
+        if self.chunk_cache:
+            hit = self._chunks.get(key)
+            if hit is not None and hit[0] == region.mtime:
+                self._chunks.move_to_end(key)
+                return hit[1]
+        c = self._decode(region.chunk(cx & 31, cz & 31))
+        if self.chunk_cache:
+            self._chunks[key] = (region.mtime, c)
+            while len(self._chunks) > self.chunk_cache:
+                self._chunks.popitem(last=False)
+        return c
+
+    @staticmethod
+    def _decode(nbt: dict | None) -> Chunk | None:
         if nbt is None:
             return None
         status = str(nbt.get("Status", "minecraft:full"))

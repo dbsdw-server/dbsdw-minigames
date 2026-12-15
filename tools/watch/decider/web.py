@@ -463,8 +463,10 @@ def make_handler(site: Site):
                 dim = q.get("world") or "world"
                 if dim not in livemap.DIMS:
                     return self.send_json(400, {"error": "onbekende wereld"})
+                keep = re.fullmatch(r"(-?\d{1,3}),(-?\d{1,3})", q.get("keep") or "")
                 data = site.worlds.payload(m.group(1), x, z, as_int(q.get("n")) or 128, dim,
-                                           as_int(q.get("y0")), as_int(q.get("y1")))
+                                           as_int(q.get("y0")), as_int(q.get("y1")),
+                                           (int(keep.group(1)), int(keep.group(2))) if keep else None)
                 if data is None:
                     return self.send_json(404, {"error": "Geen wereld hier."})
                 return self.send_bytes(200, data, "application/json; charset=utf-8", "private, no-cache", {"Content-Encoding": "gzip"})

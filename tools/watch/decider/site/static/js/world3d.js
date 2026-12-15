@@ -21,11 +21,14 @@ const DEFAULTS = { axis: "y", facing: "north", half: "bottom", type: "bottom", s
   age: "0", level: "0", layers: "1", north: "false", east: "false", south: "false", west: "false", up: "false", down: "false" };
 
 // ------------------------------------------------------------------ atlas
+/** Where the atlas metadata lives for this deploy (a worker fetches the same URL from the browser cache). */
+export const atlasUrl = () => `/mc/atlas.json?v=${encodeURIComponent(document.body.dataset.v || "")}`;
+
 export async function loadAtlas() {
   try {
     // versioned per deploy: browsers keep the atlas a day, a new viewer may need a newer atlas
     const v = encodeURIComponent(document.body.dataset.v || "");
-    const res = await fetch(`/mc/atlas.json?v=${v}`, { credentials: "same-origin" });
+    const res = await fetch(atlasUrl(), { credentials: "same-origin" });
     if (!res.ok) return null;
     const meta = await res.json();
     const tex = await new THREE.TextureLoader().loadAsync(`/mc/atlas.png?v=${v}`);
@@ -34,18 +37,23 @@ export async function loadAtlas() {
     tex.minFilter = THREE.NearestMipmapLinearFilter;
     tex.generateMipmaps = true;
     tex.anisotropy = 4;
-    const [W, H] = meta.size, pad = (meta.cell - meta.tile) / 2;
-    const uv = new Float32Array(meta.colours.length * 4);
-    meta.colours.forEach((_, i) => {
-      const ox = (i % meta.cols) * meta.cell + pad, oy = Math.floor(i / meta.cols) * meta.cell + pad;
-      uv[i * 4] = ox / W; uv[i * 4 + 1] = 1 - (oy + meta.tile) / H; uv[i * 4 + 2] = (ox + meta.tile) / W; uv[i * 4 + 3] = 1 - oy / H;
-    });
-    const linear = meta.colours.map(([r, g, b]) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace));
-    return { meta, tex, uv, linear };
+    return { ...atlasData(meta), tex };
   } catch (e) {
     console.warn("no block textures", e);
     return null;
   }
+}
+
+/** The texture-free part of the atlas: tile corners in the texture and each tile's average colour. */
+export function atlasData(meta) {
+  const [W, H] = meta.size, pad = (meta.cell - meta.tile) / 2;
+  const uv = new Float32Array(meta.colours.length * 4);
+  meta.colours.forEach((_, i) => {
+    const ox = (i % meta.cols) * meta.cell + pad, oy = Math.floor(i / meta.cols) * meta.cell + pad;
+    uv[i * 4] = ox / W; uv[i * 4 + 1] = 1 - (oy + meta.tile) / H; uv[i * 4 + 2] = (ox + meta.tile) / W; uv[i * 4 + 3] = 1 - oy / H;
+  });
+  const linear = meta.colours.map(([r, g, b]) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace));
+  return { meta, tex: null, uv, linear };
 }
 
 // What a block state looks like: six face tiles, a plant tile, flat colours for top and sides, opaque or not.
@@ -77,51 +85,79 @@ function lookOf(atlas, state, st) {
 }
 
 // ------------------------------------------------------------------ geometry buffers
-class Buf {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
-  get empty() { return this.i.length === 0; }
+// Quads in growable typed arrays: raw() gives plain arrays a worker can hand over without copying, geometryOf()
+// turns them into a BufferGeometry. Normals are bytes (always axis or model normals, 1/127 is plenty).
+export class Buf {
+  constructor(cap = 256) { this.q = 0; this.alloc(cap); }
+  alloc(cap) {
+    const old = this.p ? [this.p, this.n, this.uv, this.c] : null;
+    this.cap = cap;
+    this.p = new Float32Array(cap * 12); this.n = new Int8Array(cap * 12); this.uv = new Float32Array(cap * 8); this.c = new Float32Array(cap * 12);
+    if (old) { this.p.set(old[0]); this.n.set(old[1]); this.uv.set(old[2]); this.c.set(old[3]); }
+  }
+  get empty() { return this.q === 0; }
   quad(v, nx, ny, nz, uvs, col) {
-    const base = this.p.length / 3;
-    for (let k = 0; k < 4; k++) {
-      this.p.push(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]);
-      this.n.push(nx, ny, nz);
-      this.uv.push(uvs[k * 2], uvs[k * 2 + 1]);
-      this.c.push(col.r, col.g, col.b);
+    if (this.q === this.cap) this.alloc(this.cap * 2);
+    const q = this.q++, o3 = q * 12, o2 = q * 8, p = this.p, n = this.n, c = this.c, uv = this.uv;
+    const bx = Math.round(nx * 127), by = Math.round(ny * 127), bz = Math.round(nz * 127), r = col.r, g = col.g, b = col.b;
+    for (let k = 0; k < 12; k += 3) {
+      p[o3 + k] = v[k]; p[o3 + k + 1] = v[k + 1]; p[o3 + k + 2] = v[k + 2];
+      n[o3 + k] = bx; n[o3 + k + 1] = by; n[o3 + k + 2] = bz;
+      c[o3 + k] = r; c[o3 + k + 1] = g; c[o3 + k + 2] = b;
     }
-    this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    for (let k = 0; k < 8; k++) uv[o2 + k] = uvs[k];
   }
-  geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3));
-    g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
-    g.computeBoundingSphere();
-    return g;
+  raw() {
+    const q = this.q;
+    return { q, p: this.p.slice(0, q * 12), n: this.n.slice(0, q * 12), uv: this.uv.slice(0, q * 8), c: this.c.slice(0, q * 12) };
   }
+  geometry() { return geometryOf(this.raw()); }
+}
+
+const INDEX16 = new Map(), INDEX32 = new Map();
+// every quad is two triangles over its four corners: the same index list for every geometry of q quads
+function quadIndex(q) {
+  const big = q * 4 > 65535, cache = big ? INDEX32 : INDEX16;
+  let a = cache.get(q);
+  if (!a) {
+    a = big ? new Uint32Array(q * 6) : new Uint16Array(q * 6);
+    for (let i = 0, b = 0; i < q * 6; i += 6, b += 4) { a[i] = b; a[i + 1] = b + 1; a[i + 2] = b + 2; a[i + 3] = b; a[i + 4] = b + 2; a[i + 5] = b + 3; }
+    if (q < 4096) cache.set(q, a);
+  }
+  return a;
+}
+
+export function geometryOf(raw) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(raw.p, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(raw.n, 3, true));
+  g.setAttribute("uv", new THREE.BufferAttribute(raw.uv, 2));
+  g.setAttribute("color", new THREE.BufferAttribute(raw.c, 3));
+  g.setIndex(new THREE.BufferAttribute(quadIndex(raw.q), 1));
+  if (raw.sphere) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(raw.sphere[0], raw.sphere[1], raw.sphere[2]), raw.sphere[3]);
+  else g.computeBoundingSphere();
+  return g;
 }
 
 const V = new Float32Array(12), UV = new Float32Array(8);
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // One face of the box [x0,x1]x[y0,y1]x[z0,z1]; (s, t) per corner picks the matching part of the tile.
 function face(buf, d, x0, y0, z0, x1, y1, z1, tile, uvTab, col, bx = 0, by = 0, bz = 0) {
   // local box coordinates inside the block (0..1) for cropping partial blocks
   const lx0 = x0 - bx, lx1 = x1 - bx, ly0 = y0 - by, ly1 = y1 - by, lz0 = z0 - bz, lz1 = z1 - bz;
-  let c;
-  switch (d) {
-    case 0: c = [x1, y0, z1, 1 - lz1, ly0, x1, y0, z0, 1 - lz0, ly0, x1, y1, z0, 1 - lz0, ly1, x1, y1, z1, 1 - lz1, ly1]; break;
-    case 1: c = [x0, y0, z0, lz0, ly0, x0, y0, z1, lz1, ly0, x0, y1, z1, lz1, ly1, x0, y1, z0, lz0, ly1]; break;
-    case 2: c = [x0, y1, z1, lx0, 1 - lz1, x1, y1, z1, lx1, 1 - lz1, x1, y1, z0, lx1, 1 - lz0, x0, y1, z0, lx0, 1 - lz0]; break;
-    case 3: c = [x0, y0, z0, lx0, lz0, x1, y0, z0, lx1, lz0, x1, y0, z1, lx1, lz1, x0, y0, z1, lx0, lz1]; break;
-    case 4: c = [x0, y0, z1, lx0, ly0, x1, y0, z1, lx1, ly0, x1, y1, z1, lx1, ly1, x0, y1, z1, lx0, ly1]; break;
-    default: c = [x1, y0, z0, 1 - lx1, ly0, x0, y0, z0, 1 - lx0, ly0, x0, y1, z0, 1 - lx0, ly1, x1, y1, z0, 1 - lx1, ly1];
-  }
   const u0 = uvTab ? uvTab[tile * 4] : 0, v0 = uvTab ? uvTab[tile * 4 + 1] : 0;
   const du = uvTab ? uvTab[tile * 4 + 2] - u0 : 0, dv = uvTab ? uvTab[tile * 4 + 3] - v0 : 0;
-  for (let k = 0; k < 4; k++) {
-    V[k * 3] = c[k * 5]; V[k * 3 + 1] = c[k * 5 + 1]; V[k * 3 + 2] = c[k * 5 + 2];
-    const s = Math.min(1, Math.max(0, c[k * 5 + 3])), t = Math.min(1, Math.max(0, c[k * 5 + 4]));
-    UV[k * 2] = u0 + s * du; UV[k * 2 + 1] = v0 + t * dv;
+  const put = (k, x, y, z, s, t) => {
+    V[k * 3] = x; V[k * 3 + 1] = y; V[k * 3 + 2] = z;
+    UV[k * 2] = u0 + clamp01(s) * du; UV[k * 2 + 1] = v0 + clamp01(t) * dv;
+  };
+  switch (d) {
+    case 0: put(0, x1, y0, z1, 1 - lz1, ly0); put(1, x1, y0, z0, 1 - lz0, ly0); put(2, x1, y1, z0, 1 - lz0, ly1); put(3, x1, y1, z1, 1 - lz1, ly1); break;
+    case 1: put(0, x0, y0, z0, lz0, ly0); put(1, x0, y0, z1, lz1, ly0); put(2, x0, y1, z1, lz1, ly1); put(3, x0, y1, z0, lz0, ly1); break;
+    case 2: put(0, x0, y1, z1, lx0, 1 - lz1); put(1, x1, y1, z1, lx1, 1 - lz1); put(2, x1, y1, z0, lx1, 1 - lz0); put(3, x0, y1, z0, lx0, 1 - lz0); break;
+    case 3: put(0, x0, y0, z0, lx0, lz0); put(1, x1, y0, z0, lx1, lz0); put(2, x1, y0, z1, lx1, lz1); put(3, x0, y0, z1, lx0, lz1); break;
+    case 4: put(0, x0, y0, z1, lx0, ly0); put(1, x1, y0, z1, lx1, ly0); put(2, x1, y1, z1, lx1, ly1); put(3, x0, y1, z1, lx0, ly1); break;
+    default: put(0, x1, y0, z0, 1 - lx1, ly0); put(1, x0, y0, z0, 1 - lx0, ly0); put(2, x0, y1, z0, 1 - lx0, ly1); put(3, x1, y1, z0, 1 - lx1, ly1);
   }
   const n = DIRS[d];
   buf.quad(V, n[0], n[1], n[2], UV, col);
@@ -263,16 +299,40 @@ function modelQuad(buf, q, wx, wy, wz, uvTab, col) {
 }
 
 // ------------------------------------------------------------------ near: every block
-// lazy = [worldX, worldZ]: build no column yet; step() builds the next one, nearest to that point first (for a view that
-// should show the blocks around the camera before the rest, in slices that keep the page responsive).
-export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy = null) {
+const strHash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
+const OUTSIDE = 0x9e3779b9;
+
+/** The parts of one column or far tile as three.js meshes in a group, or null when there is nothing to draw.
+ * parts: {solid, cross, glass, wet, flat}, each the raw() of a Buf or null. */
+export function partsObject(parts, M) {
+  const g = new THREE.Group();
+  if (parts.solid) g.add(new THREE.Mesh(geometryOf(parts.solid), M.solid));
+  if (parts.cross) g.add(new THREE.Mesh(geometryOf(parts.cross), M.cross));
+  if (parts.glass) { const m = new THREE.Mesh(geometryOf(parts.glass), M.glass); m.renderOrder = 1; g.add(m); }
+  // opaque and darker with depth, exactly like the far rings: see-through water showed the sand under it and
+  // made light patches that ended in a hard line at the edge of the box
+  if (parts.wet) g.add(new THREE.Mesh(geometryOf(parts.wet), M.waterDeep || M.water));
+  if (parts.flat) g.add(new THREE.Mesh(geometryOf(parts.flat), M.flat));
+  return g.children.length ? g : null;
+}
+
+/** Disposes the geometries under an object (materials are shared and stay). */
+export function disposeObject(o) { o.traverse((c) => { if (c.geometry) c.geometry.dispose(); }); }
+
+// The blocks of the near box and how to mesh one 32 x 32 column of it into plain arrays. No scene objects, so a
+// worker (mesher.js) runs it as well as the page (buildNear). Columns sit on the box's own grid: key [cx0, cz0].
+// skipBottom: leave out the faces under the box (the 3D map never looks at them from below; the replay can).
+export function nearCore(blocks, off, atlas, { skipBottom = false } = {}) {
   const [sx, sy, sz] = blocks.size, [bx, by, bz] = blocks.origin;
   const idx = decode(blocks);
-  const styles = blocks.palette.map((s) => style(s));
-  const looks = blocks.palette.map((s, i) => lookOf(atlas, s, styles[i]));
+  const palette = blocks.palette;
+  const styles = palette.map((s) => style(s));
+  const looks = palette.map((s, i) => lookOf(atlas, s, styles[i]));
   // the real model where there is one (not for water and lava: the game draws fluids itself)
   const tplFor = (s, st) => (st.kind === KIND.WATER || st.kind === KIND.LAVA || st.kind === KIND.SKIP ? null : modelQuads(atlas, s));
-  const tpls = blocks.palette.map((s, i) => tplFor(s, styles[i]));
+  const tpls = palette.map((s, i) => tplFor(s, styles[i]));
+  const hashes = palette.map(strHash);
+  const wetIdx = palette.map((s, i) => styles[i].kind === KIND.WATER || WETTISH.test(s));
   const uvTab = atlas ? atlas.uv : null;
   const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz ? 0 : idx[x + sx * (z + sz * y)]);
   const alpha = atlas ? atlas.meta.alpha : null;
@@ -285,14 +345,13 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
   };
   const white = new THREE.Color(1, 1, 1);
   const ax = bx - off.x, ay = by - off.y, az = bz - off.z;
-  const group = new THREE.Group();
   const water = new THREE.Color(0.25, 0.45, 0.95);
-  const wetIdx = blocks.palette.map((s, i) => styles[i].kind === KIND.WATER || WETTISH.test(s));
   const depthAt = (x, y, z) => { let d = 0; while (y - d >= 0 && wetIdx[at(x, y - d, z)]) d++; return d; };
   const shade = new THREE.Color();
+  const raw = (b) => (b.empty ? null : b.raw());
 
-  // One 32 x 32 column of the box as a LOD (fine blocks close by, a coarse version further away), or null when empty.
-  const buildColumn = (cx0, cz0) => {
+  // The meshes of one column as raw arrays {solid, cross, glass, wet}, or null when it is empty.
+  const columnParts = (cx0, cz0) => {
     const solid = new Buf(), cross = new Buf(), glass = new Buf(), wet = new Buf();
     for (let y = 0; y < sy; y++) for (let z = cz0; z < Math.min(sz, cz0 + COLUMN); z++) for (let x = cx0; x < Math.min(sx, cx0 + COLUMN); x++) {
       const i = idx[x + sx * (z + sz * y)];
@@ -304,8 +363,8 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
       if (tpl) {
         for (const q of tpl.quads) {
           if (q.cull >= 0) {
-            const [dx, dy, dz] = DIRS[q.cull];
-            const n = at(x + dx, y + dy, z + dz);
+            const dd = DIRS[q.cull];
+            const n = at(x + dd[0], y + dd[1], z + dd[2]);
             if (n !== 0 && hides(i, n)) continue;
           }
           modelQuad(alpha[q.tile] === 2 ? glass : solid, q, wx, wy, wz, uvTab, white);
@@ -318,7 +377,8 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
       const col = st.kind === KIND.WATER && !atlas ? water : lk.tint;
       const full = b[0] === 0 && b[1] === 0 && b[2] === 0 && b[3] === 1 && b[4] === 1 && b[5] === 1;
       for (let d = 0; d < 6; d++) {
-        const [dx, dy, dz] = DIRS[d];
+        if (d === 3 && y === 0 && skipBottom) continue;
+        const dd = DIRS[d], dx = dd[0], dy = dd[1], dz = dd[2];
         if (full || (d === 3 && b[1] === 0) || (d === 2 && b[4] === 1)) {
           const n = at(x + dx, y + dy, z + dz);
           if (n !== 0 && hides(i, n)) continue;
@@ -336,15 +396,82 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
         face(buf, d, wx + b[0], wy + b[1], wz + b[2], wx + b[3], wy + b[4], wz + b[5], lk.f[d], uvTab, c, wx, wy, wz);
       }
     }
-    const fine = new THREE.Group();
-    if (!solid.empty) fine.add(new THREE.Mesh(solid.geometry(), M.solid));
-    if (!cross.empty) fine.add(new THREE.Mesh(cross.geometry(), M.cross));
-    if (!glass.empty) { const m = new THREE.Mesh(glass.geometry(), M.glass); m.renderOrder = 1; fine.add(m); }
-    // opaque and darker with depth, exactly like the far rings: see-through water showed the sand under it and
-    // made light patches that ended in a hard line at the edge of the box
-    if (!wet.empty) fine.add(new THREE.Mesh(wet.geometry(), M.waterDeep || M.water));
-    if (!fine.children.length) return null;
-    const coarse = coarseAt < Infinity ? coarseColumn(idx, sx, sy, sz, cx0, cz0, styles, looks, ax, ay, az, M) : null;
+    if (solid.empty && cross.empty && glass.empty && wet.empty) return null;
+    return { solid: raw(solid), cross: raw(cross), glass: raw(glass), wet: raw(wet) };
+  };
+
+  // What a column's meshes depend on: its blocks and the ring around it (by block state, so two payloads with
+  // different palettes agree), and the box's height. Equal hashes: the old meshes can stay.
+  const columnHash = (cx0, cz0) => {
+    let h1 = 2166136261 ^ sy, h2 = 0x811c9dc5 ^ (by * 31);
+    for (let y = 0; y < sy; y++) for (let z = cz0 - 1; z <= cz0 + COLUMN; z++) for (let x = cx0 - 1; x <= cx0 + COLUMN; x++) {
+      const v = x < 0 || z < 0 || x >= sx || z >= sz ? OUTSIDE : hashes[idx[x + sx * (z + sz * y)]];
+      h1 = Math.imul(h1 ^ v, 16777619);
+      h2 = Math.imul(h2 + v, 2246822519) ^ (h2 >>> 13);
+    }
+    return `${by}:${sy}:${(h1 >>> 0).toString(36)}:${(h2 >>> 0).toString(36)}`;
+  };
+
+  const columns = [];
+  for (let cz0 = 0; cz0 < sz; cz0 += COLUMN) for (let cx0 = 0; cx0 < sx; cx0 += COLUMN) columns.push([cx0, cz0]);
+
+  // Live changes: set a block; returns the columns to mesh again (a neighbour too when it sits on the edge).
+  const palIndex = new Map(palette.map((p, i) => [p, i]));
+  const stateIndex = (state) => {
+    let i = palIndex.get(state);
+    if (i === undefined) {
+      i = palette.length;
+      palette.push(state); palIndex.set(state, i);
+      const st = style(state);
+      styles.push(st); looks.push(lookOf(atlas, state, st)); tpls.push(tplFor(state, st)); hashes.push(strHash(state));
+      wetIdx.push(st.kind === KIND.WATER || WETTISH.test(state));
+    }
+    return i;
+  };
+  const setBlock = (wx, wy, wz, state) => {
+    const x = Math.floor(wx) - bx, y = Math.floor(wy) - by, z = Math.floor(wz) - bz;
+    if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return null;
+    idx[x + sx * (z + sz * y)] = stateIndex(state);
+    const out = new Map();
+    for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+      const X = x + dx, Z = z + dz;
+      if (X < 0 || Z < 0 || X >= sx || Z >= sz) continue;
+      const k = [Math.floor(X / COLUMN) * COLUMN, Math.floor(Z / COLUMN) * COLUMN];
+      out.set(k.join(","), k);
+    }
+    return [...out.values()];
+  };
+
+  const groundBelow = (wx, wy, wz) => {
+    const x = Math.floor(wx) - bx, z = Math.floor(wz) - bz;
+    if (x < 0 || z < 0 || x >= sx || z >= sz) return null;
+    for (let y = Math.min(sy - 1, Math.floor(wy + 0.01) - by); y >= 0; y--) {
+      const i = at(x, y, z);
+      const st = styles[i];
+      if (st.kind === KIND.SKIP || st.kind === KIND.CROSS) continue;
+      if (palette[i] === "?") return null;
+      const topY = by + y + (st.kind === KIND.FULL ? st.box[4] : st.kind === KIND.WATER ? 0.88 : 1);
+      if (topY <= wy + 0.01) return topY;
+    }
+    return null;
+  };
+  return { columnParts, columnHash, columns, setBlock, groundBelow, idx, styles, looks, size: [sx, sy, sz], origin: [bx, by, bz],
+    shift: [ax, ay, az], minY: by, maxY: by + sy - 1, rect: { x0: bx, z0: bz, x1: bx + sx, z1: bz + sz } };
+}
+
+// The near box as three.js objects, built here on the page (the 3D replay). Each 32 x 32 column is a THREE.LOD:
+// real blocks close by, a 2x coarser flat-coloured version further away.
+// lazy = [worldX, worldZ]: build no column yet; step() builds the next one, nearest to that point first (for a view that
+// should show the blocks around the camera before the rest, in slices that keep the page responsive).
+export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy = null) {
+  const core = nearCore(blocks, off, atlas);
+  const [sx, sy, sz] = core.size, [bx, , bz] = core.origin, [ax, ay, az] = core.shift;
+  const group = new THREE.Group();
+  const buildColumn = (cx0, cz0) => {
+    const parts = core.columnParts(cx0, cz0);
+    const fine = parts && partsObject(parts, M);
+    if (!fine) return null;
+    const coarse = coarseAt < Infinity ? coarseColumn(core.idx, sx, sy, sz, cx0, cz0, core.styles, core.looks, ax, ay, az, M) : null;
     const lod = new THREE.LOD();
     lod.addLevel(fine, 0);
     if (coarse) lod.addLevel(coarse, coarseAt);
@@ -354,8 +481,7 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
     return lod;
   };
   const columns = new Map();
-  const queue = [];
-  for (let cz0 = 0; cz0 < sz; cz0 += COLUMN) for (let cx0 = 0; cx0 < sx; cx0 += COLUMN) queue.push([cx0, cz0]);
+  const queue = core.columns.slice();
   const addColumn = (cx0, cz0) => {
     const key = `${cx0},${cz0}`;
     if (columns.has(key)) return;
@@ -375,57 +501,26 @@ export function buildNear(blocks, off, M, atlas, coarseAt = NEAR_COARSE_AT, lazy
     while (step());
   }
 
-  // Live changes: set a block and rebuild only the columns it touches (and a neighbour when it sits on the edge).
-  const palIndex = new Map(blocks.palette.map((p, i) => [p, i]));
-  const stateIndex = (state) => {
-    let i = palIndex.get(state);
-    if (i === undefined) {
-      i = blocks.palette.length;
-      blocks.palette.push(state); palIndex.set(state, i);
-      const st = style(state);
-      styles.push(st); looks.push(lookOf(atlas, state, st)); tpls.push(tplFor(state, st));
-    }
-    return i;
-  };
-  const dirty = new Set();
+  // Live changes: set a block and rebuild only the columns it touches.
+  const dirty = new Map();
   const setBlock = (wx, wy, wz, state) => {
-    const x = Math.floor(wx) - bx, y = Math.floor(wy) - by, z = Math.floor(wz) - bz;
-    if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return false;
-    idx[x + sx * (z + sz * y)] = stateIndex(state);
-    for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
-      const X = x + dx, Z = z + dz;
-      if (X < 0 || Z < 0 || X >= sx || Z >= sz) continue;
-      dirty.add(`${Math.floor(X / COLUMN) * COLUMN},${Math.floor(Z / COLUMN) * COLUMN}`);
-    }
+    const keys = core.setBlock(wx, wy, wz, state);
+    if (!keys) return false;
+    for (const k of keys) dirty.set(k.join(","), k);
     return true;
   };
   const flush = () => {
     const n = dirty.size;
-    for (const key of dirty) {
-      const [cx0, cz0] = key.split(",").map(Number);
+    for (const [key, [cx0, cz0]] of dirty) {
       const old = columns.get(key);
-      if (old) { group.remove(old); old.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); columns.delete(key); }
+      if (old) { group.remove(old); disposeObject(old); columns.delete(key); }
       const lod = buildColumn(cx0, cz0);
       if (lod) { group.add(lod); columns.set(key, lod); }
     }
     dirty.clear();
     return n;
   };
-
-  const groundBelow = (wx, wy, wz) => {
-    const x = Math.floor(wx) - bx, z = Math.floor(wz) - bz;
-    if (x < 0 || z < 0 || x >= sx || z >= sz) return null;
-    for (let y = Math.min(sy - 1, Math.floor(wy + 0.01) - by); y >= 0; y--) {
-      const i = at(x, y, z);
-      const st = styles[i];
-      if (st.kind === KIND.SKIP || st.kind === KIND.CROSS) continue;
-      if (blocks.palette[i] === "?") return null;
-      const topY = by + y + (st.kind === KIND.FULL ? st.box[4] : st.kind === KIND.WATER ? 0.88 : 1);
-      if (topY <= wy + 0.01) return topY;
-    }
-    return null;
-  };
-  return { group, groundBelow, setBlock, flush, step, remaining: () => queue.length, minY: by, maxY: by + sy - 1, rect: { x0: bx, z0: bz, x1: bx + sx, z1: bz + sz } };
+  return { group, groundBelow: core.groundBelow, setBlock, flush, step, remaining: () => queue.length, minY: core.minY, maxY: core.maxY, rect: core.rect };
 }
 
 // 2x2x2 blocks per cube, the most common visible block, flat colour.
@@ -485,8 +580,12 @@ function b64(s, Type) {
   return new Type(bytes.buffer);
 }
 
-export function buildFar(terrain, off, M, atlas, nearRect) {
-  const group = new THREE.Group();
+// The far surface as raw parts, one {solid, wet, flat} per tile of 64 x 64 cells.
+// pick = [k, n]: only every n-th tile from the k-th on (a share for one of n workers).
+// only = rect: just the first level inside that rect, flat colour (a quick stand-in for the near box while it builds).
+export function farParts(terrain, off, atlas, nearRect, pick = null, only = null) {
+  const out = [];
+  let tileNo = 0;
   const names = terrain.names || [];
   const looks = names.map((n) => lookOf(atlas, n, style(n)));
   const isWater = names.map((n) => n === "water" || n === "bubble_column" || n.includes("kelp") || n.includes("seagrass"));
@@ -494,14 +593,19 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
   let hole = nearRect;
   const holes = (lk, d) => (atlas && atlas.meta.alpha[lk.f[d]] === 1 ? [0, d === 2 ? lk.top : lk.side] : [lk.f[d], lk.tint]);
   const tmp = new THREE.Color();
-  for (const L of terrain.levels || []) {
+  for (const L of only ? (terrain.levels || []).slice(0, 1) : terrain.levels || []) {
     const n = L.n, cell = L.cell;
     const H = b64(L.h, Int16Array), B = b64(L.b, Uint16Array), D = b64(L.d, Uint8Array);
     const inHole = (i, j) => {
       const x = L.x0 + i * cell, z = L.z0 + j * cell;
       return hole && x >= hole.x0 && x + cell <= hole.x1 && z >= hole.z0 && z + cell <= hole.z1;
     };
-    const known = (i, j) => i >= 0 && j >= 0 && i < n && j < n && H[j * n + i] !== MISSING && !inHole(i, j);
+    const inOnly = (i, j) => {
+      const x = L.x0 + i * cell, z = L.z0 + j * cell;
+      return x >= only.x0 && x + cell <= only.x1 && z >= only.z0 && z + cell <= only.z1;
+    };
+    const known = only ? (i, j) => i >= 0 && j >= 0 && i < n && j < n && H[j * n + i] !== MISSING && inOnly(i, j)
+      : (i, j) => i >= 0 && j >= 0 && i < n && j < n && H[j * n + i] !== MISSING && !inHole(i, j);
     const topOf = (k) => H[k] + (isWater[B[k]] ? 0.875 : 1);
     const colourOf = (k, side) => {
       const lk = looks[B[k]];
@@ -512,8 +616,9 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
       return tmp.multiplyScalar(j);
     };
     for (let tj = 0; tj < n; tj += TILE_CELLS) for (let ti = 0; ti < n; ti += TILE_CELLS) {
+      if (pick && tileNo++ % pick[1] !== pick[0]) continue;
       const flat = new Buf();
-      const tex = cell === 1 && atlas ? new Buf() : null;
+      const tex = cell === 1 && atlas && !only ? new Buf() : null;
       const texWet = tex ? new Buf() : null;
       for (let j = tj; j < Math.min(n, tj + TILE_CELLS); j++) {
         let i = ti;
@@ -525,7 +630,7 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
           let r = i + 1;
           while (r < Math.min(n, ti + TILE_CELLS) && known(r, j) && H[j * n + r] === H[k] && B[j * n + r] === B[k] && D[j * n + r] === D[k]) r++;
           const x0 = L.x0 + i * cell - off.x, x1 = L.x0 + r * cell - off.x, z0 = L.z0 + j * cell - off.z, z1 = z0 + cell;
-          face(flat, 2, x0, top - off.y, z0, x1, top - off.y, z1, 0, null, colourOf(k, false).clone());
+          if (!tex) face(flat, 2, x0, top - off.y, z0, x1, top - off.y, z1, 0, null, colourOf(k, false));
           for (let q = i; q < r; q++) {
             const kq = j * n + q;
             const qx0 = L.x0 + q * cell - off.x, qx1 = qx0 + cell;
@@ -558,8 +663,8 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
           const X0 = d === 0 ? x0 + cell : x0, X1 = d === 1 ? x0 : x0 + cell;
           const Z0 = d === 4 ? z0 + cell : z0, Z1 = d === 5 ? z0 : z0 + cell;
           const xa = Math.min(X0, X1), xb = Math.max(X0, X1), za = Math.min(Z0, Z1), zb = Math.max(Z0, Z1);
-          face(flatBuf, d, xa, low - off.y, za, xb, top - off.y, zb, 0, null, colourOf(k, true).clone());
-          if (texBuf && !isWater[B[k]]) {
+          if (!texBuf) face(flatBuf, d, xa, low - off.y, za, xb, top - off.y, zb, 0, null, colourOf(k, true));
+          else if (!isWater[B[k]]) {
             const lk = looks[B[k]];
             // one textured quad per block of height, so the texture is not stretched
             for (let y = Math.floor(top) - 1, m = 0; y + 1 > low && m < 16; y--, m++) {
@@ -570,16 +675,19 @@ export function buildFar(terrain, off, M, atlas, nearRect) {
           }
         }
       }
-      if (flat.empty) continue;
+      if (flat.empty && (!tex || (tex.empty && texWet.empty))) continue;
       // level 1 sits right outside the near box: textured, no flat copy; coarser levels are flat colour
-      if (tex && !tex.empty) {
-        group.add(new THREE.Mesh(tex.geometry(), M.solid));
-        if (!texWet.empty) group.add(new THREE.Mesh(texWet.geometry(), M.waterDeep || M.water));
-      } else {
-        group.add(new THREE.Mesh(flat.geometry(), M.flat));
-      }
+      if (tex) out.push({ solid: tex.empty ? null : tex.raw(), wet: texWet.empty ? null : texWet.raw() });
+      else out.push({ flat: flat.raw() });
     }
     hole = { x0: L.x0, z0: L.z0, x1: L.x0 + n * cell, z1: L.z0 + n * cell };
   }
+  return out;
+}
+
+/** The far surface as three.js objects (the 3D replay builds it on the page). */
+export function buildFar(terrain, off, M, atlas, nearRect) {
+  const group = new THREE.Group();
+  for (const p of farParts(terrain, off, atlas, nearRect)) { const o = partsObject(p, M); if (o) group.add(o); }
   return group;
 }

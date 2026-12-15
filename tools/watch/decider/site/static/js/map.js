@@ -63,12 +63,37 @@ async function mapPage(page, onLeave) {
     return b;
   };
   const mode3dBtn = h("button", { type: "button", class: "btn ghost small", "aria-pressed": "false", title: "Wissel tussen bovenaanzicht en 3D", onclick: () => set3d(!mode3d) }, "3D");
+  // ---- levels (3D only): look into the ground from a height down
+  const LEVEL_ALL = 320; // the slider's top: everything
+  const levelOut = h("output", { class: "map-level-y", "aria-live": "polite" }, "Alles");
+  const levelRange = h("input", { type: "range", min: "-64", max: String(LEVEL_ALL), step: "1", value: String(LEVEL_ALL),
+    "aria-label": "Laag: het hoogste blok dat je ziet", title: "Sleep omlaag om onder de grond te kijken" });
+  const levelOf = () => (Number(levelRange.value) >= LEVEL_ALL ? null : Number(levelRange.value));
+  const showLevel = () => { const y = levelOf(); levelOut.textContent = y == null ? "Alles" : `y ${y}`; levelAll.disabled = y == null; };
+  const setLevel = (final) => { showLevel(); if (three) three.setLevel(levelOf(), final); };
+  levelRange.addEventListener("input", () => setLevel(false));
+  levelRange.addEventListener("change", () => setLevel(true));
+  const levelStep = (dir, e) => {
+    let y = levelOf();
+    if (y == null) y = dir < 0 ? (three?.groundY() ?? 64) : LEVEL_ALL; // the first step down starts at the ground
+    else y += dir * (e.shiftKey ? 8 : 1);
+    levelRange.value = String(Math.max(-64, Math.min(LEVEL_ALL, y)));
+    setLevel(true);
+  };
+  const levelAll = h("button", { type: "button", class: "btn ghost small", title: "Alles tonen", onclick: () => { levelRange.value = String(LEVEL_ALL); setLevel(true); } }, "Alles");
+  const levelPanel = h("div", { class: "map-level", role: "group", "aria-label": "Laag", hidden: true },
+    h("span", { class: "map-level-title" }, "Laag"), levelOut,
+    h("button", { type: "button", class: "btn ghost small", title: "Laag hoger (Shift: 8)", "aria-label": "Laag hoger", onclick: (e) => levelStep(1, e) }, "▲"),
+    levelRange,
+    h("button", { type: "button", class: "btn ghost small", title: "Laag lager (Shift: 8)", "aria-label": "Laag lager", onclick: (e) => levelStep(-1, e) }, "▼"),
+    levelAll);
+  showLevel();
   const followBtn = h("button", { type: "button", class: "btn ghost small", onclick: () => { following = !following; syncFollow(); } }, "Volg");
   const zoomBtn = (label, f, title) => h("button", { type: "button", class: "btn ghost small zoom", title, "aria-label": title, onclick: () => (mode3d ? three.zoom(f) : zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, f)) }, label);
   const bases = createBases({
     onFocus: (x, z) => {
       following = false;
-      if (mode3d) { three.showOverworld(); three.focus(x, z, 90); }
+      if (mode3d) { three.showOverworld(); three.focus(x, z, 90); levelPanel.hidden = false; }
       else { view.cx = x; view.cz = z; view.scale = Math.max(view.scale, 3); }
       syncFollow(); request();
     },
@@ -79,6 +104,7 @@ async function mapPage(page, onLeave) {
     h("div", { class: "map-view" },
       canvas,
       h("div", { class: "map-top" }, seg, pill, status),
+      levelPanel,
       h("div", { class: "map-tools" }, toggle("names", "Namen"), toggle("trails", "Sporen"), toggle("grid", "Raster"), toggle("feed", "Paneel"),
         mode3dBtn, followBtn, zoomBtn("+", 1.5, "Inzoomen"), zoomBtn("−", 1 / 1.5, "Uitzoomen")),
       coords),
@@ -468,6 +494,7 @@ async function mapPage(page, onLeave) {
     history.replaceState({}, "", `/map?server=${key}`);
     if (socket) { const s = socket; socket = null; s.close(); }
     if (three) three.reset(key);
+    levelRange.value = String(LEVEL_ALL); showLevel();
     bases.section.hidden = key !== "survival";
     retry = 0; connect(); loadRegions(); renderFeed(); renderPlayers();
   }
@@ -484,6 +511,7 @@ async function mapPage(page, onLeave) {
         }
         mode3d = true; canvas.style.display = "none";
         three.show({ cx: view.cx, cz: view.cz, scale: view.scale, width: W });
+        three.setLevel(levelOf(), true);
         three.setPlayers(players);
         three.setBases(bases.data);
         three.follow(following && selected ? selected : null);
@@ -497,6 +525,7 @@ async function mapPage(page, onLeave) {
       status.textContent = on ? "3D lukt niet in deze browser (WebGL nodig)" : e.message;
     }
     mode3dBtn.setAttribute("aria-pressed", String(mode3d));
+    levelPanel.hidden = !mode3d;
     syncFollow(); updateCoords();
   }
 
@@ -506,6 +535,7 @@ async function mapPage(page, onLeave) {
     if (!mode3d) return;
     following = false; syncFollow();
     three.openBase(d);
+    levelPanel.hidden = d.world !== "world"; // a Nether or End base is one box already cut off above it
   }
 
   // ---------------------------------------------------------------- start

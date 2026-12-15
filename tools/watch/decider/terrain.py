@@ -32,6 +32,7 @@ VERSION = 1
 MISSING = -32768
 NEAR_XZ = 128
 NEAR_Y_MAX = 192
+KEEP_SLACK = 48  # blocks a kept height range may be taller than the one the ground asks for
 FAR_RADIUS = 1024
 # (cell size, radius): the square each level covers around the centre. Every level is drawn only outside the
 # square of the level before it, so radii are multiples of the next cell size.
@@ -337,11 +338,15 @@ def apply_changes(palette: list[str], box: np.ndarray, origin: tuple[int, int, i
 
 def build_around(world: anvil.World, surface: Surface, mx: float, mz: float, ymin: float | None = None,
                  ymax: float | None = None, world_min_y: int = -64, world_max_y: int = 319, live: dict | None = None,
-                 changes=None, near_xz: int = NEAR_XZ, levels_spec=LEVELS) -> dict | None:
+                 changes=None, near_xz: int = NEAR_XZ, levels_spec=LEVELS, box_y: tuple[int, int] | None = None,
+                 snap: int = 0, keep_y: tuple[int, int] | None = None) -> dict | None:
     """The terrain payload of the 3D replay around a point: every block in a near_xz x <=192 x near_xz box (with
     `live`, a plugin snapshot, and `changes`, recent block changes, laid over it) and the surface out to
     FAR_RADIUS in levels of 1, 2, 4 and 8 blocks per cell. ymin/ymax: the height range of what is happening there
-    (None = the ground around it)."""
+    (None = the ground around it). box_y: exactly this height range of the box instead (the 3D map's levels).
+    snap: widen the height range to multiples of this, so boxes built close to each other share their range.
+    keep_y: the height range of the box shown so far: kept when the new range fits in it and is not much smaller,
+    so the 3D map can keep the columns that did not change."""
     # the far grids are centred on a multiple of 8 so every level's cells line up
     cx, cz = int(round(mx / 8)) * 8, int(round(mz / 8)) * 8
     t0 = time.time()
@@ -367,6 +372,17 @@ def build_around(world: anvil.World, surface: Surface, mx: float, mz: float, ymi
     if y1 - y0 + 1 > NEAR_Y_MAX:  # very tall area: keep the part around the player
         y0 = max(world_min_y, min(y0, int(np.floor(lo)) - 24))
         y1 = y0 + NEAR_Y_MAX - 1
+    if snap > 1:
+        y0 = max(world_min_y, y0 // snap * snap)
+        y1 = min(world_max_y, -(-(y1 + 1) // snap) * snap - 1)
+    if keep_y is not None and box_y is None:
+        k0, k1 = int(keep_y[0]), int(keep_y[1])
+        if world_min_y <= k0 <= y0 and y1 <= k1 <= world_max_y and (k1 - k0) - (y1 - y0) <= KEEP_SLACK \
+                and k1 - k0 + 1 <= NEAR_Y_MAX:
+            y0, y1 = k0, k1
+    if box_y is not None:
+        y0 = max(world_min_y, min(world_max_y, int(box_y[0])))
+        y1 = max(y0, min(world_max_y, int(box_y[1]), y0 + NEAR_Y_MAX - 1))
     palette, box = near_box(world, nx0, y0, nz0, near_xz, y1 - y0 + 1, near_xz)
     if isinstance(live, dict) and live.get("rle"):
         overlay(palette, box, (nx0, y0, nz0), live)

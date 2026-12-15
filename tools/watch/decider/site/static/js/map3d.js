@@ -6,7 +6,8 @@
 // players are glowing pins with name tags and every change shoots a beam of light. Renders only when something moves.
 import * as THREE from "../vendor/three.module.min.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
-import { buildFar, buildNear, loadAtlas, makeMaterials } from "./world3d.js";
+import { createPool } from "./meshpool.js";
+import { atlasUrl, disposeObject, loadAtlas, makeMaterials, nearCore, partsObject } from "./world3d.js";
 
 const SKY = 0x9db8cf;
 const DIM_SKY = { world_nether: 0x2a1513, world_the_end: 0x17131f };
@@ -15,6 +16,8 @@ const BASE_COLORS = { pending: 0xf1c40f, confirmed: 0x4ea3e8, claimed: 0x46d17f,
 const MAIN = "world";
 const RELOAD_AT = 56;           // blocks the camera may drift from the loaded centre before the world is fetched again
 const NEAR = 224;               // side of the box of real blocks around the camera
+const LEVEL_DEPTH = 160;        // blocks shown under the top of a level (livemap.py LEVEL_DEPTH)
+const LEVEL_MIN = -64, LEVEL_MAX = 319;
 const FINE_TO = Infinity;       // real blocks always in full detail: the coarse stand-in had another water colour and showed as light patches
 const RING = { place: 0x7ee0a0, break: 0xff8f7a, burn: 0xffb347, explode: 0xff6b5a, fade: 0x9ad46b, form: 0x7fb6ea, other: 0xcfd8d2 };
 
@@ -64,10 +67,15 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
 
   // scene coordinates are world coordinates minus `off`, so the numbers stay small whatever the position
   let off = { x: 0, y: 0, z: 0 };
-  let world = null;             // {group, near, mats, center, server}
+  let world = null;             // {id, group, far, cols: "x,z" -> {obj, hash}, core, off, center, server, dim, level}
+  let M = null;                 // block materials, made once the atlas is known; every world shares them
+  const mats = [];
+  let pool = null, loadId = 0;
+  let level = null;             // the top block of the level on show, null = everything
   let atlas, atlasTried = false;
   let loading = false, destroyed = false, active = false, raf = 0, lastCheck = 0, lastLoad = 0, failed = 0;
   let pending = [];             // block changes that arrived while the world was loading
+  const patching = [];          // block changes sent to the workers whose columns are not back yet
   let server = getServer();
   const beams = [];
   // the dimension on show: the overworld around the camera, or one box of a Nether or End base (DbsdwClaims)
@@ -78,89 +86,129 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
 
   // ---------------------------------------------------------------- the world
   const worldTarget = () => ({ x: controls.target.x + off.x, y: controls.target.y + off.y, z: controls.target.z + off.z });
-  function dispose(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
   function fitFog() {
     const d = camera.position.distanceTo(controls.target);
     scene.fog.near = Math.max(160, d * 0.8);
     scene.fog.far = d + 1024 * 1.1;
   }
 
+  // Loads the payload around (wx, wz) and meshes it in the workers (meshpool.js): the far surface first, then the
+  // columns of real blocks nearest the camera first. A first load shows while it builds, on a flat stand-in under the
+  // near box; a later one keeps the old world on show until the new one is complete, and keeps every column whose
+  // blocks did not change (the workers compare hashes), so moving the camera only builds what is new.
   async function loadWorld(wx, wz, first = false) {
     if (loading || destroyed) return;
     loading = true; lastLoad = performance.now();
-    const srv = server, wantDim = dim, box = dimBox; // what was asked for, even if it changes while this loads
+    const id = ++loadId;
+    for (const b of patching.splice(0)) pending.push(...b);
+    const srv = server, wantDim = dim, box = dimBox, cut = wantDim === "world" ? level : null;
+    const stale = () => destroyed || srv !== server || wantDim !== dim || box !== dimBox || id !== loadId;
     onStatus?.(world ? "" : "Wereld laden…");
+    let fresh = null; // the new world while it is not on show yet
     try {
-      if (!atlasTried) { atlasTried = true; atlas = await loadAtlas(); }
-      const extra = wantDim === "world" ? "" : `&world=${wantDim}&y0=${box.y0}&y1=${box.y1}`;
+      if (!atlasTried) { atlasTried = true; atlas = await loadAtlas(); M = makeMaterials(atlas, clipPlane, mats); }
+      if (!pool) pool = createPool(atlas ? atlasUrl() : null);
+      // a move of the camera asks for the height range on show, so the columns that did not change can stay
+      const keep = world && world.server === srv && world.dim === "world" && world.level == null ? `&keep=${world.core.minY},${world.core.maxY}` : "";
+      const extra = wantDim !== "world" ? `&world=${wantDim}&y0=${box.y0}&y1=${box.y1}` : cut != null ? `&y0=${cut - LEVEL_DEPTH + 1}&y1=${cut}` : keep;
+      const tf = performance.now();
       const res = await fetch(`/api/map/${srv}/world?x=${Math.round(wx)}&z=${Math.round(wz)}&n=${wantDim === "world" ? NEAR : 160}${extra}`, { credentials: "same-origin" });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Fout ${res.status}`);
-      const terrain = await res.json();
-      if (destroyed || srv !== server || wantDim !== dim || box !== dimBox) return;
-      const next = { x: terrain.center[0], y: 0, z: terrain.center[1] };
-      const mats = [];
-      const M = makeMaterials(atlas, clipPlane, mats);
-      const [nx, , nz] = terrain.near.origin, [sx, , sz] = terrain.near.size;
-      const group = new THREE.Group();
-      // the surface is cheap: it goes first, so there is ground to look at while the real blocks are being built
-      const nearRect = { x0: nx, z0: nz, x1: nx + sx, z1: nz + sz };
-      let stand = null;
-      const swap = () => {
-        // keep the view where it was: only the origin of the numbers moves
-        const shift = new THREE.Vector3(off.x - next.x, off.y - next.y, off.z - next.z);
-        camera.position.add(shift); controls.target.add(shift);
-        for (const b of beams) { b.beam.position.add(shift); b.ring.position.add(shift); }
-        basesGroup.position.add(shift);
-        off = next;
-        if (world) { scene.remove(world.group); dispose(world.group); world.mats.forEach((m) => m.dispose()); }
-        world = { group, near: null, mats, center: terrain.center, server: srv, dim: wantDim };
-        scene.add(group);
-      };
-      if (!world) { // first load: show the surface now, the blocks a moment later
-        // the surface without a hole and a hair lower, so the columns still being built never show the sky
-        // through (that looked like light water in square patches); it gets its hole once the blocks are done
-        stand = buildFar(terrain, next, M, atlas, null);
-        stand.position.y = -0.05;
-        group.add(stand);
-        swap();
-        onStatus?.("Blokken bouwen…");
-        request();
-        await new Promise((r) => setTimeout(r, 40));
-        if (destroyed || srv !== server || world.group !== group) return;
-      }
+      const text = await res.text();
+      if (stale()) return;
       const t0 = performance.now();
-      const t = worldTarget();
-      const near = buildNear(terrain.near, next, M, atlas, FINE_TO, [t.x, t.z]);
-      group.add(near.group);
-      if (world && world.group === group) world.near = near;
-      // build the columns nearest the camera first, in slices of ~10 ms so the page keeps moving
-      while (near.remaining()) {
-        const slice = performance.now();
-        while (near.remaining() && performance.now() - slice < 10) near.step();
-        request();
-        await new Promise((r) => setTimeout(r, 0));
-        if (destroyed || srv !== server) return;
+      const terrain = JSON.parse(text);
+      const next = { x: terrain.center[0], y: 0, z: terrain.center[1] };
+      const core = nearCore(terrain.near, next, atlas); // this page's copy: ground lookups and live changes
+      const tp = performance.now();
+      pool.drop((m) => m.id !== id);
+      pool.broadcast({ t: "world", id, text, off: next });
+      const group = new THREE.Group(), far = new THREE.Group();
+      group.add(far);
+      const neu = { id, group, far, cols: new Map(), core, off: next, center: terrain.center, server: srv, dim: wantDim, level: cut };
+      const old = world && world.server === srv && world.dim === wantDim ? world : null;
+      const showNow = !world;
+      if (showNow) swap(neu); else fresh = neu;
+      if (showNow) onStatus?.("Blokken bouwen…");
+      const jobs = [];
+      const addParts = (into, list) => { for (const p of list) { const o = partsObject(p, M); if (o) into.add(o); } if (world === neu) request(); };
+      let stand = null, tFar = 0;
+      if (terrain.levels && terrain.levels.length) {
+        if (showNow) { // the surface without the hole, a hair lower, so the columns still being built never show the sky
+          stand = new THREE.Group(); stand.position.y = -0.05; group.add(stand);
+          const [nx, , nz] = terrain.near.origin, [sx, , sz] = terrain.near.size;
+          jobs.push(pool.run({ t: "far", id, only: { x0: nx, z0: nz, x1: nx + sx, z1: nz + sz } }).then((r) => { if (!r.stale) addParts(stand, r.list); }));
+        }
+        for (let k = 0; k < pool.size; k++) jobs.push(pool.run({ t: "far", id, pick: [k, pool.size] }).then((r) => { if (!r.stale) addParts(far, r.list); tFar = performance.now(); }));
       }
-      console.debug(`3D: ${terrain.near.size.join("x")} blocks built in ${Math.round(performance.now() - t0)} ms`);
-      if (stand) { group.remove(stand); stand.traverse((o) => o.geometry?.dispose()); }
-      group.add(buildFar(terrain, next, M, atlas, nearRect));
-      if (!world || world.group !== group) { swap(); world.near = near; }
-      if (first && wantDim === "world") { // stand on the ground, not in the air
-        const t = worldTarget(), g = near.groundBelow(t.x, 400, t.z);
+      const [bx, , bz] = core.origin;
+      const t = worldTarget();
+      const dist = ([cx0, cz0]) => Math.hypot(bx + cx0 + 16 - t.x, bz + cz0 + 16 - t.z);
+      let kept = 0;
+      for (const key of core.columns.slice().sort((a, b) => dist(a) - dist(b))) {
+        const wkey = `${bx + key[0]},${bz + key[1]}`;
+        const prev = old && old.cols.get(wkey);
+        jobs.push(pool.run({ t: "col", id, key, hash: prev ? prev.hash : null }).then((r) => {
+          if (r.stale || stale()) return;
+          if (r.same) { neu.cols.set(wkey, { obj: prev.obj, hash: r.hash, kept: true }); kept++; return; }
+          const obj = r.parts ? partsObject(r.parts, M) : null;
+          if (obj) group.add(obj);
+          neu.cols.set(wkey, { obj, hash: r.hash });
+          if (world === neu) request();
+        }));
+      }
+      await Promise.all(jobs);
+      if (stale()) return;
+      const ms = (a, b) => Math.round(b - a);
+      console.debug(`3D: ${terrain.near.size.join("x")} blocks, ${kept}/${core.columns.length} columns kept; fetch ${ms(tf, t0)} ms, read ${ms(t0, tp)} ms, far ${tFar ? ms(tp, tFar) : "-"} ms, built in ${ms(t0, performance.now())} ms`);
+      if (stand) { group.remove(stand); disposeObject(stand); }
+      if (!showNow) { swap(neu); fresh = null; }
+      if ((first || (old && old.level !== cut)) && wantDim === "world") { // stand on the ground (or on the cut), not in the air
+        const tt = worldTarget(), g = core.groundBelow(tt.x, cut != null ? cut + 1 : 400, tt.z);
         if (g != null) { const dy = g - off.y - controls.target.y; controls.target.y += dy; camera.position.y += dy; }
       }
-      for (const e of pending) patch(e);
-      pending = [];
+      for (const e of pending.splice(0)) patch(e);
       failed = 0;
       drawBases();
-      onStatus?.(wantDim === "world" ? "" : `3D · ${DIM_NAME[wantDim]}: alleen de basis, afgesneden boven het hoogste blok`);
+      onStatus?.(wantDim !== "world" ? `3D · ${DIM_NAME[wantDim]}: alleen de basis, afgesneden boven het hoogste blok`
+        : cut != null ? `3D · laag y ${cut} en ${LEVEL_DEPTH} blokken eronder` : "");
       fitFog();
     } catch (e) {
       failed++;
-      onStatus?.(`3D-wereld laden mislukt: ${e.message}`);
+      if (!destroyed) onStatus?.(`3D-wereld laden mislukt: ${e.message}`);
     } finally {
-      loading = false; request();
+      if (fresh) dropWorld(fresh);
+      if (id === loadId) loading = false;
+      request();
     }
+  }
+
+  // Shows a world: moves the numbers' origin to its offset (the view stays where it was) and hands over the
+  // columns it kept from the world on show.
+  function swap(neu) {
+    const next = neu.off;
+    const shift = new THREE.Vector3(off.x - next.x, off.y - next.y, off.z - next.z);
+    camera.position.add(shift); controls.target.add(shift);
+    for (const b of beams) { b.beam.position.add(shift); b.ring.position.add(shift); }
+    basesGroup.position.add(shift);
+    off = next;
+    for (const c of neu.cols.values()) {
+      if (!c.kept || !c.obj) continue;
+      c.obj.parent?.remove(c.obj);
+      c.obj.position.add(shift);
+      neu.group.add(c.obj);
+      c.kept = false;
+    }
+    if (world) { scene.remove(world.group); disposeObject(world.group); }
+    world = neu;
+    scene.add(neu.group);
+    clipPlane.constant = level == null || dim !== "world" ? 1e6 : level + 1 - off.y;
+  }
+
+  // A world that never went on show: its own meshes go, the columns it would have kept stay with the world on show.
+  function dropWorld(w) {
+    for (const c of w.cols.values()) if (c.kept && c.obj) c.obj.parent?.remove(c.obj);
+    disposeObject(w.group);
   }
 
   function checkReload() {
@@ -169,6 +217,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     const t = worldTarget();
     if (!world) { if (performance.now() - lastLoad > 4000 * (failed + 1)) loadWorld(dim === "world" ? t.x : dimBox.x, dim === "world" ? t.z : dimBox.z, true); return; }
     if (dim !== "world") return; // one fixed box around the base
+    if (world.level !== level) { if (performance.now() - lastLoad > 4000 * failed) loadWorld(t.x, t.z); return; }
     const d = Math.hypot(t.x - world.center[0], t.z - world.center[1]);
     if (d > RELOAD_AT && performance.now() - lastLoad > 1200) loadWorld(t.x, t.z);
   }
@@ -213,10 +262,41 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   // ---------------------------------------------------------------- changed blocks
   const beamMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
   let flushTimer = 0;
+  let batch = { events: [], list: [], keys: new Map() };
   function patch(e) {
-    if (!world || !world.near || e.w !== MAIN || dim !== "world") return;
-    world.near.setBlock(e.x, e.py, e.z, e.a === "place" ? e.pb : "air");
-    if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = 0; if (world && world.near) { world.near.flush(); request(); } }, 220);
+    if (!world || e.w !== MAIN || dim !== "world") return;
+    const state = e.a === "place" ? e.pb : "air";
+    const keys = world.core.setBlock(e.x, e.py, e.z, state);
+    if (!keys) return;
+    batch.events.push(e); batch.list.push([e.x, e.py, e.z, state]);
+    for (const k of keys) batch.keys.set(k.join(","), k);
+    if (!flushTimer) flushTimer = setTimeout(flushPatches, 220);
+  }
+  // The changed columns are meshed again in the workers; a load that starts meanwhile takes the changes over.
+  function flushPatches() {
+    flushTimer = 0;
+    const b = batch, w = world;
+    batch = { events: [], list: [], keys: new Map() };
+    if (!w || !b.events.length) return;
+    if (loading) { pending.push(...b.events); return; }
+    patching.push(b.events);
+    let left = b.keys.size;
+    const done = () => { if (--left === 0) { const i = patching.indexOf(b.events); if (i >= 0) patching.splice(i, 1); } };
+    pool.broadcast({ t: "set", id: w.id, list: b.list });
+    const [bx, , bz] = w.core.origin;
+    for (const key of b.keys.values()) {
+      pool.run({ t: "col", id: w.id, key }).then((r) => {
+        done();
+        if (r.stale || world !== w || loading) return;
+        const wkey = `${bx + key[0]},${bz + key[1]}`;
+        const prev = w.cols.get(wkey);
+        if (prev && prev.obj) { prev.obj.parent?.remove(prev.obj); disposeObject(prev.obj); }
+        const obj = r.parts ? partsObject(r.parts, M) : null;
+        if (obj) w.group.add(obj);
+        w.cols.set(wkey, { obj, hash: r.hash });
+        request();
+      }, (err) => { done(); onStatus?.(`3D bijwerken mislukt: ${err.message}`); });
+    }
   }
   function dropBeam(o) {
     scene.remove(o.beam, o.ring);
@@ -225,7 +305,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   function addBlocks(events) {
     for (const e of events) {
       if (e.w !== MAIN || dim !== "world") continue;
-      if (loading || !world || !world.near) pending.push(e); else patch(e);
+      if (loading || !world) pending.push(e); else patch(e);
       const col = RING[e.a] || RING.other;
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 60, 6).translate(0, 30, 0), beamMat(col));
       beam.position.set(e.x + 0.5 - off.x, e.py + 0.5 - off.y, e.z + 0.5 - off.z);
@@ -335,7 +415,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     basesGroup.position.set(0, 0, 0);
     if (!basesData) return;
     const parse = (k) => { const p = k.split(":"); return [p.slice(0, -2).join(":"), +p[p.length - 2], +p[p.length - 1]]; };
-    const ground = (cx, cz) => (world && world.near ? world.near.groundBelow(cx * 16 + 8, 400, cz * 16 + 8) : null) ?? 64;
+    const ground = (cx, cz) => (world ? world.core.groundBelow(cx * 16 + 8, 400, cz * 16 + 8) : null) ?? 64;
     for (const o of basesData.owners || []) {
       for (const k of o.chunks || []) {
         const [w, cx, cz] = parse(k);
@@ -363,8 +443,9 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     dim = next; dimBox = box;
     scene.background.set(DIM_SKY[dim] || SKY);
     scene.fog.color.set(DIM_SKY[dim] || SKY);
-    if (world) { scene.remove(world.group); dispose(world.group); world.mats.forEach((m) => m.dispose()); world = null; }
-    pending = [];
+    if (world) { scene.remove(world.group); disposeObject(world.group); world = null; }
+    clipPlane.constant = 1e6;
+    pending = []; patching.length = 0; batch = { events: [], list: [], keys: new Map() };
     return true;
   }
 
@@ -381,7 +462,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       camera.position.set(dist * 0.35, 70 + dist * 0.62, dist * 0.7);
       controls.update(); fitFog();
       if (!world || world.server !== server) {
-        if (world) { scene.remove(world.group); dispose(world.group); world = null; }
+        if (world) { scene.remove(world.group); disposeObject(world.group); world = null; }
         loadWorld(cx, cz, true);
       }
       request();
@@ -429,9 +510,25 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       request();
     },
     follow(id) { followTarget = id; request(); },
+    /** The level on show: y is its top block (null: everything). final = false only moves the cut, a quick preview
+     * while dragging; final = true loads that level: the blocks from y down, nothing above them. */
+    setLevel(y, final = true) {
+      const v = y == null ? null : Math.max(LEVEL_MIN, Math.min(LEVEL_MAX, Math.round(y)));
+      clipPlane.constant = v == null || dim !== "world" ? 1e6 : v + 1 - off.y;
+      if (final) level = v;
+      request();
+      return v;
+    },
+    get level() { return level; },
+    /** The highest block under the camera's centre (a level starts there), or null before the world is in. */
+    groundY() {
+      const t = worldTarget();
+      const g = world && world.dim === "world" && world.level == null ? world.core.groundBelow(t.x, 400, t.z) : null;
+      return g == null ? null : Math.ceil(g) - 1;
+    },
     focus(x, z, dist = 60) {
       followTarget = null;
-      const y = world && world.near ? (world.near.groundBelow(x, 400, z) ?? 70) : 70;
+      const y = world ? (world.core.groundBelow(x, level != null ? level + 1 : 400, z) ?? 70) : 70;
       const dx = x - off.x - controls.target.x, dy = y - off.y - controls.target.y, dz = z - off.z - controls.target.z;
       controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
       camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
@@ -443,16 +540,19 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     reset(next) { // another server: drop its world, pins and effects
       server = next;
       enterDim("world", null);
-      if (world) { scene.remove(world.group); dispose(world.group); world = null; }
+      if (world) { scene.remove(world.group); disposeObject(world.group); world = null; }
       for (const pin of pins.values()) scene.remove(pin.group, pin.trail);
-      pins.clear(); pending = [];
+      pins.clear(); pending = []; patching.length = 0; batch = { events: [], list: [], keys: new Map() };
+      level = null;
       for (const b of beams) dropBeam(b);
       beams.length = 0;
       if (active) { off = { x: 0, y: 0, z: 0 }; controls.target.set(0, 70, 0); camera.position.set(140, 160, 260); loadWorld(0, 0, true); }
     },
     destroy() {
       destroyed = true; active = false; ro.disconnect(); cancelAnimationFrame(raf); clearTimeout(flushTimer);
-      if (world) dispose(world.group);
+      if (world) disposeObject(world.group);
+      pool?.destroy();
+      mats.forEach((m) => m.dispose());
       controls.dispose(); renderer.dispose(); canvas.remove();
     },
   };
