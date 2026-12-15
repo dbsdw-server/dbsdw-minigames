@@ -135,9 +135,23 @@ class StoreTest(unittest.TestCase):
         self.store._bases = None
         self.assertEqual({"world:0:0"}, self.store.base_chunks())
 
+    def test_recount_old_detections_once(self):
+        p = cp.Placements(self.dir)
+        p.apply([(i + 1, 1_700_000_000, A, "world", i % 4, 64 + i // 16, i // 4 % 4, "minecraft:water", 1, 0)
+                 for i in range(300)])
+        p.apply([(1000 + i, 1_700_000_000, A, "world", i, 70, 9, "minecraft:stone", 1, 0) for i in range(5)])
+        self.store.add(detection(det_id="w", chunks=("world:0:0",), owner=f"player:{A}"))
+        self.store.update("w", counts={"world:0:0": 300})
+        self.store.decide("w", "site:Staff1", "deny")
+        self.assertEqual(1, self.store.recount_old(p))
+        det = self.store.get("w")
+        self.assertEqual({"world:0:0": 5}, det["counts"])
+        self.assertEqual({"world:0:0": 300}, det["countsOld"])
+        self.assertEqual(0, self.store.recount_old(p))
+
     def test_loop_finds_requested_base(self):
         p = cp.Placements(self.dir)
-        p.apply([(i + 1, 1_700_000_000, A, "world", i, 64, 3, "minecraft:stone", 1, 0) for i in range(12)])
+        p.apply([(i + 1, 1_700_000_000, A, "world", i % 4, 64, 3 + i // 4, "minecraft:stone", 1, 0) for i in range(12)])
         loop = claims.ClaimsLoop(self.store, p, lambda: None, ("world",),
                                  decide=lambda s, q, pr: {"kind": {"base": 0.7, "farm": 0.3}})
         [det] = loop.run_once()

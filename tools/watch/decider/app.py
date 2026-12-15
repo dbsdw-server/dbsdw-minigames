@@ -516,6 +516,12 @@ def start_claims(store: Store, decider: Decider) -> None:
         decider.claims, decider.placements, coreprotect.connect, coreprotect.worlds_from_env(),
         decide=lambda state, questions, priority: decider.scheduler.decide(state, questions, priority),
         busy=lambda: mem_available_mb() < 300 or cpu_idle_percent() < 20)
+    try:
+        n = decider.claims.recount_old(decider.placements)
+        if n:
+            print(f"claims: counted {n} older detection(s) again without liquids", file=sys.stderr)
+    except Exception as e:
+        print(f"claims: recount failed: {e!r}", file=sys.stderr)
     if os.environ.get("CLAIMS_DETECT", "1") == "1":
         decider.claims_loop.start()
     if not os.environ.get("CP_MYSQL_HOST"):

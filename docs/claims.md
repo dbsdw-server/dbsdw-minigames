@@ -29,7 +29,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
 replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
 
-## Decider (node1, `dbsdw-watch` image 0.30 (0.28 + detection only for players who did not claim))
+## Decider (node1, `dbsdw-watch` image 0.31 (0.30 + no water, pillars or paths as bases))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
@@ -39,6 +39,12 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
   - `cursor.json`: the last CoreProtect rowid read.
   - `detections/`
   - `log.jsonl`
+- What counts (2026-12-15, after the first launch batch was all false): water, lava, portals and fire are never
+  "placed blocks". CoreProtect on server 4 logs flowing water (`water-flow`, `liquid-tracking`) as placed by the
+  player who poured it, so one bucket in a cave gave hundreds of blocks. A cluster without a marker needs blocks over
+  9+ columns, 3+ wide both ways: pillars, bridges, paths are not bases. A denied chunk comes back after 50 more
+  blocks or any new marker. Detections from before 0.31 were counted again without liquids at the first start
+  (`countsOld` keeps the old numbers).
 - Detection runs every 10 min, or sooner after `/claim` requests. `CLAIMS_DETECT=0` turns it off.
 - Commands to the plugin go through the queue `commands-survival-claims.json`. The plugin polls it every ~5 s.
 
@@ -47,6 +53,8 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
 - Discord: #🛡️・base-claims (`CLAIMS_CHANNEL_ID`). Confirm asks "Sure?" first; it protects the base against claimed players.
 - Site: staff.dbsdw.com/map → panel "Basissen" (confirmed = "Beschermd"). Click a chunk to untick it before confirming.
 - In game: `/claimadmin info|status|give|remove|combat|bypass`.
+- Console (node1): `docker exec dbsdw-watch python claimsadmin.py list pending | show <id> | deny <id> <name> |
+  confirm <id> <name> [chunks to untick]`. Same decision as the site; the Discord post follows.
 
 ## Checks after a deploy
 

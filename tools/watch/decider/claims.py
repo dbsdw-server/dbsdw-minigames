@@ -208,6 +208,24 @@ class ClaimsStore:
         self._emit("decided", det)
         return det
 
+    def recount_old(self, placements) -> int:
+        """Detections stored before counts left out water (countsV < 2): count their chunks again, without liquids,
+        so a denial of flowing water does not hide a real base built there later. Returns how many changed."""
+        state = self.state()
+        n = 0
+        with self._lock:
+            for det in self.detections():
+                if det.get("countsV", 1) >= detector.COUNTS_VERSION:
+                    continue
+                counts, markers = detector.recount(placements, state, det)
+                det.update(countsOld=det.get("counts") or {}, counts=counts, chunkMarkers=markers,
+                           countsV=detector.COUNTS_VERSION)
+                self._save(det)
+                n += 1
+        if n:
+            self.log({"event": "recount", "detections": n})
+        return n
+
     def offer_result(self, body: dict) -> dict:
         det_id, result = str(body.get("id", "")), str(body.get("result", ""))
         if result not in RESULTS:

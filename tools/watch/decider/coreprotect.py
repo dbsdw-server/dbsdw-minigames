@@ -27,6 +27,10 @@ DEFAULT_WORLDS = ("world", "world_nether", "world_the_end")
 MARKERS = {"CHEST", "TRAPPED_CHEST", "BARREL", "SHULKER_BOX", "FURNACE", "BLAST_FURNACE", "SMOKER",
            "CRAFTING_TABLE", "ENCHANTING_TABLE", "RESPAWN_ANCHOR", "BREWING_STAND", "HOPPER", "ANVIL",
            "CHIPPED_ANVIL", "DAMAGED_ANVIL"}
+# Not building: CoreProtect logs flowing water and lava (water-flow/lava-flow/liquid-tracking) as blocks "placed" by
+# the player who poured the source, so one bucket in a cave made hundreds of "blocks" and fake bases (2026-12-15).
+# Portal and fire blocks appear by themselves. The index keeps none of them.
+NOT_BUILDING = {"WATER", "LAVA", "BUBBLE_COLUMN", "NETHER_PORTAL", "END_PORTAL", "END_GATEWAY", "FIRE", "SOUL_FIRE"}
 SAFE_WORLD = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -56,6 +60,10 @@ def material_name(m: str | None) -> str:
     if not m:
         return ""
     return m.split(":", 1)[-1].upper()
+
+
+def is_building(material: str) -> bool:
+    return material not in NOT_BUILDING
 
 
 def is_marker(material: str) -> bool:
@@ -93,7 +101,7 @@ class Placements:
                 raw = json.loads(p.read_text(encoding="utf-8"))
             except ValueError:
                 return {}
-        return {int(k): v for k, v in raw.items()}
+        return {int(k): v for k, v in raw.items() if is_building(v[2])}
 
     def _write(self, world: str, cx: int, cz: int, entries: dict) -> None:
         p = self._path(world, cx, cz)
@@ -122,8 +130,11 @@ class Placements:
                 packed = pack(x, y, z)
                 if action == 1:
                     u = (uuid or "").lower()
-                    if UUID_RE.match(u):
-                        ent[packed] = [u, int(t) * 1000, material_name(material)]
+                    name = material_name(material)
+                    if not is_building(name):
+                        ent.pop(packed, None)  # water, lava, portal, fire took the spot: nobody's block
+                    elif UUID_RE.match(u):
+                        ent[packed] = [u, int(t) * 1000, name]
                     else:
                         ent.pop(packed, None)  # "#fire", "#piston": nobody's block
                 elif action == 0:

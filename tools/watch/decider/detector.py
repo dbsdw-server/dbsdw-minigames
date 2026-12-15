@@ -9,6 +9,12 @@ hut proposed than a whole build left unprotected; staff filter.
 Only players who did not claim are detected (owner 2026-12-13): a confirmed base is protected against claimed
 players. Claimed teams claim their chunks themselves and are never detected.
 
+A cluster without any marker must also look like a building: blocks over at least 9 columns, at least 3 wide both
+ways. Pillars, towers of one column, bridges, paths and tunnel plugs are not bases (2026-12-15: a pillar of 27 blocks
+and a cobblestone path were flagged). Water, lava, portals and fire never count (coreprotect.NOT_BUILDING).
+
+A denied chunk comes back when the owner adds 50 more blocks there, or any new marker (a chest, bed, furnace...).
+
 Chunks are refused (staff see why) when another team has 3+ blocks there (no trapping someone and claiming the
 spot), when a WorldGuard region is within a chunk, or when another team claimed it.
 """
@@ -25,6 +31,9 @@ PAIR_BLOCKS = 6
 FRINGE_BLOCKS = 3
 FOREIGN_BLOCKS = 3
 DENIED_GROWTH = 50
+MIN_FOOTPRINT = 9
+MIN_WIDTH = 3
+COUNTS_VERSION = 2  # counts without liquids, plus chunkMarkers
 REGION_MARGIN_CHUNKS = 1
 OPEN_STATUSES = ("pending", "confirmed")
 CLAIMED_STATUSES = ("CLAIMED", "UNCLAIMING")
@@ -109,6 +118,28 @@ def _count(entries: dict, owners: Owners) -> _Chunk:
     return c
 
 
+def building_shape(points) -> bool:
+    """Blocks (x, y, z) that could be a building: 9+ columns, 3+ wide along x and along z."""
+    cols = {(p[0], p[2]) for p in points}
+    if len(cols) < MIN_FOOTPRINT:
+        return False
+    xs = [c[0] for c in cols]
+    zs = [c[1] for c in cols]
+    return max(xs) - min(xs) + 1 >= MIN_WIDTH and max(zs) - min(zs) + 1 >= MIN_WIDTH
+
+
+def recount(placements, state: dict, det: dict) -> tuple:
+    """The owner's blocks and markers now, per chunk of a stored detection: ({chunk: blocks}, {chunk: markers})."""
+    owners = Owners(state)
+    o = det["owner"]
+    counts, markers = {}, {}
+    for e in sorted(set(det.get("counts") or {}) | set(det.get("chunks") or [])):
+        c = _count(placements.entries(*dec(e)), owners)
+        counts[e] = c.blocks.get(o, 0)
+        markers[e] = sum((c.markers.get(o) or {}).values())
+    return counts, markers
+
+
 def candidates(placements, state: dict, changed=None, detections=(), now_ms=None) -> list:
     """New detections. changed = chunks (world, cx, cz) to look around (None = every chunk in the index);
     detections = the stored ones (for dedupe)."""
@@ -141,7 +172,7 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
 
     # dedupe info from stored detections
     open_chunks = {}  # (owner, chunk key) of pending/confirmed detections
-    denied = {}  # (owner, chunk key) -> block count when denied/declined
+    denied = {}  # (owner, chunk key) -> (blocks, markers) when denied/declined
     for d in detections:
         st = d.get("status")
         for k in d.get("chunks") or []:
@@ -149,7 +180,10 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
                 open_chunks[(d["owner"], k)] = d["id"]
             elif st in ("denied", "declined"):
                 n = (d.get("counts") or {}).get(k, 0)
-                denied[(d["owner"], k)] = max(denied.get((d["owner"], k), 0), n)
+                # older detections have no markers per chunk: take all of the detection's markers
+                m = (d.get("chunkMarkers") or {}).get(k, sum((d.get("markers") or {}).values()))
+                was = denied.get((d["owner"], k), (0, 0))
+                denied[(d["owner"], k)] = (max(was[0], n), max(was[1], m))
 
     done = set()
     out = []
@@ -178,15 +212,18 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
         if owners.status.get(o) in CLAIMED_STATUSES:
             continue
         touching = bool(own_claim) or any(owners.claimed.get(enc(*nb)) == o for k in all_keys for nb in neighbours8(*k))
-        chunks, refused, counts = [], {}, {}
+        chunks, refused, counts, chunk_markers = [], {}, {}, {}
         for k in sorted(all_keys - own_claim):
             e = enc(*k)
             c = chunk(k)
             counts[e] = c.blocks.get(o, 0)
+            chunk_markers[e] = sum((c.markers.get(o) or {}).values())
             if (o, e) in open_chunks:
                 continue
-            if (o, e) in denied and counts[e] < denied[(o, e)] + DENIED_GROWTH:
-                continue
+            if (o, e) in denied:
+                was_blocks, was_markers = denied[(o, e)]
+                if counts[e] < was_blocks + DENIED_GROWTH and chunk_markers[e] <= was_markers:
+                    continue
             taken = owners.claimed.get(e)
             if taken and taken != o:
                 refused[e] = "taken"
@@ -209,6 +246,8 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
                 placers[u] = placers.get(u, 0) + n
             pts += c.points.get(o, [])
         n_markers = sum(markers.values())
+        if not n_markers and not building_shape(pts):
+            continue  # a pillar, a bridge or a path
         score = min(1.0, blocks / 50 + 0.6 * min(n_markers, 5) / 5 + 0.4 * (beds > 0))
         center = [round(sum(p[i] for p in pts) / len(pts)) for i in range(3)] if pts else [0, 0, 0]
         ys = [p[1] for p in pts] or [0]
@@ -220,7 +259,8 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
             "id": ident, "kind": kind, "status": "pending", "world": world, "owner": o,
             "ownerName": owners.names.get(o, ""), "claimed": claimed_owner,
             "placers": [u for u, _ in sorted(placers.items(), key=lambda t: -t[1])],
-            "chunks": chunks, "refused": refused, "counts": counts, "blocks": blocks, "markers": markers,
+            "chunks": chunks, "refused": refused, "counts": counts, "chunkMarkers": chunk_markers,
+            "countsV": COUNTS_VERSION, "blocks": blocks, "markers": markers,
             "beds": beds, "score": round(score, 3), "center": center, "yRange": [min(ys), max(ys)],
             "footprint": len({(p[0], p[2]) for p in pts}), "created": now_ms, "ai": "",
         })

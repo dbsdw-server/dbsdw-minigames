@@ -25,11 +25,23 @@ class DetectorTest(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.dir, ignore_errors=True)
 
+    # a hut: each layer fills 3x3 columns, corners first, so a few blocks already span 3x3
+    HUT = [(0, 0), (2, 2), (0, 2), (2, 0), (1, 1), (1, 0), (0, 1), (2, 1), (1, 2)]
+
     def place(self, n, cx=0, cz=0, uuid=A, material="minecraft:oak_planks", world="world", y=64):
         rows = []
         for i in range(n):
             self.rowid += 1
-            rows.append((self.rowid, 1_700_000_000, uuid, world, cx * 16 + i % 16, y + i // 16, cz * 16 + 3, material, 1, 0))
+            dx, dz = self.HUT[i % 9]
+            rows.append((self.rowid, 1_700_000_000, uuid, world, cx * 16 + 3 + dx, y + i // 9, cz * 16 + 3 + dz,
+                         material, 1, 0))
+        return self.p.apply(rows)
+
+    def place_at(self, points, uuid=A, material="minecraft:cobblestone", world="world"):
+        rows = []
+        for x, y, z in points:
+            self.rowid += 1
+            rows.append((self.rowid, 1_700_000_000, uuid, world, x, y, z, material, 1, 0))
         return self.p.apply(rows)
 
     def run_detector(self, detections=()):
@@ -142,6 +154,63 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual([], self.run_detector([d]))
         self.place(1, y=200)
         self.assertEqual(1, len(self.run_detector([d])))
+
+    def test_flowing_water_is_no_base(self):
+        # CoreProtect logs flowing water as placed by the player who poured it (2026-12-15: 2024 "blocks" in a cave)
+        self.place(200, material="minecraft:water")
+        self.place(30, cx=2, material="minecraft:lava")
+        self.place(10, cx=4, material="minecraft:nether_portal")
+        self.assertEqual([], self.run_detector())
+        self.assertEqual({}, self.p.entries("world", 0, 0))
+
+    def test_water_over_a_block_takes_it(self):
+        self.place(12)
+        self.assertEqual(1, len(self.run_detector()))
+        self.place(1, material="minecraft:water")  # same spot as the first block
+        self.assertEqual([], self.run_detector())
+
+    def test_old_water_in_index_is_ignored(self):
+        # index files written before the fix still hold WATER entries
+        self.p._write("world", 0, 0, {cp.pack(3 + i % 3, 64 + i // 9, 3 + i // 3 % 3): [A, 1, "WATER"] for i in range(50)})
+        self.assertEqual({}, self.p.entries("world", 0, 0))
+        self.assertEqual([], self.run_detector())
+
+    def test_pillar_is_no_base(self):
+        self.place_at([(5, 60 + i, 5) for i in range(27)])
+        self.assertEqual([], self.run_detector())
+
+    def test_two_by_two_tower_is_no_base(self):
+        self.place_at([(5 + i % 2, 90 + i // 4, 5 + i // 2 % 2) for i in range(24)])
+        self.assertEqual([], self.run_detector())
+
+    def test_path_two_wide_is_no_base(self):
+        self.place_at([(x, 17, z) for x in range(1, 13) for z in (6, 7)])
+        self.assertEqual([], self.run_detector())
+
+    def test_pillar_with_a_bed_still_counts(self):
+        # markers keep the low bar: a bed or chest plus 6 blocks is proposed whatever the shape
+        self.place_at([(5, 60 + i, 5) for i in range(8)])
+        self.place_at([(6, 60, 5)], material="minecraft:red_bed")
+        [d] = self.run_detector()
+        self.assertEqual({"BED": 1}, d["markers"])
+
+    def test_denied_chunk_comes_back_with_a_marker(self):
+        self.place(20)
+        [d] = self.run_detector()
+        d["status"] = "denied"
+        self.assertEqual({"world:0:0": 0}, d["chunkMarkers"])
+        self.assertEqual([], self.run_detector([d]))
+        self.place_at([(10, 64, 10)], material="minecraft:chest")
+        [d2] = self.run_detector([d])
+        self.assertEqual({"CHEST": 1}, d2["markers"])
+
+    def test_recount_leaves_out_water(self):
+        self.place(20)
+        d = {"owner": f"team:{TEAM}", "chunks": ["world:0:0"], "counts": {"world:0:0": 900}}
+        self.place(9, y=150, material="minecraft:chest")
+        counts, markers = detector.recount(self.p, self.state, d)
+        self.assertEqual({"world:0:0": 29}, counts)
+        self.assertEqual({"world:0:0": 9}, markers)
 
     def test_nether_base(self):
         self.place(12, world="world_nether", cx=-3, cz=7)
