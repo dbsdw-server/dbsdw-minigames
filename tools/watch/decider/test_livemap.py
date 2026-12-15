@@ -151,6 +151,47 @@ class HubAndTiles(unittest.TestCase):
         self.assertEqual(box[0, 0, 2], 0)
         self.assertEqual(int(box[3, 3, 3]), 2)
 
+    def test_tile_renders_wait_for_a_free_slot(self):
+        # a map that opens zoomed out asks for every region at once; rendering them all at once ran the decider
+        # out of memory (25 MB each) and the kernel killed it
+        self.tiles.region_path("survival", 0, 0).parent.mkdir(parents=True, exist_ok=True)
+        np.savez(self.tiles.region_path("survival", 0, 0), h=np.full((512, 512), 64, np.int16),
+                 b=np.zeros((512, 512), np.uint16), d=np.zeros((512, 512), np.uint8),
+                 names=np.array(["stone"]), mtime=np.array(time.time()))
+        busy, peak, lock = [0], [0], threading.Lock()
+        real = self.tiles._render
+
+        def slow(*a):
+            with lock:
+                busy[0] += 1
+                peak[0] = max(peak[0], busy[0])
+            time.sleep(0.02)
+            try:
+                return real(*a)
+            finally:
+                with lock:
+                    busy[0] -= 1
+        self.tiles._render = slow
+        threads = [threading.Thread(target=self.tiles.tile, args=("survival", 0, 0, z)) for z in (1, 2, 4, 8) * 6]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertLessEqual(peak[0], livemap.RENDER_SLOTS)
+
+    def test_png_cache_is_bounded_by_bytes_not_count(self):
+        # small zoomed-out tiles all stay (a map opened zoomed out shows every region), big ones push out the oldest
+        self.tiles._remember(("s", 0, 0, 8, "v"), b"x" * 1000)
+        for i in range(300):
+            self.tiles._remember(("s", i, 1, 8, "v"), b"x" * 1000)
+        self.assertEqual(len(self.tiles._png), 301)
+        big = livemap.PNG_BUDGET // 3
+        for i in range(4):
+            self.tiles._remember(("s", i, 2, 1, "v"), b"x" * big)
+        self.assertLessEqual(self.tiles._png_bytes, livemap.PNG_BUDGET)
+        self.assertNotIn(("s", 0, 0, 8, "v"), self.tiles._png)
+        self.assertIn(("s", 3, 2, 1, "v"), self.tiles._png)
+
     def test_world_payload_levels_and_kept_heights(self):
         import gzip
 

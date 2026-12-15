@@ -35,6 +35,9 @@ COPY --from=scorer /out/jev-score /opt/jev/jev-score
 COPY decider/ /app/
 COPY fetch-model.sh /app/
 ENV LD_LIBRARY_PATH=/opt/jev/lib JEV_SCORE_BIN=/opt/jev/jev-score WATCH_MODEL_DIR=/model WATCH_DATA=/data PYTHONUNBUFFERED=1
+# Every web request runs in a new thread, and glibc gives threads their own malloc arena that keeps freed numpy
+# arrays: a burst of map tiles grew the decider past its 900 MB and the kernel killed it. Two arenas keep it flat.
+ENV MALLOC_ARENA_MAX=2
 RUN useradd -u 10001 -m watch && mkdir -p /model /data && chown watch /model /data
 USER watch
 WORKDIR /app

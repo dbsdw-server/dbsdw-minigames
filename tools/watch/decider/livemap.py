@@ -43,6 +43,8 @@ MAX_EVENTS = 300
 # 3D map: the real blocks close to the camera, then the surface with textured cells (1 block) out to 224 blocks, 2 to 384, ...
 MAX_NEAR = 224
 LIVE_LEVELS = ((1, 224), (2, 384), (4, 640), (8, 1024))
+RENDER_SLOTS = 2  # tiles rendered at the same time; the others wait
+PNG_BUDGET = 24 << 20  # bytes of rendered tiles kept: every region zoomed out (~1 KB each) and the last ~200 close up
 LEVEL_DEPTH = 160  # blocks of a level of the 3D map, from its top down
 CHUNK_CACHE = 320  # decoded chunks kept per world: a box of 224 is 225 chunks, a move of the camera reads only the new ones
 ONLINE_S = 30
@@ -301,6 +303,8 @@ class Tiles:
         self.hub, self.colors = hub, colors
         self._png: collections.OrderedDict = collections.OrderedDict()
         self._lock = threading.Lock()
+        self._slots = threading.BoundedSemaphore(RENDER_SLOTS)
+        self._png_bytes = 0
         self._regions: dict[str, tuple[float, list]] = {}
 
     def region_path(self, server: str, rx: int, rz: int) -> Path:
@@ -351,15 +355,30 @@ class Tiles:
             if hit is not None:
                 self._png.move_to_end(key)
                 return hit, ver
-        png = self._render(server, rx, rz, z, path)
+        # one render holds ~25 MB of arrays: a map opened zoomed out asks for every region at once, and rendering
+        # them all together ran the decider out of memory (the kernel killed it, the map lost its connection)
+        with self._slots:
+            with self._lock:
+                hit = self._png.get(key)  # rendered by a request that waited in front of this one
+            if hit is not None:
+                return hit, ver
+            png = self._render(server, rx, rz, z, path)
         if png is None:
             return None
         ver = self.version(server, rx, rz, st.st_mtime_ns)  # pruning may have changed it
-        with self._lock:
-            self._png[(server, rx, rz, z, ver)] = png
-            while len(self._png) > 120:
-                self._png.popitem(last=False)
+        self._remember((server, rx, rz, z, ver), png)
         return png, ver
+
+    def _remember(self, key: tuple, png: bytes) -> None:
+        with self._lock:
+            old = self._png.pop(key, None)
+            if old is not None:
+                self._png_bytes -= len(old)
+            self._png[key] = png
+            self._png_bytes += len(png)
+            while self._png_bytes > PNG_BUDGET and len(self._png) > 1:
+                _, gone = self._png.popitem(last=False)
+                self._png_bytes -= len(gone)
 
     def _surface(self, server: str, rx: int, rz: int, path: Path):
         """(h, rgb, wet, d) of a region with the not-yet-saved changes laid over it; None when unreadable.
