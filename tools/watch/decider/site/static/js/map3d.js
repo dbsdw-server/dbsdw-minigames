@@ -558,7 +558,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       if (d.world === "world") {
         level = proofLevel(d);
         if (level != null) level = Math.max(LEVEL_MIN, Math.min(LEVEL_MAX, level));
-        clipPlane.constant = level == null ? 1e6 : level + 1 - off.y;
+        clipPlane.constant = level == null ? 1e6 : level + CUT_ABOVE - off.y;
         followTarget = null;
         if (dim !== "world") enterDim("world", null);
         // look down at the cut from the south-east, close enough to see the blocks
