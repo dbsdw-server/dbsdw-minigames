@@ -305,7 +305,7 @@ class DiscordTest(unittest.TestCase):
         data = claims_discord.claim_embed(det, "https://staff.example")
         self.assertEqual("Base found: team Wolves", data["title"])
         fields = {n: v for n, v, _ in data["fields"]}
-        self.assertEqual("3 · $500", fields["Chunks"])
+        self.assertEqual("3", fields["Chunks"])  # protection costs nothing: no price
         self.assertEqual("`56, 8` blocks of another team", fields["Not protected"])
         self.assertIn("Looks like a base", fields["Model"])
         ids = [b.get("custom_id") or b["url"] for b in data["buttons"]]

@@ -19,12 +19,6 @@ def world_label(world: str) -> str:
     return WORLD_LABEL.get(world, "Nether" if world.endswith("_nether") else "End" if world.endswith("_the_end") else world)
 
 
-def money(v) -> str:
-    if v is None or v < 0:
-        return "too much"
-    return "free" if v == 0 else f"${v:,.0f}"
-
-
 def at(chunk_key: str) -> str:
     """The block coordinates of a chunk's centre, as staff type them in /tp."""
     _, cx, cz = detector.dec(chunk_key)
@@ -49,7 +43,7 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
                      "claimed": "🛡️ Claimed", "declined": "↩️ The player said no", "expired": "⌛ The offer expired",
                      "failed": "⚠️ The claim failed"}.get(status, status))
     fields = [
-        ("Chunks", f"{len(chunks)} · {money(det.get('price'))}", True),
+        ("Chunks", str(len(chunks)), True),
         ("Blocks", str(det.get("blocks", 0)), True),
         ("Score", f"{round(det.get('score', 0) * 100)}%", True),
         ("Markers", ", ".join(f"{n}× {k.lower().replace('_', ' ')}" for k, n in sorted((det.get('markers') or {}).items()))
@@ -83,7 +77,7 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
 
 def picture(det: dict, placements, colors=None, tiles=None, server: str = "survival") -> bytes:
     """A top-down PNG: the overworld map under the chunks (when the live map has tiles), else the placed blocks
-    themselves; offered chunks outlined yellow, refused ones hatched red."""
+    themselves; protected (or to be protected) chunks outlined yellow, refused ones hatched red."""
     from PIL import Image, ImageDraw
     keys = [detector.dec(k) for k in list(det["chunks"]) + list((det.get("refused") or {}))]
     world = det["world"]

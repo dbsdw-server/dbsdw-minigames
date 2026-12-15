@@ -14,6 +14,29 @@ const DIM_SKY = { world_nether: 0x2a1513, world_the_end: 0x17131f };
 const DIM_NAME = { world_nether: "Nether", world_the_end: "End" };
 const BASE_COLORS = { pending: 0xf1c40f, confirmed: 0x4ea3e8, claimed: 0x46d17f, denied: 0x97a3a0, declined: 0x97a3a0, expired: 0x97a3a0, failed: 0xef5a4b };
 const MAIN = "world";
+// The blocks that make a base (detector markers), highlighted when staff open a base in 3D: the proof.
+const SPOT_COLORS = { BED: 0xef5a4b, CHEST: 0xc99a4e, TRAPPED_CHEST: 0xc99a4e, BARREL: 0xc99a4e, SHULKER_BOX: 0xb07be0,
+  FURNACE: 0xaab4b8, BLAST_FURNACE: 0xaab4b8, SMOKER: 0xaab4b8, CRAFTING_TABLE: 0xc08552, DOOR: 0x9b7653,
+  ENCHANTING_TABLE: 0x6c8cff, BREWING_STAND: 0xe0b84e, RESPAWN_ANCHOR: 0x7b4fd0, ANVIL: 0x8e979b, CHIPPED_ANVIL: 0x8e979b,
+  DAMAGED_ANVIL: 0x8e979b, HOPPER: 0x8e979b };
+const SPOT_NAMES = { BED: "bed", CHEST: "kist", TRAPPED_CHEST: "valkist", BARREL: "ton", SHULKER_BOX: "shulker",
+  FURNACE: "oven", BLAST_FURNACE: "hoogoven", SMOKER: "roker", CRAFTING_TABLE: "werkbank", DOOR: "deur",
+  ENCHANTING_TABLE: "betoveringstafel", BREWING_STAND: "brouwstandaard", RESPAWN_ANCHOR: "respawn-anker", ANVIL: "aambeeld",
+  CHIPPED_ANVIL: "aambeeld", DAMAGED_ANVIL: "aambeeld", HOPPER: "trechter" };
+const baseChunks = (d) => (d.status === "confirmed" && d.offered ? d.offered : [...d.chunks, ...(d.added || [])]);
+
+/** The level that shows the proof of a base: just above the floor that holds most of its important blocks, so the
+ * cut opens the rooms with the beds and chests; without them the top of the base. null: nothing to cut. */
+export function proofLevel(d) {
+  const ys = (d.spots || []).map((s) => s[1]);
+  if (ys.length) {
+    const n = new Map();
+    for (const y of ys) n.set(y, (n.get(y) || 0) + 1);
+    const floor = [...n.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+    return floor + 2;
+  }
+  return d.yRange ? d.yRange[1] + 1 : null;
+}
 const RELOAD_AT = 56;           // blocks the camera may drift from the loaded centre before the world is fetched again
 const NEAR = 224;               // side of the box of real blocks around the camera
 const LEVEL_DEPTH = 160;        // blocks shown under the top of a level (livemap.py LEVEL_DEPTH)
@@ -86,6 +109,9 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   let basesData = null;
   const basesGroup = new THREE.Group();
   scene.add(basesGroup);
+  const proofGroup = new THREE.Group(); // the open base's important blocks (openBase), drawn through the ground
+  scene.add(proofGroup);
+  let proofId = null;
 
   // ---------------------------------------------------------------- the world
   const worldTarget = () => ({ x: controls.target.x + off.x, y: controls.target.y + off.y, z: controls.target.z + off.z });
@@ -194,6 +220,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     camera.position.add(shift); controls.target.add(shift);
     for (const b of beams) { b.beam.position.add(shift); b.ring.position.add(shift); }
     basesGroup.position.add(shift);
+    proofGroup.position.add(shift);
     off = next;
     for (const c of neu.cols.values()) {
       if (!c.kept || !c.obj) continue;
@@ -430,7 +457,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     for (const d of basesData.detections || []) {
       if (d.world !== dim || !["pending", "confirmed"].includes(d.status)) continue;
       const [y0, y1] = d.yRange || [60, 80];
-      for (const k of d.offered || d.chunks) {
+      for (const k of baseChunks(d)) {
         const [, cx, cz] = parse(k);
         basesGroup.add(chunkBox(cx, cz, y0 - 2, y1 + 3, BASE_COLORS[d.status], 0.9));
       }
@@ -439,6 +466,33 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
         basesGroup.add(chunkBox(cx, cz, y0 - 2, y1 + 3, 0xef5a4b, 0.6));
       }
     }
+    drawProof();
+    request();
+  }
+  function drawProof() {
+    for (const c of [...proofGroup.children]) {
+      proofGroup.remove(c);
+      c.geometry?.dispose(); c.material.map?.dispose(); c.material.dispose();
+    }
+    proofGroup.position.set(0, 0, 0);
+    const d = proofId && (basesData?.detections || []).find((x) => x.id === proofId);
+    if (!d || d.world !== dim) return;
+    const box = new THREE.BoxGeometry(1.08, 1.08, 1.08), edges = new THREE.EdgesGeometry(box);
+    const labelled = new Set();
+    for (const [x, y, z, name] of d.spots || []) {
+      const color = SPOT_COLORS[name] ?? 0xf2f6f0;
+      const fill = new THREE.Mesh(box.clone(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.38, depthTest: false }));
+      const edge = new THREE.LineSegments(edges.clone(), new THREE.LineBasicMaterial({ color, depthTest: false }));
+      for (const m of [fill, edge]) { m.position.set(x + 0.5 - off.x, y + 0.5 - off.y, z + 0.5 - off.z); m.renderOrder = 9; proofGroup.add(m); }
+      if (!labelled.has(name) && labelled.size < 10) { // one tag per kind of block, so the picture stays readable
+        labelled.add(name);
+        const tag = nameSprite(SPOT_NAMES[name] || name.toLowerCase().replace(/_/g, " "), `#${color.toString(16).padStart(6, "0")}`);
+        tag.scale.set(5, 1.25, 1);
+        tag.position.set(x + 0.5 - off.x, y + 2.3 - off.y, z + 0.5 - off.z);
+        proofGroup.add(tag);
+      }
+    }
+    box.dispose(); edges.dispose();
     request();
   }
   function enterDim(next, box) {
@@ -491,15 +545,32 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       enterDim("world", null);
       loadWorld(t.x, t.z, true);
     },
-    /** Looks at a detected base: the overworld around it, or a box of its dimension cut off just above it. */
+    /** Looks at a detected base and shows the proof: its important blocks highlighted through the ground and, in
+     * the overworld, the level cut just above the floor that holds them (proofLevel). Returns the level set (null:
+     * everything); a Nether or End base is a box of its dimension cut off just above it. */
     openBase(d) {
-      const [x, y, z] = d.center || [0, 64, 0];
+      const spots = d.spots || [];
+      const mid = (i) => spots.reduce((a, s) => a + s[i], 0) / spots.length;
+      const [x, y, z] = spots.length ? [mid(0), mid(1), mid(2)] : d.center || [0, 64, 0];
       const [lo, hi] = d.yRange || [y - 6, y + 6];
+      proofId = d.id;
+      const reach = Math.max(40, Math.min(140, 26 * Math.sqrt(baseChunks(d).length) + 20));
       if (d.world === "world") {
-        if (dim !== "world") { enterDim("world", null); off = { x: Math.round(x), y: 0, z: Math.round(z) }; controls.target.set(0, y, 0); camera.position.set(30, y + 45, 55); loadWorld(x, z, true); }
-        else this.focus(x, z, 90);
+        level = proofLevel(d);
+        if (level != null) level = Math.max(LEVEL_MIN, Math.min(LEVEL_MAX, level));
+        clipPlane.constant = level == null ? 1e6 : level + 1 - off.y;
+        followTarget = null;
+        if (dim !== "world") enterDim("world", null);
+        // look down at the cut from the south-east, close enough to see the blocks
+        const ty = level != null ? Math.min(level, y + 1) : y;
+        off = world ? off : { x: Math.round(x), y: 0, z: Math.round(z) };
+        controls.target.set(x - off.x, ty - off.y, z - off.z);
+        camera.position.set(x - off.x + reach * 0.45, ty - off.y + reach * 0.8, z - off.z + reach * 0.6);
+        controls.update(); fitFog();
+        loadWorld(x, z, true);
+        drawProof();
         request();
-        return;
+        return level;
       }
       const box = { x, z, y0: lo - 12, y1: hi + 4 };
       enterDim(d.world, box);
@@ -510,7 +581,9 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       controls.update(); fitFog();
       onStatus?.(`3D · ${DIM_NAME[d.world] || d.world}-basis laden…`);
       loadWorld(x, z, true);
+      drawProof();
       request();
+      return null;
     },
     follow(id) { followTarget = id; request(); },
     /** The level on show: y is its top block (null: everything). final = false only moves the cut, a quick preview

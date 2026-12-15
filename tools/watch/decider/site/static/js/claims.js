@@ -25,7 +25,6 @@ const spot = (name) => SPOTS[name] || ["other", name[0], name.toLowerCase().repl
 const FILTERS = [["pending", "Wachtend"], ["confirmed", "Beschermd"], ["denied", "Geweigerd"], ["", "Alles"]];
 const parse = (k) => { const p = k.split(":"); return { w: p.slice(0, -2).join(":"), x: +p[p.length - 2], z: +p[p.length - 1] }; };
 const worldName = (w) => WORLDS[w] || w;
-const money = (v) => (v == null || v < 0 ? "te duur" : v === 0 ? "gratis" : "$" + num(Math.round(v)));
 const near8 = (a, b) => { const p = parse(a), q = parse(b); return p.w === q.w && a !== b && Math.abs(p.x - q.x) <= 1 && Math.abs(p.z - q.z) <= 1; };
 const baseChunks = (d) => (d.status === "confirmed" && d.offered ? d.offered : [...d.chunks, ...(d.added || [])]);
 const ownerLabel = (d) => d.ownerName || (d.owner.startsWith("team:") ? "team " : "speler ") + d.owner.split(":")[1].slice(0, 8);
@@ -123,7 +122,7 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     const head = h("button", { type: "button", class: "who", onclick: () => openDetection(d.id, true) },
       h("i", { class: "bases-dot", dataset: { s: d.status } }),
       h("span", { class: "nm" }, h("b", {}, ownerLabel(d), d.kind === "expansion" ? " · uitbreiding" : ""),
-        h("small", {}, `${worldName(d.world)} · ${baseChunks(d).length} chunks · ${money(d.price)} · ${Math.round((d.score || 0) * 100)}%`)));
+        h("small", {}, `${worldName(d.world)} · ${baseChunks(d).length} chunks · ${Math.round((d.score || 0) * 100)}%`)));
     const out = h("div", { class: "map-player bases-row", "aria-selected": String(open) }, head);
     if (!open) return out;
     const refused = Object.entries(d.refused || {});
@@ -140,7 +139,7 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       pending && reopened ? h("p", { class: "muted" }, `Heropend door ${String(reopened.by).replace(/^(site|discord|console):/, "")} (was ${STATUS[reopened.reopened] || reopened.reopened})`) : null,
       h("p", {}, `${num(d.blocks)} blokken · markers: ${markers}`),
       d.ai ? h("p", { class: "muted" }, `Model: ${d.ai} (alleen advies)`) : null,
-      refused.length ? h("p", { class: "muted" }, "Niet aangeboden: ", refused.map(([k, r]) => `${parse(k).x * 16 + 8}, ${parse(k).z * 16 + 8} (${REASONS[r] || r})`).join("; ")) : null,
+      refused.length ? h("p", { class: "muted" }, "Niet beschermd: ", refused.map(([k, r]) => `${parse(k).x * 16 + 8}, ${parse(k).z * 16 + 8} (${REASONS[r] || r})`).join("; ")) : null,
       (data.features || []).includes("tp")
         ? h("div", { class: "bases-tp" }, btn("Teleporteer mij", { kind: "small", disabled: !data.online, title: data.online ? "Naar een veilige plek bij de basis" : "Je bent niet online op survival", onclick: () => teleport(d) }),
           data.online ? null : h("small", { class: "muted" }, "Alleen als je online bent op survival."))

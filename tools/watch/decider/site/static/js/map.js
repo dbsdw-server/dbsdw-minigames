@@ -534,8 +534,9 @@ async function mapPage(page, onLeave) {
     if (!mode3d) await set3d(true);
     if (!mode3d) return;
     following = false; syncFollow();
-    three.openBase(d);
+    const y = three.openBase(d); // the proof: important blocks highlighted, the level cut just above their floor
     levelPanel.hidden = d.world !== "world"; // a Nether or End base is one box already cut off above it
+    if (d.world === "world") { levelRange.value = String(y ?? LEVEL_ALL); showLevel(); }
   }
 
   // ---------------------------------------------------------------- start

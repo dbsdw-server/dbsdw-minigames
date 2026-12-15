@@ -292,8 +292,9 @@ class ClaimsStore:
         det.update(counts=counts, chunkMarkers=markers, countsV=detector.COUNTS_VERSION)
 
     def decide(self, det_id: str, staff: str, action: str, unticked=(), added=()) -> dict:
-        """Staff confirm or deny a pending detection. Confirm offers its chunks minus unticked ones and minus chunks
-        another owner claimed in the meantime, plus chunks staff added on the map (check_added)."""
+        """Staff confirm or deny a pending detection. Confirm protects its chunks (against claimed players) minus
+        unticked ones and minus chunks another owner claimed in the meantime, plus chunks staff added on the map
+        (check_added). Nothing is offered to the player: a confirmed base only shows in their /claim menu."""
         if action not in ("confirm", "deny"):
             raise ClaimsError("action must be confirm or deny")
         with self._lock:

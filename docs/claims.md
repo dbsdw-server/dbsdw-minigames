@@ -29,7 +29,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
 replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
 
-## Decider (node1, `dbsdw-watch` image 0.34 (0.33 + reopen and edit decided bases))
+## Decider (node1, `dbsdw-watch` image 0.35 (0.34 + 3D proof view, no offer wording))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
@@ -62,6 +62,11 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
   raid checks. Then untick, add and confirm (or deny) again. A protected base can also be changed in place: click
   its chunks to take them off, chunks next to it to add, then "Opslaan" (`/api/claims/<id>/edit`, console
   `claimsadmin.py edit <id> <name> +chunk -chunk`). A denial records the counts of that moment (without liquids).
+- 3D on a base shows the proof: its important blocks (beds, chests, furnaces...) glow through the ground with a tag per
+  kind, and in the overworld the level is cut two blocks above the floor that holds most of them (so the rooms are
+  open), with the camera looking down at it. Without important blocks the cut is just above the base's top block.
+- Staff confirm protects the base against claimed players; nothing is offered to the player and it costs nothing (the
+  site and Discord no longer show a price).
 - "Teleporteer mij" (site): the site account is the staff member's Minecraft name. Only when they are online on
   survival (live map) and the plugin announced `features: ["tp"]` in its state push (DbsdwClaims with `claims.tp`).
   The plugin checks `dbsdw.claims.admin`, finds a safe spot within 16 blocks (same search as `/claim escape`) and
