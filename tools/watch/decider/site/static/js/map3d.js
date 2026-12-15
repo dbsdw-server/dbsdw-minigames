@@ -18,6 +18,9 @@ const RELOAD_AT = 56;           // blocks the camera may drift from the loaded c
 const NEAR = 224;               // side of the box of real blocks around the camera
 const LEVEL_DEPTH = 160;        // blocks shown under the top of a level (livemap.py LEVEL_DEPTH)
 const LEVEL_MIN = -64, LEVEL_MAX = 319;
+// the cut sits a hair above the top faces of the level: exactly on them, rounding clipped random pixels of every
+// top face away (about a fifth of the ground showed as noise and streaks)
+const CUT_ABOVE = 1.01;
 const FINE_TO = Infinity;       // real blocks always in full detail: the coarse stand-in had another water colour and showed as light patches
 const RING = { place: 0x7ee0a0, break: 0xff8f7a, burn: 0xffb347, explode: 0xff6b5a, fade: 0x9ad46b, form: 0x7fb6ea, other: 0xcfd8d2 };
 
@@ -202,7 +205,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     if (world) { scene.remove(world.group); disposeObject(world.group); }
     world = neu;
     scene.add(neu.group);
-    clipPlane.constant = level == null || dim !== "world" ? 1e6 : level + 1 - off.y;
+    clipPlane.constant = level == null || dim !== "world" ? 1e6 : level + CUT_ABOVE - off.y;
   }
 
   // A world that never went on show: its own meshes go, the columns it would have kept stay with the world on show.
@@ -514,7 +517,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
      * while dragging; final = true loads that level: the blocks from y down, nothing above them. */
     setLevel(y, final = true) {
       const v = y == null ? null : Math.max(LEVEL_MIN, Math.min(LEVEL_MAX, Math.round(y)));
-      clipPlane.constant = v == null || dim !== "world" ? 1e6 : v + 1 - off.y;
+      clipPlane.constant = v == null || dim !== "world" ? 1e6 : v + CUT_ABOVE - off.y;
       if (final) level = v;
       request();
       return v;
