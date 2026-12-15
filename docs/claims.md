@@ -29,7 +29,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
 replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
 
-## Decider (node1, `dbsdw-watch` image 0.32 (0.31 + add chunks on the map, important blocks, teleport button))
+## Decider (node1, `dbsdw-watch` image 0.33 (0.32 + reopen and edit decided bases))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
@@ -56,6 +56,12 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
   Toevoegen. The decider checks every added chunk: it must touch the base, and it may not be claimed, in someone
   else's base or next to a protected area. Adding to a protected base sends the whole base again (`claims.base`
   replaces by id). The open base shows its important blocks (bed, chests, furnaces...) on the map and in a list.
+- Change a decision later (site "Heropenen", console `claimsadmin.py reopen <id> <name>`): a denied or confirmed base
+  goes back to waiting with every chunk it had (found and added by staff); a confirmed one leaves the plugin's
+  protected bases (`claims.base` with no chunks) but, like every waiting detection, still counts as a base for the
+  raid checks. Then untick, add and confirm (or deny) again. A protected base can also be changed in place: click
+  its chunks to take them off, chunks next to it to add, then "Opslaan" (`/api/claims/<id>/edit`, console
+  `claimsadmin.py edit <id> <name> +chunk -chunk`). A denial records the counts of that moment (without liquids).
 - "Teleporteer mij" (site): the site account is the staff member's Minecraft name. Only when they are online on
   survival (live map) and the plugin announced `features: ["tp"]` in its state push (DbsdwClaims with `claims.tp`).
   The plugin checks `dbsdw.claims.admin`, finds a safe spot within 16 blocks (same search as `/claim escape`) and

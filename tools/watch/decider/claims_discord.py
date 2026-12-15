@@ -40,6 +40,9 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
     chunks = det.get("offered") or det["chunks"]
     cx, cy, cz = det.get("center") or [0, 0, 0]
     desc = [f"{world_label(det['world'])} around **{cx}, {cy}, {cz}**"]
+    reopened = [h for h in det.get("history") or [] if h.get("reopened")]
+    if status == "pending" and reopened:
+        desc.append(f"↺ Reopened by {str(reopened[-1]['by']).replace('site:', '')} (was {reopened[-1]['reopened']})")
     if status != "pending":
         by = str(det.get("decidedBy") or "").replace("site:", "")
         desc.append({"confirmed": f"✅ Confirmed by {by}: protected against claimed players", "denied": f"❌ Denied by {by}",

@@ -452,8 +452,13 @@ public final class ClaimBook {
         }
     }
 
+    /** Sets a base by its detection id (staff added or took off chunks); no chunks removes it (staff reopened it). */
     public synchronized void addBase(String id, OwnerId owner, List<ChunkKey> chunks) {
-        bases.put(id, new Base(id, owner, chunks));
+        if (chunks.isEmpty()) {
+            bases.remove(id);
+        } else {
+            bases.put(id, new Base(id, owner, chunks));
+        }
     }
 
     /** The chunks of the owner's protected bases. */

@@ -220,27 +220,76 @@ class ClaimsStore:
         return list(dict.fromkeys(list(d.get("chunks") or []) + list(d.get("added") or [])))
 
     def add_chunks(self, det_id: str, staff: str, chunks) -> dict:
-        """Staff add chunks to a confirmed base: the plugin gets the whole base again (claims.base replaces by id)."""
+        return self.edit_chunks(det_id, staff, added=chunks)
+
+    def edit_chunks(self, det_id: str, staff: str, added=(), removed=()) -> dict:
+        """Staff change a confirmed base: add chunks next to it (check_added) and take chunks off. The plugin gets the
+        whole base again (claims.base replaces by id). Taking every chunk off is reopen, not an edit."""
         with self._lock:
             det = self.get(det_id)
             if det is None:
                 raise ClaimsError("unknown detection")
             if det.get("status") != "confirmed":
-                raise ClaimsError("only a confirmed base gets chunks added; a waiting one gets them when confirmed")
+                raise ClaimsError("only a confirmed base is edited; reopen a denied one first, and confirm a waiting one")
             have = self._det_chunks(det)
-            new = self.check_added(det, chunks, have)
-            if not new:
+            removed = sorted({str(k) for k in removed or ()})
+            if any(k not in have for k in removed):
+                raise ClaimsError("only chunks of the base can be taken off")
+            left = [k for k in have if k not in removed]
+            if not left:
+                raise ClaimsError("that takes every chunk off: reopen the base instead")
+            new = self.check_added(det, added, left) if added else []
+            if not new and not removed:
                 raise ClaimsError("no new chunks")
             now = self.now()
-            det.update(offered=have + new, added=sorted(set(det.get("added") or []) | set(new)), rev=det.get("rev", 0) + 1)
-            det.setdefault("history", []).append({"by": staff, "added": new, "time": now})
+            det.update(offered=left + new, added=sorted((set(det.get("added") or []) | set(new)) - set(removed)),
+                       price=self.price(det, left + new), rev=det.get("rev", 0) + 1)
+            det.setdefault("history", []).append({"by": staff, "added": new, "removed": removed, "time": now})
             self._save(det)
             self.push_command(QUEUE, {"type": "claims.base", "id": det["id"], "owner": det["owner"],
                                       "chunks": det["offered"], "time": now})
             self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
-        self.log({"event": "add", "id": det_id, "staff": staff, "owner": det["owner"], "chunks": new})
+        self.log({"event": "edit", "id": det_id, "staff": staff, "owner": det["owner"], "added": new, "removed": removed})
         self._emit("decided", det)
         return det
+
+    def reopen(self, det_id: str, staff: str) -> dict:
+        """A denied or confirmed base goes back to waiting, so staff can change it and confirm it later. A confirmed
+        one leaves the plugin's protected bases (claims.base with no chunks); while waiting it still counts as a base
+        for the raid checks, like every waiting detection."""
+        with self._lock:
+            det = self.get(det_id)
+            if det is None:
+                raise ClaimsError("unknown detection")
+            was = det.get("status")
+            if was not in ("denied", "confirmed"):
+                raise ClaimsError(f"only a denied or confirmed base can be reopened, this one is {was}")
+            mine = set(self._det_chunks(dict(det, status="pending")))
+            for other in self.detections():
+                if other["id"] != det_id and other.get("owner") == det["owner"] and \
+                        other.get("status") in detector.OPEN_STATUSES and mine & set(self._det_chunks(other)):
+                    raise ClaimsError(f"detection {other['id']} covers these chunks now: open that one")
+            now = self.now()
+            det.setdefault("history", []).append({"by": staff, "reopened": was, "decidedBy": det.get("decidedBy"),
+                                                  "time": now})
+            for k in ("decidedBy", "decidedAt", "offered", "unticked"):
+                det.pop(k, None)
+            det.update(status="pending", price=self.price(det), rev=det.get("rev", 0) + 1)
+            self._save(det)
+            if was == "confirmed":
+                self.push_command(QUEUE, {"type": "claims.base", "id": det["id"], "owner": det["owner"], "chunks": [],
+                                          "time": now})
+                self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
+        self.log({"event": "reopen", "id": det_id, "staff": staff, "owner": det["owner"], "was": was})
+        self._emit("decided", det)
+        return det
+
+    def _recount(self, det: dict) -> None:
+        """Counts per chunk as they stand now (without liquids), when the CoreProtect index is there."""
+        if self.placements is None:
+            return
+        counts, markers = detector.recount(self.placements, self.state(), det)
+        det.update(counts=counts, chunkMarkers=markers, countsV=detector.COUNTS_VERSION)
 
     def decide(self, det_id: str, staff: str, action: str, unticked=(), added=()) -> dict:
         """Staff confirm or deny a pending detection. Confirm offers its chunks minus unticked ones and minus chunks
@@ -254,22 +303,23 @@ class ClaimsStore:
             if det.get("status") != "pending":
                 raise ClaimsError(f"already {det.get('status')} by {det.get('decidedBy') or 'someone'}")
             now = self.now()
-            det.update(decidedBy=staff, decidedAt=now)
+            keep = self._det_chunks(det)  # what was found plus what staff added earlier (a reopened base)
             if action == "deny":
-                det["status"] = "denied"
+                det.update(status="denied", decidedBy=staff, decidedAt=now)
+                self._recount(det)  # a later detection there needs 50 blocks or a marker more than now
                 self._save(det)
             else:
                 unticked = {str(u) for u in unticked or ()}
                 claimed = self.claimed_chunks()
-                extra = self.check_added(det, added, det["chunks"]) if added else []
-                offer = [k for k in det["chunks"] if k not in unticked and k not in claimed] + extra
-                gone = [k for k in det["chunks"] if k not in unticked and k not in offer]
+                extra = self.check_added(det, added, keep) if added else []
+                offer = [k for k in keep if k not in unticked and k not in claimed] + extra
+                gone = [k for k in keep if k not in unticked and k not in offer]
                 if not offer:
                     raise ClaimsError("no chunks left to offer")
                 if extra:
-                    det["added"] = extra
-                det.update(status="confirmed", offered=offer, unticked=sorted(unticked & set(det["chunks"])),
-                           price=self.price(det, offer))
+                    det["added"] = sorted(set(det.get("added") or []) | set(extra))
+                det.update(status="confirmed", decidedBy=staff, decidedAt=now, offered=offer,
+                           unticked=sorted(unticked & set(keep)), price=self.price(det, offer))
                 for k in gone:
                     det.setdefault("refused", {})[k] = "taken"
                 self._save(det)

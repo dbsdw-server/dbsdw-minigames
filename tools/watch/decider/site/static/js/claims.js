@@ -22,7 +22,7 @@ const SPOTS = { BED: ["bed", "B", "bed"], CHEST: ["store", "K", "kist"], TRAPPED
   CHIPPED_ANVIL: ["metal", "A", "aambeeld"], DAMAGED_ANVIL: ["metal", "A", "aambeeld"], BREWING_STAND: ["magic", "Br", "brouwstandaard"],
   HOPPER: ["metal", "H", "trechter"], RESPAWN_ANCHOR: ["magic", "R", "respawn-anker"] };
 const spot = (name) => SPOTS[name] || ["other", name[0], name.toLowerCase().replace(/_/g, " ")];
-const FILTERS = [["pending", "Wachtend"], ["confirmed", "Beschermd"], ["", "Alles"]];
+const FILTERS = [["pending", "Wachtend"], ["confirmed", "Beschermd"], ["denied", "Geweigerd"], ["", "Alles"]];
 const parse = (k) => { const p = k.split(":"); return { w: p.slice(0, -2).join(":"), x: +p[p.length - 2], z: +p[p.length - 1] }; };
 const worldName = (w) => WORLDS[w] || w;
 const money = (v) => (v == null || v < 0 ? "te duur" : v === 0 ? "gratis" : "$" + num(Math.round(v)));
@@ -57,14 +57,14 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
 
   function offered(d) {
     const off = unticked.get(d.id) || new Set();
-    return d.chunks.filter((k) => !off.has(k));
+    return baseChunks(d).filter((k) => !off.has(k));
   }
 
   async function decide(d, action) {
     const chunks = offered(d), extra = [...(added.get(d.id) || [])];
     const ok = await confirmDialog(action === "confirm"
       ? { title: `${chunks.length + extra.length} chunks beschermen?`, text: `De basis van ${ownerLabel(d)} (${worldName(d.world)}) wordt beschermd tegen spelers die claimden. Het model gaf alleen advies; jij beslist.`, ok: "Bevestigen", kind: "primary" }
-      : { title: "Weigeren?", text: `${ownerLabel(d)} krijgt geen aanbod voor deze basis. Dezelfde chunks komen pas terug na 50 nieuwe blokken of een nieuwe kist, bed, oven of deur.`, ok: "Weigeren", kind: "danger" });
+      : { title: "Weigeren?", text: `${ownerLabel(d)} wordt niet beschermd. De detector stelt dezelfde chunks pas weer voor na 50 nieuwe blokken of een nieuwe kist, bed, oven of deur; jij kunt hem altijd heropenen.`, ok: "Weigeren", kind: "danger" });
     if (!ok) return;
     try {
       const got = await post(`/api/claims/${encodeURIComponent(d.id)}/${action}`, action === "confirm" ? { unticked: [...(unticked.get(d.id) || [])], added: extra } : {});
@@ -89,14 +89,30 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     } catch (e) { toast(e.message, true); }
   }
 
-  async function addChunks(d) {
-    const extra = [...(added.get(d.id) || [])];
-    const ok = await confirmDialog({ title: `${extra.length} chunk(s) toevoegen?`, text: `De beschermde basis van ${ownerLabel(d)} wordt groter. Spelers die claimden mogen daar dan ook niet breken.`, ok: "Toevoegen", kind: "primary" });
+  async function editChunks(d) {
+    const extra = [...(added.get(d.id) || [])], off = [...(unticked.get(d.id) || [])];
+    const ok = await confirmDialog({ title: `Basis aanpassen: +${extra.length} / −${off.length} chunks?`, text: `De beschermde basis van ${ownerLabel(d)} wordt ${baseChunks(d).length - off.length + extra.length} chunks. Spelers die claimden mogen daar niet breken.`, ok: "Opslaan", kind: "primary" });
     if (!ok) return;
     try {
-      Object.assign(d, await post(`/api/claims/${encodeURIComponent(d.id)}/add`, { added: extra }));
-      added.delete(d.id);
-      toast("Toegevoegd: de server beschermt ze binnen enkele seconden.");
+      Object.assign(d, await post(`/api/claims/${encodeURIComponent(d.id)}/edit`, { added: extra, removed: off }));
+      added.delete(d.id); unticked.delete(d.id);
+      toast("Opgeslagen: de server neemt het binnen enkele seconden over.");
+    } catch (e) { toast(e.message, true); }
+    render(); onChange?.();
+  }
+
+  async function reopen(d) {
+    const ok = await confirmDialog({ title: "Heropenen?", text: d.status === "confirmed"
+      ? `De basis van ${ownerLabel(d)} gaat terug naar Wachtend en uit de lijst beschermde basissen van de server. Zolang hij wacht telt hij nog als basis; pas hem aan en bevestig opnieuw.`
+      : `De geweigerde basis van ${ownerLabel(d)} gaat terug naar Wachtend. Pas hem aan en bevestig of weiger hem opnieuw.`, ok: "Heropenen", kind: "primary" });
+    if (!ok) return;
+    try {
+      const got = await post(`/api/claims/${encodeURIComponent(d.id)}/reopen`, {});
+      for (const k of ["decidedBy", "decidedAt", "offered", "unticked"]) delete d[k];
+      Object.assign(d, got);
+      added.delete(d.id); unticked.delete(d.id);
+      if (filter && filter !== "pending") { filter = "pending"; select.value = "pending"; }
+      toast("Heropend: de basis wacht weer op staff.");
     } catch (e) { toast(e.message, true); }
     render(); onChange?.();
   }
@@ -107,17 +123,21 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     const head = h("button", { type: "button", class: "who", onclick: () => openDetection(d.id, true) },
       h("i", { class: "bases-dot", dataset: { s: d.status } }),
       h("span", { class: "nm" }, h("b", {}, ownerLabel(d), d.kind === "expansion" ? " · uitbreiding" : ""),
-        h("small", {}, `${worldName(d.world)} · ${d.chunks.length} chunks · ${money(d.price)} · ${Math.round((d.score || 0) * 100)}%`)));
+        h("small", {}, `${worldName(d.world)} · ${baseChunks(d).length} chunks · ${money(d.price)} · ${Math.round((d.score || 0) * 100)}%`)));
     const out = h("div", { class: "map-player bases-row", "aria-selected": String(open) }, head);
     if (!open) return out;
     const refused = Object.entries(d.refused || {});
     const off = unticked.get(d.id) || new Set(), plus = added.get(d.id) || new Set();
-    const confirmed = d.status === "confirmed", onMap = d.world === "world";
-    const hint = !onMap ? null : pending
-      ? (off.size || plus.size ? `${off.size} uitgevinkt, ${plus.size} toegevoegd. ` : "") + "Klik op een chunk van de basis om hem uit te vinken, op een chunk ernaast om hem toe te voegen."
-      : confirmed ? (plus.size ? `${plus.size} chunk(s) klaar om toe te voegen. ` : "") + "Klik op een chunk naast de basis om hem toe te voegen." : null;
+    const confirmed = d.status === "confirmed", denied = d.status === "denied", onMap = d.world === "world";
+    const reopened = (d.history || []).filter((x) => x.reopened).pop();
+    const changes = off.size || plus.size ? `${off.size} eraf, ${plus.size} erbij. ` : "";
+    const hint = denied ? "Heropen deze basis om hem aan te passen en later te bevestigen."
+      : !onMap ? null
+      : pending ? changes + "Klik op een chunk van de basis om hem uit te vinken, op een chunk ernaast om hem toe te voegen."
+      : confirmed ? changes + "Klik op een chunk van de basis om hem eraf te halen, op een chunk ernaast om hem toe te voegen." : null;
     out.append(h("div", { class: "bases-detail" },
       h("p", {}, h("b", {}, STATUS[d.status] || d.status), d.decidedBy ? ` door ${String(d.decidedBy).replace(/^(site|discord):/, "")}` : ""),
+      pending && reopened ? h("p", { class: "muted" }, `Heropend door ${String(reopened.by).replace(/^(site|discord|console):/, "")} (was ${STATUS[reopened.reopened] || reopened.reopened})`) : null,
       h("p", {}, `${num(d.blocks)} blokken · markers: ${markers}`),
       d.ai ? h("p", { class: "muted" }, `Model: ${d.ai} (alleen advies)`) : null,
       refused.length ? h("p", { class: "muted" }, "Niet aangeboden: ", refused.map(([k, r]) => `${parse(k).x * 16 + 8}, ${parse(k).z * 16 + 8} (${REASONS[r] || r})`).join("; ")) : null,
@@ -131,9 +151,10 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       hint ? h("p", { class: "muted" }, hint) : null,
       h("div", { class: "row" },
         pending ? btn(`Bevestigen (${offered(d).length + plus.size})`, { kind: "primary small", disabled: !offered(d).length && !plus.size, onclick: () => decide(d, "confirm") }) : null,
-        confirmed && plus.size ? btn(`Toevoegen (${plus.size})`, { kind: "primary small", onclick: () => addChunks(d) }) : null,
-        plus.size ? btn("Wissen", { kind: "ghost small", onclick: () => { added.delete(d.id); render(); onChange?.(); } }) : null,
+        confirmed && (plus.size || off.size) ? btn(`Opslaan (+${plus.size} −${off.size})`, { kind: "primary small", disabled: off.size >= baseChunks(d).length && !plus.size, onclick: () => editChunks(d) }) : null,
+        plus.size || off.size ? btn("Wissen", { kind: "ghost small", onclick: () => { added.delete(d.id); unticked.delete(d.id); render(); onChange?.(); } }) : null,
         pending ? btn("Weigeren", { kind: "danger small", onclick: () => decide(d, "deny") }) : null,
+        confirmed || denied ? btn("Heropenen", { kind: "ghost small", onclick: () => reopen(d) }) : null,
         btn("3D", { kind: "ghost small", icon: "cube", onclick: () => onOpen3d?.(d) }))));
     return out;
   }
@@ -208,7 +229,7 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     for (const d of visible) {
       const open = d.id === openId, off = unticked.get(d.id) || new Set();
       for (const [k] of Object.entries(d.refused || {})) hatch(ctx, chunkRect(ctx, toScreen, k));
-      for (const k of d.offered || d.chunks) {
+      for (const k of baseChunks(d)) {
         const r = chunkRect(ctx, toScreen, k);
         if (off.has(k)) { ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(200,200,200,.8)"; ctx.lineWidth = 1.5; ctx.strokeRect(...r); ctx.setLineDash([]); continue; }
         ctx.fillStyle = COLORS[d.status] + (open ? "40" : "22");
@@ -225,7 +246,7 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       if (scale < 0.6 || open) { // a label so small bases can be found when zoomed out
         let [sx, sz] = toScreen(d.center[0], d.center[2]);
         if (open && (d.spots || []).length) { // above the base, so the important blocks stay visible
-          sz = Math.min(...(d.offered || d.chunks).map((k) => chunkRect(ctx, toScreen, k)[1])) - 14;
+          sz = Math.min(...baseChunks(d).map((k) => chunkRect(ctx, toScreen, k)[1])) - 14;
         }
         ctx.font = "600 12px Plex, system-ui, sans-serif"; ctx.textAlign = "center";
         const t = ownerLabel(d), w = ctx.measureText(t).width + 12;
@@ -255,7 +276,7 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     if (!loaded) return false;
     const k = `world:${Math.floor(x / 16)}:${Math.floor(z / 16)}`;
     const cur = byId(openId);
-    if (cur && cur.status === "pending" && cur.chunks.includes(k)) {
+    if (cur && (cur.status === "pending" || cur.status === "confirmed") && baseChunks(cur).includes(k)) { // untick / take off
       const off = unticked.get(cur.id) || new Set();
       if (off.has(k)) off.delete(k); else off.add(k);
       unticked.set(cur.id, off);

@@ -5,6 +5,8 @@
     docker exec dbsdw-watch python claimsadmin.py deny <id> <staff name>
     docker exec dbsdw-watch python claimsadmin.py confirm <id> <staff name> [chunk to untick ...] [+chunk to add ...]
     docker exec dbsdw-watch python claimsadmin.py add <id> <staff name> <chunk> [chunk ...]
+    docker exec dbsdw-watch python claimsadmin.py edit <id> <staff name> [+chunk to add ...] [-chunk to take off ...]
+    docker exec dbsdw-watch python claimsadmin.py reopen <id> <staff name>
 
 Chunks are world:cx:cz (block x // 16, block z // 16). An added chunk must touch the base.
 
@@ -19,6 +21,7 @@ import sys
 from pathlib import Path
 
 import claims
+import coreprotect
 import detector
 
 
@@ -42,10 +45,11 @@ def line(d: dict) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("list", "show", "deny", "confirm", "add"):
+    if not argv or argv[0] not in ("list", "show", "deny", "confirm", "add", "edit", "reopen"):
         print(__doc__)
         return 2
     store = claims.ClaimsStore(Path(os.environ.get("WATCH_DATA", "data")), push_command)
+    store.placements = coreprotect.Placements(Path(os.environ.get("WATCH_DATA", "data")))
     if argv[0] == "list":
         for d in store.detections(argv[1] if len(argv) > 1 else None):
             print(line(d))
@@ -64,6 +68,11 @@ def main(argv: list[str]) -> int:
     try:
         if argv[0] == "add":
             d = store.add_chunks(argv[1], staff, argv[3:])
+        elif argv[0] == "edit":
+            d = store.edit_chunks(argv[1], staff, [a[1:] for a in argv[3:] if a.startswith("+")],
+                                  [a[1:] for a in argv[3:] if a.startswith("-")])
+        elif argv[0] == "reopen":
+            d = store.reopen(argv[1], staff)
         else:
             untick = [a for a in argv[3:] if not a.startswith("+")]
             add = [a[1:] for a in argv[3:] if a.startswith("+")]

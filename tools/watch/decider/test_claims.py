@@ -123,6 +123,65 @@ class StoreTest(unittest.TestCase):
         with self.assertRaisesRegex(claims.ClaimsError, "no new chunks"):
             self.store.add_chunks("d1", "x", ["world:0:1"])
 
+    def test_reopen_denied_then_confirm(self):
+        self.store.add(detection())
+        self.store.decide("d1", "site:Staff1", "deny")
+        with self.assertRaisesRegex(claims.ClaimsError, "already denied"):
+            self.store.decide("d1", "x", "confirm")
+        det = self.store.reopen("d1", "site:Staff2")
+        self.assertEqual("pending", det["status"])
+        self.assertNotIn("decidedBy", det)
+        self.assertEqual([("site:Staff2", "denied", "site:Staff1")],
+                         [(h["by"], h["reopened"], h["decidedBy"]) for h in det["history"]])
+        self.assertFalse([c for _, c in self.pushed if c["type"] == "claims.base"])  # a denied one was never protected
+        det = self.store.decide("d1", "site:Staff2", "confirm", ["world:0:0"], ["world:1:1"])
+        self.assertEqual(["world:1:0", "world:2:0", "world:1:1"], det["offered"])
+
+    def test_reopen_confirmed_unprotects_and_keeps_added(self):
+        self.store.add(detection())
+        self.store.decide("d1", "x", "confirm", [], ["world:2:1"])
+        self.pushed.clear()
+        det = self.store.reopen("d1", "site:Staff1")
+        self.assertNotIn("offered", det)
+        self.assertEqual([{"type": "claims.base", "id": "d1", "owner": OWNER, "chunks": [], "time": 1000}],
+                         [c for _, c in self.pushed if c["type"] == "claims.base"])
+        self.store._bases = None
+        self.assertIn("world:2:1", self.store.base_chunks())  # waiting: still a base for the raid checks
+        det = self.store.decide("d1", "x", "confirm")
+        self.assertEqual(["world:0:0", "world:1:0", "world:2:0", "world:2:1"], det["offered"])
+
+    def test_reopen_refused(self):
+        self.store.add(detection())
+        with self.assertRaisesRegex(claims.ClaimsError, "only a denied or confirmed"):
+            self.store.reopen("d1", "x")
+        self.store.decide("d1", "x", "deny")
+        self.store.add(detection(det_id="d2", chunks=("world:2:0", "world:3:0")))
+        with self.assertRaisesRegex(claims.ClaimsError, "d2 covers"):
+            self.store.reopen("d1", "x")
+
+    def test_edit_confirmed_base(self):
+        self.store.add(detection())
+        self.store.decide("d1", "x", "confirm")
+        self.pushed.clear()
+        det = self.store.edit_chunks("d1", "site:Staff1", ["world:3:1"], ["world:0:0"])
+        self.assertEqual(["world:1:0", "world:2:0", "world:3:1"], det["offered"])
+        self.assertEqual([["world:1:0", "world:2:0", "world:3:1"]], [c["chunks"] for _, c in self.pushed if c["type"] == "claims.base"])
+        with self.assertRaisesRegex(claims.ClaimsError, "reopen the base instead"):
+            self.store.edit_chunks("d1", "x", [], ["world:1:0", "world:2:0", "world:3:1"])
+        with self.assertRaisesRegex(claims.ClaimsError, "only chunks of the base"):
+            self.store.edit_chunks("d1", "x", [], ["world:9:9"])
+        with self.assertRaisesRegex(claims.ClaimsError, "does not touch"):
+            self.store.edit_chunks("d1", "x", ["world:0:5"], [])  # a removed chunk no longer counts as the base
+
+    def test_deny_counts_again_without_liquids(self):
+        p = cp.Placements(self.dir)
+        p.apply([(i + 1, 1, A, "world", i % 4, 64, i // 4, "minecraft:stone", 1, 0) for i in range(7)])
+        self.store.placements = p
+        self.store.add(detection(det_id="w", chunks=("world:0:0",), owner=f"player:{A}"))
+        self.store.update("w", counts={"world:0:0": 900})
+        det = self.store.decide("w", "x", "deny")
+        self.assertEqual({"world:0:0": 7}, det["counts"])
+
     def test_tp_needs_the_plugin_feature(self):
         self.store.add(detection())
         with self.assertRaisesRegex(claims.ClaimsError, "next restart"):
@@ -437,6 +496,13 @@ class SiteApiTest(unittest.TestCase):
         r, data = self.req("POST", "/api/claims/s1/add", {"added": ["world:1:1"]}, {"X-CSRF": csrf}, cookie)
         self.assertEqual(200, r.status, data)
         self.assertEqual(["world:0:0", "world:1:0", "world:1:1"], json.loads(data)["offered"])
+        r, data = self.req("POST", "/api/claims/s1/edit", {"removed": ["world:0:0"]}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(["world:1:0", "world:1:1"], json.loads(data)["offered"])
+        r, data = self.req("POST", "/api/claims/s1/reopen", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(200, r.status, data)
+        self.assertEqual("pending", json.loads(data)["status"])
+        r, data = self.req("POST", "/api/claims/s1/reopen", {}, {"X-CSRF": csrf}, cookie)
+        self.assertEqual(400, r.status)
         r, data = self.req("GET", "/api/claims", cookie=cookie)
         self.assertTrue(all(d["tpCommand"].startswith("/execute in minecraft:") for d in json.loads(data)["detections"]))
         self.assertFalse(json.loads(data)["online"])

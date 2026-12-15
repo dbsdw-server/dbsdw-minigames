@@ -729,7 +729,7 @@ def make_handler(site: Site):
             m = re.match(r"^/api/cases/([A-Za-z0-9_.-]{1,80})/(approve|deny|more|unban|ban-length|release)$", path)
             if m:
                 return self.case_action(sess, m.group(1), m.group(2), data)
-            m = re.match(r"^/api/claims/([A-Za-z0-9_.-]{1,80})/(confirm|deny|add|tp)$", path)
+            m = re.match(r"^/api/claims/([A-Za-z0-9_.-]{1,80})/(confirm|deny|add|edit|reopen|tp)$", path)
             if m:
                 return self.claim_action(sess, m.group(1), m.group(2), data)
             if path == "/api/users":
@@ -843,7 +843,7 @@ def make_handler(site: Site):
             if site.claims is None:
                 return self.send_json(503, {"error": "Claims staan uit."})
             lists = {}
-            for name in ("unticked", "added"):
+            for name in ("unticked", "added", "removed"):
                 v = data.get(name) or []
                 if isinstance(v, str):
                     v = [u for u in v.split(",") if u]
@@ -853,8 +853,10 @@ def make_handler(site: Site):
             if action == "tp":
                 return self.claims_tp(sess, det_id)
             try:
-                if action == "add":
-                    det = site.claims.add_chunks(det_id, "site:" + sess["user"], lists["added"])
+                if action in ("add", "edit"):
+                    det = site.claims.edit_chunks(det_id, "site:" + sess["user"], lists["added"], lists["removed"])
+                elif action == "reopen":
+                    det = site.claims.reopen(det_id, "site:" + sess["user"])
                 else:
                     det = site.claims.decide(det_id, "site:" + sess["user"], action, lists["unticked"], lists["added"])
             except ValueError as e:

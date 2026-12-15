@@ -168,7 +168,7 @@ def recount(placements, state: dict, det: dict) -> tuple:
     owners = Owners(state)
     o = det["owner"]
     counts, markers = {}, {}
-    for e in sorted(set(det.get("counts") or {}) | set(det.get("chunks") or [])):
+    for e in sorted(set(det.get("counts") or {}) | set(det.get("chunks") or []) | set(det.get("added") or [])):
         c = _count(placements.entries(*dec(e)), owners)
         counts[e] = c.blocks.get(o, 0)
         markers[e] = sum((c.markers.get(o) or {}).values())

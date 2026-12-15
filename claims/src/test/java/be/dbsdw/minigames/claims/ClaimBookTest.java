@@ -234,6 +234,16 @@ class ClaimBookTest {
     }
 
     @Test
+    void protectedBaseIsReplacedByIdAndRemovedWithoutChunks() {
+        book.addBase("d1", team, List.of(c1, c2));
+        book.addBase("d1", team, List.of(c2));
+        assertEquals(Set.of(c2), book.baseChunks(team));
+        book.addBase("d1", team, List.of());
+        assertEquals(Set.of(), book.baseChunks(team));
+        assertEquals(Set.of(), ClaimBook.fromJson(book.toJson()).baseChunks(team));
+    }
+
+    @Test
     void introIsSeenOncePerPlayerAndSurvivesSaving() {
         assertEquals(false, book.introSeen(alice));
         assertTrue(book.markIntro(alice));
