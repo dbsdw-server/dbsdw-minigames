@@ -113,6 +113,32 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual({}, d["refused"])
         self.assertEqual(25, d["blocks"])
 
+    def test_touching_bases_of_two_owners_are_one(self):
+        # owner 2026-12-16: one base, whoever built the touching chunks; their blocks are not foreign to each other
+        self.stocked()
+        self.place(20, cx=0)
+        self.place(20, cx=1, uuid=B)
+        self.stocked(cx=1, uuid=B)
+        self.place(3, cx=0, uuid=B, y=100)
+        [d] = self.run_detector()
+        self.assertEqual(["world:0:0", "world:1:0"], d["chunks"])
+        self.assertEqual({}, d["refused"])
+        self.assertEqual({f"team:{TEAM}", f"player:{B}"}, set(d["owners"]))
+        self.assertEqual(f"player:{B}", d["owner"])  # most blocks: 24 against 21
+        self.assertEqual(45, d["blocks"])
+
+    def test_blocks_of_an_open_neighbour_base_are_not_foreign(self):
+        self.place(20, cx=1, uuid=B)
+        self.stocked(cx=1, uuid=B)
+        [d] = self.run_detector()
+        d["status"] = "confirmed"
+        d["offered"] = d["chunks"]
+        self.stocked()
+        self.place(20, cx=0)
+        self.place(3, cx=0, uuid=B, y=100)
+        [d2] = self.run_detector([d])
+        self.assertEqual((["world:0:0"], {}), (d2["chunks"], d2["refused"]))
+
     def test_near_region_refused(self):
         self.state["wg"] = [{"world": "world", "id": "spawn", "minX": 40, "minZ": -50, "maxX": 100, "maxZ": 50}]
         self.stocked()

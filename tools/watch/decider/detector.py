@@ -148,6 +148,81 @@ def tp_command(det: dict) -> str:
     return f"/execute in minecraft:{dim} run tp @s {x} {y} {z}"
 
 
+def owners_of(det: dict) -> list:
+    """Every owner of a detection: a merged base can have several (teams or players whose bases touched)."""
+    return list(det.get("owners") or [det["owner"]])
+
+
+def det_chunks(d: dict) -> list:
+    """The chunks a detection protects: what was offered once confirmed, else what was found plus what staff
+    added."""
+    if d.get("status") == "confirmed" and d.get("offered"):
+        return list(d["offered"])
+    return list(dict.fromkeys(list(d.get("chunks") or []) + list(d.get("added") or [])))
+
+
+def touching_groups(items) -> list:
+    """Groups of (tag, {chunk (world, cx, cz)}) whose chunks overlap or touch (8-neighbours), in input order."""
+    items = list(items)
+    parent = list(range(len(items)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    near = {}
+    for i, (_, keys) in enumerate(items):
+        for k in keys:
+            near.setdefault(k, set()).add(i)
+    for i, (_, keys) in enumerate(items):
+        for k in keys:
+            for nb in [k, *neighbours8(*k)]:
+                for j in near.get(nb, ()):
+                    a, b = root(i), root(j)
+                    if a != b:
+                        parent[max(a, b)] = min(a, b)
+    groups = {}
+    for i, it in enumerate(items):
+        groups.setdefault(root(i), []).append(it)
+    return [groups[r] for r in sorted(groups)]
+
+
+def _summary(chunks, os_) -> dict:
+    """Blocks, markers, placers, centre, height range, footprint and teleport spot of these owners in these chunks."""
+    blocks, markers, beds, placers, pts, marked = 0, {}, 0, {}, [], []
+    for c in chunks:
+        for o in os_:
+            blocks += c.blocks.get(o, 0)
+            for name, n in (c.markers.get(o) or {}).items():
+                markers[name] = markers.get(name, 0) + n
+            beds += c.beds.get(o, 0)
+            for u, n in (c.placers.get(o) or {}).items():
+                placers[u] = placers.get(u, 0) + n
+            pts += c.points.get(o, [])
+            marked += c.materials.get(o, [])
+    n_markers = sum(markers.values())
+    score = min(1.0, blocks / 50 + 0.6 * min(n_markers, 5) / 5 + 0.4 * (beds > 0))
+    center = [round(sum(p[i] for p in pts) / len(pts)) for i in range(3)] if pts else [0, 0, 0]
+    ys = [p[1] for p in pts] or [0]
+    return {"placers": [u for u, _ in sorted(placers.items(), key=lambda t: -t[1])], "blocks": blocks,
+            "markers": markers, "beds": beds, "score": round(score, 3), "center": center, "yRange": [min(ys), max(ys)],
+            "footprint": len({(p[0], p[2]) for p in pts}), "tp": tp_point(pts, marked, center)}
+
+
+def summarize(placements, state: dict, det: dict) -> dict:
+    """The summary fields of a detection counted again from the index, over all its chunks and owners (a merge
+    must not add up overlapping chunks twice)."""
+    owners = Owners(state)
+    keys = set(det.get("chunks") or []) | set(det.get("added") or []) | set(det.get("offered") or []) | \
+        set(det.get("refused") or {})
+    os_ = owners_of(det)
+    info = _summary([_count(placements.entries(*dec(k)), owners) for k in sorted(keys)], os_)
+    info["placers"] = list(dict.fromkeys([*info["placers"], *(det.get("placers") or [])]))
+    return info
+
+
 def marker_name(material: str) -> str:
     """A marker's short name: every bed is BED, every door DOOR, every shulker box SHULKER_BOX."""
     return "BED" if material.endswith("_BED") else "DOOR" if material.endswith("_DOOR") else \
@@ -157,12 +232,12 @@ def marker_name(material: str) -> str:
 def recount(placements, state: dict, det: dict) -> tuple:
     """The owner's blocks and markers now, per chunk of a stored detection: ({chunk: blocks}, {chunk: markers})."""
     owners = Owners(state)
-    o = det["owner"]
+    os_ = owners_of(det)
     counts, markers = {}, {}
     for e in sorted(set(det.get("counts") or {}) | set(det.get("chunks") or []) | set(det.get("added") or [])):
         c = _count(placements.entries(*dec(e)), owners)
-        counts[e] = c.blocks.get(o, 0)
-        markers[e] = sum((c.markers.get(o) or {}).values())
+        counts[e] = sum(c.blocks.get(o, 0) for o in os_)
+        markers[e] = sum(sum((c.markers.get(o) or {}).values()) for o in os_)
     return counts, markers
 
 
@@ -200,29 +275,38 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
     # a player joins or leaves a team (or the team disbands), the builders do not (2026-12-15: one build came back
     # as a detection per team and per former member).
     open_chunks = {}  # (owner or "placer:<uuid>", chunk key) of pending/confirmed detections
+    open_owners = []  # (world, {chunk (world, cx, cz)}, {owner ids}) of pending/confirmed detections
     denied = {}  # (owner or "placer:<uuid>", chunk key) -> (blocks, markers) when denied/declined
     for d in detections:
         st = d.get("status")
-        who = [d["owner"], *(f"placer:{u}" for u in d.get("placers") or [])]
-        for k in set(d.get("chunks") or []) | set(d.get("added") or []):
-            if st in OPEN_STATUSES:
+        who = [*owners_of(d), *(f"placer:{u}" for u in d.get("placers") or [])]
+        if st in OPEN_STATUSES:
+            mine = det_chunks(d)
+            for k in mine:
                 for w in who:
                     open_chunks[(w, k)] = d["id"]
-            elif st in ("denied", "declined"):
+            open_owners.append((d.get("world"), {dec(k) for k in mine}, set(owners_of(d))))
+        elif st in ("denied", "declined"):
+            for k in set(d.get("chunks") or []) | set(d.get("added") or []):
                 n = (d.get("counts") or {}).get(k, 0)
                 # older detections have no markers per chunk: take all of the detection's markers
                 m = (d.get("chunkMarkers") or {}).get(k, sum((d.get("markers") or {}).values()))
                 for w in who:
                     was = denied.get((w, k), (0, 0))
                     denied[(w, k)] = (max(was[0], n), max(was[1], m))
+        # growth staff denied on a protected base: the same rule as a denied base for those chunks
+        for k, (n, m) in (d.get("deniedChunks") or {}).items():
+            for w in who:
+                was = denied.get((w, k), (0, 0))
+                denied[(w, k)] = (max(was[0], n), max(was[1], m))
 
+    # the base chunks of each owner, connected, with the fringe around them
+    clusters = []  # (owner, {chunk keys})
     done = set()
-    out = []
     for seed in sorted(seeds):
         if seed in done:
             continue
         key0, o = seed
-        # the base chunks of this owner connected to the seed
         cluster, todo = set(), [key0]
         while todo:
             k = todo.pop()
@@ -233,23 +317,39 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
             for nb in neighbours8(*k):
                 if nb not in cluster and qualifies(nb, o):
                     todo.append(nb)
+        if owners.status.get(o) in CLAIMED_STATUSES:
+            continue
         fringe = set()
         for k in cluster:
             for nb in neighbours8(*k):
                 if nb not in cluster and chunk(nb).blocks.get(o, 0) >= FRINGE_BLOCKS:
                     fringe.add(nb)
-        all_keys = cluster | fringe
-        own_claim = {k for k in all_keys if owners.claimed.get(enc(*k)) == o}
-        if owners.status.get(o) in CLAIMED_STATUSES:
-            continue
-        touching = bool(own_claim) or any(owners.claimed.get(enc(*nb)) == o for k in all_keys for nb in neighbours8(*k))
+        clusters.append((o, cluster | fringe))
+
+    out = []
+    # one base per group of touching clusters, whoever built them (owner 2026-12-16: bases of several teams or
+    # players with touching chunks are one base)
+    for group in touching_groups(clusters):
+        all_keys = set().union(*(keys for _, keys in group))
+        totals = {}
+        for o, _ in group:
+            totals[o] = sum(chunk(k).blocks.get(o, 0) for k in all_keys)
+        os_ = sorted(totals, key=lambda o: (-totals[o], o))  # the owner with the most blocks first
+        o = os_[0]
+        # blocks of owners whose open base touches this one are no foreign blocks either: they merge with it
+        mates = set(os_)
+        for world, keys, others in open_owners:
+            if any(k[0] == world and (k in keys or any(nb in keys for nb in neighbours8(*k))) for k in all_keys):
+                mates |= others
+        own_claim = {k for k in all_keys if owners.claimed.get(enc(*k)) in mates}
+        touching = bool(own_claim) or any(owners.claimed.get(enc(*nb)) in mates for k in all_keys for nb in neighbours8(*k))
         chunks, refused, counts, chunk_markers = [], {}, {}, {}
         for k in sorted(all_keys - own_claim):
             e = enc(*k)
             c = chunk(k)
-            counts[e] = c.blocks.get(o, 0)
-            chunk_markers[e] = sum((c.markers.get(o) or {}).values())
-            who = [o, *(f"placer:{u}" for u in c.placers.get(o) or {})]
+            counts[e] = sum(c.blocks.get(x, 0) for x in os_)
+            chunk_markers[e] = sum(sum((c.markers.get(x) or {}).values()) for x in os_)
+            who = [*os_, *(f"placer:{u}" for x in os_ for u in c.placers.get(x) or {})]
             if any((w, e) in open_chunks for w in who):
                 continue
             was = [denied[(w, e)] for w in who if (w, e) in denied]
@@ -258,9 +358,9 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
                 if counts[e] < was_blocks + DENIED_GROWTH and chunk_markers[e] <= was_markers:
                     continue
             taken = owners.claimed.get(e)
-            if taken and taken != o:
+            if taken and taken not in mates:
                 refused[e] = "taken"
-            elif any(n >= FOREIGN_BLOCKS for other, n in c.blocks.items() if other != o):
+            elif any(n >= FOREIGN_BLOCKS for other, n in c.blocks.items() if other not in mates):
                 refused[e] = "foreign-blocks"
             elif owners.near_region(*k):
                 refused[e] = "near-region"
@@ -268,36 +368,18 @@ def candidates(placements, state: dict, changed=None, detections=(), now_ms=None
                 chunks.append(e)
         if not chunks:
             continue
-        blocks = sum(chunk(k).blocks.get(o, 0) for k in all_keys)
-        markers, beds, placers, pts, marked = {}, 0, {}, [], []
-        for k in all_keys:
-            c = chunk(k)
-            for name, n in (c.markers.get(o) or {}).items():
-                markers[name] = markers.get(name, 0) + n
-            beds += c.beds.get(o, 0)
-            for u, n in (c.placers.get(o) or {}).items():
-                placers[u] = placers.get(u, 0) + n
-            pts += c.points.get(o, [])
-            marked += c.materials.get(o, [])
-        n_markers = sum(markers.values())
-        if not STORAGE & set(markers):
+        info = _summary([chunk(k) for k in all_keys], os_)
+        if not STORAGE & set(info["markers"]):
             continue  # nothing stored: staff deny these (see the module docstring)
-        score = min(1.0, blocks / 50 + 0.6 * min(n_markers, 5) / 5 + 0.4 * (beds > 0))
-        center = [round(sum(p[i] for p in pts) / len(pts)) for i in range(3)] if pts else [0, 0, 0]
-        ys = [p[1] for p in pts] or [0]
-        world = key0[0]
+        world = min(all_keys)[0]
         claimed_owner = owners.status.get(o) == "CLAIMED"
         kind = "expansion" if claimed_owner and touching else "base"
         ident = hashlib.sha1(f"{o}|{'|'.join(chunks)}|{now_ms}".encode()).hexdigest()[:12]
         out.append({
-            "id": ident, "kind": kind, "status": "pending", "world": world, "owner": o,
-            "ownerName": owners.names.get(o, ""), "claimed": claimed_owner,
-            "placers": [u for u, _ in sorted(placers.items(), key=lambda t: -t[1])],
-            "chunks": chunks, "refused": refused, "counts": counts, "chunkMarkers": chunk_markers,
-            "countsV": COUNTS_VERSION, "blocks": blocks, "markers": markers,
-            "beds": beds, "score": round(score, 3), "center": center, "yRange": [min(ys), max(ys)],
-            "footprint": len({(p[0], p[2]) for p in pts}), "tp": tp_point(pts, marked, center), "created": now_ms,
-            "ai": "",
+            "id": ident, "kind": kind, "status": "pending", "world": world, "owner": o, "owners": os_,
+            "ownerName": owners.names.get(o, ""), "ownerNames": {x: owners.names[x] for x in os_ if x in owners.names},
+            "claimed": claimed_owner, "chunks": chunks, "refused": refused, "counts": counts,
+            "chunkMarkers": chunk_markers, "countsV": COUNTS_VERSION, **info, "created": now_ms, "ai": "",
         })
     out.sort(key=lambda d: -d["score"])
     return out

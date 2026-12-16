@@ -31,6 +31,7 @@ OWNER_RE = re.compile(r"^(team|player):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 RESULTS = {"claimed", "declined", "expired", "failed"}
 DETECT_EVERY_S = 600
 MAX_ADDED = 32
+REGROW_CHUNKS = 5  # a protected base that grew this many chunks since staff confirmed it waits for them again
 
 
 class ClaimsError(ValueError):
@@ -171,73 +172,134 @@ class ClaimsStore:
             return det
         return self.get(into)
 
-    # ------------------------------------------------------------------ one build, one detection
+    # ------------------------------------------------------------------ one base, one detection
+
+    owners_of = staticmethod(detector.owners_of)
 
     @staticmethod
     def _same_build(a: dict, b: dict) -> bool:
-        """Two waiting detections of one build: a player built both, and a chunk of one is in or next to the other.
-        Owner ids are not compared: they change when a player joins or leaves a team."""
-        if a.get("world") != b.get("world") or not set(a.get("placers") or []) & set(b.get("placers") or []):
+        """Two open detections are one base when a chunk of one is in or next to the other (8-neighbours), whoever
+        built them (owner 2026-12-16: bases of several teams or players with touching chunks become one)."""
+        if a.get("world") != b.get("world"):
             return False
         mine = {detector.dec(k) for k in ClaimsStore._det_chunks(a)}
         return any(detector.dec(k) in mine or any(nb in mine for nb in detector.neighbours8(*detector.dec(k)))
                    for k in ClaimsStore._det_chunks(b))
 
     def _merge_into(self, target: dict, src: dict) -> None:
-        """src (newer) into target (older). The newer owner id wins: it is what the plugin knows now."""
-        chunks = sorted(set(target["chunks"]) | set(src["chunks"]))
-        added = sorted(set(target.get("added") or []) | set(src.get("added") or []))
+        """src (a waiting detection) into target (a waiting or protected one). Into a protected base it is an
+        auto-expansion: the new chunks are protected at once, unless the base grew REGROW_CHUNKS or more since staff
+        confirmed it, or src brings an owner the base did not have: then it waits for staff again (regrow), and
+        the chunks protected so far stay protected meanwhile."""
+        now = self.now()
+        was_owners = self.owners_of(target)
+        owners = list(dict.fromkeys([*was_owners, *self.owners_of(src)]))
+        # a builder the base did not have yet means a new owner (owner ids change when a player joins or leaves a
+        # team, the builders do not)
+        new_builders = [u for u in src.get("placers") or [] if u not in (target.get("placers") or [])]
+        new_owners = [o for o in owners if o not in was_owners] if new_builders else []
+        if target.get("status") == "pending" and not new_builders and src["owner"] != target["owner"]:
+            # the same builders under a newer owner id: that is the one the plugin knows now
+            owners = [src["owner"], *(o for o in owners if o != src["owner"])]
+            target.update(owner=src["owner"], ownerName=src.get("ownerName") or target.get("ownerName", ""))
+        names = {**(src.get("ownerNames") or {}), **(target.get("ownerNames") or {})}
+        for o, n in ((target["owner"], target.get("ownerName")), (src["owner"], src.get("ownerName"))):
+            if n:
+                names.setdefault(o, n)
+        placers = list(dict.fromkeys([*(target.get("placers") or []), *(src.get("placers") or [])]))
+        counts, chunk_markers = dict(target.get("counts") or {}), dict(target.get("chunkMarkers") or {})
+        for k, n in (src.get("counts") or {}).items():
+            counts[k] = max(counts.get(k, 0), n)
+        for k, n in (src.get("chunkMarkers") or {}).items():
+            chunk_markers[k] = max(chunk_markers.get(k, 0), n)
+        target.update(owners=owners, ownerNames=names, placers=placers, counts=counts, chunkMarkers=chunk_markers,
+                      claimed=bool(target.get("claimed") or src.get("claimed")), rev=target.get("rev", 0) + 1,
+                      kind="expansion" if "expansion" in (target.get("kind"), src.get("kind")) else "base")
+        src_chunks = self._det_chunks(src)
+        entry = {"merged": src["id"], "owner": src["owner"], "time": now}
+        if target.get("status") == "confirmed":
+            have = self._det_chunks(target)
+            claimed = self.claimed_chunks()
+            grow = [k for k in src_chunks if k not in have and k not in claimed]
+            base = int(target.get("confirmedSize") or len(have))
+            target["confirmedSize"] = base
+            offered = have + grow
+            target["chunks"] = sorted(set(target.get("chunks") or []) | set(grow))
+            entry["grew"] = grow
+            if new_owners or len(offered) - base >= REGROW_CHUNKS:
+                # back to staff; the plugin keeps protecting what it has (no claims.base)
+                target["regrow"] = {"from": base, "protected": have, "owners": was_owners, "newOwners": new_owners,
+                                    "time": now}
+                for k in ("offered", "unticked"):
+                    target.pop(k, None)
+                target["chunks"] = sorted(set(offered) - set(target.get("added") or []))
+                target["status"] = "pending"
+                entry["regrow"] = True
+            else:
+                target["offered"] = offered
+                if grow:
+                    self._push_base(target, offered, now)
+        else:
+            target["chunks"] = sorted(set(target.get("chunks") or []) | set(src.get("chunks") or []))
+            added = sorted(set(target.get("added") or []) | set(src.get("added") or []))
+            if added:
+                target["added"] = added
         refused = {**(src.get("refused") or {}), **(target.get("refused") or {})}
-        for k in chunks + added:
+        for k in self._det_chunks(target) + list(target.get("chunks") or []):
             refused.pop(k, None)
+        target["refused"] = refused
+        self._summarize(target, src)
+        target.setdefault("history", []).append(entry)
+        target["price"] = self.price(target)
+        src.update(status="merged", mergedInto=target["id"], decidedBy="auto", decidedAt=now, rev=src.get("rev", 0) + 1)
+
+    def _summarize(self, target: dict, src: dict | None = None) -> None:
+        """Blocks, markers, centre... of a merged base, counted again from the index (overlapping chunks once);
+        without the index (tests) the two summaries are added up."""
+        if self.placements is not None:
+            target.update(detector.summarize(self.placements, self.state(), target))
+            return
+        if src is None:
+            return
         markers = dict(target.get("markers") or {})
         for k, n in (src.get("markers") or {}).items():
             markers[k] = markers.get(k, 0) + n
-        placers = list(dict.fromkeys([*(target.get("placers") or []), *(src.get("placers") or [])]))
         ys = [*(target.get("yRange") or []), *(src.get("yRange") or [])] or [0]
-        target.update(
-            chunks=chunks, refused=refused, markers=markers, placers=placers,
-            owner=src["owner"], ownerName=src.get("ownerName") or target.get("ownerName", ""),
-            kind="expansion" if "expansion" in (target.get("kind"), src.get("kind")) else "base",
-            claimed=bool(target.get("claimed") or src.get("claimed")),
-            counts={**(target.get("counts") or {}), **(src.get("counts") or {})},
-            chunkMarkers={**(target.get("chunkMarkers") or {}), **(src.get("chunkMarkers") or {})},
-            blocks=target.get("blocks", 0) + src.get("blocks", 0), beds=target.get("beds", 0) + src.get("beds", 0),
-            footprint=target.get("footprint", 0) + src.get("footprint", 0),
-            score=max(target.get("score", 0), src.get("score", 0)), yRange=[min(ys), max(ys)],
-            rev=target.get("rev", 0) + 1)
-        if added:
-            target["added"] = added
-        target.setdefault("history", []).append({"merged": src["id"], "owner": src["owner"], "time": self.now()})
-        target["price"] = self.price(target)
-        src.update(status="merged", mergedInto=target["id"], decidedBy="auto", decidedAt=self.now(),
-                   rev=src.get("rev", 0) + 1)
+        target.update(markers=markers, blocks=target.get("blocks", 0) + src.get("blocks", 0),
+                      beds=target.get("beds", 0) + src.get("beds", 0),
+                      footprint=target.get("footprint", 0) + src.get("footprint", 0),
+                      score=max(target.get("score", 0), src.get("score", 0)), yRange=[min(ys), max(ys)])
 
     def _merge_waiting(self) -> list:
-        """Merges waiting detections of one build (see _same_build) into the oldest. Returns [(merged id, into id)]."""
+        """Merges waiting detections into an open one they touch (see _same_build): protected bases first (an
+        auto-expansion), else the oldest waiting one. Returns [(merged id, into id)]."""
         out = []
         with self._lock:
-            waiting = sorted(self.detections("pending"), key=lambda d: (d.get("created", 0), d["id"]))
             changed = True
             while changed:
                 changed = False
-                for i, target in enumerate(waiting):
-                    src = next((d for d in waiting[i + 1:] if self._same_build(target, d)), None)
+                open_ = sorted((d for d in self.detections() if d.get("status") in detector.OPEN_STATUSES),
+                               key=lambda d: (d.get("status") != "confirmed", d.get("created", 0), d["id"]))
+                for i, target in enumerate(open_):
+                    src = next((d for d in open_ if d is not target and d.get("status") == "pending" and not d.get("regrow")
+                                and (target.get("status") == "confirmed" or open_.index(d) > i)
+                                and self._same_build(target, d)), None)
                     if src is None:
                         continue
+                    was = target.get("status")
                     self._merge_into(target, src)
                     self._save(src)
                     self._save(target)
-                    waiting.remove(src)
                     out = [(s, target["id"] if t == src["id"] else t) for s, t in out] + [(src["id"], target["id"])]
                     self.log({"event": "merged", "id": src["id"], "into": target["id"], "owner": target["owner"],
-                              "chunks": len(target["chunks"])})
+                              "owners": len(self.owners_of(target)), "chunks": len(self._det_chunks(target)),
+                              **({"regrow": True} if was == "confirmed" and target.get("status") == "pending" else {})})
                     changed = True
                     break
         return out
 
     def merge_waiting(self) -> int:
-        """On start: merges waiting duplicates stored before merging existed. Returns how many were merged away."""
+        """On start: merges touching open detections stored before (see _merge_waiting). Returns how many."""
         merged = self._merge_waiting()
         self._emit_merged(merged)
         return len(merged)
@@ -245,6 +307,50 @@ class ClaimsStore:
     def _emit_merged(self, merged: list) -> None:
         for det_id in [s for s, _ in merged] + sorted({t for _, t in merged}):
             self._emit("decided", self.get(det_id))
+
+    # ------------------------------------------------------------------ the plugin's protected bases
+
+    @staticmethod
+    def _base_id(det: dict, owner: str) -> str:
+        """The plugin keeps one base per id and owner: the detection id for its first owner, the id plus a hash of
+        the owner for every other one."""
+        if owner == det["owner"]:
+            return det["id"]
+        return f"{det['id']}.{hashlib.sha1(owner.encode()).hexdigest()[:8]}"
+
+    def _current_owners(self, det: dict) -> list:
+        """The base's owners as the plugin knows them now: a player who joined a team counts as that team, a team
+        that is gone no longer counts (unless that leaves nobody). Unchanged before the plugin's first state push."""
+        state = self.state()
+        if not state.get("received"):
+            return self.owners_of(det)
+        teams = state.get("teams") or {}
+        team_of = {str(m).lower(): f"team:{t}" for t, ms in teams.items() for m in ms}
+        out = []
+        for o in self.owners_of(det):
+            kind, ident = o.split(":", 1)
+            now_o = team_of.get(ident, o) if kind == "player" else o if ident in teams else None
+            if now_o and now_o not in out:
+                out.append(now_o)
+        if det["owner"] in out:
+            out.remove(det["owner"])
+            out.insert(0, det["owner"])
+        return out or self.owners_of(det)
+
+    def _push_base(self, det: dict, chunks, now: int) -> None:
+        """Sends the base to the plugin, once per owner (claims.base replaces by id); no chunks takes it away.
+        Owners sent before but no longer in the base get theirs taken away. det["pushed"] = {id: owner}."""
+        want = {self._base_id(det, o): o for o in self._current_owners(det)} if chunks else {}
+        old = dict(det.get("pushed") or {})
+        if not old and not chunks:
+            old = {det["id"]: det["owner"]}  # stored before pushed existed
+        for bid, o in want.items():
+            self.push_command(QUEUE, {"type": "claims.base", "id": bid, "owner": o, "chunks": list(chunks), "time": now})
+        for bid, o in old.items():
+            if bid not in want:
+                self.push_command(QUEUE, {"type": "claims.base", "id": bid, "owner": o, "chunks": [], "time": now})
+        det["pushed"] = want
+        self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
 
     def price(self, det: dict, chunks=None) -> float:
         owned = sum(1 for o in self.claimed_chunks().values() if o == det["owner"])
@@ -270,7 +376,7 @@ class ClaimsStore:
         state = self.state()
         owners = detector.Owners(state)
         claimed = self.claimed_chunks()
-        others = {k for d in self.detections() if d.get("owner") != det["owner"] and d.get("status") in detector.OPEN_STATUSES
+        others = {k for d in self.detections() if d["id"] != det["id"] and d.get("status") in detector.OPEN_STATUSES
                   for k in self._det_chunks(d)}
         for k in added:
             if not CHUNK_RE.match(k):
@@ -293,13 +399,7 @@ class ClaimsStore:
             todo -= step
         return [k for k in added if k not in set(keep)]
 
-    @staticmethod
-    def _det_chunks(d: dict) -> list:
-        """The chunks a detection protects: what was offered once confirmed, else what was found plus what staff
-        added."""
-        if d.get("status") == "confirmed" and d.get("offered"):
-            return list(d["offered"])
-        return list(dict.fromkeys(list(d.get("chunks") or []) + list(d.get("added") or [])))
+    _det_chunks = staticmethod(detector.det_chunks)
 
     def add_chunks(self, det_id: str, staff: str, chunks) -> dict:
         return self.edit_chunks(det_id, staff, added=chunks)
@@ -327,10 +427,9 @@ class ClaimsStore:
             det.update(offered=left + new, added=sorted((set(det.get("added") or []) | set(new)) - set(removed)),
                        price=self.price(det, left + new), rev=det.get("rev", 0) + 1)
             det.setdefault("history", []).append({"by": staff, "added": new, "removed": removed, "time": now})
+            det["confirmedSize"] = len(det["offered"])  # staff chose this size: growth counts from here
+            self._push_base(det, det["offered"], now)
             self._save(det)
-            self.push_command(QUEUE, {"type": "claims.base", "id": det["id"], "owner": det["owner"],
-                                      "chunks": det["offered"], "time": now})
-            self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
         self.log({"event": "edit", "id": det_id, "staff": staff, "owner": det["owner"], "added": new, "removed": removed})
         self._emit("decided", det)
         return det
@@ -348,20 +447,19 @@ class ClaimsStore:
                 raise ClaimsError(f"only a denied or confirmed base can be reopened, this one is {was}")
             mine = set(self._det_chunks(dict(det, status="pending")))
             for other in self.detections():
-                if other["id"] != det_id and other.get("owner") == det["owner"] and \
-                        other.get("status") in detector.OPEN_STATUSES and mine & set(self._det_chunks(other)):
+                if other["id"] != det_id and other.get("status") in detector.OPEN_STATUSES and \
+                        mine & set(self._det_chunks(other)):
                     raise ClaimsError(f"detection {other['id']} covers these chunks now: open that one")
             now = self.now()
             det.setdefault("history", []).append({"by": staff, "reopened": was, "decidedBy": det.get("decidedBy"),
                                                   "time": now})
             for k in ("decidedBy", "decidedAt", "offered", "unticked"):
                 det.pop(k, None)
+            det.pop("confirmedSize", None)
             det.update(status="pending", price=self.price(det), rev=det.get("rev", 0) + 1)
-            self._save(det)
             if was == "confirmed":
-                self.push_command(QUEUE, {"type": "claims.base", "id": det["id"], "owner": det["owner"], "chunks": [],
-                                          "time": now})
-                self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
+                self._push_base(det, [], now)
+            self._save(det)
         self.log({"event": "reopen", "id": det_id, "staff": staff, "owner": det["owner"], "was": was})
         self._emit("decided", det)
         return det
@@ -387,9 +485,28 @@ class ClaimsStore:
                 raise ClaimsError(f"already {det.get('status')} by {det.get('decidedBy') or 'someone'}")
             now = self.now()
             keep = self._det_chunks(det)  # what was found plus what staff added earlier (a reopened base)
-            if action == "deny":
+            if action == "deny" and det.get("regrow"):
+                # staff deny the growth of a protected base: it stays protected as it was; the chunks it grew come
+                # back only after 50 more blocks or a new marker there, like a denied base
+                rg = det.pop("regrow")
+                grown = [k for k in keep if k not in rg["protected"]]
+                self._recount(det)
+                denied = det.setdefault("deniedChunks", {})
+                for k in grown:
+                    denied[k] = [(det.get("counts") or {}).get(k, 0), (det.get("chunkMarkers") or {}).get(k, 0)]
+                det["owners"] = rg["owners"]
+                det["chunks"] = [k for k in det.get("chunks") or [] if k not in grown]
+                if det.get("added"):
+                    det["added"] = [k for k in det["added"] if k not in grown]
+                det.setdefault("history", []).append({"by": staff, "deniedGrowth": grown, "time": now})
+                det.update(status="confirmed", offered=rg["protected"], confirmedSize=len(rg["protected"]),
+                           rev=det.get("rev", 0) + 1)
+                self._save(det)
+            elif action == "deny":
                 det.update(status="denied", decidedBy=staff, decidedAt=now)
                 self._recount(det)  # a later detection there needs 50 blocks or a marker more than now
+                if det.get("pushed"):
+                    self._push_base(det, [], now)
                 self._save(det)
             else:
                 unticked = {str(u) for u in unticked or ()}
@@ -401,14 +518,14 @@ class ClaimsStore:
                     raise ClaimsError("no chunks left to offer")
                 if extra:
                     det["added"] = sorted(set(det.get("added") or []) | set(extra))
-                det.update(status="confirmed", decidedBy=staff, decidedAt=now, offered=offer,
+                if det.pop("regrow", None) is not None:
+                    det.setdefault("history", []).append({"by": staff, "confirmedGrowth": True, "time": now})
+                det.update(status="confirmed", decidedBy=staff, decidedAt=now, offered=offer, confirmedSize=len(offer),
                            unticked=sorted(unticked & set(keep)), price=self.price(det, offer))
                 for k in gone:
                     det.setdefault("refused", {})[k] = "taken"
+                self._push_base(det, offer, now)
                 self._save(det)
-                self.push_command(QUEUE, {"type": "claims.base", "id": det["id"], "owner": det["owner"],
-                                          "chunks": offer, "time": now})
-                self.push_command(QUEUE, {"type": "claims.refresh", "time": now})
         self.log({"event": action, "id": det_id, "staff": staff, "owner": det["owner"],
                   "chunks": len(det.get("offered") or det["chunks"])})
         self._emit("decided", det)
@@ -438,10 +555,11 @@ class ClaimsStore:
         if self.placements is None:
             return []
         owners = detector.Owners(self.state())
+        mine = set(self.owners_of(det))
         out = []
         for k in self._det_chunks(det):
             for packed, (uuid, _ms, material) in self.placements.entries(*detector.dec(k)).items():
-                if owners.owner(uuid) == det["owner"] and detector.is_marker(material):
+                if owners.owner(uuid) in mine and detector.is_marker(material):
                     out.append([*detector.unpack(packed), detector.marker_name(material)])
         return out
 

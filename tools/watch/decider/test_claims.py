@@ -86,30 +86,88 @@ class StoreTest(unittest.TestCase):
         self.assertIn(("decided", "d2"), self.events)
         self.assertIn(("decided", "d1"), self.events)
 
-    def test_other_builder_next_door_stays_apart(self):
+    def test_other_builder_next_door_merges_too(self):
+        # owner 2026-12-16: bases of several teams or players with touching chunks are one base
         self.store.add(detection("d1", chunks=("world:0:0",)))
         self.store.add(dict(detection("d2", chunks=("world:1:0",), owner=f"player:{B}"), placers=[B]))
-        self.assertEqual(2, len(self.store.detections("pending")))
+        [d1] = self.store.detections("pending")
+        self.assertEqual("d1", d1["id"])
+        self.assertEqual(OWNER, d1["owner"])
+        self.assertEqual([OWNER, f"player:{B}"], d1["owners"])
+        det = self.store.decide("d1", "x", "confirm")
+        sent = [c for _, c in self.pushed if c["type"] == "claims.base"]
+        self.assertEqual([("d1", OWNER), (claims.ClaimsStore._base_id(det, f"player:{B}"), f"player:{B}")],
+                         [(c["id"], c["owner"]) for c in sent])
+        self.assertTrue(all(c["chunks"] == ["world:0:0", "world:1:0"] for c in sent))
 
     def test_same_builder_far_away_stays_apart(self):
         self.store.add(detection("d1", chunks=("world:0:0",)))
         self.store.add(detection("d2", chunks=("world:5:0",), owner=f"player:{A}"))
         self.assertEqual(2, len(self.store.detections("pending")))
 
-    def test_decided_bases_are_not_merged(self):
+    def test_denied_bases_are_not_merged(self):
         self.store.add(detection("d1", chunks=("world:0:0",)))
-        self.store.decide("d1", "x", "confirm")
+        self.store.decide("d1", "x", "deny")
         self.store.add(detection("d2", chunks=("world:1:0",), owner=f"player:{A}"))
         self.assertEqual("pending", self.store.get("d2")["status"])
+
+    def test_protected_base_grows_by_itself(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.decide("d1", "x", "confirm")
+        self.pushed.clear()
+        self.store.add(detection("d2", chunks=("world:1:0", "world:2:0")))
+        d1 = self.store.get("d1")
+        self.assertEqual("confirmed", d1["status"])
+        self.assertEqual(["world:0:0", "world:1:0", "world:2:0"], d1["offered"])
+        self.assertEqual("merged", self.store.get("d2")["status"])
+        [sent] = [c for _, c in self.pushed if c["type"] == "claims.base"]
+        self.assertEqual(("d1", ["world:0:0", "world:1:0", "world:2:0"]), (sent["id"], sent["chunks"]))
+
+    def test_protected_base_five_chunks_bigger_waits_for_staff(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.decide("d1", "x", "confirm")
+        self.store.add(detection("d2", chunks=("world:1:0", "world:2:0", "world:3:0", "world:4:0")))
+        self.assertEqual("confirmed", self.store.get("d1")["status"])  # +4
+        self.pushed.clear()
+        self.store.add(detection("d3", chunks=("world:5:0",)))  # +5
+        d1 = self.store.get("d1")
+        self.assertEqual("pending", d1["status"])
+        self.assertEqual(1, d1["regrow"]["from"])
+        self.assertEqual(5, len(d1["regrow"]["protected"]))
+        self.assertEqual([], [c for _, c in self.pushed if c["type"] == "claims.base"])  # old protection stays
+        self.assertEqual(6, len(claims.ClaimsStore._det_chunks(d1)))
+        self.assertTrue(self.store.base_chunks() >= set(claims.ClaimsStore._det_chunks(d1)))
+        det = self.store.decide("d1", "x", "confirm")
+        self.assertEqual((6, None), (det["confirmedSize"], det.get("regrow")))
+        self.store.add(detection("d4", chunks=("world:6:0",)))
+        self.assertEqual("confirmed", self.store.get("d1")["status"])  # counted from the new confirm
+
+    def test_denied_growth_keeps_the_old_protection(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.decide("d1", "x", "confirm")
+        self.store.add(detection("d2", chunks=[f"world:{i}:0" for i in range(1, 6)]))
+        self.assertEqual("pending", self.store.get("d1")["status"])
+        det = self.store.decide("d1", "y", "deny")
+        self.assertEqual(("confirmed", ["world:0:0"]), (det["status"], det["offered"]))
+        self.assertEqual({f"world:{i}:0" for i in range(1, 6)}, set(det["deniedChunks"]))
+        self.assertEqual("x", det["decidedBy"])
+
+    def test_new_builder_on_a_protected_base_waits_for_staff(self):
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.decide("d1", "x", "confirm")
+        self.store.add(dict(detection("d2", chunks=("world:1:0",), owner=f"player:{B}"), placers=[B]))
+        d1 = self.store.get("d1")
+        self.assertEqual("pending", d1["status"])
+        self.assertEqual([f"player:{B}"], d1["regrow"]["newOwners"])
 
     def test_waiting_duplicates_already_stored_merge_on_start(self):
         self.store._save(dict(detection("d1", chunks=("world:0:0",)), status="pending", created=1))
         self.store._save(dict(detection("d2", chunks=("world:0:1",), owner=f"player:{A}"), status="pending", created=2))
         self.store._save(dict(detection("d3", chunks=("world:0:2",), owner=f"player:{B}"), placers=[B],
                               status="pending", created=3))
-        self.assertEqual(1, self.store.merge_waiting())
-        self.assertEqual(["d1", "d3"], sorted(d["id"] for d in self.store.detections("pending")))
-        self.assertEqual(["world:0:0", "world:0:1"], self.store.get("d1")["chunks"])
+        self.assertEqual(2, self.store.merge_waiting())
+        self.assertEqual(["d1"], sorted(d["id"] for d in self.store.detections("pending")))
+        self.assertEqual(["world:0:0", "world:0:1", "world:0:2"], self.store.get("d1")["chunks"])
         self.assertEqual(0, self.store.merge_waiting())
 
     def test_refused_chunks_never_offered(self):
