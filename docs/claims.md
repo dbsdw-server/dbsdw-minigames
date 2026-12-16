@@ -48,6 +48,37 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
 - Detection runs every 10 min, or sooner after `/claim` requests. `CLAIMS_DETECT=0` turns it off.
 - Commands to the plugin go through the queue `commands-survival-claims.json`. The plugin polls it every ~5 s.
 
+## Merging and growth (2026-12-16)
+
+- One base, whoever built it: touching or overlapping chunks (8-neighbours) of different teams or players are one
+  base with every owner (`owners`). The detector groups touching clusters; the store merges open detections that
+  touch: a waiting one into a protected one or into an older waiting one, a protected one into an older protected
+  one (both were confirmed, so it stays protected). Counts are taken again from the index, not added up. A merged
+  detection gets status `merged` and `mergedInto`. A staff decision or edit merges right away.
+- The plugin keeps one base per id and owner: `claims.base` goes out once per owner, with the detection id for the
+  first owner and `<id>.<sha1(owner)[:8]>` for the others (`pushed` remembers them, so an owner that leaves gets
+  theirs taken away). Owner ids are mapped to what the plugin knows now (a player who joined a team counts as it).
+- Auto-expansion: a waiting detection that touches a protected base is merged into it and protected at once.
+  `confirmedSize` is the size staff confirmed (or saved). When the base is 5+ chunks bigger (`REGROW_CHUNKS`), or a
+  builder it did not have joins, it goes back to waiting with `regrow` = {from, protected, owners, newOwners}: the
+  old protection stays with the plugin meanwhile. Confirm protects all of it; Deny keeps only `regrow.protected` and
+  puts the grown chunks in `deniedChunks` (they come back after 50 more blocks or a new marker, like a denied base).
+
+## What staff see
+
+- A base's level (`claims_view.py`): two blocks above the floor with most of its important blocks (no important
+  blocks: just above its top block). `/api/claims/<id>/view[?y=][&placed=1]` gives the floors, that level and a
+  top-down picture of it from the saved world: per column the highest block at or under the level, so a cave base or
+  a base under a roof shows its rooms. With `placed=1` also the blocks its owners placed.
+- 2D map: opening a base lays that picture over its chunks; "Laag" ▲▼ and the floor buttons change it,
+  "Oppervlak" shows the normal map. Important blocks on another floor are hollow.
+- 3D: opening a base (or pressing 3D while one is open) cuts at its level and turns on "Doorkijk": the world as
+  glass, the blocks its owners placed solid, every floor at once. A level change drops the old world at once (the
+  old surface with its water no longer comes back over the cut for seconds), and going back to 3D keeps the world's
+  origin (the blocks were drawn out of place).
+- Discord: the picture is that level with the base outlined and its important blocks marked; the surface map only
+  without the saved world.
+
 ## Staff
 
 - Discord: #🛡️・base-claims (`CLAIMS_CHANNEL_ID`). Confirm asks "Sure?" first; it protects the base against claimed players.

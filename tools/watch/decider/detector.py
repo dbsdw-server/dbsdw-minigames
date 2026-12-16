@@ -3,7 +3,9 @@
 A chunk is part of a base of an owner (a BetterTeams team, or a player without a team) when that owner has at least
 12 surviving placed blocks in it, or a marker (chest, bed, furnace, door...) plus 6 blocks; two neighbouring chunks
 with 6+ blocks each together also count (a base on a chunk border). Neighbouring base chunks (8-neighbours) form one
-detection; chunks next to it with 3+ blocks of the owner come along. Deliberately low: the owner rather has a 10x10
+detection; chunks next to it with 3+ blocks of the owner come along. Touching clusters of different owners are one
+detection with every owner (owner 2026-12-16), and their blocks are not foreign to each other; neither are the
+blocks of an owner whose open base touches it. Deliberately low: the owner rather has a 10x10
 hut proposed than a whole build left unprotected; staff filter.
 
 Only players who did not claim are detected (owner 2026-12-13): a confirmed base is protected against claimed

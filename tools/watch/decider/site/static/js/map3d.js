@@ -112,6 +112,38 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   const proofGroup = new THREE.Group(); // the open base's important blocks (openBase), drawn through the ground
   scene.add(proofGroup);
   let proofId = null;
+  // see-through (owner 2026-12-16: "I want to look through the blocks"): the world turns to glass and the blocks the
+  // base's owners placed stand solid in their own colour, every floor of the base at once, not cut by the level
+  let xray = false, placed = null, placedMesh = null;
+  const placedMat = new THREE.MeshLambertMaterial({ vertexColors: false });
+  function applyXray() {
+    for (const m of mats) {
+      const on = xray && dim === "world";
+      m.transparent = on || m.userData.baseTransparent;
+      m.opacity = on ? Math.min(m.userData.baseOpacity, 0.2) : m.userData.baseOpacity;
+      m.depthWrite = !on && !m.userData.baseTransparent;
+      m.needsUpdate = true;
+    }
+    if (placedMesh) placedMesh.visible = xray && dim === "world";
+    request();
+  }
+  function drawPlaced() {
+    if (placedMesh) { proofGroup.remove(placedMesh); placedMesh.geometry.dispose(); placedMesh.dispose?.(); placedMesh = null; }
+    if (!placed || placed.id !== proofId || !placed.blocks.length) return;
+    const geo = new THREE.BoxGeometry(0.98, 0.98, 0.98);
+    const mesh = new THREE.InstancedMesh(geo, placedMat, placed.blocks.length);
+    const mx = new THREE.Matrix4(), col = new THREE.Color();
+    placed.blocks.forEach(([x, y, z, i], n) => {
+      mx.makeTranslation(x + 0.5 - off.x, y + 0.5 - off.y, z + 0.5 - off.z);
+      mesh.setMatrixAt(n, mx);
+      const c = placed.colors?.[i] || [170, 150, 120];
+      mesh.setColorAt(n, col.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace));
+    });
+    mesh.renderOrder = 3;
+    mesh.visible = xray && dim === "world";
+    placedMesh = mesh;
+    proofGroup.add(mesh);
+  }
 
   // ---------------------------------------------------------------- the world
   const worldTarget = () => ({ x: controls.target.x + off.x, y: controls.target.y + off.y, z: controls.target.z + off.z });
@@ -135,7 +167,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     onStatus?.(world ? "" : "Wereld laden…");
     let fresh = null; // the new world while it is not on show yet
     try {
-      if (!atlasTried) { atlasTried = true; atlas = await loadAtlas(); M = makeMaterials(atlas, clipPlane, mats); }
+      if (!atlasTried) { atlasTried = true; atlas = await loadAtlas(); M = makeMaterials(atlas, clipPlane, mats); applyXray(); }
       if (!pool) pool = createPool(atlas ? atlasUrl() : null);
       // a move of the camera asks for the height range on show, so the columns that did not change can stay
       const keep = world && world.server === srv && world.dim === "world" && world.level == null ? `&keep=${world.core.minY},${world.core.maxY}` : "";
@@ -156,7 +188,9 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       group.add(far);
       const neu = { id, group, far, cols: new Map(), core, off: next, center: terrain.center, server: srv, dim: wantDim, level: cut };
       const old = world && world.server === srv && world.dim === wantDim ? world : null;
-      const showNow = !world;
+      // a first load, or another level: the old world goes at once. Kept on show while the new level builds, the
+      // surface of the old one (its water) came back over the cut for seconds (owner 2026-12-16).
+      const showNow = !world || !old || old.level !== cut;
       if (showNow) swap(neu); else fresh = neu;
       if (showNow) onStatus?.("Blokken bouwen…");
       const jobs = [];
@@ -176,7 +210,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       let kept = 0;
       for (const key of core.columns.slice().sort((a, b) => dist(a) - dist(b))) {
         const wkey = `${bx + key[0]},${bz + key[1]}`;
-        const prev = old && old.cols.get(wkey);
+        const prev = old && old.level === cut && old.cols.get(wkey);
         jobs.push(pool.run({ t: "col", id, key, hash: prev ? prev.hash : null }).then((r) => {
           if (r.stale || stale()) return;
           if (r.same) { neu.cols.set(wkey, { obj: prev.obj, hash: r.hash, kept: true }); kept++; return; }
@@ -472,9 +506,11 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
   function drawProof() {
     for (const c of [...proofGroup.children]) {
       proofGroup.remove(c);
+      if (c === placedMesh) { c.geometry.dispose(); placedMesh = null; continue; }
       c.geometry?.dispose(); c.material.map?.dispose(); c.material.dispose();
     }
     proofGroup.position.set(0, 0, 0);
+    drawPlaced();
     const d = proofId && (basesData?.detections || []).find((x) => x.id === proofId);
     if (!d || d.world !== dim) return;
     const box = new THREE.BoxGeometry(1.08, 1.08, 1.08), edges = new THREE.EdgesGeometry(box);
@@ -503,6 +539,7 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
     if (world) { scene.remove(world.group); disposeObject(world.group); world = null; }
     clipPlane.constant = 1e6;
     pending = []; patching.length = 0; batch = { events: [], list: [], keys: new Map() };
+    applyXray();
     return true;
   }
 
@@ -514,9 +551,11 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       enterDim("world", null);
       size();
       const dist = Math.min(600, Math.max(30, (width / scale) / 1.5));
-      off = { x: Math.round(cx), y: 0, z: Math.round(cz) };
-      controls.target.set(0, 70, 0);
-      camera.position.set(dist * 0.35, 70 + dist * 0.62, dist * 0.7);
+      // a world that is still loaded keeps its origin: moving `off` without its meshes put them out of place
+      if (!world || world.server !== server) off = { x: Math.round(cx), y: 0, z: Math.round(cz) };
+      const gy = (world && world.dim === "world" ? world.core.groundBelow(cx, level != null ? level + 1 : 400, cz) : null) ?? (level ?? 70);
+      controls.target.set(cx - off.x, gy - off.y, cz - off.z);
+      camera.position.set(cx - off.x + dist * 0.35, gy - off.y + dist * 0.62, cz - off.z + dist * 0.7);
       controls.update(); fitFog();
       if (!world || world.server !== server) {
         if (world) { scene.remove(world.group); disposeObject(world.group); world = null; }
@@ -586,6 +625,11 @@ export function create3d({ host, getServer, getOptions, onPick, onCamera, onStat
       return null;
     },
     follow(id) { followTarget = id; request(); },
+    /** See-through on or off: the world as glass, the open base's placed blocks solid (setPlaced). */
+    setXray(on) { xray = !!on; applyXray(); return xray; },
+    get xray() { return xray; },
+    /** The blocks the owners of base id placed: {names, colors, blocks: [[x, y, z, name index]]}. */
+    setPlaced(id, data) { placed = data ? { id, ...data } : null; drawProof(); applyXray(); },
     /** The level on show: y is its top block (null: everything). final = false only moves the cut, a quick preview
      * while dragging; final = true loads that level: the blocks from y down, nothing above them. */
     setLevel(y, final = true) {

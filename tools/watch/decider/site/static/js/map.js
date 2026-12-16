@@ -62,6 +62,9 @@ async function mapPage(page, onLeave) {
     } }, label);
     return b;
   };
+  const xrayBtn = h("button", { type: "button", class: "btn ghost small", "aria-pressed": "false", hidden: true,
+    title: "Kijk door de blokken: de wereld als glas, de blokken van de basis vast", onclick: () => setXray(!three?.xray) }, "Doorkijk");
+  const setXray = (on) => { if (!three) return; xrayBtn.setAttribute("aria-pressed", String(three.setXray(on))); };
   const mode3dBtn = h("button", { type: "button", class: "btn ghost small", "aria-pressed": "false", title: "Wissel tussen bovenaanzicht en 3D", onclick: () => set3d(!mode3d) }, "3D");
   // ---- levels (3D only): look into the ground from a height down
   const LEVEL_ALL = 320; // the slider's top: everything
@@ -106,7 +109,7 @@ async function mapPage(page, onLeave) {
       h("div", { class: "map-top" }, seg, pill, status),
       levelPanel,
       h("div", { class: "map-tools" }, toggle("names", "Namen"), toggle("trails", "Sporen"), toggle("grid", "Raster"), toggle("feed", "Paneel"),
-        mode3dBtn, followBtn, zoomBtn("+", 1.5, "Inzoomen"), zoomBtn("−", 1 / 1.5, "Uitzoomen")),
+        mode3dBtn, xrayBtn, followBtn, zoomBtn("+", 1.5, "Inzoomen"), zoomBtn("−", 1 / 1.5, "Uitzoomen")),
       coords),
     h("aside", { class: "map-side" },
       bases.section,
@@ -515,6 +518,8 @@ async function mapPage(page, onLeave) {
         three.setPlayers(players);
         three.setBases(bases.data);
         three.follow(following && selected ? selected : null);
+        const open = bases.data.detections?.find((d) => d.id === bases.openId);
+        if (open && !opening) { mode3dBtn.setAttribute("aria-pressed", "true"); levelPanel.hidden = false; xrayBtn.hidden = false; openBase3d(open); return; }
       } else {
         const v = three.hide(W);
         Object.assign(view, v); mode3d = false; canvas.style.display = ""; following = following && !!selected;
@@ -526,17 +531,24 @@ async function mapPage(page, onLeave) {
     }
     mode3dBtn.setAttribute("aria-pressed", String(mode3d));
     levelPanel.hidden = !mode3d;
+    xrayBtn.hidden = !mode3d;
     syncFollow(); updateCoords();
   }
 
   /** A base in 3D: the overworld around it, or a box of the Nether or End cut off just above it. */
+  let opening = false;
   async function openBase3d(d) {
-    if (!mode3d) await set3d(true);
+    if (!mode3d) { opening = true; try { await set3d(true); } finally { opening = false; } }
     if (!mode3d) return;
     following = false; syncFollow();
     const y = three.openBase(d); // the proof: important blocks highlighted, the level cut just above their floor
     levelPanel.hidden = d.world !== "world"; // a Nether or End base is one box already cut off above it
     if (d.world === "world") { levelRange.value = String(y ?? LEVEL_ALL); showLevel(); }
+    try { // the blocks its owners placed, for the see-through view (on by default for a base)
+      const got = await get(`/api/claims/${encodeURIComponent(d.id)}/view?placed=1`);
+      if (got.placed) three.setPlaced(d.id, got.placed);
+      if (d.world === "world" && got.placed?.blocks?.length) setXray(true);
+    } catch (e) { status.textContent = e.message; }
   }
 
   // ---------------------------------------------------------------- start

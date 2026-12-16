@@ -27,7 +27,8 @@ const parse = (k) => { const p = k.split(":"); return { w: p.slice(0, -2).join("
 const worldName = (w) => WORLDS[w] || w;
 const near8 = (a, b) => { const p = parse(a), q = parse(b); return p.w === q.w && a !== b && Math.abs(p.x - q.x) <= 1 && Math.abs(p.z - q.z) <= 1; };
 const baseChunks = (d) => (d.status === "confirmed" && d.offered ? d.offered : [...d.chunks, ...(d.added || [])]);
-const ownerLabel = (d) => d.ownerName || (d.owner.startsWith("team:") ? "team " : "speler ") + d.owner.split(":")[1].slice(0, 8);
+const nameOf = (d, o) => (d.ownerNames || {})[o] || (o === d.owner && d.ownerName) || (o.startsWith("team:") ? "team " : "speler ") + o.split(":")[1].slice(0, 8);
+const ownerLabel = (d) => { const os = d.owners || [d.owner]; return nameOf(d, os[0]) + (os.length > 1 ? ` +${os.length - 1}` : ""); };
 
 export function createBases({ onFocus, onOpen3d, onChange }) {
   let data = { enabled: true, detections: [], owners: [] };
@@ -38,6 +39,30 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
   // copy of the base. busy = a decision on its way: its buttons are off so a second click cannot send it twice.
   let gen = 0, seen = "", busy = null;
   const unticked = new Map(); // detection id -> Set of chunk keys
+  // The open base's own level on the 2D map (claims_view.py): a top-down picture of the floor with its beds and
+  // chests, read from the saved world, laid over its chunks. surface = staff chose the normal map instead.
+  let view = null; // {id, y, proof, floors, slice: {x0, z0, w, h, canvas}, loading, surface}
+  async function loadView(d, y = null) {
+    const mine = { id: d.id, y, proof: view?.id === d.id ? view.proof : null, floors: view?.id === d.id ? view.floors : [],
+      slice: view?.id === d.id ? view.slice : null, loading: true, surface: view?.id === d.id && view.surface };
+    view = mine; render(); onChange?.();
+    try {
+      const got = await get(`/api/claims/${encodeURIComponent(d.id)}/view${y == null ? "" : `?y=${y}`}`);
+      if (view !== mine) return;
+      Object.assign(mine, { y: got.level, proof: got.proof, floors: got.floors || [], loading: false });
+      if (got.slice) {
+        const img = new Image();
+        img.onload = () => {
+          if (view !== mine) return;
+          const c = document.createElement("canvas"); c.width = got.slice.w; c.height = got.slice.h;
+          c.getContext("2d").drawImage(img, 0, 0);
+          mine.slice = { ...got.slice, canvas: c }; onChange?.();
+        };
+        img.src = `data:image/png;base64,${got.slice.png}`;
+      } else mine.slice = null;
+    } catch (e) { if (view === mine) { mine.loading = false; toast(e.message, true); } }
+    render(); onChange?.();
+  }
   const added = new Map(); // detection id -> Set of chunk keys staff clicked next to the base
   const list = h("div", { class: "map-list bases-list" });
   const count = h("span", { class: "chip" }, "–");
@@ -156,8 +181,16 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       : !onMap ? null
       : pending ? changes + "Klik op een chunk van de basis om hem uit te vinken, op een chunk ernaast om hem toe te voegen."
       : confirmed ? changes + "Klik op een chunk van de basis om hem eraf te halen, op een chunk ernaast om hem toe te voegen." : null;
+    const regrow = pending && d.regrow;
+    const owners = d.owners || [d.owner];
     out.append(h("div", { class: "bases-detail" },
-      h("p", {}, h("b", {}, STATUS[d.status] || d.status), d.decidedBy ? ` door ${String(d.decidedBy).replace(/^(site|discord):/, "")}` : ""),
+      h("p", {}, h("b", {}, regrow ? "Gegroeid: opnieuw bevestigen" : STATUS[d.status] || d.status), !regrow && d.decidedBy ? ` door ${String(d.decidedBy).replace(/^(site|discord):/, "")}` : ""),
+      regrow ? h("p", { class: "muted" }, (d.regrow.newOwners || []).length
+        ? `Er bouwt iemand nieuw mee (${d.regrow.newOwners.map((o) => nameOf(d, o)).join(", ")}). `
+        : `${baseChunks(d).length - d.regrow.from} chunks groter dan bij het bevestigen. `,
+        `De ${(d.regrow.protected || []).length} chunks van toen blijven beschermd; Weigeren houdt alleen die.`) : null,
+      owners.length > 1 ? h("p", {}, `Samen van ${owners.map((o) => nameOf(d, o)).join(", ")}`) : null,
+      levelRow(d),
       pending && reopened ? h("p", { class: "muted" }, `Heropend door ${String(reopened.by).replace(/^(site|discord|console):/, "")} (was ${STATUS[reopened.reopened] || reopened.reopened})`) : null,
       h("p", {}, `${num(d.blocks)} blokken · markers: ${markers}`),
       d.ai ? h("p", { class: "muted" }, `Model: ${d.ai} (alleen advies)`) : null,
@@ -178,6 +211,19 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
         confirmed || denied ? btn("Heropenen", { kind: "ghost small", disabled: wait, onclick: () => reopen(d) }) : null,
         btn("3D", { kind: "ghost small", icon: "cube", onclick: () => onOpen3d?.(d) }))));
     return out;
+  }
+
+  function levelRow(d) {
+    if (d.world !== "world" || view?.id !== d.id) return null;
+    const v = view, shown = !v.surface && v.y != null;
+    const go = (y) => { v.surface = false; loadView(d, y); };
+    return h("div", { class: "bases-level" },
+      h("span", {}, h("b", {}, "Laag "), v.loading ? "laden…" : shown ? `y ${v.y}` : "oppervlak"),
+      btn("▲", { kind: "ghost small", title: "Laag hoger (Shift: 4)", disabled: v.y == null, onclick: (e) => go(v.y + (e.shiftKey ? 4 : 1)) }),
+      btn("▼", { kind: "ghost small", title: "Laag lager (Shift: 4)", disabled: v.y == null, onclick: (e) => go(v.y - (e.shiftKey ? 4 : 1)) }),
+      ...(v.floors || []).slice(0, 4).map(([y, n]) => btn(`y ${y + 2}`, { kind: "ghost small", title: `${n} belangrijke blokken op y ${y}`, onclick: () => go(y + 2) })),
+      btn(shown ? "Oppervlak" : "Basislaag", { kind: "ghost small", title: shown ? "De gewone kaart tonen" : "De laag van de basis tonen",
+        onclick: () => { if (shown) { v.surface = true; render(); onChange?.(); } else go(v.proof); } }));
   }
 
   function spotList(d) {
@@ -207,6 +253,8 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
     if (!d) return false;
     if (filter && d.status !== filter) { filter = ""; select.value = ""; }
     openId = openId === id && !focus ? null : id;
+    if (openId && d.world === "world" && view?.id !== openId) loadView(d);
+    if (!openId) view = null;
     render();
     if (focus || openId) {
       const [x, y, z] = d.center || [0, 64, 0];
@@ -246,14 +294,23 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
         ctx.fillRect(...r); ctx.strokeRect(...r);
       }
     }
-    const visible = data.detections.filter((d) => d.world === "world" && (d.id === openId || !filter || d.status === filter));
+    // a merged detection lives on in the base it went into: drawing it too showed its old hatching over that base
+    const visible = data.detections.filter((d) => d.world === "world" && (d.id === openId || (d.status !== "merged" && (!filter || d.status === filter))));
+    const sl = view && view.id === openId && !view.surface && view.slice;
+    if (sl && sl.canvas) { // the open base's own level under its outlines
+      const [sx, sz] = toScreen(sl.x0, sl.z0), [ex, ez] = toScreen(sl.x0 + sl.w, sl.z0 + sl.h);
+      ctx.save(); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sl.canvas, sx, sz, ex - sx, ez - sz);
+      ctx.strokeStyle = "rgba(14,20,16,.9)"; ctx.lineWidth = 2; ctx.strokeRect(sx, sz, ex - sx, ez - sz);
+      ctx.restore();
+    }
     for (const d of visible) {
       const open = d.id === openId, off = unticked.get(d.id) || new Set();
       for (const [k] of Object.entries(d.refused || {})) hatch(ctx, chunkRect(ctx, toScreen, k));
       for (const k of baseChunks(d)) {
         const r = chunkRect(ctx, toScreen, k);
         if (off.has(k)) { ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(200,200,200,.8)"; ctx.lineWidth = 1.5; ctx.strokeRect(...r); ctx.setLineDash([]); continue; }
-        ctx.fillStyle = COLORS[d.status] + (open ? "40" : "22");
+        ctx.fillStyle = COLORS[d.status] + (open ? (sl ? "10" : "40") : "22");
         ctx.fillRect(...r);
         ctx.strokeStyle = COLORS[d.status]; ctx.lineWidth = open ? 2.5 : 1.5; ctx.strokeRect(...r);
       }
@@ -278,10 +335,13 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
       if (open) { // the important blocks of the open base, drawn last so the name label never hides them
         const size = Math.max(12, Math.min(22, scale * 1.6));
         ctx.font = `700 ${Math.round(size * 0.62)}px Plex, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        for (const [x, , z, name] of d.spots || []) {
+        for (const [x, y, z, name] of d.spots || []) {
           const [group, letter] = spot(name), [sx, sz] = toScreen(x + 0.5, z + 0.5);
-          ctx.fillStyle = GROUP_COLORS[group]; ctx.strokeStyle = "rgba(14,20,16,.9)"; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.roundRect(sx - size / 2, sz - size / 2, size, size, 3); ctx.fill(); ctx.stroke();
+          const other = sl && view.y != null && (y > view.y || y < view.y - 4); // on another floor: hollow
+          ctx.fillStyle = GROUP_COLORS[group]; ctx.strokeStyle = other ? GROUP_COLORS[group] : "rgba(14,20,16,.9)"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(sx - size / 2, sz - size / 2, size, size, 3);
+          if (other) { ctx.stroke(); continue; }
+          ctx.fill(); ctx.stroke();
           ctx.fillStyle = "#0e1410"; ctx.fillText(letter, sx, sz + 0.5);
         }
         ctx.textBaseline = "alphabetic";
@@ -316,10 +376,11 @@ export function createBases({ onFocus, onOpen3d, onChange }) {
         return true;
       }
     }
-    const hit = data.detections.find((d) => d.world === "world" && (!filter || d.status === filter) && baseChunks(d).includes(k));
+    const hit = data.detections.find((d) => d.world === "world" && d.status !== "merged" && (!filter || d.status === filter) && baseChunks(d).includes(k));
     if (hit) { openDetection(hit.id); return true; }
     return false;
   }
 
-  return { section, load, draw, pick, open: openDetection, get data() { return data; }, get openId() { return openId; } };
+  return { section, load, draw, pick, open: openDetection, get data() { return data; }, get openId() { return openId; },
+    get view() { return view; } };
 }
