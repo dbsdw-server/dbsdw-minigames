@@ -70,16 +70,23 @@ class ViewTest(unittest.TestCase):
         self.assertTrue(png.startswith(b"\x89PNG"))
         self.assertIsNone(claims_view.picture(None, DET, [], Colors()))
 
-    def test_placed_blocks_of_every_owner(self):
+    def test_hollow_takes_natural_ground_of_the_base_chunks_only(self):
         import tempfile
         from pathlib import Path
+
+        import terrain
         p = cp.Placements(Path(tempfile.mkdtemp()))
-        p.apply([(1, 1_700_000_000, A, "world", 5, -30, 5, "minecraft:chest", 1, 0),
-                 (2, 1_700_000_000, "bbbbbbbb-1111-4222-8333-944455556666", "world", 6, -30, 5, "minecraft:stone", 1, 0)])
-        got = claims_view.placed_blocks(p, {"teams": {}}, DET)
-        self.assertEqual((["chest"], [[5, -30, 5, 0]]), (got["names"], got["blocks"]))
-        self.assertEqual(2, len(claims_view.placed_blocks(p, {"teams": {}}, dict(
-            DET, owners=[f"player:{A}", "player:bbbbbbbb-1111-4222-8333-944455556666"]))["blocks"]))
+        p.apply([(1, 1_700_000_000, A, "world", 2, -29, 2, "minecraft:stone", 1, 0)])  # a placed stone stays
+        palette, box = terrain.near_box(FakeWorld(), -16, -40, -16, 48, 20, 48)
+        claims_view.hollow(DET, p)(palette, box, (-16, -40, -16))
+        name = lambda x, y, z: palette[box[y + 40, z + 16, x + 16]]
+        self.assertEqual("air", name(0, -30, 0))  # natural stone in the base chunk, from its lowest block (-31) up: gone
+        self.assertEqual("minecraft:stone", name(1, -38, 1))  # the ground under the base stays
+        self.assertEqual("minecraft:oak_planks", name(8, -31, 8))  # built floor stays
+        self.assertEqual("minecraft:stone", name(2, -29, 2))  # placed by a player
+        self.assertEqual("minecraft:stone", name(20, -30, 0))  # outside the base: untouched
+        self.assertTrue(claims_view.is_natural("minecraft:deepslate_iron_ore"))
+        self.assertFalse(claims_view.is_natural("minecraft:cobblestone"))
 
 
 if __name__ == "__main__":

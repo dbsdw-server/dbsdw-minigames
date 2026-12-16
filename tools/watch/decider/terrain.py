@@ -339,14 +339,15 @@ def apply_changes(palette: list[str], box: np.ndarray, origin: tuple[int, int, i
 def build_around(world: anvil.World, surface: Surface, mx: float, mz: float, ymin: float | None = None,
                  ymax: float | None = None, world_min_y: int = -64, world_max_y: int = 319, live: dict | None = None,
                  changes=None, near_xz: int = NEAR_XZ, levels_spec=LEVELS, box_y: tuple[int, int] | None = None,
-                 snap: int = 0, keep_y: tuple[int, int] | None = None) -> dict | None:
+                 snap: int = 0, keep_y: tuple[int, int] | None = None, hollow=None) -> dict | None:
     """The terrain payload of the 3D replay around a point: every block in a near_xz x <=192 x near_xz box (with
     `live`, a plugin snapshot, and `changes`, recent block changes, laid over it) and the surface out to
     FAR_RADIUS in levels of 1, 2, 4 and 8 blocks per cell. ymin/ymax: the height range of what is happening there
     (None = the ground around it). box_y: exactly this height range of the box instead (the 3D map's levels).
     snap: widen the height range to multiples of this, so boxes built close to each other share their range.
     keep_y: the height range of the box shown so far: kept when the new range fits in it and is not much smaller,
-    so the 3D map can keep the columns that did not change."""
+    so the 3D map can keep the columns that did not change. hollow(palette, box, origin): changes the near box
+    in place before it is sent (the see-through view of a base, claims_view.hollow)."""
     # the far grids are centred on a multiple of 8 so every level's cells line up
     cx, cz = int(round(mx / 8)) * 8, int(round(mz / 8)) * 8
     t0 = time.time()
@@ -388,6 +389,8 @@ def build_around(world: anvil.World, surface: Surface, mx: float, mz: float, ymi
         overlay(palette, box, (nx0, y0, nz0), live)
     if changes:
         apply_changes(palette, box, (nx0, y0, nz0), changes)
+    if hollow is not None:
+        hollow(palette, box, (nx0, y0, nz0))
     near = {"origin": [nx0, y0, nz0], "size": [near_xz, y1 - y0 + 1, near_xz], "palette": palette, "rle": rle(box)}
     return {"v": VERSION, "center": [cx, cz], "near": near, "levels": levels, "names": names,
             "radius": FAR_RADIUS, "built": int(time.time() * 1000), "seconds": round(time.time() - t0, 1)}

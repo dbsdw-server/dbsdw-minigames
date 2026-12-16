@@ -467,9 +467,18 @@ def make_handler(site: Site):
                 if dim not in livemap.DIMS:
                     return self.send_json(400, {"error": "onbekende wereld"})
                 keep = re.fullmatch(r"(-?\d{1,3}),(-?\d{1,3})", q.get("keep") or "")
+                hollow, hollow_key = None, ""
+                if q.get("base"):  # the see-through view of a base: its natural ground taken away (claims_view)
+                    import claims_view
+                    det = site.claims.get(q["base"]) if site.claims is not None and acc.can(sess["role"], "staff") else None
+                    if det is None or det.get("world") != dim:
+                        return self.send_json(404, {"error": "Onbekende basis."})
+                    hollow = claims_view.hollow(det, site.claims.placements)
+                    hollow_key = f"{det['id']}:{det.get('rev', 0)}:{len(detector.det_chunks(det))}"
                 data = site.worlds.payload(m.group(1), x, z, as_int(q.get("n")) or 128, dim,
                                            as_int(q.get("y0")), as_int(q.get("y1")),
-                                           (int(keep.group(1)), int(keep.group(2))) if keep else None)
+                                           (int(keep.group(1)), int(keep.group(2))) if keep else None,
+                                           hollow=hollow, hollow_key=hollow_key)
                 if data is None:
                     return self.send_json(404, {"error": "Geen wereld hier."})
                 return self.send_bytes(200, data, "application/json; charset=utf-8", "private, no-cache", {"Content-Encoding": "gzip"})
@@ -842,8 +851,7 @@ def make_handler(site: Site):
 
         def claims_view(self, sess: dict, det_id: str, q: dict):
             """What staff look at for one base: the floors with its important blocks, the level to start on, a
-            top-down picture of that level (or of ?y=) from the saved world and the blocks its owners placed (the 3D
-            see-through view)."""
+            top-down picture of that level (or of ?y=) from the saved world."""
             import claims_view
             if not acc.can(sess["role"], "staff"):
                 return self.send_json(403, {"error": "Alleen staff."})
@@ -859,11 +867,6 @@ def make_handler(site: Site):
                     return self.send_json(400, {"error": "bad y"})
             out = {"id": det_id, "level": level, "proof": claims_view.proof_level(det, spots),
                    "floors": claims_view.floors(spots)[:8], "yRange": det.get("yRange"), "slice": None}
-            if q.get("placed") == "1":
-                out["placed"] = claims_view.placed_blocks(site.claims.placements, site.claims.state(), det)
-                colors = getattr(site.tiles, "colors", None)
-                out["placed"]["colors"] = [list(colors.get(n)) if colors is not None else [170, 150, 120]
-                                           for n in out["placed"]["names"]]
             if site.worlds is not None and level is not None:
                 colors = getattr(site.tiles, "colors", None)
                 out["slice"] = site.worlds.read("survival", det["world"],

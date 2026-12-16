@@ -15,7 +15,6 @@ import detector
 MARGIN_CHUNKS = 1      # chunks of ground shown around the base
 MAX_SIDE_CHUNKS = 24   # a picture is at most this many chunks wide (huge merged bases are cropped around the centre)
 DEPTH = 48             # blocks under the level that a column looks down before it gives up (shown as dark)
-MAX_PLACED = 20000     # placed blocks of the base sent to the 3D see-through view
 SKIP = {"air", "cave_air", "void_air", "?", "light", "structure_void", "barrier"}
 WATERY = {"water", "bubble_column", "kelp", "kelp_plant", "seagrass", "tall_seagrass"}
 MARKER_COLORS = {"BED": (239, 90, 75), "CHEST": (201, 154, 78), "TRAPPED_CHEST": (201, 154, 78),
@@ -110,26 +109,57 @@ def slice_payload(world, det: dict, level: int, colors) -> dict:
             "png": base64.b64encode(buf.getvalue()).decode()}
 
 
-def placed_blocks(placements, state: dict, det: dict, limit: int = MAX_PLACED) -> dict:
-    """{"names": [...], "blocks": [[x, y, z, name index], ...]}: every block the base's owners placed that still
-    stands in its chunks, for the 3D see-through view (liquids are not in the index)."""
-    if placements is None:
-        return {"names": [], "blocks": []}
-    owners = detector.Owners(state)
-    mine = set(detector.owners_of(det))
-    names, index, out = [], {}, []
-    for k in detector.det_chunks(det):
-        for packed, (uuid, _ms, material) in placements.entries(*detector.dec(k)).items():
-            if owners.owner(uuid) not in mine:
+# Ground the game makes, taken away inside a base's chunks in the see-through 3D view, unless a player placed that
+# very block (the CoreProtect index): what stays is what was built, in its real textures.
+NATURAL = {"stone", "deepslate", "granite", "diorite", "andesite", "tuff", "calcite", "dripstone_block",
+           "pointed_dripstone", "smooth_basalt", "basalt", "blackstone", "netherrack", "soul_sand", "soul_soil",
+           "end_stone", "bedrock", "dirt", "coarse_dirt", "rooted_dirt", "grass_block", "podzol", "mycelium", "mud",
+           "clay", "sand", "red_sand", "gravel", "sandstone", "red_sandstone", "terracotta", "snow", "snow_block",
+           "powder_snow", "ice", "packed_ice", "blue_ice", "water", "lava", "bubble_column", "moss_block", "moss_carpet",
+           "glow_lichen", "sculk", "sculk_vein", "amethyst_block", "budding_amethyst", "obsidian", "magma_block",
+           "short_grass", "tall_grass", "fern", "large_fern", "dead_bush", "seagrass", "tall_seagrass", "kelp",
+           "kelp_plant", "vine", "hanging_roots", "cave_vines", "cave_vines_plant", "big_dripleaf", "small_dripleaf",
+           "spore_blossom", "azalea", "flowering_azalea", "sweet_berry_bush", "crimson_nylium", "warped_nylium",
+           "nether_wart_block", "warped_wart_block", "crimson_roots", "warped_roots", "nether_sprouts"}
+
+
+def is_natural(name: str) -> bool:
+    n = bare(name)
+    return n in NATURAL or n.endswith("_ore") or n.endswith("_leaves") or n.startswith("infested_")
+
+
+def hollow(det: dict, placements):
+    """A terrain.build_around hollow function for the base: natural ground in its chunks becomes air from the base's
+    lowest block up, except blocks a player placed; the ground under the base stays (else the sky showed through the
+    bottom of the pit), and outside its chunks nothing changes."""
+    import numpy as np
+    chunks = {detector.dec(k)[1:] for k in detector.det_chunks(det)}
+    floor = int((det.get("yRange") or [-64])[0])
+    keep = set()
+    if placements is not None:
+        for k in detector.det_chunks(det):
+            keep.update(placements.entries(*detector.dec(k)).keys())
+
+    def apply(palette, box, origin):
+        ox, oy, oz = origin
+        sy, sz, sx = box.shape
+        nat = np.array([is_natural(p) for p in palette], bool)
+        for cx, cz in chunks:
+            x0, z0 = max(cx * 16, ox), max(cz * 16, oz)
+            x1, z1 = min(cx * 16 + 16, ox + sx), min(cz * 16 + 16, oz + sz)
+            if x0 >= x1 or z0 >= z1:
                 continue
-            n = bare(material.lower())
-            if n not in index:
-                index[n] = len(names)
-                names.append(n)
-            out.append([*detector.unpack(packed), index[n]])
-            if len(out) >= limit:
-                return {"names": names, "blocks": out, "cut": True}
-    return {"names": names, "blocks": out}
+            y_from = max(0, floor - oy)
+            if y_from >= sy:
+                continue
+            part = box[y_from:, z0 - oz:z1 - oz, x0 - ox:x1 - ox]
+            gone = nat[part]
+            for packed in keep:
+                x, y, z = detector.unpack(packed)
+                if x0 <= x < x1 and z0 <= z < z1 and y_from <= y - oy < sy:
+                    gone[y - oy - y_from, z - z0, x - x0] = False
+            part[gone] = 0
+    return apply
 
 
 def picture(world, det: dict, spots, colors) -> bytes | None:

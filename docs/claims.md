@@ -29,7 +29,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
 replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
 
-## Decider (node1, `dbsdw-watch` image 0.38 (base merging, auto-expansion, level views))
+## Decider (node1, `dbsdw-watch` image 0.39 (base merging, auto-expansion, level views, real see-through))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
@@ -72,8 +72,12 @@ replace it with one branch's CI zip: add the new files to the live zip (2026-12-
   a base under a roof shows its rooms. With `placed=1` also the blocks its owners placed.
 - 2D map: opening a base lays that picture over its chunks; "Laag" ▲▼ and the floor buttons change it,
   "Oppervlak" shows the normal map. Important blocks on another floor are hollow.
-- 3D: opening a base (or pressing 3D while one is open) cuts at its level and turns on "Doorkijk": the world as
-  glass, the blocks its owners placed solid, every floor at once. A level change drops the old world at once (the
+- 3D: opening a base (or pressing 3D while one is open) turns on "Doorkijk": the world is fetched again
+  (`/api/map/survival/world?...&base=<id>`) with the natural ground in the base's chunks taken away from its lowest
+  block up (stone, dirt, water, leaves, ores...; `claims_view.NATURAL`), unless a player placed that block. What was
+  built stays in its real blocks, the ground around and under it as usual, and the cut sits 3 blocks above its
+  highest important block. Doorkijk off: the cut goes to the level of its busiest floor. (0.38 drew the world as
+  glass with only the owners' logged blocks as plain cubes: unreadable.) A level change drops the old world at once (the
   old surface with its water no longer comes back over the cut for seconds), and going back to 3D keeps the world's
   origin (the blocks were drawn out of place).
 - Discord: the picture is that level with the base outlined and its important blocks marked; the surface map only

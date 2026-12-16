@@ -503,7 +503,8 @@ class WorldBuilder:
             return None if got is None else fn(got[0])
 
     def payload(self, server: str, x: float, z: float, near: int = 128, dim: str = "world",
-                y0: int | None = None, y1: int | None = None, keep: tuple[int, int] | None = None) -> bytes | None:
+                y0: int | None = None, y1: int | None = None, keep: tuple[int, int] | None = None,
+                hollow=None, hollow_key: str = "") -> bytes | None:
         """gzip JSON of the terrain around (x, z); None when this server's world is not mounted here.
         Another dimension (a Nether or End base, DbsdwClaims) gets only the box of real blocks between y0 and y1,
         cut off above the base so the Nether roof does not hide it. The overworld with y0 and y1 (a level of the
@@ -523,7 +524,9 @@ class WorldBuilder:
             y0 = y1 = None
         if keep is not None and (dim != "world" or y0 is not None):
             keep = None
-        key = (server, cx, cz, near, dim, y0, y1, keep)
+        if hollow is not None:
+            keep = None
+        key = (server, cx, cz, near, dim, y0, y1, keep, hollow_key)
         now = time.time()
         with self._lock:
             hit = self._cache.get(key)
@@ -537,7 +540,8 @@ class WorldBuilder:
 
             import terrain
             if dim != "world":
-                out = terrain.build_around(world, surface, cx, cz, ymin=y0, ymax=y1, near_xz=near, levels_spec=())
+                out = terrain.build_around(world, surface, cx, cz, ymin=y0, ymax=y1, near_xz=near, levels_spec=(),
+                                           hollow=hollow)
                 if out is not None:
                     out["dim"] = dim
             else:
@@ -549,7 +553,7 @@ class WorldBuilder:
                         changes.append((bx, by, bz, block))
                 cut = (y0, y1) if y0 is not None else None
                 out = terrain.build_around(world, surface, cx, cz, changes=changes, near_xz=near, box_y=cut,
-                                           levels_spec=() if cut else LIVE_LEVELS, snap=16, keep_y=keep)
+                                           levels_spec=() if cut else LIVE_LEVELS, snap=16, keep_y=keep, hollow=hollow)
             if out is None:
                 return None
             data = gzip.compress(json.dumps(out, separators=(",", ":")).encode(), compresslevel=1)

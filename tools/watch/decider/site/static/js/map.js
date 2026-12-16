@@ -63,8 +63,21 @@ async function mapPage(page, onLeave) {
     return b;
   };
   const xrayBtn = h("button", { type: "button", class: "btn ghost small", "aria-pressed": "false", hidden: true,
-    title: "Kijk door de blokken: de wereld als glas, de blokken van de basis vast", onclick: () => setXray(!three?.xray) }, "Doorkijk");
-  const setXray = (on) => { if (!three) return; xrayBtn.setAttribute("aria-pressed", String(three.setXray(on))); };
+    title: "Kijk door de grond: steen, aarde, water en bladeren in de chunks van de basis weg, wat gebouwd is blijft", onclick: () => setXray(!three?.xray) }, "Doorkijk");
+  // See-through: the open base's natural ground goes, and the cut moves above its highest important block so every
+  // floor shows; off: back to the level of its busiest floor.
+  const setXray = (on) => {
+    if (!three) return;
+    const d = bases.data.detections?.find((x) => x.id === bases.openId);
+    xrayBtn.setAttribute("aria-pressed", String(three.setXray(on && !!d)));
+    if (d && d.world === "world") {
+      // see-through: just above the highest important block, so every floor of the base shows and the surface far
+      // above a cave base (an ocean, say) does not; without important blocks the top of the base
+      const top = (d.spots || []).length ? Math.max(...d.spots.map((t) => t[1])) + 3 : d.yRange ? d.yRange[1] + 1 : null;
+      const y = on ? top : three.proofLevel(d);
+      levelRange.value = String(y ?? LEVEL_ALL); setLevel(true);
+    }
+  };
   const mode3dBtn = h("button", { type: "button", class: "btn ghost small", "aria-pressed": "false", title: "Wissel tussen bovenaanzicht en 3D", onclick: () => set3d(!mode3d) }, "3D");
   // ---- levels (3D only): look into the ground from a height down
   const LEVEL_ALL = 320; // the slider's top: everything
@@ -544,11 +557,7 @@ async function mapPage(page, onLeave) {
     const y = three.openBase(d); // the proof: important blocks highlighted, the level cut just above their floor
     levelPanel.hidden = d.world !== "world"; // a Nether or End base is one box already cut off above it
     if (d.world === "world") { levelRange.value = String(y ?? LEVEL_ALL); showLevel(); }
-    try { // the blocks its owners placed, for the see-through view (on by default for a base)
-      const got = await get(`/api/claims/${encodeURIComponent(d.id)}/view?placed=1`);
-      if (got.placed) three.setPlaced(d.id, got.placed);
-      if (d.world === "world" && got.placed?.blocks?.length) setXray(true);
-    } catch (e) { status.textContent = e.message; }
+    if (d.world === "world") setXray(true); // see-through by default: the natural ground of the base goes
   }
 
   // ---------------------------------------------------------------- start
