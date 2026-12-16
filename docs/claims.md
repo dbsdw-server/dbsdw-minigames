@@ -29,7 +29,7 @@ Design: `docs/superpowers/specs/2026-12-13-claims-design.md`. This page is about
 The live `plugins/DbsdwSurvival/survival-pack.zip` is a merge of several branches (tips cards, gray items, ...). Never
 replace it with one branch's CI zip: add the new files to the live zip (2026-12-13: live zip + 118 claim files).
 
-## Decider (node1, `dbsdw-watch` image 0.36 (0.35 + 3D proof view, no offer wording))
+## Decider (node1, `dbsdw-watch` image 0.38 (base merging, auto-expansion, level views))
 
 - CoreProtect is read with the MySQL user `claims_ro` (SELECT on `survival_coreprotect` only). The password is in
   `/opt/dbsdw-watch/cp-mysql-password` (mode 400, uid 10001). `run-node1.sh` mounts it only when that file exists.
