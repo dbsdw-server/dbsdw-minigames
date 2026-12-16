@@ -142,6 +142,23 @@ class StoreTest(unittest.TestCase):
         self.store.add(detection("d4", chunks=("world:6:0",)))
         self.assertEqual("confirmed", self.store.get("d1")["status"])  # counted from the new confirm
 
+    def test_touching_protected_bases_become_one(self):
+        # 2026-12-16 live: one cave base was 7 protected bases next to each other
+        self.store.add(detection("d1", chunks=("world:0:0",)))
+        self.store.decide("d1", "x", "confirm")
+        self.store.add(dict(detection("d2", chunks=("world:5:0",), owner=f"player:{B}"), placers=[B]))
+        self.store.decide("d2", "x", "confirm")
+        self.store._save(dict(self.store.get("d2"), offered=["world:1:0"], chunks=["world:1:0"]))
+        self.pushed.clear()
+        self.assertEqual(1, self.store.merge_waiting())
+        d1, d2 = self.store.get("d1"), self.store.get("d2")
+        self.assertEqual(("confirmed", ["world:0:0", "world:1:0"], 2), (d1["status"], d1["offered"], d1["confirmedSize"]))
+        self.assertEqual("merged", d2["status"])
+        sent = [(c["id"], c["owner"], c["chunks"]) for _, c in self.pushed if c["type"] == "claims.base"]
+        self.assertIn(("d2", f"player:{B}", []), sent)
+        self.assertIn(("d1", OWNER, ["world:0:0", "world:1:0"]), sent)
+        self.assertIn((claims.ClaimsStore._base_id(d1, f"player:{B}"), f"player:{B}", ["world:0:0", "world:1:0"]), sent)
+
     def test_denied_growth_keeps_the_old_protection(self):
         self.store.add(detection("d1", chunks=("world:0:0",)))
         self.store.decide("d1", "x", "confirm")

@@ -210,6 +210,8 @@ def main(argv):
     worlds = livemap.WorldBuilder(root, hub, terrain.parse_worlds(os.environ.get("WATCH_WORLDS", "")))
     import claims
     claims_store = claims.ClaimsStore(root, store.push_command)
+    import coreprotect
+    claims_store.placements = coreprotect.Placements(root)  # a copied data/claims/placed shows the marker spots
     if "--fake-claims" in argv and not claims_store.detections():
         fake_claims(claims_store, tiles)
     web.start(web.Site(store, archive, accounts, review, insecure=True, trust_proxy=False, pulse=pulse,

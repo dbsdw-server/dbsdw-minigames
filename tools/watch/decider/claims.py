@@ -217,7 +217,10 @@ class ClaimsStore:
                       kind="expansion" if "expansion" in (target.get("kind"), src.get("kind")) else "base")
         src_chunks = self._det_chunks(src)
         entry = {"merged": src["id"], "owner": src["owner"], "time": now}
-        if target.get("status") == "confirmed":
+        if src.get("status") == "confirmed":
+            self._merge_both_protected(target, src, now)
+            entry["protected"] = True
+        elif target.get("status") == "confirmed":
             have = self._det_chunks(target)
             claimed = self.claimed_chunks()
             grow = [k for k in src_chunks if k not in have and k not in claimed]
@@ -270,6 +273,34 @@ class ClaimsStore:
                       footprint=target.get("footprint", 0) + src.get("footprint", 0),
                       score=max(target.get("score", 0), src.get("score", 0)), yRange=[min(ys), max(ys)])
 
+    @staticmethod
+    def _mergeable(target: dict, src: dict, later: bool) -> bool:
+        """src may go into target: a waiting one into a protected one or into an older waiting one, a protected one
+        into an older protected one. A protected base waiting for staff again (regrow) is never merged away."""
+        if src.get("regrow"):
+            return False
+        if src.get("status") == "pending":
+            return target.get("status") == "confirmed" or later
+        return src.get("status") == "confirmed" and target.get("status") == "confirmed" and later
+
+    def _merge_both_protected(self, target: dict, src: dict, now: int) -> None:
+        """Two protected bases that touch: one base with every chunk and owner, still protected (staff confirmed
+        both); growth counts from both sizes together. The plugin drops src's bases and gets target's again."""
+        have = self._det_chunks(target)
+        theirs = [k for k in self._det_chunks(src) if k not in have]
+        target["offered"] = have + theirs
+        target["chunks"] = sorted(set(target.get("chunks") or []) | set(src.get("chunks") or []))
+        added = sorted(set(target.get("added") or []) | set(src.get("added") or []))
+        if added:
+            target["added"] = added
+        target["confirmedSize"] = int(target.get("confirmedSize") or len(have)) + \
+            int(src.get("confirmedSize") or len(self._det_chunks(src)))
+        denied = {**(src.get("deniedChunks") or {}), **(target.get("deniedChunks") or {})}
+        if denied:
+            target["deniedChunks"] = denied
+        self._push_base(src, [], now)
+        self._push_base(target, target["offered"], now)
+
     def _merge_waiting(self) -> list:
         """Merges waiting detections into an open one they touch (see _same_build): protected bases first (an
         auto-expansion), else the oldest waiting one. Returns [(merged id, into id)]."""
@@ -281,8 +312,7 @@ class ClaimsStore:
                 open_ = sorted((d for d in self.detections() if d.get("status") in detector.OPEN_STATUSES),
                                key=lambda d: (d.get("status") != "confirmed", d.get("created", 0), d["id"]))
                 for i, target in enumerate(open_):
-                    src = next((d for d in open_ if d is not target and d.get("status") == "pending" and not d.get("regrow")
-                                and (target.get("status") == "confirmed" or open_.index(d) > i)
+                    src = next((d for d in open_ if d is not target and self._mergeable(target, d, open_.index(d) > i)
                                 and self._same_build(target, d)), None)
                     if src is None:
                         continue
@@ -432,7 +462,7 @@ class ClaimsStore:
             self._save(det)
         self.log({"event": "edit", "id": det_id, "staff": staff, "owner": det["owner"], "added": new, "removed": removed})
         self._emit("decided", det)
-        return det
+        return self._merge_after(det)
 
     def reopen(self, det_id: str, staff: str) -> dict:
         """A denied or confirmed base goes back to waiting, so staff can change it and confirm it later. A confirmed
@@ -529,7 +559,14 @@ class ClaimsStore:
         self.log({"event": action, "id": det_id, "staff": staff, "owner": det["owner"],
                   "chunks": len(det.get("offered") or det["chunks"])})
         self._emit("decided", det)
-        return det
+        return self._merge_after(det)
+
+    def _merge_after(self, det: dict) -> dict:
+        """After a staff decision: a base that touches another open one now merges with it. Returns det as stored
+        (merged into another one, when that one is older)."""
+        merged = self._merge_waiting()
+        self._emit_merged(merged)
+        return self.get(det["id"]) if merged else det
 
     def recount_old(self, placements) -> int:
         """Detections stored before counts left out water (countsV < 2): count their chunks again, without liquids,
