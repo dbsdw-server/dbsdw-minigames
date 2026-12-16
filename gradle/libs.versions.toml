@@ -1,5 +1,5 @@
 [versions]
-paper-api = "26.3.build.255-stable"
+paper-api = "26.3.build.273-stable"
 junit = "6.1.3"
 authme = "6.0.1"
 viaversion = "5.12.2"
@@ -15,9 +15,9 @@ plan-api = "5.9-R0.1"
 # The version packetevents runs on survival.
 packetevents = "2.14.0"
 # Reads the DB-IP Lite country database; no dependencies of its own, bundled into DbsdwLang.
-maxmind-db = "4.0.0"
+maxmind-db = "4.2.0"
 # Tests only: Paper ships its own SQLite driver at runtime.
-sqlite-jdbc = "3.50.3.0"
+sqlite-jdbc = "3.55.0.0"
 # Vault on survival (bridge pays minigame money through it).
 vault = "1.7.1"
 
