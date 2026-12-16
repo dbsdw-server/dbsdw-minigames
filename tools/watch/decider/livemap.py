@@ -493,6 +493,15 @@ class WorldBuilder:
             self._open[(server, dim)] = got
         return got
 
+    def read(self, server: str, dim: str, fn):
+        """fn(anvil.World) under the builder's lock (the worlds are not thread-safe); None when that world is not
+        mounted here."""
+        if not self.available(server) or dim not in DIMS:
+            return None
+        with self._lock:
+            got = self._world(server, dim)
+            return None if got is None else fn(got[0])
+
     def payload(self, server: str, x: float, z: float, near: int = 128, dim: str = "world",
                 y0: int | None = None, y1: int | None = None, keep: tuple[int, int] | None = None) -> bytes | None:
         """gzip JSON of the terrain around (x, z); None when this server's world is not mounted here.

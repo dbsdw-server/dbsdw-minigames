@@ -569,6 +569,17 @@ def start_site(store: Store, decider: Decider) -> None:
                            claims=getattr(decider, "claims", None)), port)
 
 
+def level_picture(decider, det: dict) -> bytes | None:
+    """Discord's picture of a base: its level read from the saved world (claims_view), None without the world."""
+    import claims_view
+    worlds = getattr(decider, "worlds", None)
+    if worlds is None:
+        return None
+    spots = decider.claims.marker_spots(det)
+    colors = getattr(decider.tiles, "colors", None)
+    return worlds.read("survival", det["world"], lambda w: claims_view.picture(w, det, spots, colors))
+
+
 def main():
     token = os.environ.get("WATCH_TOKEN", "")
     if len(token) < 16:
@@ -603,7 +614,8 @@ def main():
         if getattr(decider, "claims", None) is not None:
             import claims_discord
             claims_bot = (decider.claims, lambda det: claims_discord.picture(
-                det, decider.placements, getattr(decider.tiles, "colors", None), getattr(decider, "tiles", None)))
+                det, decider.placements, getattr(decider.tiles, "colors", None), getattr(decider, "tiles", None),
+                level_picture=lambda d: level_picture(decider, d)))
         discord_bot.start(decider.review, store, decider.pulse_report, claims_bot)
     else:
         print("decider: no Discord token, the review bot is off (clips stay in data/cases)", file=sys.stderr)

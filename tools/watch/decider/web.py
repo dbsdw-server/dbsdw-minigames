@@ -373,6 +373,9 @@ def make_handler(site: Site):
             m = re.match(r"^/api/claims/tp/([0-9a-f]{12})$", path)
             if m:
                 return self.claims_tp_status(sess, m.group(1))
+            m = re.match(r"^/api/claims/([A-Za-z0-9_.-]{1,80})/view$", path)
+            if m:
+                return self.claims_view(sess, m.group(1), q)
             if path == "/api/me":
                 return self.send_json(200, {"user": sess["user"], "role": sess["role"], "csrf": sess["csrf"]})
             if path == "/api/overview":
@@ -836,6 +839,36 @@ def make_handler(site: Site):
                 "owners": [{k: o.get(k) for k in ("id", "name", "status", "chunks", "claimedAt", "endsAt")}
                            for o in state.get("owners", [])],
                 "stateAt": state.get("received")})
+
+        def claims_view(self, sess: dict, det_id: str, q: dict):
+            """What staff look at for one base: the floors with its important blocks, the level to start on, a
+            top-down picture of that level (or of ?y=) from the saved world and the blocks its owners placed (the 3D
+            see-through view)."""
+            import claims_view
+            if not acc.can(sess["role"], "staff"):
+                return self.send_json(403, {"error": "Alleen staff."})
+            det = site.claims.get(det_id) if site.claims is not None else None
+            if det is None:
+                return self.send_json(404, {"error": "Onbekende basis."})
+            spots = site.claims.marker_spots(det)
+            level = claims_view.proof_level(det, spots)
+            if q.get("y") not in (None, ""):
+                try:
+                    level = max(-64, min(319, int(q["y"])))
+                except ValueError:
+                    return self.send_json(400, {"error": "bad y"})
+            out = {"id": det_id, "level": level, "proof": claims_view.proof_level(det, spots),
+                   "floors": claims_view.floors(spots)[:8], "yRange": det.get("yRange"), "slice": None}
+            if q.get("placed") == "1":
+                out["placed"] = claims_view.placed_blocks(site.claims.placements, site.claims.state(), det)
+                colors = getattr(site.tiles, "colors", None)
+                out["placed"]["colors"] = [list(colors.get(n)) if colors is not None else [170, 150, 120]
+                                           for n in out["placed"]["names"]]
+            if site.worlds is not None and level is not None:
+                colors = getattr(site.tiles, "colors", None)
+                out["slice"] = site.worlds.read("survival", det["world"],
+                                                lambda w: claims_view.slice_payload(w, det, level, colors))
+            return self.send_json(200, out)
 
         def claim_action(self, sess: dict, det_id: str, action: str, data: dict):
             if not acc.can(sess["role"], "staff"):

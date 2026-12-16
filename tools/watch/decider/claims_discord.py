@@ -5,6 +5,7 @@ Kept free of discord.py so the tests can check what a post says; discord_bot.py 
 from __future__ import annotations
 
 import io
+import sys
 
 import detector
 
@@ -37,6 +38,12 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
     reopened = [h for h in det.get("history") or [] if h.get("reopened")]
     if status == "pending" and reopened:
         desc.append(f"↺ Reopened by {str(reopened[-1]['by']).replace('site:', '')} (was {reopened[-1]['reopened']})")
+    regrow = det.get("regrow") if status == "pending" else None
+    if regrow:
+        grew = len(det.get("chunks") or []) + len(det.get("added") or []) - int(regrow.get("from") or 0)
+        why = "a new builder joined it" if regrow.get("newOwners") else f"it grew {grew} chunks since it was confirmed"
+        desc.append(f"📈 Protected base, {why}: confirm again (its {len(regrow.get('protected') or [])} chunks stay "
+                    "protected meanwhile; Deny keeps only those)")
     if status != "pending":
         by = str(det.get("decidedBy") or "").replace("site:", "")
         desc.append({"confirmed": f"✅ Confirmed by {by}: protected against claimed players", "denied": f"❌ Denied by {by}",
@@ -61,6 +68,11 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
         fields.append(("Added by staff", ", ".join(f"`{at(k)}`" for k in det["added"])[:1000], False))
     if det.get("unticked"):
         fields.append(("Unticked by staff", ", ".join(f"`{at(k)}`" for k in det["unticked"])[:1000], False))
+    owners = det.get("owners") or [det["owner"]]
+    if len(owners) > 1:
+        names = det.get("ownerNames") or {}
+        fields.append(("Owners", ", ".join(names.get(o) or ("team " if o.startswith("team:") else "") + o.split(":", 1)[1][:8]
+                                           for o in owners)[:1000], False))
     placers = det.get("placers") or []
     if placers:
         fields.append(("Built by", f"{len(placers)} player(s)", True))
@@ -76,9 +88,18 @@ def claim_embed(det: dict, site_url: str = "") -> dict:
 
 # ---------------------------------------------------------------------------------------------------- picture
 
-def picture(det: dict, placements, colors=None, tiles=None, server: str = "survival") -> bytes:
-    """A top-down PNG: the overworld map under the chunks (when the live map has tiles), else the placed blocks
-    themselves; protected (or to be protected) chunks outlined yellow, refused ones hatched red."""
+def picture(det: dict, placements, colors=None, tiles=None, server: str = "survival", level_picture=None) -> bytes:
+    """A top-down PNG. The base's own level from the saved world when level_picture(det) can make it
+    (claims_view.picture: the floor with its beds and chests, not the treetops or the ground above a cave); else
+    the overworld map under the chunks (when the live map has tiles), else the placed blocks themselves; protected
+    (or to be protected) chunks outlined yellow, refused ones hatched red."""
+    if level_picture is not None:
+        try:
+            got = level_picture(det)
+            if got:
+                return got
+        except Exception as e:
+            print(f"claims: level picture of {det.get('id')} failed: {e!r}", file=sys.stderr)
     from PIL import Image, ImageDraw
     keys = [detector.dec(k) for k in list(det["chunks"]) + list((det.get("refused") or {}))]
     world = det["world"]
